@@ -302,6 +302,10 @@ trap finish EXIT
                 local package_source_cache="$makepkg_source_cache/${package_name}-${package_cache_recipe_sha256}"
                 local package_makepkg_conf="/tmp/dinx-makepkg-$package_name.conf"
                 local status archive archive_name installed_packages_sha256 cache_key force_source_build
+                local precompiled_only=false
+                case ",${DINX_PRECOMPILED_ONLY:-}," in
+                  *,"$package_name",*) precompiled_only=true ;;
+                esac
                 local -a extra_env=(
                   "CARGO_HOME=/var/cache/dinx/cargo"
                   "CARGO_TARGET_DIR=/var/cache/dinx/cargo-target/$package_name"
@@ -811,7 +815,7 @@ trap finish EXIT
                 printf "profile_sha256=%s\n" "$(sha256sum /workspace/distro/iso/iso-profiles/dinx/profile.yaml | cut -d " " -f 1)"
                 printf "common_profile_sha256=%s\n" "$(sha256sum /workspace/distro/iso/iso-profiles/common/common.yaml | cut -d " " -f 1)"
                 printf "feature_groups_sha256=%s\n" "$(sha256sum /workspace/distro/iso/iso-profiles/dinx/feature-groups.json | cut -d " " -f 1)"
-                if [[ -f /workspace/distro/office/eurooffice.pin ]]; then
+                if [[ -f /workspace/distro/office/eurooffice.pin && -n "${eurooffice_package:-}" && -n "${DINX_EUROOFFICE_SQUASHFS:-}" ]]; then
                   printf "eurooffice_tag=%s\n" "$(awk -F= '$1 == "tag" { print $2; exit }' /workspace/distro/office/eurooffice.pin)"
                   printf "eurooffice_package_sha256=%s\n" "$(sha256sum "$package_repo/$eurooffice_package" | cut -d " " -f 1)"
                   printf "eurooffice_squashfs_sha256=%s\n" "$(sha256sum "$DINX_EUROOFFICE_SQUASHFS" | cut -d " " -f 1)"

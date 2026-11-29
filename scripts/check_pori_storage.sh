@@ -12,7 +12,7 @@ builder="$repo_root/scripts/build-iso-container.sh"
 calamares_check="$repo_root/scripts/check_calamares_partitioning.sh"
 package_updates="$repo_root/.github/package-updates.json"
 pori_dir="$repo_root/distro/packages/pori"
-pcmanfm_override="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm.desktop"
+pcmanfm_override="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm-qt.desktop"
 
 fail() {
   printf 'pori_storage_contract: %s\n' "$*" >&2
@@ -34,7 +34,7 @@ for path in \
   require_file "$path"
 done
 
-for package in file-roller gparted pcmanfm pori; do
+for package in file-roller gparted pcmanfm-qt pori; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -46,13 +46,13 @@ if grep -Fqx '    - ntfs-3g' "$profile"; then
   fail 'ntfs-3g is still in the base ISO profile'
 fi
 
-grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps" \
-  || fail 'pcmanfm is not the default directory handler'
-grep -Fqx 'Exec=pcmanfm %U' "$pcmanfm_override" || fail 'pcmanfm desktop override command is incorrect'
-grep -Fqx 'MimeType=inode/directory;' "$pcmanfm_override" \
-  || fail 'pcmanfm desktop override does not register inode/directory'
+grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$mimeapps" \
+  || fail 'PCManFM-Qt is not the default directory handler'
+grep -Fqx 'Exec=pcmanfm-qt %U' "$pcmanfm_override" || fail 'PCManFM-Qt desktop override command is incorrect'
+grep -Fqx 'TryExec=pcmanfm-qt' "$pcmanfm_override" \
+  || fail 'PCManFM-Qt desktop override prerequisite is incorrect'
 
-for removed in gvfs gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto; do
+for removed in gvfs gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto pcmanfm; do
   if grep -Fqx "    - $removed" "$profile"; then
     fail "removed storage package remains in profile: $removed"
   fi
@@ -88,7 +88,7 @@ for required in \
   '  usr/local/libexec/pori-mount-service' \
   '  usr/bin/file-roller' \
   '  usr/bin/gparted' \
-  '  usr/bin/pcmanfm' \
+  '  usr/bin/pcmanfm-qt' \
   '  usr/share/applications/com.pori.app.desktop' \
   '  usr/share/applications/org.gnome.FileRoller.desktop' \
   '  usr/share/applications/gparted.desktop'; do
@@ -144,4 +144,4 @@ grep -Fq 'ntfs3\.ko' "$iso_check" || fail 'ISO contract does not require the ker
 grep -Fq '/usr/bin/ntfs-3g' "$iso_check" || fail 'ISO contract does not reject the optional ntfs-3g package'
 grep -Fq 'ntfs-3g' "$calamares_check" || fail 'Calamares contract does not document optional NTFS write support'
 
-printf 'pori_storage_contract pori=true pcmanfm=true dinit=true udisks2_backend=true archive_tool=file-roller partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 kwm_zig=0.16.0\n'
+printf 'pori_storage_contract pori=true pcmanfm_qt=true dinit=true udisks2_backend=true archive_tool=file-roller partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 kwm_zig=0.16.0\n'

@@ -332,6 +332,18 @@ required_paths=(
   usr/bin/river
   usr/bin/kwm
   usr/bin/kwim
+  usr/bin/redbean
+  usr/bin/redbeanctl
+  usr/bin/quickshell
+  usr/share/redbean/shell.qml
+  usr/share/redbean/RedbeanButton.qml
+  usr/bin/zenkai
+  usr/share/applications/zenkai.desktop
+  usr/share/icons/hicolor/256x256/apps/zenkai.png
+  usr/share/licenses/zenkai/LICENCE.md
+  usr/bin/dinx-first-run
+  usr/share/applications/dinx-first-run.desktop
+  usr/local/libexec/dinx-desktop-first-run
   etc/xdg/kwm/config.zon
   usr/local/libexec/dinx-qt6ct-palette-seed
   etc/profile.d/dinx.sh
@@ -359,7 +371,7 @@ required_paths=(
   usr/lib/dri/virtio_gpu_dri.so
   usr/lib/dri/vmwgfx_dri.so
   usr/share/dinx/theme/DINX.json
-  usr/bin/pcmanfm
+  usr/bin/pcmanfm-qt
   usr/bin/tux-manager
   usr/local/bin/tux-manager
   usr/share/icons/hicolor/scalable/apps/tux_manager_icon.svg
@@ -367,7 +379,7 @@ required_paths=(
   usr/share/metainfo/io.github.benapetr.TuxManager.metainfo.xml
   usr/bin/octopi
   usr/lib/octopi/octphelper
-  usr/share/applications/pcmanfm.desktop
+  usr/share/applications/pcmanfm-qt.desktop
   usr/share/applications/octopi.desktop
   usr/bin/pori
   usr/local/libexec/pori-mount-service
@@ -428,7 +440,6 @@ required_paths=(
   usr/share/licenses/gapless/COPYING
   usr/share/dbus-1/services/com.github.neithern.g4music.service
   usr/share/glib-2.0/schemas/com.github.neithern.g4music.gschema.xml
-  usr/share/glib-2.0/schemas/com.arkye.morghulis.gschema.xml
   usr/share/glib-2.0/schemas/gschemas.compiled
   usr/share/applications/swayimg.desktop
   usr/bin/firewall-cmd
@@ -464,7 +475,7 @@ required_paths=(
   etc/dconf/profile/user
   etc/dconf/db/local
   etc/dconf/db/local.d/99-dinx-dark
-  usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop
+  usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop
   usr/local/libexec/dinx-idle
   usr/local/libexec/dinx-lock
   usr/local/libexec/dinx-logout
@@ -496,7 +507,7 @@ required_paths=(
   usr/share/applications/com.pori.app.desktop
   usr/share/applications/org.gnome.FileRoller.desktop
   usr/local/share/applications/org.gnome.FileRoller.desktop
-  usr/local/share/applications/pcmanfm.desktop
+  usr/local/share/applications/pcmanfm-qt.desktop
   usr/local/share/applications/galculator.desktop
   usr/local/share/applications/gparted.desktop
   usr/local/share/applications/swayimg.desktop
@@ -578,9 +589,9 @@ grep -Eq '/var/lib/pacman/local/dinx-gtk-themes-[^/]*/' <<<"$manifest" \
   || fail 'DINX GTK themes package metadata is missing from the installed rootfs'
 iso_profile_roster="$script_dir/../distro/iso/iso-profiles/dinx/profile.yaml"
 [[ -r "$iso_profile_roster" ]] || fail 'DINX ISO profile roster is not readable'
-for roster_package in river kwm kwim greetd-agreety greetd; do
+for roster_package in river kwm kwim redbean quickshell zenkai pcmanfm-qt dinx-first-run greetd-agreety greetd; do
   grep -Eq "^[[:space:]]+- ${roster_package}([[:space:]]|$)" "$iso_profile_roster" \
-    || fail "the River/KWM session roster entry is missing from the ISO profile: $roster_package"
+    || fail "the River/KWM/Redbean session roster entry is missing from the ISO profile: $roster_package"
 done
 for retired_roster_package in aqueous pearl dinx-pearl-themes matugen; do
   if grep -Eq "^[[:space:]]+- ${retired_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
@@ -593,7 +604,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in krita inkscape godot pixelorama patchy paintfe audionaut eurooffice haruna pcmanfm blender octopi; do
+for package in krita inkscape godot pixelorama patchy paintfe audionaut eurooffice haruna pcmanfm-qt blender octopi redbean quickshell zenkai dinx-first-run; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -602,11 +613,38 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'blender-full supplemental package leaked into the base ISO'
   fi
 done
-for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit zenkai shelly qps glances sane seafoam-settings phyto dome; do
-  if grep -Eq "/var/lib/pacman/local/${retired_app}-[^/]*/" <<<"$manifest"; then
-    fail "retired office/graphics package metadata remains in rootfs: $retired_app"
+for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit shelly qps glances sane seafoam-settings phyto dome morghulis dinx-dock pcmanfm; do
+  if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
+    fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
 done
+for image_manifest in "$manifest" "$livefs_manifest"; do
+  for retired_shell_path in \
+    usr/bin/morghulis \
+    usr/bin/dinx-dock \
+    usr/bin/dinx-dockctl \
+    usr/bin/pcmanfm \
+    usr/share/applications/pcmanfm.desktop \
+    usr/local/share/applications/pcmanfm.desktop \
+    usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop \
+    usr/share/glib-2.0/schemas/com.arkye.morghulis.gschema.xml; do
+    if iso_manifest_contains_path "$retired_shell_path" <<<"$image_manifest"; then
+      fail "retired shell or file-manager payload remains in the ISO: $retired_shell_path"
+    fi
+  done
+done
+zenkai_pkgver=$(awk -F= '$1 == "pkgver" { print $2; exit }' "$script_dir/../distro/packages/zenkai/PKGBUILD")
+zenkai_pkgrel=$(awk -F= '$1 == "pkgrel" { print $2; exit }' "$script_dir/../distro/packages/zenkai/PKGBUILD")
+[[ "$zenkai_pkgver" =~ ^[0-9]+([.][0-9]+)+$ && "$zenkai_pkgrel" =~ ^[1-9][0-9]*$ ]] \
+  || fail 'DINX Zenkai package pin is invalid'
+zenkai_version="$zenkai_pkgver-$zenkai_pkgrel"
+zenkai_db_dir="var/lib/pacman/local/zenkai-$zenkai_version"
+iso_manifest_contains_path "$zenkai_db_dir/desc" <<<"$manifest" \
+  || fail "Pinned Zenkai package is missing from the ISO rootfs: $zenkai_version"
+zenkai_db_version=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$zenkai_db_dir/desc" \
+  | awk 'previous == "%VERSION%" { print; exit } { previous = $0 }')
+[[ "$zenkai_db_version" == "$zenkai_version" ]] \
+  || fail "Zenkai package version mismatch: $zenkai_db_version"
 source "$script_dir/../distro/packages/patchy/source.env"
 patchy_pkgrel=$(awk -F= '$1 == "pkgrel" { print $2; exit }' "$script_dir/../distro/packages/patchy/PKGBUILD")
 [[ "$patchy_pkgrel" =~ ^[1-9][0-9]*$ ]] || fail 'DINX Patchy pkgrel is invalid'
@@ -862,16 +900,16 @@ gaming_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" u
 grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-gaming' <<<"$gaming_session" || fail 'DINX gaming session command is incorrect'
 grep -Fq 'Hidden=true' <<<"$gaming_session" || fail 'DINX gaming session is not hidden'
 grep -Fq 'NoDisplay=true' <<<"$gaming_session" || fail 'DINX gaming session remains selectable'
-river_kwm_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop)
-grep -Fq 'Name=River + KWM + Morghulis (DINX)' <<<"$river_kwm_session" || fail 'DINX River/KWM/Morghulis session name is incorrect'
+river_kwm_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop)
+grep -Fq 'Name=River + KWM + Redbean (DINX)' <<<"$river_kwm_session" || fail 'DINX River/KWM/Redbean session name is incorrect'
 grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-river-session' <<<"$river_kwm_session" || fail 'DINX River/KWM session command is incorrect'
 grep -Fq 'TryExec=/usr/local/libexec/dinx-river-session' <<<"$river_kwm_session" || fail 'DINX River/KWM session TryExec is missing'
-grep -Fq 'DesktopNames=river;kwm;morghulis' <<<"$river_kwm_session" || fail 'DINX River/KWM/Morghulis session does not advertise its desktop names'
+grep -Fq 'DesktopNames=river;kwm;redbean' <<<"$river_kwm_session" || fail 'DINX River/KWM/Redbean session does not advertise its desktop names'
 river_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-session)
 river_init=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-init)
 session_supervisor=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-session-supervisor)
 grep -Fqx 'export XDG_CURRENT_DESKTOP=river' <<<"$river_session" \
-  || fail 'DINX River session does not advertise the exact river desktop identity Morghulis requires'
+  || fail 'DINX River session does not advertise the river desktop identity'
 grep -Fq 'export XDG_SESSION_DESKTOP=river' <<<"$river_session" \
   || fail 'DINX River session does not advertise the river session desktop'
 river_session_listing=$(grep -m1 -F 'squashfs-root/usr/local/libexec/dinx-river-session' <<<"$manifest")
@@ -953,7 +991,7 @@ session_entries=$(grep -oE '/usr/share/(wayland-sessions|xsessions)/[^[:space:]]
 while IFS= read -r session_path; do
   [[ -n "$session_path" ]] || continue
   case "$session_path" in
-    /usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop) continue ;;
+    /usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop) continue ;;
     /usr/share/wayland-sessions/dinx-gaming.desktop) ;;
     *) fail "unsupported user session remains: $session_path" ;;
   esac
@@ -1135,7 +1173,13 @@ grep -Fq '/usr/share/applications/swayimg.desktop' <<<"$manifest" || fail 'Swayi
 grep -Fq 'org.kde.haruna.desktop' <<<"$manifest" || fail 'Haruna desktop entry is not in the ISO payload'
 grep -Fq 'com.github.neithern.g4music.desktop' <<<"$manifest" || fail 'Gapless desktop entry is not in the ISO payload'
 grep -Fq 'galculator.desktop' <<<"$manifest" || fail 'Galculator desktop entry is not in the ISO payload'
-grep -Fq 'pcmanfm.desktop' <<<"$manifest" || fail 'PCManFM desktop entry is not in the ISO payload'
+grep -Fq '/usr/share/applications/pcmanfm-qt.desktop' <<<"$manifest" || fail 'PCManFM-Qt desktop entry is not in the ISO payload'
+redbean_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/bin/redbean)
+grep -Fq 'exec quickshell -p /usr/share/redbean/shell.qml "$@"' <<<"$redbean_launcher" \
+  || fail 'Redbean does not launch its packaged Quickshell UI'
+desktop_surface=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-pcmanfm-desktop)
+grep -Fq 'exec pcmanfm-qt --desktop --profile=dinx' <<<"$desktop_surface" \
+  || fail 'PCManFM-Qt does not own the desktop surface'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
 grep -Fq 'audionaut.desktop' <<<"$manifest" || fail 'Audionaut desktop entry is not in the ISO payload'
 gtk3_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-3.0/settings.ini)
@@ -1296,6 +1340,13 @@ grep -Fq 'start_required wm kwm' <<<"$session_supervisor" || fail 'River session
 grep -Fq 'start_required shikane shikane' <<<"$session_supervisor" || fail 'River session supervisor does not require the display authority'
 grep -Fq 'start_required policykit lxqt-policykit-agent' <<<"$session_supervisor" || fail 'River session supervisor does not require the Polkit authentication agent'
 grep -Fq 'start_required idle "$libexec_dir/dinx-idle"' <<<"$session_supervisor" || fail 'River session supervisor does not require the DINX idle manager'
+grep -Fq 'start_required shell redbean' <<<"$session_supervisor" || fail 'River session supervisor does not require Redbean'
+grep -Fq 'start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"' <<<"$session_supervisor" || fail 'River session supervisor does not require the PCManFM-Qt desktop'
+grep -Fq 'dinx-desktop-first-run' <<<"$session_supervisor" \
+  || fail 'River session supervisor does not run the GTK4 first-run wizard'
+first_run_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-desktop-first-run)
+grep -Fq '/usr/bin/dinx-first-run' <<<"$first_run_helper" \
+  || fail 'installed first-run helper does not launch the GTK4 wizard'
 if grep -Eiq 'labwc|noctalia|systemd|uwsm' <<<"$river_session
 $river_init
 $session_supervisor"; then
@@ -1321,7 +1372,7 @@ users_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc
 grep -Fq 'shell: /bin/fish' <<<"$users_config" || fail 'Calamares user shell is not Fish'
 grep -Fq '    - render' <<<"$users_config" || fail 'Calamares users are missing DRM render-node access'
 mimeapps_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/mimeapps.list)
-grep -Fq 'inode/directory=pcmanfm.desktop;' <<<"$mimeapps_config" || fail 'PCManFM is not the default directory handler'
+grep -Fq 'inode/directory=pcmanfm-qt.desktop;' <<<"$mimeapps_config" || fail 'PCManFM-Qt is not the default directory handler'
 grep -Fq 'text/html=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default HTML handler'
 grep -Fq 'application/xhtml+xml=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default XHTML handler'
 grep -Fq 'x-scheme-handler/http=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default HTTP handler'
@@ -1667,7 +1718,7 @@ while IFS='|' read -r path english portuguese command; do
   launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$path")
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'
-usr/local/share/applications/pcmanfm.desktop|File Manager|Gerenciador de Arquivos|pcmanfm %U
+usr/local/share/applications/pcmanfm-qt.desktop|File Manager|Gerenciador de Arquivos|pcmanfm-qt %U
 usr/share/applications/audionaut.desktop|Audionaut|Audionaut|audionaut %F
 usr/local/share/applications/galculator.desktop|Calculator|Calculadora|galculator
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
@@ -1769,4 +1820,4 @@ grep -Fq 'before = greetd' <<<"$live_autologin_service" \
 live_passwd=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/passwd)
 grep -Eq '^dinx:' <<<"$live_passwd" || fail 'live session user dinx is missing'
 
-printf 'ISO content check passed: DINX wordmark/boot-mark branding is present in the live and installed GRUB themes and Calamares; DINX ships one fixed dark appearance with no logo wallpaper; upstream desktop icon choices remain unchanged; River/KWM is the sole live session and starts directly under dinit, agreety via greetd remains installed-only, no systemd/UWSM or legacy X11, no retired compositor payload, optional gaming and BC-250 payloads excluded, and base storage/display/desktop/installer payload checks passed.\n'
+printf 'ISO content check passed: DINX wordmark/boot-mark branding is present in the live and installed GRUB themes and Calamares; DINX ships one fixed dark appearance with no logo wallpaper; upstream desktop icon choices remain unchanged; River/KWM/Redbean is the sole live session and starts directly under dinit, agreety via greetd remains installed-only, no systemd/UWSM or legacy X11, no retired compositor payload, optional gaming and BC-250 payloads excluded, and base storage/display/desktop/installer payload checks passed.\n'

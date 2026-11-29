@@ -2,65 +2,66 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-pkgdir="$root/distro/packages/dinx-dock"
+pkgdir="$root/distro/packages/redbean"
 pkgbuild="$pkgdir/PKGBUILD"
-control="$pkgdir/dinx-dockctl"
-frontend="$pkgdir/src/main.zig"
-desktop="$pkgdir/resources/dinx-dock.desktop"
+launcher="$pkgdir/redbean"
+backend="$pkgdir/src/main.zig"
+shell="$pkgdir/qml/shell.qml"
 supervisor="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
+zenkai="$root/distro/packages/zenkai/PKGBUILD"
 
 fail() {
-  printf 'dinx_dock_contract: %s\n' "$*" >&2
+  printf 'redbean_contract: %s\n' "$*" >&2
   exit 1
 }
 
-for path in "$pkgbuild" "$frontend" "$desktop" "$supervisor" "$profile"; do
+for path in "$pkgbuild" "$launcher" "$backend" "$shell" "$supervisor" "$profile" "$zenkai"; do
   [[ -r "$path" ]] || fail "missing input: $path"
 done
 
-# Package identity: an in-tree Zig app linking the layer-shell protocol.
-grep -Fqx 'pkgname=dinx-dock' "$pkgbuild" || fail 'PKGBUILD package name is not dinx-dock'
-grep -Eq '^[[:space:]]*source=\(\)[[:space:]]*$' "$pkgbuild" || fail 'dinx-dock must build from its checked-in source tree'
-grep -Fq 'gtk4-layer-shell' "$pkgbuild" || fail 'dinx-dock does not link the Wayland layer-shell library'
-grep -Fq 'install -Dm755 "$srcdir/stage/bin/dinx-dock" "$pkgdir/usr/bin/dinx-dock"' "$pkgbuild" \
-  || fail 'dinx-dock is not installed to /usr/bin/dinx-dock'
-grep -Fq 'install -Dm755 dinx-dockctl "$pkgdir/usr/bin/dinx-dockctl"' "$pkgbuild" \
-  || fail 'dinx-dockctl is not installed'
-[[ -r "$control" ]] || fail 'missing dock control helper'
-grep -Fq 'jq' "$control" || fail 'dock control helper does not update JSON'
+# Redbean owns the Quickshell UI and its Zig desktop/action backend.
+grep -Fqx 'pkgname=redbean' "$pkgbuild" || fail 'Redbean package identity is incorrect'
+grep -Eq '^[[:space:]]*source=\(\)[[:space:]]*$' "$pkgbuild" || fail 'Redbean must build from checked-in source'
+grep -Fq 'quickshell' "$pkgbuild" || fail 'Redbean does not depend on Quickshell'
+grep -Fq 'qt6-declarative' "$pkgbuild" || fail 'Redbean does not depend on Qt6 Declarative'
+grep -Fq '/usr/bin/redbeanctl' "$pkgbuild" || fail 'Redbean backend is not installed'
+grep -Fq '/usr/bin/redbean' "$pkgbuild" || fail 'Redbean launcher is not installed'
+grep -Fq '/usr/share/redbean/shell.qml' "$pkgbuild" || fail 'Redbean shell is not installed'
+grep -Fq '/usr/share/redbean/RedbeanButton.qml' "$pkgbuild" || fail 'Redbean shell button component is not installed'
+grep -Fqx 'exec quickshell -p /usr/share/redbean/shell.qml "$@"' "$launcher" \
+  || fail 'Redbean launcher does not start the packaged Quickshell UI'
+grep -Fq 'import Quickshell' "$shell" || fail 'Redbean shell does not import Quickshell'
+grep -Fq 'PanelWindow {' "$shell" || fail 'Redbean shell lacks a panel'
+grep -Fq 'exclusiveZone:' "$shell" || fail 'Redbean panel does not reserve screen space'
+grep -Fq 'NotificationServer {' "$shell" || fail 'Redbean shell lacks notifications'
+grep -Fq 'SystemTray.items' "$shell" || fail 'Redbean shell lacks a system tray'
+grep -Fq '"/usr/bin/redbeanctl"' "$shell" || fail 'Redbean UI does not use its Zig backend'
+grep -Fq 'launcher.zenkai' "$shell" || fail 'Redbean UI does not expose Zenkai'
+grep -Fq 'launcher.files' "$shell" || fail 'Redbean UI does not expose the file manager'
+grep -Fq '"pcmanfm-qt.desktop"' "$backend" || fail 'Redbean backend does not launch PCManFM-Qt'
+grep -Fq '"/usr/bin/zenkai"' "$backend" || fail 'Redbean backend does not launch Zenkai'
+grep -Fq 'g_desktop_app_info_new' "$backend" || fail 'Redbean backend does not resolve desktop IDs'
+grep -Fq 'validDesktopId' "$backend" || fail 'Redbean backend does not validate desktop IDs'
+grep -Fq 'start_required shell redbean' "$supervisor" || fail 'session supervisor does not require Redbean'
+grep -Fqx '    - redbean' "$profile" || fail 'profile does not ship Redbean'
+grep -Fqx '    - quickshell' "$profile" || fail 'profile does not ship Quickshell'
 
-# The dock reads the shared appearance file and honors every placement,
-# including the `none` member, which must exit before any display connection.
-grep -Fq 'dinx/appearance.json' "$frontend" || fail 'dinx-dock does not read the shared appearance file'
-# The three placed edges are the parsed JSON strings; `none` is the enum member
-# that disables the dock instead of drawing it.
-for placement in '"left"' '"right"' '"bottom"'; do
-  grep -Fq "$placement" "$frontend" || fail "dinx-dock does not handle the dock placement: $placement"
+# Zenkai is a checksum-pinned release, shipped as an actual package and launcher.
+grep -Fqx 'pkgname=zenkai' "$zenkai" || fail 'Zenkai package identity is incorrect'
+grep -Fqx 'pkgver=1.7' "$zenkai" || fail 'Zenkai release pin changed'
+grep -Fqx "sha256sums=('307c8abd7cfebaa6b8e45363f58c36a6c03abc247ffb5553b2b61d15ae88d5b8')" "$zenkai" \
+  || fail 'Zenkai release checksum changed'
+grep -Fq 'github.com/dayvster/zenkai/releases/download/v${pkgver}' "$zenkai" \
+  || fail 'Zenkai source is not tied to its pinned release'
+for payload in /usr/bin/zenkai /usr/share/applications/zenkai.desktop; do
+  grep -Fq "$payload" "$zenkai" || fail "Zenkai package does not install $payload"
 done
-grep -Fq '.none' "$frontend" || fail 'dinx-dock has no way to disable the dock'
-grep -Fq 'gtk_layer_set_anchor' "$frontend" || fail 'dinx-dock does not anchor to the layer shell'
-grep -Fq 'gtk_layer_auto_exclusive_zone_enable' "$frontend" \
-  || fail 'dinx-dock does not reserve exclusive screen space'
-grep -Fq 'favorites' "$frontend" || fail 'dinx-dock does not expose user-configurable favorites'
-grep -Fq 'show_activity' "$frontend" || fail 'dinx-dock does not expose activity indicator settings'
-grep -Fq 'dinx-dock-box' "$frontend" || fail 'dinx-dock has no styled surface container'
-grep -Fq 'running' "$frontend" || fail 'dinx-dock has no visual activity marker'
-if grep -Eq 'system\(|popen|execv?[lp]?\(|/bin/sh' "$frontend"; then
-  fail 'dinx-dock executes an arbitrary shell command instead of a fixed desktop entry'
-fi
-# User-visible dock behavior: configurable favorites and running-state refresh.
-grep -Fq 'favorites:' "$frontend" || fail 'dock does not read configurable favorites'
-grep -Fq 'checkRunningApps' "$frontend" || fail 'dock has no running-app indicator'
-grep -Fq 'g_timeout_add_seconds' "$frontend" || fail 'dock does not refresh running indicators'
-if grep -Fq 'parseFromSliceLeaky' "$frontend"; then
-  fail 'dinx-dock must not leak parsed config on reload'
-fi
-grep -Fq 'std.json.parseFromSlice(' "$frontend" || fail 'dinx-dock config reload must use deinit-able JSON parsing'
+grep -Fqx '    - zenkai' "$profile" || fail 'profile does not ship Zenkai'
 
-# Session wiring: the supervisor starts the dock as an optional helper so a
-# missing dock can never blank the desktop, and the roster ships it.
-grep -Fq 'start_optional dock dinx-dock' "$supervisor" || fail 'the supervisor does not start dinx-dock'
-grep -Fq '    - dinx-dock' "$profile" || fail 'the DINX profile does not install dinx-dock'
-
-printf 'dinx_dock_contract package=in-tree layer_shell=true exclusive_zone=true placement=left+right+bottom+none fixed_launcher=true no_shell_exec=true supervisor=optional roster=true systemd=false\n'
+for retired in morghulis dinx-dock pcmanfm; do
+  if grep -Fqx "    - $retired" "$profile"; then
+    fail "retired desktop package remains selected: $retired"
+  fi
+done
+printf 'redbean_contract package=in-tree backend=zig shell=quickshell panel=true notifications=true tray=true zenkai=pinned pcmanfm_qt=true supervisor=required retired_shell=false\n'

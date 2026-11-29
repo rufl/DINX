@@ -27,7 +27,7 @@
     // with a null app_id). default_layout = .float already floats everything;
     // this rule makes it explicit and future-proof.
     .window_rules = .{
-        .{ .app_id = .{ .str = \"\", .match_null = true }, .floating = true },
+        .{ .app_id = .{ .str = ".*", .regex = true, .match_null = true }, .floating = true },
     },
 
     // output rules (empty - inherit upstream)

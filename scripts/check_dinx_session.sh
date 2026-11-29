@@ -359,7 +359,16 @@ kwm_seed_block=$(awk '
 grep -Fq '[ ! -e "$config_home/kwm/config.zon" ]' <<<"$kwm_seed_block" \
   || fail 'River session may overwrite an existing user kwm configuration'
 grep -Fq '[ -r /etc/xdg/kwm/config.zon ]' <<<"$kwm_seed_block" \
-  || fail 'River session seeds kwm config without a readable system default'
+grep -Fq '.default_layout = .float,' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM default layout is not floating'
+grep -Fq '.{ .app_id = .{ .str = ".*", .regex = true, .match_null = true }, .floating = true },' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM does not float every app id, including null app ids'
+! grep -Fq '.str = \"\"' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM floating rule contains invalid escaped ZON quotes'
+grep -Fq 'Earlier DINX images shipped this app-id rule with escaped ZON quotes.' "$river_session" \
+  || fail 'River session does not repair the previously shipped invalid KWM rule'
+grep -Fq '.str = ".*", .regex = true,' "$river_session" \
+  || fail 'River session does not migrate old floating rules to match every app id'
 grep -Fq '/usr/local/libexec/dinx-qt6ct-palette-seed' "$river_session" \
   || fail 'River session does not seed the DINX Qt6ct palette'
 grep -Fq 'target_bytes != trusted_bytes' "$desktop_approval" \

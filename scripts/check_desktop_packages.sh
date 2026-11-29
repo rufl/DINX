@@ -46,7 +46,7 @@ grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher do
 for package in firewalld firewall-config file-roller galculator gapless gparted haruna obs-studio fwupd flatpak pcmanfm pori shikane udisks2 udisks2-btrfs wdisplays papirus-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for disabled_package in pixelorama paintfe blender godot krita inkscape patchy audionaut sane; do
+for disabled_package in mission-center pixelorama paintfe blender godot krita inkscape patchy audionaut sane; do
   if grep -Fqx "    - $disabled_package" "$profile" || grep -Fqx "$disabled_package" <<<"$iso_packages"; then
     fail "$disabled_package is disabled for the NEXT ISO but remains selected"
   fi

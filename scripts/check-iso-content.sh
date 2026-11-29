@@ -314,10 +314,6 @@ required_paths=(
   usr/bin/pori
   usr/local/libexec/pori-mount-service
   usr/bin/file-roller
-  usr/bin/missioncenter
-  usr/share/applications/io.missioncenter.MissionCenter.desktop
-  usr/share/metainfo/io.missioncenter.MissionCenter.metainfo.xml
-  usr/share/licenses/mission-center/COPYING
   usr/bin/obs
   usr/share/applications/com.obsproject.Studio.desktop
   usr/share/metainfo/com.obsproject.Studio.metainfo.xml
@@ -541,8 +537,10 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
   if grep -Eq '(^|[[:space:]])usr/bin/scanimage([[:space:]]|$)' <<<"$image_manifest"; then
     fail 'disabled NEXT SANE scanimage payload remains in the ISO'
   fi
+  if iso_manifest_contains_package mission-center <<<"$image_manifest"; then
+    fail 'disabled NEXT Mission Center package metadata remains in the ISO'
+  fi
 done
-
 for image_manifest in "$manifest" "$livefs_manifest"; do
   if grep -Eq '/var/lib/pacman/local/noto-fonts-[0-9][^/]*/' <<<"$image_manifest"; then
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
@@ -1156,7 +1154,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
       fail "retired package remains in a final ISO filesystem: $retired_package"
     fi
   done
-  for retired_package_metadata in floorp onlyoffice impasto zrythm topgrade; do
+  for retired_package_metadata in floorp onlyoffice impasto zrythm topgrade mission-center; do
     if grep -Eq "/var/lib/pacman/local/${retired_package_metadata}-[^/]*/" <<<"$image_manifest"; then
       fail "retired desktop package metadata remains in a final ISO filesystem: $retired_package_metadata"
     fi
@@ -1460,17 +1458,9 @@ grep -Fq 'Exec=dinxpanel' <<<"$dinxpanel_desktop" || fail 'DINXPanel desktop lau
 grep -Fq 'Icon=org.dinx.DinxPanel' <<<"$dinxpanel_desktop" || fail 'DINXPanel desktop icon contract is missing'
 grep -Fq 'Name=Control Center' <<<"$dinxpanel_desktop" || fail 'DINXPanel English desktop name is missing'
 grep -Fq 'Name[pt_BR]=Central de Controle' <<<"$dinxpanel_desktop" || fail 'DINXPanel Portuguese desktop name is missing'
-mission_center_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/io.missioncenter.MissionCenter.desktop)
-grep -Fq 'Exec=missioncenter' <<<"$mission_center_desktop" || fail 'Mission Center desktop launcher is missing'
-grep -Fq 'Name=Mission Center' <<<"$mission_center_desktop" || fail 'Mission Center desktop name is missing'
-grep -Fq 'Icon=io.missioncenter.MissionCenter' <<<"$mission_center_desktop" || fail 'Mission Center desktop icon contract is missing'
 file_roller_override=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/org.gnome.FileRoller.desktop)
 grep -Fq 'Name[pt_BR]=Descompactador' <<<"$file_roller_override" || fail 'File Roller Portuguese desktop name is missing'
 grep -Fq 'Name=Archive Manager' <<<"$file_roller_override" || fail 'File Roller English desktop name is missing'
-mission_center_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/io.missioncenter.MissionCenter.desktop)
-grep -Fq 'Exec=missioncenter' <<<"$mission_center_desktop" || fail 'Mission Center desktop launcher is missing'
-grep -Fq 'Name=Mission Center' <<<"$mission_center_desktop" || fail 'Mission Center desktop name is missing'
-grep -Fq 'Icon=io.missioncenter.MissionCenter' <<<"$mission_center_desktop" || fail 'Mission Center desktop icon contract is missing'
 while IFS='|' read -r path english portuguese command; do
   launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$path")
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
@@ -1610,4 +1600,4 @@ grep -Fq 'before = greetd' <<<"$live_autologin_service" \
 live_passwd=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/passwd)
 grep -Eq '^dinx:' <<<"$live_passwd" || fail 'live session user dinx is missing'
 
-printf 'ISO content check passed: DINX branding, River/KWM/Morghulis session, Morghulis first-run/theme setup, PCManFM desktop/file-manager defaults, Mission Center, package provenance, optional gaming/BC-250 exclusions, storage/display/desktop/installer payloads, dinit and zstd compression contracts are present.\n'
+printf 'ISO content check passed: DINX branding, River/KWM/Morghulis session, Morghulis first-run/theme setup, PCManFM desktop/file-manager defaults, OBS Studio, package provenance, optional gaming/BC-250 exclusions, storage/display/desktop/installer payloads, dinit and zstd compression contracts are present.\n'

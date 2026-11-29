@@ -454,8 +454,6 @@ trap finish EXIT
               scripts/smoke_calamares_startup.sh
               build_package pori
               pacman_install_local "$package_repo"/pori-*.pkg.tar.zst
-              build_package mission-center
-              pacman_install_local "$package_repo"/mission-center-*.pkg.tar.zst
               build_package dinxpanel
               pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
               build_package shikane

@@ -6,19 +6,29 @@ source_env="$startdir/source.env"
 : "${TUXMANAGER_SOURCE_URL:?missing TUXMANAGER_SOURCE_URL}"
 : "${TUXMANAGER_SOURCE_SHA256:?missing TUXMANAGER_SOURCE_SHA256}"
 pkgver="$TUXMANAGER_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='A Linux Task Manager alternative built with Qt6'
 arch=('x86_64')
 url='https://github.com/benapetr/TuxManager'
 license=('GPL-3.0-or-later')
-depends=('glibc' 'hicolor-icon-theme' 'libgcc' 'libstdc++' 'qt6-base')
+depends=('dinit' 'glibc' 'hicolor-icon-theme' 'libgcc' 'libstdc++' 'polkit' 'qt6-base')
 makedepends=('qt6-tools')
-source=("$pkgname-$pkgver.tar.gz::$TUXMANAGER_SOURCE_URL" "dinit-servicehelper.patch")
-sha256sums=("$TUXMANAGER_SOURCE_SHA256" "SKIP")
+source=(
+  "$pkgname-$pkgver.tar.gz::$TUXMANAGER_SOURCE_URL"
+  'tuxmanager-dinit.patch'
+)
+sha256sums=(
+  "$TUXMANAGER_SOURCE_SHA256"
+  '1bcbf44dcb1e8507223e78f33f4001621c20cfb896b5a4f91b8623a590b4a720'
+)
+
+prepare() {
+  cd "$srcdir/TuxManager-$pkgver"
+  patch --fuzz=0 --forward --strip=1 < "$srcdir/tuxmanager-dinit.patch"
+}
 
 build() {
   cd "$srcdir/TuxManager-$pkgver"
-  patch -Np1 -i "$startdir/dinit-servicehelper.patch"
   qmake6 src/TuxManager.pro
   make
 }

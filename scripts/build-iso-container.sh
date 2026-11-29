@@ -284,7 +284,8 @@ trap finish EXIT
                 local package_dir="/workspace/distro/packages/$package_name"
                 local package_started=$SECONDS
                 local package_output="/tmp/dinx-package-output/$package_name"
-                local package_source_cache="$makepkg_source_cache/$package_name"
+                # Scope downloaded sources by the builder recipe. Broad cache restores can contain a same-named AppImage from an older package pin; makepkg validates it but does not redownload checksum failures.
+                local package_source_cache="$makepkg_source_cache/${package_name}-${package_cache_recipe_sha256}"
                 local package_makepkg_conf="/tmp/dinx-makepkg-$package_name.conf"
                 local status archive archive_name installed_packages_sha256 cache_key force_source_build
                 local -a extra_env=(

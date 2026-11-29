@@ -10,13 +10,13 @@ glue="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-des
 theme_sync="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-sync-session-theme"
 supervisor="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
-
+kwm_config="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/xdg/kwm/config.zon"
 fail() {
   printf 'dinx_first_run_contract: %s\n' "$*" >&2
   exit 1
 }
 
-for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$supervisor" "$profile"; do
+for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$supervisor" "$profile" "$kwm_config"; do
   [[ -r "$path" ]] || fail "missing input: $path"
 done
 
@@ -29,21 +29,44 @@ grep -Fq 'install -Dm755 "$srcdir/stage/bin/dinx-first-run" "$pkgdir/usr/bin/din
 grep -Fqx 'Exec=dinx-first-run' "$desktop" || fail 'first-run desktop entry launch command is incorrect'
 grep -Fqx 'NoDisplay=true' "$desktop" || fail 'first-run must not appear in the application menu'
 
-# The wizard writes the two state files the rest of the session reads.
+# The GTK4 wizard persists appearance and installer inputs for the Qt6 shell,
+# without configuring the retired GTK shell or its separate dock.
 grep -Fq 'dinx/appearance.json' "$frontend" || fail 'first-run does not write the shared appearance file'
 grep -Fq 'installer-preferences.json' "$frontend" || fail 'first-run does not persist Calamares installer preferences'
 grep -Fq 'desktop-first-run-complete' "$frontend" || fail 'first-run has no completion marker'
-grep -Fq 'com.arkye.morghulis' "$frontend" || fail 'first-run does not target the Morghulis settings schema'
-grep -Fq 'navbar-anchor' "$frontend" || fail 'first-run does not set the Morghulis bar position'
-grep -Fq 'dinx-dock' "$frontend" || fail 'first-run does not reload the dock after a placement change'
-for placement in '"left"' '"right"' '"bottom"' '"none"'; do
-  grep -Fq "$placement" "$frontend" || fail "first-run does not offer the dock placement: $placement"
-done
+grep -Fq 'const Bar = enum { top, bottom };' "$frontend" \
+  || fail 'first-run does not offer top and bottom Redbean bar placements'
+grep -Fq 'bar: Bar = .bottom' "$frontend" || fail 'first-run default bar placement is not bottom'
+grep -Fq '"bar":"{s}"' "$frontend" || fail 'first-run does not persist Redbean bar placement in appearance.json'
+if grep -Eiq 'com\.arkye\.morghulis|navbar-anchor|dinx-dock' "$frontend"; then
+  fail 'first-run still configures the retired shell or dock'
+fi
+# The interactive wizard must not flash the light Adwaita default before the
+# user's appearance choice is committed.
+grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK' "$frontend" \
+  || fail 'first-run does not force the dark libadwaita scheme at startup'
+grep -Fq '    .width = 0,' "$kwm_config" \
+  || fail 'KWM window border must be disabled so GTK rounded borders are not wrapped by a square compositor border'
+grep -Fq '0x3a4352ff' "$kwm_config" \
+  || fail 'KWM focused border is not the neutral DINX border'
 for variant in 'prefer-dark' 'prefer-light'; do
   grep -Fq "$variant" "$frontend" || fail "first-run does not offer the $variant color scheme"
 done
-for family in DINX Skeuos Orchis Fluent Jasper; do
+for family in Skeuos Orchis Fluent Jasper; do
   grep -Fq "$family" "$frontend" || fail "first-run does not offer the $family theme family"
+done
+grep -Fq 'theme: Theme = .orchis' "$frontend" || fail 'first-run default theme is not Orchis'
+if grep -Fq '    "DINX",' "$frontend"; then
+  fail 'first-run still offers the retired DINX GTK theme'
+fi
+for language in 'en-US' 'pt-BR' '"fr"' '"de"' '"nl"' '"da"' 'pt-PT' '"es"' '"it"' 'en-GB' '"uk"' '"ja"' 'zh-CN' 'zh-TW'; do
+  grep -Fq "$language" "$frontend" || fail "first-run does not support EuroOffice language: $language"
+done
+for locale in en_US.UTF-8 pt_BR.UTF-8 fr_FR.UTF-8 de_DE.UTF-8 nl_NL.UTF-8 da_DK.UTF-8 pt_PT.UTF-8 es_ES.UTF-8 it_IT.UTF-8 en_GB.UTF-8 uk_UA.UTF-8 ja_JP.UTF-8 zh_CN.UTF-8 zh_TW.UTF-8; do
+  grep -Fq "$locale" "$frontend" || fail "first-run does not generate locale: $locale"
+done
+for location in America/New_York America/Chicago America/Denver America/Los_Angeles America/Anchorage Pacific/Honolulu America/Sao_Paulo America/Manaus America/Rio_Branco America/Noronha Europe/Paris Europe/Berlin Europe/Amsterdam Europe/Copenhagen Europe/Lisbon Atlantic/Madeira Atlantic/Azores Europe/Madrid Atlantic/Canary Europe/Rome Europe/London Europe/Kyiv Asia/Tokyo Asia/Shanghai Asia/Urumqi Asia/Taipei; do
+  grep -Fq "$location" "$frontend" || fail "first-run does not offer location: $location"
 done
 grep -Fq 'c.adw_window_title_new("DINX", "Configuração inicial / Initial setup")' "$frontend" \
   || fail 'first-run header does not expose DINX setup identity'
@@ -57,11 +80,13 @@ grep -Fq 'c.adw_application_window_set_content(window, toolbar);' "$frontend" \
 sh -n "$glue" || fail 'first-run glue has invalid shell syntax'
 grep -Fq 'DINX_FIRST_RUN_COMMAND' "$glue" || fail 'first-run glue does not allow overriding the wizard command'
 grep -Fq 'dinx-sync-session-theme' "$glue" || fail 'first-run glue does not run the theme synchronizer'
-if ! awk '/run_wizard[[:space:]]*$/{wizard=NR} /dinx-sync-session-theme/{if (!sync) sync=NR} END { exit !(sync && wizard && sync < wizard) }' "$glue"; then
-  fail 'first-run glue does not apply the dark default before launching the wizard'
+if ! grep -Fq "GTK_THEME='Orchis-Dark'" "$glue" \
+  || ! grep -Fq 'GTK_APPLICATION_PREFER_DARK_THEME=1' "$glue" \
+  || ! grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK=1' "$glue"; then
+  fail 'first-run glue does not force the Orchis dark toolkit environment before launching the wizard'
 fi
 grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the locale to session children'
 grep -Fq 'dinx-desktop-first-run' "$supervisor" || fail 'the supervisor does not run the first-run glue'
 grep -Fq '    - dinx-first-run' "$profile" || fail 'the DINX profile does not install dinx-first-run'
 
-printf 'dinx_first_run_contract package=in-tree appearance=true installer_preferences=true marker=true morghulis_bar=true dock_placement=true theme_variant=true glue=locale+sync supervisor_hook=true systemd=false\n'
+printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=true installer_preferences=true marker=true redbean_bar=appearance_json theme_variant=true glue=locale+sync supervisor_hook=true systemd=false\n'

@@ -1,0 +1,113 @@
+#pragma once
+#ifndef EXTRAS_KIO_LIBAPPLICATIONLAUNCHERJOB_H
+#define EXTRAS_KIO_LIBAPPLICATIONLAUNCHERJOB_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "../qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#if defined(WORKAROUND_INNER_CLASS_DEFINITION_KIO__ApplicationLauncherJob)
+typedef KIO::ApplicationLauncherJob KIO__ApplicationLauncherJob;
+#endif
+#else
+typedef struct KDesktopFileAction KDesktopFileAction;
+typedef struct KIO__ApplicationLauncherJob KIO__ApplicationLauncherJob;
+typedef struct KJob KJob;
+typedef struct KServiceAction KServiceAction;
+typedef struct QChildEvent QChildEvent;
+typedef struct QEvent QEvent;
+typedef struct QMetaMethod QMetaMethod;
+typedef struct QMetaObject QMetaObject;
+typedef struct QObject QObject;
+typedef struct QTimerEvent QTimerEvent;
+typedef struct QUrl QUrl;
+#endif
+
+KIO__ApplicationLauncherJob* KIO__ApplicationLauncherJob_new(const KServiceAction* serviceAction);
+KIO__ApplicationLauncherJob* KIO__ApplicationLauncherJob_new2(const KDesktopFileAction* desktopFileAction);
+KIO__ApplicationLauncherJob* KIO__ApplicationLauncherJob_new3();
+KIO__ApplicationLauncherJob* KIO__ApplicationLauncherJob_new4(const KServiceAction* serviceAction, QObject* parent);
+KIO__ApplicationLauncherJob* KIO__ApplicationLauncherJob_new5(const KDesktopFileAction* desktopFileAction, QObject* parent);
+KIO__ApplicationLauncherJob* KIO__ApplicationLauncherJob_new6(QObject* parent);
+void KIO__ApplicationLauncherJob_SetUrls(KIO__ApplicationLauncherJob* self, const libqt_list /* of QUrl* */ urls);
+void KIO__ApplicationLauncherJob_SetRunFlags(KIO__ApplicationLauncherJob* self, int runFlags);
+void KIO__ApplicationLauncherJob_SetSuggestedFileName(KIO__ApplicationLauncherJob* self, const libqt_string suggestedFileName);
+void KIO__ApplicationLauncherJob_SetStartupId(KIO__ApplicationLauncherJob* self, const libqt_string startupId);
+void KIO__ApplicationLauncherJob_Start(KIO__ApplicationLauncherJob* self);
+long long KIO__ApplicationLauncherJob_Pid(const KIO__ApplicationLauncherJob* self);
+libqt_list /* of long long */ KIO__ApplicationLauncherJob_Pids(const KIO__ApplicationLauncherJob* self);
+void KIO__ApplicationLauncherJob_OnStart(KIO__ApplicationLauncherJob* self, intptr_t slot);
+void KIO__ApplicationLauncherJob_SuperStart(KIO__ApplicationLauncherJob* self);
+QMetaObject* KIO__ApplicationLauncherJob_MetaObject(const KIO__ApplicationLauncherJob* self);
+void KIO__ApplicationLauncherJob_OnMetaObject(KIO__ApplicationLauncherJob* self, intptr_t slot);
+QMetaObject* KIO__ApplicationLauncherJob_SuperMetaObject(const KIO__ApplicationLauncherJob* self);
+void* KIO__ApplicationLauncherJob_Metacast(KIO__ApplicationLauncherJob* self, const char* param1);
+void KIO__ApplicationLauncherJob_OnMetacast(KIO__ApplicationLauncherJob* self, intptr_t slot);
+void* KIO__ApplicationLauncherJob_SuperMetacast(KIO__ApplicationLauncherJob* self, const char* param1);
+int KIO__ApplicationLauncherJob_Metacall(KIO__ApplicationLauncherJob* self, int param1, int param2, void** param3);
+void KIO__ApplicationLauncherJob_OnMetacall(KIO__ApplicationLauncherJob* self, intptr_t slot);
+int KIO__ApplicationLauncherJob_SuperMetacall(KIO__ApplicationLauncherJob* self, int param1, int param2, void** param3);
+bool KIO__ApplicationLauncherJob_DoKill(KIO__ApplicationLauncherJob* self);
+void KIO__ApplicationLauncherJob_OnDoKill(KIO__ApplicationLauncherJob* self, intptr_t slot);
+bool KIO__ApplicationLauncherJob_SuperDoKill(KIO__ApplicationLauncherJob* self);
+bool KIO__ApplicationLauncherJob_DoSuspend(KIO__ApplicationLauncherJob* self);
+void KIO__ApplicationLauncherJob_OnDoSuspend(KIO__ApplicationLauncherJob* self, intptr_t slot);
+bool KIO__ApplicationLauncherJob_SuperDoSuspend(KIO__ApplicationLauncherJob* self);
+bool KIO__ApplicationLauncherJob_DoResume(KIO__ApplicationLauncherJob* self);
+void KIO__ApplicationLauncherJob_OnDoResume(KIO__ApplicationLauncherJob* self, intptr_t slot);
+bool KIO__ApplicationLauncherJob_SuperDoResume(KIO__ApplicationLauncherJob* self);
+libqt_string KIO__ApplicationLauncherJob_ErrorString(const KIO__ApplicationLauncherJob* self);
+void KIO__ApplicationLauncherJob_OnErrorString(KIO__ApplicationLauncherJob* self, intptr_t slot);
+libqt_string KIO__ApplicationLauncherJob_SuperErrorString(const KIO__ApplicationLauncherJob* self);
+bool KIO__ApplicationLauncherJob_Event(KIO__ApplicationLauncherJob* self, QEvent* event);
+void KIO__ApplicationLauncherJob_OnEvent(KIO__ApplicationLauncherJob* self, intptr_t slot);
+bool KIO__ApplicationLauncherJob_SuperEvent(KIO__ApplicationLauncherJob* self, QEvent* event);
+bool KIO__ApplicationLauncherJob_EventFilter(KIO__ApplicationLauncherJob* self, QObject* watched, QEvent* event);
+void KIO__ApplicationLauncherJob_OnEventFilter(KIO__ApplicationLauncherJob* self, intptr_t slot);
+bool KIO__ApplicationLauncherJob_SuperEventFilter(KIO__ApplicationLauncherJob* self, QObject* watched, QEvent* event);
+void KIO__ApplicationLauncherJob_TimerEvent(KIO__ApplicationLauncherJob* self, QTimerEvent* event);
+void KIO__ApplicationLauncherJob_OnTimerEvent(KIO__ApplicationLauncherJob* self, intptr_t slot);
+void KIO__ApplicationLauncherJob_SuperTimerEvent(KIO__ApplicationLauncherJob* self, QTimerEvent* event);
+void KIO__ApplicationLauncherJob_ChildEvent(KIO__ApplicationLauncherJob* self, QChildEvent* event);
+void KIO__ApplicationLauncherJob_OnChildEvent(KIO__ApplicationLauncherJob* self, intptr_t slot);
+void KIO__ApplicationLauncherJob_SuperChildEvent(KIO__ApplicationLauncherJob* self, QChildEvent* event);
+void KIO__ApplicationLauncherJob_CustomEvent(KIO__ApplicationLauncherJob* self, QEvent* event);
+void KIO__ApplicationLauncherJob_OnCustomEvent(KIO__ApplicationLauncherJob* self, intptr_t slot);
+void KIO__ApplicationLauncherJob_SuperCustomEvent(KIO__ApplicationLauncherJob* self, QEvent* event);
+void KIO__ApplicationLauncherJob_ConnectNotify(KIO__ApplicationLauncherJob* self, const QMetaMethod* signal);
+void KIO__ApplicationLauncherJob_OnConnectNotify(KIO__ApplicationLauncherJob* self, intptr_t slot);
+void KIO__ApplicationLauncherJob_SuperConnectNotify(KIO__ApplicationLauncherJob* self, const QMetaMethod* signal);
+void KIO__ApplicationLauncherJob_DisconnectNotify(KIO__ApplicationLauncherJob* self, const QMetaMethod* signal);
+void KIO__ApplicationLauncherJob_OnDisconnectNotify(KIO__ApplicationLauncherJob* self, intptr_t slot);
+void KIO__ApplicationLauncherJob_SuperDisconnectNotify(KIO__ApplicationLauncherJob* self, const QMetaMethod* signal);
+void KIO__ApplicationLauncherJob_SetCapabilities(KIO__ApplicationLauncherJob* self, int capabilities);
+bool KIO__ApplicationLauncherJob_IsFinished(const KIO__ApplicationLauncherJob* self);
+void KIO__ApplicationLauncherJob_SetError(KIO__ApplicationLauncherJob* self, int errorCode);
+void KIO__ApplicationLauncherJob_SetErrorText(KIO__ApplicationLauncherJob* self, const libqt_string errorText);
+void KIO__ApplicationLauncherJob_SetProcessedAmount(KIO__ApplicationLauncherJob* self, int unit, unsigned long long amount);
+void KIO__ApplicationLauncherJob_SetTotalAmount(KIO__ApplicationLauncherJob* self, int unit, unsigned long long amount);
+void KIO__ApplicationLauncherJob_SetProgressUnit(KIO__ApplicationLauncherJob* self, int unit);
+void KIO__ApplicationLauncherJob_SetPercent(KIO__ApplicationLauncherJob* self, unsigned long percentage);
+void KIO__ApplicationLauncherJob_EmitResult(KIO__ApplicationLauncherJob* self);
+void KIO__ApplicationLauncherJob_EmitPercent(KIO__ApplicationLauncherJob* self, unsigned long long processedAmount, unsigned long long totalAmount);
+void KIO__ApplicationLauncherJob_EmitSpeed(KIO__ApplicationLauncherJob* self, unsigned long speed);
+void KIO__ApplicationLauncherJob_StartElapsedTimer(KIO__ApplicationLauncherJob* self);
+QObject* KIO__ApplicationLauncherJob_Sender(const KIO__ApplicationLauncherJob* self);
+int KIO__ApplicationLauncherJob_SenderSignalIndex(const KIO__ApplicationLauncherJob* self);
+int KIO__ApplicationLauncherJob_Receivers(const KIO__ApplicationLauncherJob* self, const char* signal);
+bool KIO__ApplicationLauncherJob_IsSignalConnected(const KIO__ApplicationLauncherJob* self, const QMetaMethod* signal);
+void KIO__ApplicationLauncherJob_Delete(KIO__ApplicationLauncherJob* self);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

@@ -4,7 +4,6 @@ mkinitcpio
 base-devel
 blueprint-compiler
 bubblewrap
-bash-completion
 btop
 curl
 clang
@@ -65,6 +64,7 @@ mesa
 meson
 nano
 ninja
+nodejs
 openssh
 pango
 pcre2
@@ -77,10 +77,12 @@ seatd
 shared-mime-info
 sqlite
 texinfo
+unzip
 tmux
 util-linux
 wayland
 wayland-protocols
+webkit2gtk-4.1
 vim
 xorg-xwayland
 xdg-desktop-portal
@@ -89,3 +91,4 @@ xorg-server-xvfb
 xz
 zlib
 rust
+rsync

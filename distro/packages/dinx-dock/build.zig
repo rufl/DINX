@@ -1,55 +1,36 @@
-// SPDX-FileCopyrightText: 2026 DINX Contributors
-// SPDX-License-Identifier: Apache-2.0
 const std = @import("std");
+const qt6 = @import("libqt6zig");
 
-pub fn build(b: *std.Build) void {
-    const target = b.standardTargetOptions(.{});
+pub fn build(b: *std.Build) !void {
     const optimize = b.standardOptimizeOption(.{});
-    const c_translate = b.addTranslateC(.{
-        .root_source_file = b.path("src/gtk.h"),
-        .target = target,
-        .optimize = optimize,
-        .link_libc = true,
+    const target = b.standardTargetOptions(.{});
+    const empty_paths: []const []const u8 = &.{};
+    const qt6zig = b.dependency("libqt6zig", .{ .target = target, .optimize = optimize, .@"extra-paths" = empty_paths });
+
+    const exe = b.addExecutable(.{
+        .name = "dinx-dock",
+        .root_module = b.createModule(.{ .root_source_file = b.path("src/main.zig"), .target = target, .optimize = optimize, .link_libc = true }),
     });
-    const c_include_paths = [_][]const u8{
-        "/usr/include/gtk4-layer-shell",
-        "/usr/include/gtk-4.0",
-        "/usr/include/gio-unix-2.0",
-        "/usr/include/pango-1.0",
-        "/usr/include/harfbuzz",
-        "/usr/include/gdk-pixbuf-2.0",
-        "/usr/include/glycin-2",
-        "/usr/include/cairo",
-        "/usr/include/freetype2",
-        "/usr/include/libpng16",
-        "/usr/include/pixman-1",
-        "/usr/include/graphene-1.0",
-        "/usr/lib/graphene-1.0/include",
-        "/usr/include/fribidi",
-        "/usr/include/libmount",
-        "/usr/include/blkid",
-        "/usr/include/ministream",
-        "/usr/include/glib-2.0",
-        "/usr/lib/glib-2.0/include",
-        "/usr/include/sysprof-6",
+    exe.root_module.addImport("libqt6zig", qt6zig.module("libqt6zig"));
+    exe.root_module.linkSystemLibrary("LayerShellQtInterface", .{});
+
+    const wrapper_libs: []const []const u8 = &.{
+        "qapplication", "qwidget", "qicon", "qpushbutton", "qboxlayout", "qabstractbutton", "qprocess", "qtimer", "qmenu", "qaction", "shell", "window",
     };
-    for (c_include_paths) |path| c_translate.addIncludePath(.{ .cwd_relative = path });
-    const c_module = c_translate.createModule();
-    const module = b.createModule(.{
-        .root_source_file = b.path("src/main.zig"),
-        .target = target,
-        .optimize = optimize,
-        .link_libc = true,
+    for (wrapper_libs) |lib| exe.root_module.linkLibrary(qt6zig.artifact(lib));
+
+    try qt6.configureQtExeRootModule(b, exe, .{
+        .extra_paths = empty_paths,
+        .macos_libraries = empty_paths,
+        .win_libs = empty_paths,
+        .win_qt_dir = "",
+        .win_root = "",
+        .win_steps = &.{},
     });
-    module.addImport("c", c_module);
-    const exe = b.addExecutable(.{ .name = "dinx-dock", .root_module = module });
-    exe.root_module.addIncludePath(.{ .cwd_relative = "/usr/include/gtk4-layer-shell" });
-    exe.root_module.linkSystemLibrary("gtk4", .{});
-    exe.root_module.linkSystemLibrary("gtk4-layer-shell", .{});
     b.installArtifact(exe);
 
     const run_step = b.step("run", "Run DINX Dock");
     const run_cmd = b.addRunArtifact(exe);
-    run_cmd.addPassthruArgs();
     run_step.dependOn(&run_cmd.step);
+    run_cmd.addPassthruArgs();
 }

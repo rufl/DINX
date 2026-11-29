@@ -1,6 +1,6 @@
-tag=blender/v5.2.3-dinx1
-version=5.2.3
-pkgrel=1
-package=blender-5.2.3-3-x86_64.pkg.tar.zst
-full_package=blender-full-5.2.3-1-x86_64.pkg.tar.zst
+tag=blender/v5.3.0-dinx2
+version=5.3.0
+pkgrel=2
+package=blender-17.5.3.0-4-x86_64.pkg.tar.zst
+full_package=blender-full-5.3.0-2-x86_64.pkg.tar.zst
 sha256sums=SHA256SUMS

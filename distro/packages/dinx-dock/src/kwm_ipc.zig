@@ -1,5 +1,3 @@
-// SPDX-FileCopyrightText: 2026 DINX Contributors
-// SPDX-License-Identifier: Apache-2.0
 const std = @import("std");
 
 const max_windows = 64;
@@ -34,7 +32,6 @@ pub const Snapshot = struct {
     session_id: u64 = 0,
     windows: [max_windows]Window = undefined,
     count: usize = 0,
-
 };
 
 pub fn query(path: [:0]const u8) !Snapshot {
@@ -70,7 +67,7 @@ fn command(path: [:0]const u8, operation: []const u8, session_id: u64, window_id
 }
 
 fn connectSocket(path: [:0]const u8) !c_int {
-    const fd = socket(1, 5, 0); // AF_UNIX, SOCK_SEQPACKET
+    const fd = socket(1, 5, 0);
     if (fd < 0) return error.SocketCreateFailed;
     errdefer _ = close(fd);
 
@@ -82,12 +79,12 @@ fn connectSocket(path: [:0]const u8) !c_int {
 }
 
 fn sendPacket(fd: c_int, bytes: []const u8) !void {
-    const count = send(fd, bytes.ptr, bytes.len, 0x4000); // MSG_NOSIGNAL
+    const count = send(fd, bytes.ptr, bytes.len, 0x4000);
     if (count < 0 or @as(usize, @intCast(count)) != bytes.len) return error.SendFailed;
 }
 
 fn parseSnapshot(bytes: []const u8) !Snapshot {
-    var snapshot = Snapshot{ .session_id = 0, .windows = undefined, .count = 0 };
+    var snapshot = Snapshot{};
     var lines = std.mem.splitScalar(u8, bytes, '\n');
     const header = lines.next() orelse return error.InvalidResponse;
     var header_fields = std.mem.tokenizeScalar(u8, header, ' ');

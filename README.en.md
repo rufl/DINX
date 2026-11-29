@@ -80,16 +80,9 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 | Base | Artix Linux x86_64 with dinit |
 | Next milestone | System Beta 0.1: planned, not released, and undated |
 | Gaming qualification | Separate P5 track; not complete |
-## Morghulis — session shell
+## Redbean — session shell
 
-**Morghulis** is the DINX Wayland desktop shell for the River + KWM session. It is built on **Astal** with **GTK4/libadwaita** and compiles without **libgtop** (dropped from the Artix repos in 2026); uptime is read from `/proc/uptime` via a DINX patch.
-
-Beta 0.1 is planned, with no release date set. The goal is to qualify the River/KWM/Morghulis session on dinit and the installation, update and recovery paths on a declared physical hardware matrix. Release requires physical network, audio, GPU/display and suspend testing, plus installation and recovery on disposable disks, signed updates and documented limits.
-
-The [GitHub release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) is **under 2 GiB** (`2,147,483,648` bytes); DINX has no smaller 1.8-billion-byte target. Alpha 12 is published as a direct ISO of 1,836,830,720 bytes, below that limit. Future ISOs must stay below it to publish as a direct asset. P5 gaming remains separate: Beta 0.1 will not claim support without real DRM, Steam, controller and audio tests. The session uses River/KWM/Morghulis with dinit, without systemd or UWSM.
-
-
-Alpha 12 is published as a direct GitHub release asset below the 2 GiB per-asset limit. Verify its matching `.iso.sha512` file before writing it to a USB drive.
+**Redbean** is the River + KWM desktop shell: a Zig backend and a Qt6/Quickshell panel and start menu. KWM has its own bar disabled. The first-run appearance file selects the Redbean panel's top or bottom anchor. PCManFM-Qt owns the desktop and handles directories; Zenkai is available as a separate launcher. The first-run wizard and some other DINX applications still use GTK4.
 
 The [GitHub release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) is **2 GiB** (`2,147,483,648` bytes). ISOs above it use the split delivery (`.iso.part-*` + `.iso.parts.json`); the rolling direct-ISO alias only advances when a release qualifies with a single image below the limit. [Full criteria in the roadmap](docs/roadmap.md).
 

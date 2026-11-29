@@ -1,0 +1,88 @@
+#include <QByteArray>
+#include <QItemEditorCreatorBase>
+#include <QItemEditorFactory>
+#include <QWidget>
+#include <qitemeditorfactory.h>
+#include "libqitemeditorfactory.h"
+#include "libqitemeditorfactory.hxx"
+
+QWidget* QItemEditorCreatorBase_CreateWidget(const QItemEditorCreatorBase* self, QWidget* parent) {
+    return self->createWidget(parent);
+}
+
+libqt_string QItemEditorCreatorBase_ValuePropertyName(const QItemEditorCreatorBase* self) {
+    QByteArray _qb = self->valuePropertyName();
+    libqt_string _str;
+    _str.len = _qb.length();
+    _str.data = static_cast<char*>(malloc(_str.len));
+    memcpy((void*)_str.data, _qb.data(), _str.len);
+    return _str;
+}
+
+void QItemEditorCreatorBase_Delete(QItemEditorCreatorBase* self) {
+    delete self;
+}
+
+QItemEditorFactory* QItemEditorFactory_new() {
+    return new VirtualQItemEditorFactory();
+}
+
+QItemEditorFactory* QItemEditorFactory_new2(const QItemEditorFactory* param1) {
+    return new VirtualQItemEditorFactory(*param1);
+}
+
+QWidget* QItemEditorFactory_CreateEditor(const QItemEditorFactory* self, int userType, QWidget* parent) {
+    return self->createEditor(static_cast<int>(userType), parent);
+}
+
+libqt_string QItemEditorFactory_ValuePropertyName(const QItemEditorFactory* self, int userType) {
+    QByteArray _qb = self->valuePropertyName(static_cast<int>(userType));
+    libqt_string _str;
+    _str.len = _qb.length();
+    _str.data = static_cast<char*>(malloc(_str.len));
+    memcpy((void*)_str.data, _qb.data(), _str.len);
+    return _str;
+}
+
+void QItemEditorFactory_RegisterEditor(QItemEditorFactory* self, int userType, QItemEditorCreatorBase* creator) {
+    self->registerEditor(static_cast<int>(userType), creator);
+}
+
+QItemEditorFactory* QItemEditorFactory_DefaultFactory() {
+    return (QItemEditorFactory*)QItemEditorFactory::defaultFactory();
+}
+
+void QItemEditorFactory_SetDefaultFactory(QItemEditorFactory* factory) {
+    QItemEditorFactory::setDefaultFactory(factory);
+}
+
+// Base class handler implementation
+QWidget* QItemEditorFactory_SuperCreateEditor(const QItemEditorFactory* self, int userType, QWidget* parent) {
+    return self->QItemEditorFactory::createEditor(static_cast<int>(userType), parent);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QItemEditorFactory_OnCreateEditor(QItemEditorFactory* self, intptr_t slot) {
+    if (auto* vqitemeditorfactory = const_cast<VirtualQItemEditorFactory*>(dynamic_cast<const VirtualQItemEditorFactory*>(self)))
+        vqitemeditorfactory->qitemeditorfactory_createeditor_callback = reinterpret_cast<VirtualQItemEditorFactory::QItemEditorFactory_CreateEditor_Callback>(slot);
+}
+
+// Base class handler implementation
+libqt_string QItemEditorFactory_SuperValuePropertyName(const QItemEditorFactory* self, int userType) {
+    QByteArray _qb = self->QItemEditorFactory::valuePropertyName(static_cast<int>(userType));
+    libqt_string _str;
+    _str.len = _qb.length();
+    _str.data = static_cast<char*>(malloc(_str.len));
+    memcpy((void*)_str.data, _qb.data(), _str.len);
+    return _str;
+}
+
+// Auxiliary method to allow providing re-implementation
+void QItemEditorFactory_OnValuePropertyName(QItemEditorFactory* self, intptr_t slot) {
+    if (auto* vqitemeditorfactory = const_cast<VirtualQItemEditorFactory*>(dynamic_cast<const VirtualQItemEditorFactory*>(self)))
+        vqitemeditorfactory->qitemeditorfactory_valuepropertyname_callback = reinterpret_cast<VirtualQItemEditorFactory::QItemEditorFactory_ValuePropertyName_Callback>(slot);
+}
+
+void QItemEditorFactory_Delete(QItemEditorFactory* self) {
+    delete self;
+}

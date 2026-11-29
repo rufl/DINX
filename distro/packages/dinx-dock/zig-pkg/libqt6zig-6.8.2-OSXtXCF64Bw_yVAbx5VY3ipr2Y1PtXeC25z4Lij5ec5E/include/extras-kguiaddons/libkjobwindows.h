@@ -1,0 +1,30 @@
+#pragma once
+#ifndef EXTRAS_KGUIADDONS_LIBKJOBWINDOWS_H
+#define EXTRAS_KGUIADDONS_LIBKJOBWINDOWS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "../qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct KJobWindows KJobWindows;
+typedef struct QObject QObject;
+typedef struct QWindow QWindow;
+#endif
+
+void KJobWindows_SetWindow(QObject* job, QWindow* window);
+QWindow* KJobWindows_Window(QObject* job);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

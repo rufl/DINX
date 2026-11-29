@@ -16,10 +16,15 @@ boot_keys=${DINX_QEMU_BOOT_KEYS:-}
 post_screenshot_path=${DINX_QEMU_POST_SCREENSHOT:-}
 post_screenshot_delay=${DINX_QEMU_POST_SCREENSHOT_DELAY:-10}
 post_keys=${DINX_QEMU_POST_KEYS:-}
+post_click=${DINX_QEMU_POST_CLICK:-}
 qemu_display=${DINX_QEMU_DISPLAY:-none}
 ocr_language=${DINX_QEMU_OCR_LANG:-eng}
 qemu_video_device=${DINX_QEMU_VIDEO_DEVICE:-}
-
+session_mode=${DINX_QEMU_SESSION_MODE:-session}
+case "$session_mode" in
+  session|first-run) ;;
+  *) fail 'DINX_QEMU_SESSION_MODE must be session or first-run' ;;
+esac
 fail() {
   printf 'smoke-iso: %s\n' "$*" >&2
   exit 1
@@ -31,6 +36,10 @@ fail() {
 [[ "$memory_mb" =~ ^[1-9][0-9]*$ ]] || fail "DINX_QEMU_MEMORY must be a positive integer"
 [[ "$screenshot_delay" =~ ^[0-9]+$ ]] || fail "DINX_QEMU_SCREENSHOT_DELAY must be a non-negative integer"
 [[ "$post_screenshot_delay" =~ ^[0-9]+$ ]] || fail "DINX_QEMU_POST_SCREENSHOT_DELAY must be a non-negative integer"
+if [[ -n "$post_click" ]]; then
+  [[ "$post_click" =~ ^[0-9]+,[0-9]+$ ]] \
+    || fail 'DINX_QEMU_POST_CLICK must be a comma-separated x,y coordinate'
+fi
 [[ "$boot_screenshot_delay" =~ ^[0-9]+$ ]] || fail "DINX_QEMU_BOOT_SCREENSHOT_DELAY must be a non-negative integer"
 [[ "$plymouth_wait_seconds" =~ ^[0-9]+$ ]] || fail 'DINX_QEMU_PLYMOUTH_WAIT_SECONDS must be a non-negative integer'
 command -v qemu-system-x86_64 >/dev/null 2>&1 || fail "required command not found: qemu-system-x86_64"
@@ -83,6 +92,13 @@ send_keys() {
   done
 }
 
+send_mouse_click() {
+  local x y
+  IFS=, read -r x y <<< "$post_click"
+  printf 'mouse_move %s %s\nmouse_button 1\nmouse_button 0\n' "$x" "$y" \
+    | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1
+}
+
 capture_screen() {
   local path="$1"
   printf 'screendump %s\n' "$path" \
@@ -118,7 +134,7 @@ wait_for_session_client() {
   wait_deadline=$((qemu_started + timeout_seconds - reserve_seconds))
   while ((SECONDS < wait_deadline)); do
     if capture_screen "$path"; then
-      if checker_output=$("$script_dir/check_dinx_qemu_session.sh" "$path" session 2>&1); then
+      if checker_output=$("$script_dir/check_dinx_qemu_session.sh" "$path" "$session_mode" 2>&1); then
         printf 'smoke-iso: %s\n' "$checker_output"
         return 0
       fi
@@ -196,6 +212,7 @@ qemu_started=$SECONDS
 timeout --kill-after=10s "${timeout_seconds}s" \
   qemu-system-x86_64 \
   "${accel[@]}" \
+  -cpu max \
   -m "$memory_mb" \
   -cdrom "$iso_path" \
   -boot order=d \
@@ -254,6 +271,10 @@ if [[ "$monitor_ready" == true ]]; then
   fi
 
   if [[ -n "$post_screenshot_path" ]]; then
+    if [[ -n "$post_click" ]]; then
+      send_mouse_click || fail 'QEMU monitor rejected post-screenshot mouse click'
+      printf 'smoke-iso: clicked QEMU at %s before post-screenshot keys\n' "$post_click"
+    fi
     if [[ -n "$post_keys" ]]; then
       send_keys "$post_keys"
       input_status=$?
@@ -322,11 +343,13 @@ if [[ -n "$post_screenshot_path" ]]; then
   validate_screenshot "$post_screenshot_path" 'post'
 fi
 session_check_screenshot=$session_screenshot_path
+session_check_mode=$session_mode
 if [[ -n "$post_screenshot_path" && -n "$post_keys" ]]; then
   session_check_screenshot=$post_screenshot_path
+  session_check_mode=session
 fi
-"$script_dir/check_dinx_qemu_session.sh" "$session_screenshot_path" session
-"$script_dir/check_dinx_qemu_session.sh" "$session_check_screenshot"
+"$script_dir/check_dinx_qemu_session.sh" "$session_screenshot_path" "$session_mode"
+"$script_dir/check_dinx_qemu_session.sh" "$session_check_screenshot" "$session_check_mode"
 
 
 printf 'smoke-iso: River/KWM/Morghulis session reached a graphical-ready screen within %ss\n' "$timeout_seconds"

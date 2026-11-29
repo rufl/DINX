@@ -1,0 +1,12 @@
+#pragma once
+#ifndef LIBQMETAOBJECT_HXX
+#define LIBQMETAOBJECT_HXX
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "qtlibc.h"
+
+#endif

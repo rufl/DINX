@@ -37,6 +37,7 @@ require_command losetup
 
 require_command pacman
 require_command xorriso
+real_xorriso=${DINX_REAL_XORRISO:-$(command -v xorriso)}
 require_command buildiso
 
 profile_dir="$workspace_dir/iso-profiles/dinx"
@@ -45,6 +46,7 @@ iso_tools_dir="$repo_root/scripts/iso-tools"
 [[ -f "$profile_dir/profile.yaml" ]] || fail "missing DINX profile: $profile_dir/profile.yaml"
 [[ -f "$common_profile" ]] || fail "missing compact common profile: $common_profile"
 [[ -x "$iso_tools_dir/mksquashfs" ]] || fail "missing executable ISO compression wrapper: $iso_tools_dir/mksquashfs"
+[[ -x "$iso_tools_dir/xorriso" ]] || fail "missing executable ISO identity wrapper: $iso_tools_dir/xorriso"
 iso_tools_path="$iso_tools_dir:$PATH"
 buildiso_path=$(command -v buildiso)
 
@@ -55,6 +57,7 @@ if [[ $EUID -ne 0 ]]; then
   ensure_loop_support_with_sudo
   exec sudo env \
     PATH="$iso_tools_path" \
+    DINX_REAL_XORRISO="$real_xorriso" \
     WORKSPACE_DIR="$workspace_dir" \
     DINX_ISO_OUTPUT="$output_dir" \
     DINX_ISO_CHROOTS="$chroots_dir" \
@@ -103,28 +106,28 @@ private_initcpio_helper="$private_artools_data/$artools_lib_relative/iso/initcpi
 "$repo_root/scripts/patch-artix-initcpio.sh" --patch-artix-helper "$private_initcpio_helper"
 
 private_buildiso="$private_buildiso_dir/buildiso"
-awk '
-  /^LIBDIR=/ {
-    print "LIBDIR=\"${DINX_PRIVATE_LIBDIR:?}\""
-    libdir_replacements++
+awk -v libdir="$private_artools_data/$artools_lib_relative" \
+  -v datadir="$private_artools_data" '
+  /^[[:space:]]*iso_label[[:space:]]*=/ {
+    if ($0 !~ /ARTIX_/) exit 2
+    print "iso_label=\"DINX_$(date +%Y%m)\""
+    iso_label_replacements++
     next
   }
-  /^DATADIR=/ {
-    print "DATADIR=\"${DINX_PRIVATE_DATADIR:?}\""
-    datadir_replacements++
-    next
-  }
+  /^LIBDIR=/ { print "LIBDIR='\''" libdir "'\''"; next }
+  /^DATADIR=/ { print "DATADIR='\''" datadir "'\''"; next }
   { print }
   END {
-    if (libdir_replacements != 1 || datadir_replacements != 1) exit 1
+    if (iso_label_replacements != 1) exit 1
   }
 ' "$buildiso_path" > "$private_buildiso" \
-  || fail "unsupported Artix buildiso directory layout: $buildiso_path"
-chmod --reference="$buildiso_path" "$private_buildiso"
+  || fail "unsupported Artix ISO label or build directory layout: $buildiso_path"
+chmod +x "$private_buildiso"
 
 DINX_INITRAMFS_PATCHER="$repo_root/scripts/patch-artix-initcpio.sh" \
 DINX_PRIVATE_LIBDIR="$private_artools_data/$artools_lib_relative" \
 DINX_PRIVATE_DATADIR="$private_artools_data" \
+DINX_REAL_XORRISO="$real_xorriso" \
 PATH="$iso_tools_path" WORKSPACE_DIR="$workspace_dir" \
   "$private_buildiso" \
   -p dinx \
@@ -136,3 +139,4 @@ PATH="$iso_tools_path" WORKSPACE_DIR="$workspace_dir" \
 rootfs_image="$chroots_dir/dinx/iso/LiveOS/rootfs.img"
 [[ -s "$rootfs_image" ]] \
   || fail "Artix buildiso did not produce a non-empty /LiveOS/rootfs.img: $rootfs_image"
+

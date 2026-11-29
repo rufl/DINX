@@ -16,12 +16,11 @@ checks=(
   check_river_session.sh
   check_desktop_packages.sh
   check_dinx_session.sh
-  check_morghulis_theme.sh
-  check_mission_center.sh
   check_turnstile.sh
   check_dinx_display_persistence.sh
   check_wizp_package.sh
   check_dinx_package_channel.sh
+  check_tuxmanager.sh
   check_dinx_noto_latin.sh
   check_dinx_package_provenance.sh
   check_cyan_skillfish.sh
@@ -29,14 +28,14 @@ checks=(
   check_firewall_tools.sh
   check_dinitui.sh
   check_dinxpanel.sh
-  check_dinx_dock.sh
   check_redbean.sh
-  check_dinx_graphics_profile.sh
+  check_dinx_dock.sh
   check_dinx_live_autologin.sh
   check_dinx_doctor.sh
   check_install_lifecycle.sh
   check_calamares_partitioning.sh
   check_artix_initcpio_patch.sh
+  check_dinx_iso_identity.sh
   check_dinx_compression.sh
   check_dinx_budget.sh
   check_gaming.sh

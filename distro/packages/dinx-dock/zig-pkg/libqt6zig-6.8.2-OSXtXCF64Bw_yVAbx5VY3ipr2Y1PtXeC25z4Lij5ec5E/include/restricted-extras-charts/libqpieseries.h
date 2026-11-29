@@ -1,0 +1,122 @@
+#pragma once
+#ifndef RESTRICTED_EXTRAS_CHARTS_LIBQPIESERIES_H
+#define RESTRICTED_EXTRAS_CHARTS_LIBQPIESERIES_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "../qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct QAbstractSeries QAbstractSeries;
+typedef struct QChildEvent QChildEvent;
+typedef struct QEvent QEvent;
+typedef struct QMetaMethod QMetaMethod;
+typedef struct QMetaObject QMetaObject;
+typedef struct QObject QObject;
+typedef struct QPieSeries QPieSeries;
+typedef struct QPieSlice QPieSlice;
+typedef struct QTimerEvent QTimerEvent;
+#endif
+
+QPieSeries* QPieSeries_new();
+QPieSeries* QPieSeries_new2(QObject* parent);
+QMetaObject* QPieSeries_MetaObject(const QPieSeries* self);
+void* QPieSeries_Metacast(QPieSeries* self, const char* param1);
+int QPieSeries_Metacall(QPieSeries* self, int param1, int param2, void** param3);
+libqt_string QPieSeries_Tr(const char* s);
+int QPieSeries_Type(const QPieSeries* self);
+bool QPieSeries_Append(QPieSeries* self, QPieSlice* slice);
+bool QPieSeries_Append2(QPieSeries* self, const libqt_list /* of QPieSlice* */ slices);
+QPieSeries* QPieSeries_OperatorShiftLeft(QPieSeries* self, QPieSlice* slice);
+QPieSlice* QPieSeries_Append3(QPieSeries* self, const libqt_string label, double value);
+bool QPieSeries_Insert(QPieSeries* self, int index, QPieSlice* slice);
+bool QPieSeries_Remove(QPieSeries* self, QPieSlice* slice);
+bool QPieSeries_Take(QPieSeries* self, QPieSlice* slice);
+void QPieSeries_Clear(QPieSeries* self);
+libqt_list /* of QPieSlice* */ QPieSeries_Slices(const QPieSeries* self);
+int QPieSeries_Count(const QPieSeries* self);
+bool QPieSeries_IsEmpty(const QPieSeries* self);
+double QPieSeries_Sum(const QPieSeries* self);
+void QPieSeries_SetHoleSize(QPieSeries* self, double holeSize);
+double QPieSeries_HoleSize(const QPieSeries* self);
+void QPieSeries_SetHorizontalPosition(QPieSeries* self, double relativePosition);
+double QPieSeries_HorizontalPosition(const QPieSeries* self);
+void QPieSeries_SetVerticalPosition(QPieSeries* self, double relativePosition);
+double QPieSeries_VerticalPosition(const QPieSeries* self);
+void QPieSeries_SetPieSize(QPieSeries* self, double relativeSize);
+double QPieSeries_PieSize(const QPieSeries* self);
+void QPieSeries_SetPieStartAngle(QPieSeries* self, double startAngle);
+double QPieSeries_PieStartAngle(const QPieSeries* self);
+void QPieSeries_SetPieEndAngle(QPieSeries* self, double endAngle);
+double QPieSeries_PieEndAngle(const QPieSeries* self);
+void QPieSeries_SetLabelsVisible(QPieSeries* self);
+void QPieSeries_SetLabelsPosition(QPieSeries* self, int position);
+void QPieSeries_Added(QPieSeries* self, const libqt_list /* of QPieSlice* */ slices);
+void QPieSeries_Connect_Added(QPieSeries* self, intptr_t slot);
+void QPieSeries_Removed(QPieSeries* self, const libqt_list /* of QPieSlice* */ slices);
+void QPieSeries_Connect_Removed(QPieSeries* self, intptr_t slot);
+void QPieSeries_Clicked(QPieSeries* self, QPieSlice* slice);
+void QPieSeries_Connect_Clicked(QPieSeries* self, intptr_t slot);
+void QPieSeries_Hovered(QPieSeries* self, QPieSlice* slice, bool state);
+void QPieSeries_Connect_Hovered(QPieSeries* self, intptr_t slot);
+void QPieSeries_Pressed(QPieSeries* self, QPieSlice* slice);
+void QPieSeries_Connect_Pressed(QPieSeries* self, intptr_t slot);
+void QPieSeries_Released(QPieSeries* self, QPieSlice* slice);
+void QPieSeries_Connect_Released(QPieSeries* self, intptr_t slot);
+void QPieSeries_DoubleClicked(QPieSeries* self, QPieSlice* slice);
+void QPieSeries_Connect_DoubleClicked(QPieSeries* self, intptr_t slot);
+void QPieSeries_CountChanged(QPieSeries* self);
+void QPieSeries_Connect_CountChanged(QPieSeries* self, intptr_t slot);
+void QPieSeries_SumChanged(QPieSeries* self);
+void QPieSeries_Connect_SumChanged(QPieSeries* self, intptr_t slot);
+libqt_string QPieSeries_Tr2(const char* s, const char* c);
+libqt_string QPieSeries_Tr3(const char* s, const char* c, int n);
+void QPieSeries_SetLabelsVisible1(QPieSeries* self, bool visible);
+void QPieSeries_OnMetaObject(QPieSeries* self, intptr_t slot);
+QMetaObject* QPieSeries_SuperMetaObject(const QPieSeries* self);
+void QPieSeries_OnMetacast(QPieSeries* self, intptr_t slot);
+void* QPieSeries_SuperMetacast(QPieSeries* self, const char* param1);
+void QPieSeries_OnMetacall(QPieSeries* self, intptr_t slot);
+int QPieSeries_SuperMetacall(QPieSeries* self, int param1, int param2, void** param3);
+void QPieSeries_OnType(QPieSeries* self, intptr_t slot);
+int QPieSeries_SuperType(const QPieSeries* self);
+bool QPieSeries_Event(QPieSeries* self, QEvent* event);
+void QPieSeries_OnEvent(QPieSeries* self, intptr_t slot);
+bool QPieSeries_SuperEvent(QPieSeries* self, QEvent* event);
+bool QPieSeries_EventFilter(QPieSeries* self, QObject* watched, QEvent* event);
+void QPieSeries_OnEventFilter(QPieSeries* self, intptr_t slot);
+bool QPieSeries_SuperEventFilter(QPieSeries* self, QObject* watched, QEvent* event);
+void QPieSeries_TimerEvent(QPieSeries* self, QTimerEvent* event);
+void QPieSeries_OnTimerEvent(QPieSeries* self, intptr_t slot);
+void QPieSeries_SuperTimerEvent(QPieSeries* self, QTimerEvent* event);
+void QPieSeries_ChildEvent(QPieSeries* self, QChildEvent* event);
+void QPieSeries_OnChildEvent(QPieSeries* self, intptr_t slot);
+void QPieSeries_SuperChildEvent(QPieSeries* self, QChildEvent* event);
+void QPieSeries_CustomEvent(QPieSeries* self, QEvent* event);
+void QPieSeries_OnCustomEvent(QPieSeries* self, intptr_t slot);
+void QPieSeries_SuperCustomEvent(QPieSeries* self, QEvent* event);
+void QPieSeries_ConnectNotify(QPieSeries* self, const QMetaMethod* signal);
+void QPieSeries_OnConnectNotify(QPieSeries* self, intptr_t slot);
+void QPieSeries_SuperConnectNotify(QPieSeries* self, const QMetaMethod* signal);
+void QPieSeries_DisconnectNotify(QPieSeries* self, const QMetaMethod* signal);
+void QPieSeries_OnDisconnectNotify(QPieSeries* self, intptr_t slot);
+void QPieSeries_SuperDisconnectNotify(QPieSeries* self, const QMetaMethod* signal);
+QObject* QPieSeries_Sender(const QPieSeries* self);
+int QPieSeries_SenderSignalIndex(const QPieSeries* self);
+int QPieSeries_Receivers(const QPieSeries* self, const char* signal);
+bool QPieSeries_IsSignalConnected(const QPieSeries* self, const QMetaMethod* signal);
+void QPieSeries_Delete(QPieSeries* self);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

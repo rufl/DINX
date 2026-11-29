@@ -52,6 +52,7 @@ fi
 
 DINX_QEMU_TIMEOUT=${DINX_QEMU_TIMEOUT:-120} \
 DINX_QEMU_BOOT_KEYS=ret \
+DINX_QEMU_SESSION_MODE=first-run \
 DINX_QEMU_VIDEO_DEVICE= \
 DINX_QEMU_LOG="$iso_dir/dinx-vga.qemu.log" \
 DINX_QEMU_BOOT_SCREENSHOT="$iso_dir/dinx-boot-screen.ppm" \
@@ -60,6 +61,7 @@ DINX_QEMU_PLYMOUTH_SCREENSHOT="$iso_dir/dinx-plymouth-screen.ppm" \
 DINX_QEMU_PLYMOUTH_WAIT_SECONDS=30 \
 DINX_QEMU_SCREENSHOT="$iso_dir/dinx-graphical-screen.ppm" \
 DINX_QEMU_SCREENSHOT_DELAY=57 \
+DINX_QEMU_POST_CLICK=512,194 \
 DINX_QEMU_POST_SCREENSHOT="$iso_dir/dinx-session-screen.ppm" \
 DINX_QEMU_POST_SCREENSHOT_DELAY=10 \
 DINX_QEMU_POST_KEYS=alt-f4 \
@@ -67,14 +69,14 @@ DINX_QEMU_POST_KEYS=alt-f4 \
 
 DINX_QEMU_TIMEOUT=${DINX_QEMU_TIMEOUT:-120} \
 DINX_QEMU_BOOT_KEYS=ret \
+DINX_QEMU_SESSION_MODE=first-run \
 DINX_QEMU_VIDEO_DEVICE=virtio-vga \
 DINX_QEMU_LOG="$iso_dir/dinx-virtio-vga.qemu.log" \
 DINX_QEMU_BOOT_SCREENSHOT="$iso_dir/dinx-virtio-vga-boot-screen.ppm" \
 DINX_QEMU_BOOT_SCREENSHOT_DELAY=3 \
 DINX_QEMU_PLYMOUTH_SCREENSHOT="$iso_dir/dinx-virtio-vga-plymouth-screen.ppm" \
 DINX_QEMU_PLYMOUTH_WAIT_SECONDS=30 \
-DINX_QEMU_SCREENSHOT="$iso_dir/dinx-virtio-vga-session.ppm" \
-DINX_QEMU_SCREENSHOT_DELAY=57 \
+DINX_QEMU_POST_CLICK=512,194 \
 DINX_QEMU_POST_SCREENSHOT="$iso_dir/dinx-virtio-vga-session-after-setup.ppm" \
 DINX_QEMU_POST_SCREENSHOT_DELAY=10 \
 DINX_QEMU_POST_KEYS=alt-f4 \

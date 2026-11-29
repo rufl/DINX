@@ -17,21 +17,21 @@
 # Environment:
 #   EUROFFICE_VERSION      upstream version without leading v (default: latest release)
 #   EUROFFICE_DEB          optional path to an already-downloaded deb
-#   EUROFFICE_PKREL        DINX pkgrel (default 1)
+#   EUROFFICE_PKREL        DINX pkgrel (default 2)
 #   EUROFFICE_OUTDIR       artifact directory (default dist/office/eurooffice)
 #   EUROFFICE_WORKDIR      scratch directory (default: mktemp)
-#   EUROFFICE_KEEP_DICTS   dictionaries to keep (default "en_US en_GB pt_BR")
-#   EUROFFICE_KEEP_LOCALES CEF locales to keep (default "en-US en-GB pt-BR")
+#   EUROFFICE_KEEP_DICTS   dictionaries to keep (default: DINX en/pt + selected European/Ukrainian languages)
+#   EUROFFICE_KEEP_LOCALES CEF locales to keep (same set + Japanese and Chinese CN/TW)
 #   EUROFFICE_KEEP_TEMPLATES template gallery languages (default "EN PT")
 #   EUROFFICE_NO_STRIP     set to 1 to skip ELF stripping
 set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 upstream_repo=${EUROFFICE_UPSTREAM_REPO:-Euro-Office/DesktopEditors}
-pkgrel=${EUROFFICE_PKREL:-1}
+pkgrel=${EUROFFICE_PKREL:-2}
 outdir=${EUROFFICE_OUTDIR:-dist/office/eurooffice}
-keep_dicts=${EUROFFICE_KEEP_DICTS:-en_US pt_BR}
-keep_locales=${EUROFFICE_KEEP_LOCALES:-en-US pt-BR}
+keep_dicts=${EUROFFICE_KEEP_DICTS:-en_US pt_BR fr_FR de_DE nl_NL da_DK pt_PT es_ES it_IT en_GB uk_UA}
+keep_locales=${EUROFFICE_KEEP_LOCALES:-en-US pt-BR fr de nl da pt-PT es it en-GB uk ja zh-CN zh-TW}
 keep_templates=${EUROFFICE_KEEP_TEMPLATES:-EN PT}
 no_strip=${EUROFFICE_NO_STRIP:-0}
 
@@ -50,23 +50,41 @@ mkdir -p "$tree" "$pkgroot"
 log() { printf 'eurooffice-build: %s\n' "$*"; }
 
 # --- 1. Resolve upstream release and deb asset ------------------------------
+# GitHub-hosted runners share outbound IPs; authenticate API calls when a
+# token is available to avoid exhausting the shared unauthenticated limit.
+api_auth=()
+if [[ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]]; then
+  api_auth=(-H "Authorization: token ${GH_TOKEN:-$GITHUB_TOKEN}")
+fi
+
 version=${EUROFFICE_VERSION:-}
 deb_url=${EUROFFICE_DEB_URL:-}
 asset_name=''
-if [[ -z "$version" || -z "$deb_url" ]]; then
+tag=''
+if [[ -n "$version" ]]; then
+  tag="v$version"
+fi
+if [[ -z "$version" || ( -z "$deb_url" && -z "${EUROFFICE_DEB:-}" ) ]]; then
   if [[ -n "$version" ]]; then
-    release_json=$(curl -fsSL "https://api.github.com/repos/$upstream_repo/releases/tags/v$version")
+    release_json=$(curl -fsSL "${api_auth[@]}" \
+      "https://api.github.com/repos/$upstream_repo/releases/tags/v$version")
   else
-    release_json=$(curl -fsSL "https://api.github.com/repos/$upstream_repo/releases/latest")
+    release_json=$(curl -fsSL "${api_auth[@]}" \
+      "https://api.github.com/repos/$upstream_repo/releases/latest")
   fi
   tag=$(jq -r '.tag_name' <<<"$release_json")
-  [[ "$tag" =~ ^v[0-9]+(\.[0-9]+)+$ ]] || { printf 'build: unexpected upstream tag: %s\n' "$tag" >&2; exit 1; }
+  [[ "$tag" =~ ^v[0-9]+(\.[0-9]+)+$ ]] ||
+    { printf 'build: unexpected upstream tag: %s\n' "$tag" >&2; exit 1; }
   version=${version:-${tag#v}}
-  asset_name=$(jq -r --arg v "$version" '.assets[] | select(.name | test("euro-office-euro-office_" + $v + "-[0-9]+_amd64\\.deb$")) | .name' <<<"$release_json" | head -1)
-  [[ -n "$asset_name" ]] || { printf 'build: no amd64 deb asset for %s\n' "$tag" >&2; exit 1; }
+  asset_name=$(jq -r --arg v "$version" \
+    '.assets[] | select(.name | test("euro-office-euro-office_" + $v + "-[0-9]+_amd64\\.deb$")) | .name' \
+    <<<"$release_json" | head -1)
+  [[ -n "$asset_name" ]] ||
+    { printf 'build: no amd64 deb asset for %s\n' "$tag" >&2; exit 1; }
   deb_url="https://github.com/$upstream_repo/releases/download/$tag/$asset_name"
 fi
-[[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { printf 'build: invalid version: %s\n' "$version" >&2; exit 1; }
+[[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]] ||
+  { printf 'build: invalid version: %s\n' "$version" >&2; exit 1; }
 log "upstream version=$version"
 
 # --- 2. Import upstream deb --------------------------------------------------
@@ -74,8 +92,14 @@ deb="$workdir/upstream.deb"
 if [[ -n "${EUROFFICE_DEB:-}" ]]; then
   cp -- "$EUROFFICE_DEB" "$deb"
 else
+  # release-asset CDN can 403 unauthenticated runners under load; GH_TOKEN
+  # (or GITHUB_TOKEN) authenticates the download and raises the rate limit.
+  curl_auth=()
+  if [[ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]]; then
+    curl_auth=(-H "Authorization: token ${GH_TOKEN:-$GITHUB_TOKEN}")
+  fi
   log "downloading $deb_url"
-  curl -fsSL --retry 3 -o "$deb" "$deb_url"
+  curl -fsSL --retry 5 --retry-delay 2 --connect-timeout 30 "${curl_auth[@]}" -o "$deb" "$deb_url"
 fi
 deb_sha256=$(sha256sum "$deb" | cut -d' ' -f1)
 deb_bytes=$(stat -c '%s' "$deb")
@@ -261,15 +285,63 @@ export GTK_APPLICATION_PREFER_DARK_THEME=1
 export QT_QPA_PLATFORMTHEME=qt6ct
 export QT_STYLE_OVERRIDE=Fusion
 
-config_home="${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}"
-settings_dir="$config_home/onlyoffice"
-settings_file="$settings_dir/DesktopEditors.conf"
-if [ ! -e "$settings_file" ]; then
-  mkdir -p "$settings_dir"
-  cat > "$settings_file" <<'SETTINGS'
+config_home="${XDG_CONFIG_HOME:-}"
+if [ -z "$config_home" ] && [ -n "${HOME:-}" ]; then
+  config_home="$HOME/.config"
+fi
+if [ -n "$config_home" ]; then
+  settings_dir="$config_home/onlyoffice"
+  settings_file="$settings_dir/DesktopEditors.conf"
+  mkdir -p -- "$settings_dir"
+  if [ -L "$settings_file" ]; then
+    printf 'eurooffice: refusing symlinked settings file: %s\n' "$settings_file" >&2
+    exit 1
+  elif [ ! -e "$settings_file" ]; then
+    cat > "$settings_file" <<'SETTINGS'
 [General]
 theme=dark
 SETTINGS
+  elif [ ! -f "$settings_file" ]; then
+    printf 'eurooffice: settings path is not a regular file: %s\n' "$settings_file" >&2
+    exit 1
+  else
+    settings_tmp="${settings_file}.dinx.$$"
+    awk '
+      function finish_general() {
+        if (in_general && !theme_written) {
+          print "theme=dark"
+          theme_written=1
+        }
+      }
+      BEGIN { in_general=0; seen_general=0; theme_written=0 }
+      /^\[/ {
+        finish_general()
+        in_general=($0 == "[General]")
+        if (in_general) seen_general=1
+        print
+        next
+      }
+      {
+        if (in_general && $0 ~ /^theme=/) {
+          if (!theme_written) {
+            print "theme=dark"
+            theme_written=1
+          }
+          next
+        }
+        print
+      }
+      END {
+        finish_general()
+        if (!seen_general) {
+          print ""
+          print "[General]"
+          print "theme=dark"
+        }
+      }
+    ' "$settings_file" > "$settings_tmp"
+    mv -- "$settings_tmp" "$settings_file"
+  fi
 fi
 EOF
   sed -e 's|/opt/euro-office/euro-office|/opt/eurooffice|g' \

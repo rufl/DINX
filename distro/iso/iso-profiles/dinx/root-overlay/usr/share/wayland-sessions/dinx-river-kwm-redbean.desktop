@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=River + KWM + Redbean (DINX)
-Comment=River compositor with KWM and the Redbean shell
-Exec=/usr/local/libexec/dinx-redbean-session
-TryExec=/usr/local/libexec/dinx-redbean-session
+Comment=River compositor with the KWM tiling layout and the Redbean Qt6 shell
+Exec=dbus-run-session /usr/local/libexec/dinx-river-session
+TryExec=/usr/local/libexec/dinx-river-session
 Type=Application
-DesktopNames=River;KWM;Redbean
+DesktopNames=river;kwm;redbean

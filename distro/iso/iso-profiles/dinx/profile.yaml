@@ -10,6 +10,8 @@ live-session:
     - NetworkManager
     - greetd
     - bluetoothd
+    - dinx-live-autologin
+    - dinx-live-session
   user-services:
     - dbus
     - pipewire
@@ -31,14 +33,17 @@ rootfs:
     - dinxpanel
     - dinx-keyring
     - dinx-plymouth-theme
+    - tuxmanager
     - river
     - kwm
     - kwim
-    - morghulis
     - redbean
+    - quickshell
+    - zenkai
     - dinx-dock
     - dinx-first-run
-    - pcmanfm
+    - greetd-agreety
+    - pcmanfm-qt
     - e2fsprogs
     - efibootmgr
     - elogind
@@ -50,6 +55,10 @@ rootfs:
     - fuse2
     - galculator
     - gparted
+    - pixelorama
+    - godot
+    - libdecor
+    - blender
     - libva
     - pori
     - greetd

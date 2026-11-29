@@ -2,19 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 
-shell=${1:-morghulis}
+shell=redbean
 [ "$#" -le 1 ] || {
-  printf '%s\n' 'usage: dinx-live-session [morghulis|redbean]' >&2
+  printf '%s\n' 'usage: dinx-live-session' >&2
   exit 64
 }
-case "$shell" in
-  morghulis|redbean) ;;
-  *) printf 'dinx-live-session: unsupported shell: %s\n' "$shell" >&2; exit 64 ;;
-esac
 export DINX_LIVE_SESSION=1
 export DINX_SHELL=$shell
 export XDG_RUNTIME_DIR=/run/dinx-session
-if [ "$shell" = redbean ]; then
-  exec dbus-run-session /usr/local/libexec/dinx-redbean-session
-fi
-exec dbus-run-session /usr/local/libexec/dinx-river-session
+exec dbus-run-session /usr/local/libexec/dinx-redbean-session

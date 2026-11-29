@@ -1,0 +1,267 @@
+#pragma once
+#ifndef EXTRAS_KICONTHEMES_LIBKICONDIALOG_H
+#define EXTRAS_KICONTHEMES_LIBKICONDIALOG_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "../qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct KIconDialog KIconDialog;
+typedef struct QActionEvent QActionEvent;
+typedef struct QChildEvent QChildEvent;
+typedef struct QCloseEvent QCloseEvent;
+typedef struct QContextMenuEvent QContextMenuEvent;
+typedef struct QDialog QDialog;
+typedef struct QDragEnterEvent QDragEnterEvent;
+typedef struct QDragLeaveEvent QDragLeaveEvent;
+typedef struct QDragMoveEvent QDragMoveEvent;
+typedef struct QDropEvent QDropEvent;
+typedef struct QEnterEvent QEnterEvent;
+typedef struct QEvent QEvent;
+typedef struct QFocusEvent QFocusEvent;
+typedef struct QHideEvent QHideEvent;
+typedef struct QInputMethodEvent QInputMethodEvent;
+typedef struct QKeyEvent QKeyEvent;
+typedef struct QMetaMethod QMetaMethod;
+typedef struct QMetaObject QMetaObject;
+typedef struct QMouseEvent QMouseEvent;
+typedef struct QMoveEvent QMoveEvent;
+typedef struct QObject QObject;
+typedef struct QPaintDevice QPaintDevice;
+typedef struct QPaintEngine QPaintEngine;
+typedef struct QPaintEvent QPaintEvent;
+typedef struct QPainter QPainter;
+typedef struct QPoint QPoint;
+typedef struct QResizeEvent QResizeEvent;
+typedef struct QShowEvent QShowEvent;
+typedef struct QSize QSize;
+typedef struct QTabletEvent QTabletEvent;
+typedef struct QTimerEvent QTimerEvent;
+typedef struct QVariant QVariant;
+typedef struct QWheelEvent QWheelEvent;
+typedef struct QWidget QWidget;
+#endif
+
+KIconDialog* KIconDialog_new(QWidget* parent);
+KIconDialog* KIconDialog_new2();
+QMetaObject* KIconDialog_MetaObject(const KIconDialog* self);
+void* KIconDialog_Metacast(KIconDialog* self, const char* param1);
+int KIconDialog_Metacall(KIconDialog* self, int param1, int param2, void** param3);
+libqt_string KIconDialog_Tr(const char* s);
+void KIconDialog_SetStrictIconSize(KIconDialog* self, bool policy);
+bool KIconDialog_StrictIconSize(const KIconDialog* self);
+void KIconDialog_SetCustomLocation(KIconDialog* self, const libqt_string location);
+void KIconDialog_SetIconSize(KIconDialog* self, int size);
+int KIconDialog_IconSize(const KIconDialog* self);
+void KIconDialog_SetSelectedIcon(KIconDialog* self, const libqt_string iconName);
+void KIconDialog_Setup(KIconDialog* self, int group);
+libqt_string KIconDialog_OpenDialog(KIconDialog* self);
+void KIconDialog_ShowDialog(KIconDialog* self);
+libqt_string KIconDialog_GetIcon();
+void KIconDialog_NewIconName(KIconDialog* self, const libqt_string iconName);
+void KIconDialog_Connect_NewIconName(KIconDialog* self, intptr_t slot);
+void KIconDialog_ShowEvent(KIconDialog* self, QShowEvent* event);
+libqt_string KIconDialog_Tr2(const char* s, const char* c);
+libqt_string KIconDialog_Tr3(const char* s, const char* c, int n);
+void KIconDialog_Setup2(KIconDialog* self, int group, int context);
+void KIconDialog_Setup3(KIconDialog* self, int group, int context, bool strictIconSize);
+void KIconDialog_Setup4(KIconDialog* self, int group, int context, bool strictIconSize, int iconSize);
+void KIconDialog_Setup5(KIconDialog* self, int group, int context, bool strictIconSize, int iconSize, bool user);
+void KIconDialog_Setup6(KIconDialog* self, int group, int context, bool strictIconSize, int iconSize, bool user, bool lockUser);
+void KIconDialog_Setup7(KIconDialog* self, int group, int context, bool strictIconSize, int iconSize, bool user, bool lockUser, bool lockCustomDir);
+libqt_string KIconDialog_GetIcon1(int group);
+libqt_string KIconDialog_GetIcon2(int group, int context);
+libqt_string KIconDialog_GetIcon3(int group, int context, bool strictIconSize);
+libqt_string KIconDialog_GetIcon4(int group, int context, bool strictIconSize, int iconSize);
+libqt_string KIconDialog_GetIcon5(int group, int context, bool strictIconSize, int iconSize, bool user);
+libqt_string KIconDialog_GetIcon6(int group, int context, bool strictIconSize, int iconSize, bool user, QWidget* parent);
+libqt_string KIconDialog_GetIcon7(int group, int context, bool strictIconSize, int iconSize, bool user, QWidget* parent, const libqt_string title);
+void KIconDialog_OnMetaObject(KIconDialog* self, intptr_t slot);
+QMetaObject* KIconDialog_SuperMetaObject(const KIconDialog* self);
+void KIconDialog_OnMetacast(KIconDialog* self, intptr_t slot);
+void* KIconDialog_SuperMetacast(KIconDialog* self, const char* param1);
+void KIconDialog_OnMetacall(KIconDialog* self, intptr_t slot);
+int KIconDialog_SuperMetacall(KIconDialog* self, int param1, int param2, void** param3);
+void KIconDialog_OnShowEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperShowEvent(KIconDialog* self, QShowEvent* event);
+void KIconDialog_SetVisible(KIconDialog* self, bool visible);
+void KIconDialog_OnSetVisible(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperSetVisible(KIconDialog* self, bool visible);
+QSize* KIconDialog_SizeHint(const KIconDialog* self);
+void KIconDialog_OnSizeHint(KIconDialog* self, intptr_t slot);
+QSize* KIconDialog_SuperSizeHint(const KIconDialog* self);
+QSize* KIconDialog_MinimumSizeHint(const KIconDialog* self);
+void KIconDialog_OnMinimumSizeHint(KIconDialog* self, intptr_t slot);
+QSize* KIconDialog_SuperMinimumSizeHint(const KIconDialog* self);
+void KIconDialog_Open(KIconDialog* self);
+void KIconDialog_OnOpen(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperOpen(KIconDialog* self);
+int KIconDialog_Exec(KIconDialog* self);
+void KIconDialog_OnExec(KIconDialog* self, intptr_t slot);
+int KIconDialog_SuperExec(KIconDialog* self);
+void KIconDialog_Done(KIconDialog* self, int param1);
+void KIconDialog_OnDone(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperDone(KIconDialog* self, int param1);
+void KIconDialog_Accept(KIconDialog* self);
+void KIconDialog_OnAccept(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperAccept(KIconDialog* self);
+void KIconDialog_Reject(KIconDialog* self);
+void KIconDialog_OnReject(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperReject(KIconDialog* self);
+void KIconDialog_KeyPressEvent(KIconDialog* self, QKeyEvent* param1);
+void KIconDialog_OnKeyPressEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperKeyPressEvent(KIconDialog* self, QKeyEvent* param1);
+void KIconDialog_CloseEvent(KIconDialog* self, QCloseEvent* param1);
+void KIconDialog_OnCloseEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperCloseEvent(KIconDialog* self, QCloseEvent* param1);
+void KIconDialog_ResizeEvent(KIconDialog* self, QResizeEvent* param1);
+void KIconDialog_OnResizeEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperResizeEvent(KIconDialog* self, QResizeEvent* param1);
+void KIconDialog_ContextMenuEvent(KIconDialog* self, QContextMenuEvent* param1);
+void KIconDialog_OnContextMenuEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperContextMenuEvent(KIconDialog* self, QContextMenuEvent* param1);
+bool KIconDialog_EventFilter(KIconDialog* self, QObject* param1, QEvent* param2);
+void KIconDialog_OnEventFilter(KIconDialog* self, intptr_t slot);
+bool KIconDialog_SuperEventFilter(KIconDialog* self, QObject* param1, QEvent* param2);
+int KIconDialog_DevType(const KIconDialog* self);
+void KIconDialog_OnDevType(KIconDialog* self, intptr_t slot);
+int KIconDialog_SuperDevType(const KIconDialog* self);
+int KIconDialog_HeightForWidth(const KIconDialog* self, int param1);
+void KIconDialog_OnHeightForWidth(KIconDialog* self, intptr_t slot);
+int KIconDialog_SuperHeightForWidth(const KIconDialog* self, int param1);
+bool KIconDialog_HasHeightForWidth(const KIconDialog* self);
+void KIconDialog_OnHasHeightForWidth(KIconDialog* self, intptr_t slot);
+bool KIconDialog_SuperHasHeightForWidth(const KIconDialog* self);
+QPaintEngine* KIconDialog_PaintEngine(const KIconDialog* self);
+void KIconDialog_OnPaintEngine(KIconDialog* self, intptr_t slot);
+QPaintEngine* KIconDialog_SuperPaintEngine(const KIconDialog* self);
+bool KIconDialog_Event(KIconDialog* self, QEvent* event);
+void KIconDialog_OnEvent(KIconDialog* self, intptr_t slot);
+bool KIconDialog_SuperEvent(KIconDialog* self, QEvent* event);
+void KIconDialog_MousePressEvent(KIconDialog* self, QMouseEvent* event);
+void KIconDialog_OnMousePressEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperMousePressEvent(KIconDialog* self, QMouseEvent* event);
+void KIconDialog_MouseReleaseEvent(KIconDialog* self, QMouseEvent* event);
+void KIconDialog_OnMouseReleaseEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperMouseReleaseEvent(KIconDialog* self, QMouseEvent* event);
+void KIconDialog_MouseDoubleClickEvent(KIconDialog* self, QMouseEvent* event);
+void KIconDialog_OnMouseDoubleClickEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperMouseDoubleClickEvent(KIconDialog* self, QMouseEvent* event);
+void KIconDialog_MouseMoveEvent(KIconDialog* self, QMouseEvent* event);
+void KIconDialog_OnMouseMoveEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperMouseMoveEvent(KIconDialog* self, QMouseEvent* event);
+void KIconDialog_WheelEvent(KIconDialog* self, QWheelEvent* event);
+void KIconDialog_OnWheelEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperWheelEvent(KIconDialog* self, QWheelEvent* event);
+void KIconDialog_KeyReleaseEvent(KIconDialog* self, QKeyEvent* event);
+void KIconDialog_OnKeyReleaseEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperKeyReleaseEvent(KIconDialog* self, QKeyEvent* event);
+void KIconDialog_FocusInEvent(KIconDialog* self, QFocusEvent* event);
+void KIconDialog_OnFocusInEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperFocusInEvent(KIconDialog* self, QFocusEvent* event);
+void KIconDialog_FocusOutEvent(KIconDialog* self, QFocusEvent* event);
+void KIconDialog_OnFocusOutEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperFocusOutEvent(KIconDialog* self, QFocusEvent* event);
+void KIconDialog_EnterEvent(KIconDialog* self, QEnterEvent* event);
+void KIconDialog_OnEnterEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperEnterEvent(KIconDialog* self, QEnterEvent* event);
+void KIconDialog_LeaveEvent(KIconDialog* self, QEvent* event);
+void KIconDialog_OnLeaveEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperLeaveEvent(KIconDialog* self, QEvent* event);
+void KIconDialog_PaintEvent(KIconDialog* self, QPaintEvent* event);
+void KIconDialog_OnPaintEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperPaintEvent(KIconDialog* self, QPaintEvent* event);
+void KIconDialog_MoveEvent(KIconDialog* self, QMoveEvent* event);
+void KIconDialog_OnMoveEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperMoveEvent(KIconDialog* self, QMoveEvent* event);
+void KIconDialog_TabletEvent(KIconDialog* self, QTabletEvent* event);
+void KIconDialog_OnTabletEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperTabletEvent(KIconDialog* self, QTabletEvent* event);
+void KIconDialog_ActionEvent(KIconDialog* self, QActionEvent* event);
+void KIconDialog_OnActionEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperActionEvent(KIconDialog* self, QActionEvent* event);
+void KIconDialog_DragEnterEvent(KIconDialog* self, QDragEnterEvent* event);
+void KIconDialog_OnDragEnterEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperDragEnterEvent(KIconDialog* self, QDragEnterEvent* event);
+void KIconDialog_DragMoveEvent(KIconDialog* self, QDragMoveEvent* event);
+void KIconDialog_OnDragMoveEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperDragMoveEvent(KIconDialog* self, QDragMoveEvent* event);
+void KIconDialog_DragLeaveEvent(KIconDialog* self, QDragLeaveEvent* event);
+void KIconDialog_OnDragLeaveEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperDragLeaveEvent(KIconDialog* self, QDragLeaveEvent* event);
+void KIconDialog_DropEvent(KIconDialog* self, QDropEvent* event);
+void KIconDialog_OnDropEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperDropEvent(KIconDialog* self, QDropEvent* event);
+void KIconDialog_HideEvent(KIconDialog* self, QHideEvent* event);
+void KIconDialog_OnHideEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperHideEvent(KIconDialog* self, QHideEvent* event);
+bool KIconDialog_NativeEvent(KIconDialog* self, const libqt_string eventType, void* message, intptr_t* result);
+void KIconDialog_OnNativeEvent(KIconDialog* self, intptr_t slot);
+bool KIconDialog_SuperNativeEvent(KIconDialog* self, const libqt_string eventType, void* message, intptr_t* result);
+void KIconDialog_ChangeEvent(KIconDialog* self, QEvent* param1);
+void KIconDialog_OnChangeEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperChangeEvent(KIconDialog* self, QEvent* param1);
+int KIconDialog_Metric(const KIconDialog* self, int param1);
+void KIconDialog_OnMetric(KIconDialog* self, intptr_t slot);
+int KIconDialog_SuperMetric(const KIconDialog* self, int param1);
+void KIconDialog_InitPainter(const KIconDialog* self, QPainter* painter);
+void KIconDialog_OnInitPainter(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperInitPainter(const KIconDialog* self, QPainter* painter);
+QPaintDevice* KIconDialog_Redirected(const KIconDialog* self, QPoint* offset);
+void KIconDialog_OnRedirected(KIconDialog* self, intptr_t slot);
+QPaintDevice* KIconDialog_SuperRedirected(const KIconDialog* self, QPoint* offset);
+QPainter* KIconDialog_SharedPainter(const KIconDialog* self);
+void KIconDialog_OnSharedPainter(KIconDialog* self, intptr_t slot);
+QPainter* KIconDialog_SuperSharedPainter(const KIconDialog* self);
+void KIconDialog_InputMethodEvent(KIconDialog* self, QInputMethodEvent* param1);
+void KIconDialog_OnInputMethodEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperInputMethodEvent(KIconDialog* self, QInputMethodEvent* param1);
+QVariant* KIconDialog_InputMethodQuery(const KIconDialog* self, int param1);
+void KIconDialog_OnInputMethodQuery(KIconDialog* self, intptr_t slot);
+QVariant* KIconDialog_SuperInputMethodQuery(const KIconDialog* self, int param1);
+bool KIconDialog_FocusNextPrevChild(KIconDialog* self, bool next);
+void KIconDialog_OnFocusNextPrevChild(KIconDialog* self, intptr_t slot);
+bool KIconDialog_SuperFocusNextPrevChild(KIconDialog* self, bool next);
+void KIconDialog_TimerEvent(KIconDialog* self, QTimerEvent* event);
+void KIconDialog_OnTimerEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperTimerEvent(KIconDialog* self, QTimerEvent* event);
+void KIconDialog_ChildEvent(KIconDialog* self, QChildEvent* event);
+void KIconDialog_OnChildEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperChildEvent(KIconDialog* self, QChildEvent* event);
+void KIconDialog_CustomEvent(KIconDialog* self, QEvent* event);
+void KIconDialog_OnCustomEvent(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperCustomEvent(KIconDialog* self, QEvent* event);
+void KIconDialog_ConnectNotify(KIconDialog* self, const QMetaMethod* signal);
+void KIconDialog_OnConnectNotify(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperConnectNotify(KIconDialog* self, const QMetaMethod* signal);
+void KIconDialog_DisconnectNotify(KIconDialog* self, const QMetaMethod* signal);
+void KIconDialog_OnDisconnectNotify(KIconDialog* self, intptr_t slot);
+void KIconDialog_SuperDisconnectNotify(KIconDialog* self, const QMetaMethod* signal);
+void KIconDialog_SlotOk(KIconDialog* self);
+void KIconDialog_AdjustPosition(KIconDialog* self, QWidget* param1);
+void KIconDialog_UpdateMicroFocus(KIconDialog* self);
+void KIconDialog_Create(KIconDialog* self);
+void KIconDialog_Destroy(KIconDialog* self);
+bool KIconDialog_FocusNextChild(KIconDialog* self);
+bool KIconDialog_FocusPreviousChild(KIconDialog* self);
+QObject* KIconDialog_Sender(const KIconDialog* self);
+int KIconDialog_SenderSignalIndex(const KIconDialog* self);
+int KIconDialog_Receivers(const KIconDialog* self, const char* signal);
+bool KIconDialog_IsSignalConnected(const KIconDialog* self, const QMetaMethod* signal);
+double KIconDialog_GetDecodedMetricF(const KIconDialog* self, int metricA, int metricB);
+void KIconDialog_Delete(KIconDialog* self);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

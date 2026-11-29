@@ -307,18 +307,39 @@
       "bump_pkgrel_path": "distro/packages/kwm/PKGBUILD"
     },
     {
-      "name": "morghulis",
+      "name": "tuxmanager",
       "provider": "github",
-      "repository": "ARKye03/morghulis",
-      "source_file": "distro/packages/morghulis/source.env",
-      "version_key": "MORGHULIS_VERSION",
-      "package_version_key": "MORGHULIS_VERSION",
-      "source_url_key": "MORGHULIS_SOURCE_URL",
-      "checksum_key": "MORGHULIS_SOURCE_SHA256",
+      "repository": "benapetr/TuxManager",
+      "source_file": "distro/packages/tuxmanager/source.env",
+      "version_key": "TUXMANAGER_VERSION",
+      "package_version_key": "TUXMANAGER_VERSION",
+      "source_url_key": "TUXMANAGER_SOURCE_URL",
+      "checksum_key": "TUXMANAGER_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
-      "url_template": "https://github.com/ARKye03/morghulis/archive/refs/tags/{tag}.tar.gz",
-      "bump_pkgrel_path": "distro/packages/morghulis/PKGBUILD"
+      "url_template": "https://github.com/benapetr/TuxManager/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/tuxmanager/PKGBUILD"
+    },
+    {
+      "name": "audionaut",
+      "provider": "github",
+      "repository": "kvoltmer/Audionaut",
+      "source_file": "distro/packages/audionaut/source.env",
+      "version_key": "AUDIONAUT_VERSION",
+      "package_version_key": "AUDIONAUT_VERSION",
+      "source_url_key": "AUDIONAUT_SOURCE_URL",
+      "checksum_key": "AUDIONAUT_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/kvoltmer/Audionaut/releases/download/v{version}/Audionaut-{version}-x86_64.AppImage",
+      "bump_pkgrel_path": "distro/packages/audionaut/PKGBUILD",
+      "additional_sources": [
+        {
+          "source_url_key": "AUDIONAUT_LICENSE_URL",
+          "checksum_key": "AUDIONAUT_LICENSE_SHA256",
+          "url_template": "https://raw.githubusercontent.com/kvoltmer/Audionaut/{tag}/LICENSE.md"
+        }
+      ]
     }
   ]
 }

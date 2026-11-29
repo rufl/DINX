@@ -29,9 +29,9 @@ Implementation delivered:
 - the P0 ISO/VM foundation gate, signed package transaction path and recovery-TTY contract;
 - the direct River/KWM/Morghulis session, `agreety` through greetd, and dinit-only runtime with no systemd/UWSM;
 - the Fish defaults, base package boundary and clean-build/VM smoke paths;
-- The live session starts River/KWM/Morghulis without asking for live credentials; installed systems use `agreety` and do not enable autologin. The session is launched and supervised directly by dinit, with no systemd or UWSM payload.
-- New user profiles start with two workspaces and floating/stacking windows. The compositor provides DINX titlebars, minimize/maximize/close controls, titlebar dragging and edge/corner snapping; compatibility with every GTK, Qt and XWayland app remains to be qualified.
-- Fish is the default shell and Deetty the only terminal emulator. The base roster includes Dintor, PCManFM, File Roller, GParted, Pori, Gapless, wdisplays/Shikane, Mission Center and Seafoam Settings; ZLS is an optional package.
+- The live session starts River/KWM without asking for live credentials; installed systems use agreety and do not enable autologin. River/KWM is the only session, launched and supervised directly by dinit, with no systemd or UWSM payload.
+- The supervisor starts KWM as River's required `river-window-management-v1` implementation before any window maps. The packaged policy starts every new window floating and stacked, preserves geometry and disables auto-swallow; users can still opt into another layout in `~/.config/kwm/config.zon`. Compatibility with every GTK, Qt and XWayland app remains to be qualified.
+- Fish is the default shell and Deetty the only terminal emulator. The base roster includes Dintor, PCManFM, File Roller, GParted, Pori, Gapless, wdisplays/Shikane, Blender, Audionaut and ZLS, alongside the DINX control/diagnostic tools.
 - GTK 3/4 defaults to the DINX dark theme; system branding is applied without replacing application or desktop icons. The live and installed systems use kernel `ntfs3` for NTFS read/write, and display changes can persist to Shikane profiles.
 - Calamares offers guided and manual partitioning, keeps destructive choices unselected and makes swap optional. CI covers installer transactions, but physical-disk installation and data-preservation claims still require hardware qualification.
 

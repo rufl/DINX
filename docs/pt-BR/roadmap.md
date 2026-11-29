@@ -29,9 +29,9 @@ Implementação entregue:
 - o gate da fundação ISO/VM P0, o caminho de transações de pacotes assinados e o contrato de TTY de recuperação;
 - a sessão River/KWM/Morghulis direta, `agreety` pelo greetd e o runtime somente dinit, sem systemd/UWSM;
 - os defaults Fish, o limite do payload base e os smokes de build limpo/VM;
-- A sessão live inicia River/KWM/Morghulis sem pedir credenciais; sistemas instalados usam `agreety` e não habilitam autologin. A sessão é iniciada e supervisionada diretamente pelo dinit, sem payload de systemd ou UWSM.
-- Novos perfis começam com dois workspaces e janelas flutuantes/stacking. O compositor fornece barras DINX, controles de minimizar/maximizar/fechar, arraste pela barra e encaixe nas bordas/cantos; a compatibilidade com todos os aplicativos GTK, Qt e XWayland ainda precisa ser qualificada.
-- Fish é o shell padrão e Deetty o único emulador de terminal. A lista base inclui Dintor, PCManFM, File Roller, GParted, Pori, Gapless, wdisplays/Shikane, Mission Center, Seafoam Settings e ZLS, além das ferramentas DINX de controle/diagnóstico.
+- A sessão live inicia River/KWM sem pedir credenciais; sistemas instalados usam o agreety e não habilitam autologin. River/KWM é a única sessão, iniciada e supervisionada diretamente pelo dinit, sem payload de systemd ou UWSM.
+- O supervisor inicia o KWM como implementação obrigatória de `river-window-management-v1` antes de qualquer janela ser mapeada. A política empacotada inicia toda janela nova flutuante e empilhada, preserva a geometria e desativa auto-swallow; o usuário ainda pode optar por outro layout em `~/.config/kwm/config.zon`. A compatibilidade com todos os aplicativos GTK, Qt e XWayland ainda precisa ser qualificada.
+- Fish é o shell padrão e Deetty o único emulador de terminal. A lista base inclui Dintor, PCManFM, File Roller, GParted, Pori, Gapless, wdisplays/Shikane, Blender, Audionaut e ZLS, além das ferramentas DINX de controle/diagnóstico.
 - GTK 3/4 usa o tema escuro DINX por padrão; a identidade visual do sistema não substitui ícones de aplicativos nem da área de trabalho. Os sistemas live e instalado usam o `ntfs3` do kernel para leitura e escrita em NTFS, e as alterações de configuração dos monitores podem ser salvas em perfis do Shikane.
 - O Calamares oferece particionamento guiado e manual, mantém opções destrutivas desmarcadas e deixa swap opcional. O CI cobre transações do instalador, mas a instalação em discos físicos e alegações de preservação de dados ainda exigem qualificação em hardware.
 

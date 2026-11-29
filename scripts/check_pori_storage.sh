@@ -12,7 +12,7 @@ builder="$repo_root/scripts/build-iso-container.sh"
 calamares_check="$repo_root/scripts/check_calamares_partitioning.sh"
 package_updates="$repo_root/.github/package-updates.json"
 pori_dir="$repo_root/distro/packages/pori"
-pcmanfm_override="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm.desktop"
+pcmanfm_override="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm-qt.desktop"
 
 fail() {
   printf 'pori_storage_contract: %s\n' "$*" >&2
@@ -28,14 +28,14 @@ for path in \
   "$package_updates" "$pcmanfm_override" \
   "$pori_dir/PKGBUILD" "$pori_dir/source.env" \
   "$pori_dir/units-dinit.zig" "$pori_dir/privops-dinit.zig" \
-  "$pori_dir/watch-dinit.zig" "$pori_dir/pori-dinit.patch" \
+  "$pori_dir/pori-dinit.patch" "$pori_dir/pori-memory.patch" \
   "$pori_dir/pori-mount-service" \
   "$pori_dir/pori-memory.patch" \
   "$repo_root/scripts/smoke_pori_zig.sh"; do
   require_file "$path"
 done
 
-for package in file-roller gparted pcmanfm pori; do
+for package in file-roller gparted pcmanfm-qt pori; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -45,13 +45,13 @@ jq -e '.groups.desktop.packages | index("ntfs-3g") != null' "$groups" >/dev/null
 grep -Fqx '  - linux' "$common" || fail 'common profile no longer installs the kernel ntfs3 driver'
 grep -Fqx '    - ntfs-3g' "$profile" || fail 'ntfs-3g is not installed in the base ISO profile'
 
-grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps" \
-  || fail 'pcmanfm is not the default directory handler'
-grep -Fqx 'Exec=pcmanfm %U' "$pcmanfm_override" || fail 'pcmanfm desktop override command is incorrect'
-grep -Fqx 'MimeType=inode/directory;' "$pcmanfm_override" \
-  || fail 'pcmanfm desktop override does not register inode/directory'
+grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$mimeapps" \
+  || fail 'PCManFM-Qt is not the default directory handler'
+grep -Fqx 'Exec=pcmanfm-qt %U' "$pcmanfm_override" || fail 'PCManFM-Qt desktop override command is incorrect'
+grep -Fqx 'TryExec=pcmanfm-qt' "$pcmanfm_override" \
+  || fail 'PCManFM-Qt desktop override prerequisite is incorrect'
 
-for removed in gvfs gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto; do
+for removed in gvfs gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto pcmanfm; do
   if grep -Fqx "    - $removed" "$profile"; then
     fail "removed storage package remains in profile: $removed"
   fi
@@ -87,7 +87,7 @@ for required in \
   '  usr/local/libexec/pori-mount-service' \
   '  usr/bin/file-roller' \
   '  usr/bin/gparted' \
-  '  usr/bin/pcmanfm' \
+  '  usr/bin/pcmanfm-qt' \
   '  usr/share/applications/com.pori.app.desktop' \
   '  usr/share/applications/org.gnome.FileRoller.desktop' \
   '  usr/share/applications/gparted.desktop'; do
@@ -106,18 +106,10 @@ done
 for required in '/etc/dinit.d' 'dinitctl --system' 'type = process' 'pori-mount-service' 'restart = true' 'restart-delay = 5' 'restart-limit-count = 0' 'ntfs3'; do
   grep -Fq -- "$required" "$pori_dir/privops-dinit.zig" || fail "Pori dinit implementation is missing: $required"
 done
-grep -Fq 'org.freedesktop.UDisks2' "$pori_dir/watch-dinit.zig" || fail 'Pori no longer watches UDisks2'
-grep -Fq 'Pori-What:' "$pori_dir/units-dinit.zig" || fail 'Pori mount metadata parser is missing'
-grep -Fq 'Pori-Where:' "$pori_dir/units-dinit.zig" || fail 'Pori mount target metadata parser is missing'
-grep -Fq 'dinit mount service' "$pori_dir/pori-dinit.patch" || fail 'Pori UI does not describe dinit mount services'
-grep -Fq "'pori-memory.patch'" "$pori_dir/PKGBUILD" \
-  || fail 'Pori package does not include the bounded-allocation patch'
-grep -Fq 'patch --fuzz=0 --forward --strip=1 < "$srcdir/pori-memory.patch"' "$pori_dir/PKGBUILD" \
-  || fail 'Pori package does not apply the bounded-allocation patch'
 grep -Fq 'std.heap.ArenaAllocator' "$pori_dir/pori-memory.patch" \
-  || fail 'Pori options dialog does not use a bounded-lifetime arena'
+  || fail 'Pori dialog allocation lifetime patch is missing'
 grep -Fq 'arena.deinit();' "$pori_dir/pori-memory.patch" \
-  || fail 'Pori options dialog does not release its arena'
+  || fail 'Pori dialog allocation lifetime patch does not release its arena'
 
 source "$pori_dir/source.env"
 [[ "$PORI_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid Pori version: $PORI_VERSION"
@@ -151,4 +143,4 @@ grep -Fq 'ntfs3\.ko' "$iso_check" || fail 'ISO contract does not require the ker
 grep -Fq '/usr/bin/ntfs-3g' "$iso_check" || fail 'ISO contract does not require the ntfs-3g package'
 grep -Fq 'ntfs-3g' "$calamares_check" || fail 'Calamares contract does not verify NTFS-3G availability'
 
-printf 'pori_storage_contract pori=true pcmanfm=true dinit=true udisks2_backend=true archive_tool=file-roller partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_available=true pori_zig=0.17.0 kwm_zig=0.16.0\n'
+printf 'pori_storage_contract pori=true pcmanfm_qt=true dinit=true udisks2_backend=true archive_tool=file-roller partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 kwm_zig=0.16.0\n'

@@ -1,0 +1,419 @@
+#include <KCompletion>
+#define WORKAROUND_INNER_CLASS_DEFINITION_KTextEditor__Command
+#define WORKAROUND_INNER_CLASS_DEFINITION_KTextEditor__Range
+#define WORKAROUND_INNER_CLASS_DEFINITION_KTextEditor__View
+#include <QChildEvent>
+#include <QEvent>
+#include <QList>
+#include <QMetaMethod>
+#include <QMetaObject>
+#include <QObject>
+#include <QString>
+#include <QTimerEvent>
+#include <command.h>
+#include "libcommand.h"
+#include "libcommand.hxx"
+
+KTextEditor__Command* KTextEditor__Command_new(const libqt_list /* of libqt_string */ cmds) {
+    QList<QString> cmds_QList;
+    cmds_QList.reserve(cmds.len);
+    libqt_string* cmds_arr = static_cast<libqt_string*>(cmds.data);
+    for (size_t i = 0; i < cmds.len; ++i) {
+        QString cmds_arr_i_QString = QString::fromUtf8(cmds_arr[i].data, cmds_arr[i].len);
+        cmds_QList.push_back(cmds_arr_i_QString);
+    }
+    return new VirtualKTextEditorCommand(cmds_QList);
+}
+
+KTextEditor__Command* KTextEditor__Command_new2(const libqt_list /* of libqt_string */ cmds, QObject* parent) {
+    QList<QString> cmds_QList;
+    cmds_QList.reserve(cmds.len);
+    libqt_string* cmds_arr = static_cast<libqt_string*>(cmds.data);
+    for (size_t i = 0; i < cmds.len; ++i) {
+        QString cmds_arr_i_QString = QString::fromUtf8(cmds_arr[i].data, cmds_arr[i].len);
+        cmds_QList.push_back(cmds_arr_i_QString);
+    }
+    return new VirtualKTextEditorCommand(cmds_QList, parent);
+}
+
+QMetaObject* KTextEditor__Command_MetaObject(const KTextEditor__Command* self) {
+    return (QMetaObject*)self->metaObject();
+}
+
+void* KTextEditor__Command_Metacast(KTextEditor__Command* self, const char* param1) {
+    return self->qt_metacast(param1);
+}
+
+int KTextEditor__Command_Metacall(KTextEditor__Command* self, int param1, int param2, void** param3) {
+    return self->qt_metacall(static_cast<QMetaObject::Call>(param1), static_cast<int>(param2), param3);
+}
+
+libqt_string KTextEditor__Command_Tr(const char* s) {
+    auto _ret = KTextEditor::Command::tr(s);
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+libqt_list /* of libqt_string */ KTextEditor__Command_Cmds(const KTextEditor__Command* self) {
+    const QList<QString>& _ret = self->cmds();
+    // Convert QList<> from C++ memory to manually-managed C memory
+    libqt_string* _arr = static_cast<libqt_string*>(malloc(sizeof(libqt_string) * (_ret.size())));
+    for (qsizetype i = 0; i < _ret.size(); ++i) {
+        auto _lv_ret = _ret[i];
+        // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+        QByteArray _lv_b = _lv_ret.toUtf8();
+        libqt_string _lv_str;
+        _lv_str.len = _lv_b.length();
+        _lv_str.data = static_cast<const char*>(malloc(_lv_str.len + 1));
+        memcpy((void*)_lv_str.data, _lv_b.data(), _lv_str.len);
+        ((char*)_lv_str.data)[_lv_str.len] = '\0';
+        _arr[i] = _lv_str;
+    }
+    libqt_list _out;
+    _out.len = _ret.size();
+    _out.data = static_cast<void*>(_arr);
+    return _out;
+}
+
+bool KTextEditor__Command_SupportsRange(KTextEditor__Command* self, const libqt_string cmd) {
+    QString cmd_QString = QString::fromUtf8(cmd.data, cmd.len);
+    return self->supportsRange(cmd_QString);
+}
+
+bool KTextEditor__Command_Exec(KTextEditor__Command* self, KTextEditor__View* view, const libqt_string cmd, libqt_string msg, const KTextEditor__Range* range) {
+    QString cmd_QString = QString::fromUtf8(cmd.data, cmd.len);
+    QString msg_QString = QString::fromUtf8(msg.data, msg.len);
+    return self->exec(view, cmd_QString, msg_QString, *range);
+}
+
+bool KTextEditor__Command_Help(KTextEditor__Command* self, KTextEditor__View* view, const libqt_string cmd, libqt_string msg) {
+    QString cmd_QString = QString::fromUtf8(cmd.data, cmd.len);
+    QString msg_QString = QString::fromUtf8(msg.data, msg.len);
+    return self->help(view, cmd_QString, msg_QString);
+}
+
+KCompletion* KTextEditor__Command_CompletionObject(KTextEditor__Command* self, KTextEditor__View* view, const libqt_string cmdname) {
+    QString cmdname_QString = QString::fromUtf8(cmdname.data, cmdname.len);
+    return self->completionObject(view, cmdname_QString);
+}
+
+bool KTextEditor__Command_WantsToProcessText(KTextEditor__Command* self, const libqt_string cmdname) {
+    QString cmdname_QString = QString::fromUtf8(cmdname.data, cmdname.len);
+    return self->wantsToProcessText(cmdname_QString);
+}
+
+void KTextEditor__Command_ProcessText(KTextEditor__Command* self, KTextEditor__View* view, const libqt_string text) {
+    QString text_QString = QString::fromUtf8(text.data, text.len);
+    self->processText(view, text_QString);
+}
+
+libqt_string KTextEditor__Command_Tr2(const char* s, const char* c) {
+    auto _ret = KTextEditor::Command::tr(s, c);
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+libqt_string KTextEditor__Command_Tr3(const char* s, const char* c, int n) {
+    auto _ret = KTextEditor::Command::tr(s, c, static_cast<int>(n));
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+// Base class handler implementation
+QMetaObject* KTextEditor__Command_SuperMetaObject(const KTextEditor__Command* self) {
+    return (QMetaObject*)self->KTextEditor::Command::metaObject();
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnMetaObject(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = const_cast<VirtualKTextEditorCommand*>(dynamic_cast<const VirtualKTextEditorCommand*>(self)))
+        vktexteditorcommand->ktexteditor__command_metaobject_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_MetaObject_Callback>(slot);
+}
+
+// Base class handler implementation
+void* KTextEditor__Command_SuperMetacast(KTextEditor__Command* self, const char* param1) {
+    return self->KTextEditor::Command::qt_metacast(param1);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnMetacast(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_metacast_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_Metacast_Callback>(slot);
+}
+
+// Base class handler implementation
+int KTextEditor__Command_SuperMetacall(KTextEditor__Command* self, int param1, int param2, void** param3) {
+    return self->KTextEditor::Command::qt_metacall(static_cast<QMetaObject::Call>(param1), static_cast<int>(param2), param3);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnMetacall(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_metacall_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_Metacall_Callback>(slot);
+}
+
+// Base class handler implementation
+bool KTextEditor__Command_SuperSupportsRange(KTextEditor__Command* self, const libqt_string cmd) {
+    QString cmd_QString = QString::fromUtf8(cmd.data, cmd.len);
+    return self->KTextEditor::Command::supportsRange(cmd_QString);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnSupportsRange(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_supportsrange_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_SupportsRange_Callback>(slot);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnExec(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_exec_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_Exec_Callback>(slot);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnHelp(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_help_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_Help_Callback>(slot);
+}
+
+// Base class handler implementation
+KCompletion* KTextEditor__Command_SuperCompletionObject(KTextEditor__Command* self, KTextEditor__View* view, const libqt_string cmdname) {
+    QString cmdname_QString = QString::fromUtf8(cmdname.data, cmdname.len);
+    return self->KTextEditor::Command::completionObject(view, cmdname_QString);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnCompletionObject(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_completionobject_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_CompletionObject_Callback>(slot);
+}
+
+// Base class handler implementation
+bool KTextEditor__Command_SuperWantsToProcessText(KTextEditor__Command* self, const libqt_string cmdname) {
+    QString cmdname_QString = QString::fromUtf8(cmdname.data, cmdname.len);
+    return self->KTextEditor::Command::wantsToProcessText(cmdname_QString);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnWantsToProcessText(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_wantstoprocesstext_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_WantsToProcessText_Callback>(slot);
+}
+
+// Base class handler implementation
+void KTextEditor__Command_SuperProcessText(KTextEditor__Command* self, KTextEditor__View* view, const libqt_string text) {
+    QString text_QString = QString::fromUtf8(text.data, text.len);
+    self->KTextEditor::Command::processText(view, text_QString);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnProcessText(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_processtext_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_ProcessText_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool KTextEditor__Command_Event(KTextEditor__Command* self, QEvent* event) {
+    return self->event(event);
+}
+
+// Base class handler implementation
+bool KTextEditor__Command_SuperEvent(KTextEditor__Command* self, QEvent* event) {
+    return self->KTextEditor::Command::event(event);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnEvent(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_event_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_Event_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool KTextEditor__Command_EventFilter(KTextEditor__Command* self, QObject* watched, QEvent* event) {
+    return self->eventFilter(watched, event);
+}
+
+// Base class handler implementation
+bool KTextEditor__Command_SuperEventFilter(KTextEditor__Command* self, QObject* watched, QEvent* event) {
+    return self->KTextEditor::Command::eventFilter(watched, event);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnEventFilter(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_eventfilter_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_EventFilter_Callback>(slot);
+}
+
+// Derived class handler implementation
+void KTextEditor__Command_TimerEvent(KTextEditor__Command* self, QTimerEvent* event) {
+    auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self);
+    if (vktexteditorcommand) {
+        vktexteditorcommand->timerEvent(event);
+    } else {
+        qFatal("Error: Protected virtual method KTextEditor::Command::timerEvent called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void KTextEditor__Command_SuperTimerEvent(KTextEditor__Command* self, QTimerEvent* event) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self)) {
+        vktexteditorcommand->KTextEditor::Command::timerEvent(event);
+    } else
+        qFatal("Error: Protected virtual method KTextEditor::Command::timerEvent called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnTimerEvent(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_timerevent_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_TimerEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void KTextEditor__Command_ChildEvent(KTextEditor__Command* self, QChildEvent* event) {
+    auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self);
+    if (vktexteditorcommand) {
+        vktexteditorcommand->childEvent(event);
+    } else {
+        qFatal("Error: Protected virtual method KTextEditor::Command::childEvent called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void KTextEditor__Command_SuperChildEvent(KTextEditor__Command* self, QChildEvent* event) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self)) {
+        vktexteditorcommand->KTextEditor::Command::childEvent(event);
+    } else
+        qFatal("Error: Protected virtual method KTextEditor::Command::childEvent called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnChildEvent(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_childevent_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_ChildEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void KTextEditor__Command_CustomEvent(KTextEditor__Command* self, QEvent* event) {
+    auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self);
+    if (vktexteditorcommand) {
+        vktexteditorcommand->customEvent(event);
+    } else {
+        qFatal("Error: Protected virtual method KTextEditor::Command::customEvent called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void KTextEditor__Command_SuperCustomEvent(KTextEditor__Command* self, QEvent* event) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self)) {
+        vktexteditorcommand->KTextEditor::Command::customEvent(event);
+    } else
+        qFatal("Error: Protected virtual method KTextEditor::Command::customEvent called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnCustomEvent(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_customevent_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_CustomEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void KTextEditor__Command_ConnectNotify(KTextEditor__Command* self, const QMetaMethod* signal) {
+    auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self);
+    if (vktexteditorcommand) {
+        vktexteditorcommand->connectNotify(*signal);
+    } else {
+        qFatal("Error: Protected virtual method KTextEditor::Command::connectNotify called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void KTextEditor__Command_SuperConnectNotify(KTextEditor__Command* self, const QMetaMethod* signal) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self)) {
+        vktexteditorcommand->KTextEditor::Command::connectNotify(*signal);
+    } else
+        qFatal("Error: Protected virtual method KTextEditor::Command::connectNotify called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnConnectNotify(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_connectnotify_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_ConnectNotify_Callback>(slot);
+}
+
+// Derived class handler implementation
+void KTextEditor__Command_DisconnectNotify(KTextEditor__Command* self, const QMetaMethod* signal) {
+    auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self);
+    if (vktexteditorcommand) {
+        vktexteditorcommand->disconnectNotify(*signal);
+    } else {
+        qFatal("Error: Protected virtual method KTextEditor::Command::disconnectNotify called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void KTextEditor__Command_SuperDisconnectNotify(KTextEditor__Command* self, const QMetaMethod* signal) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self)) {
+        vktexteditorcommand->KTextEditor::Command::disconnectNotify(*signal);
+    } else
+        qFatal("Error: Protected virtual method KTextEditor::Command::disconnectNotify called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void KTextEditor__Command_OnDisconnectNotify(KTextEditor__Command* self, intptr_t slot) {
+    if (auto* vktexteditorcommand = dynamic_cast<VirtualKTextEditorCommand*>(self))
+        vktexteditorcommand->ktexteditor__command_disconnectnotify_callback = reinterpret_cast<VirtualKTextEditorCommand::KTextEditor__Command_DisconnectNotify_Callback>(slot);
+}
+
+// Derived class protected handler implementation
+QObject* KTextEditor__Command_Sender(const KTextEditor__Command* self) {
+    if (auto* vktexteditorcommand = const_cast<VirtualKTextEditorCommand*>(dynamic_cast<const VirtualKTextEditorCommand*>(self))) {
+        return vktexteditorcommand->VirtualKTextEditorCommand::sender();
+    } else
+        qFatal("Error: Protected method KTextEditor::Command::sender called without a directly constructed type");
+}
+
+// Derived class protected handler implementation
+int KTextEditor__Command_SenderSignalIndex(const KTextEditor__Command* self) {
+    if (auto* vktexteditorcommand = const_cast<VirtualKTextEditorCommand*>(dynamic_cast<const VirtualKTextEditorCommand*>(self))) {
+        return vktexteditorcommand->VirtualKTextEditorCommand::senderSignalIndex();
+    } else
+        qFatal("Error: Protected method KTextEditor::Command::senderSignalIndex called without a directly constructed type");
+}
+
+// Derived class protected handler implementation
+int KTextEditor__Command_Receivers(const KTextEditor__Command* self, const char* signal) {
+    if (auto* vktexteditorcommand = const_cast<VirtualKTextEditorCommand*>(dynamic_cast<const VirtualKTextEditorCommand*>(self))) {
+        return vktexteditorcommand->VirtualKTextEditorCommand::receivers(signal);
+    } else
+        qFatal("Error: Protected method KTextEditor::Command::receivers called without a directly constructed type");
+}
+
+// Derived class protected handler implementation
+bool KTextEditor__Command_IsSignalConnected(const KTextEditor__Command* self, const QMetaMethod* signal) {
+    if (auto* vktexteditorcommand = const_cast<VirtualKTextEditorCommand*>(dynamic_cast<const VirtualKTextEditorCommand*>(self))) {
+        return vktexteditorcommand->VirtualKTextEditorCommand::isSignalConnected(*signal);
+    } else
+        qFatal("Error: Protected method KTextEditor::Command::isSignalConnected called without a directly constructed type");
+}
+
+void KTextEditor__Command_Delete(KTextEditor__Command* self) {
+    delete self;
+}

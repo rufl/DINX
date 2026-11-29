@@ -1,0 +1,296 @@
+#include <KCountryFlagEmojiIconEngine>
+#include <QDataStream>
+#include <QFont>
+#include <QIconEngine>
+#include <QList>
+#include <QPainter>
+#include <QPixmap>
+#include <QRect>
+#include <QSize>
+#include <QString>
+#include <kcountryflagemojiiconengine.h>
+#include "libkcountryflagemojiiconengine.h"
+#include "libkcountryflagemojiiconengine.hxx"
+
+KCountryFlagEmojiIconEngine* KCountryFlagEmojiIconEngine_new(const libqt_string regionOrCountry) {
+    QString regionOrCountry_QString = QString::fromUtf8(regionOrCountry.data, regionOrCountry.len);
+    return new VirtualKCountryFlagEmojiIconEngine(regionOrCountry_QString);
+}
+
+QIconEngine* KCountryFlagEmojiIconEngine_Clone(const KCountryFlagEmojiIconEngine* self) {
+    return self->clone();
+}
+
+libqt_string KCountryFlagEmojiIconEngine_Key(const KCountryFlagEmojiIconEngine* self) {
+    auto _ret = self->key();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+void KCountryFlagEmojiIconEngine_Paint(KCountryFlagEmojiIconEngine* self, QPainter* painter, const QRect* rect, int mode, int state) {
+    self->paint(painter, *rect, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state));
+}
+
+QPixmap* KCountryFlagEmojiIconEngine_Pixmap(KCountryFlagEmojiIconEngine* self, const QSize* size, int mode, int state) {
+    return new QPixmap(self->pixmap(*size, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state)));
+}
+
+QPixmap* KCountryFlagEmojiIconEngine_ScaledPixmap(KCountryFlagEmojiIconEngine* self, const QSize* size, int mode, int state, double scale) {
+    return new QPixmap(self->scaledPixmap(*size, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state), static_cast<qreal>(scale)));
+}
+
+bool KCountryFlagEmojiIconEngine_IsNull(KCountryFlagEmojiIconEngine* self) {
+    return self->isNull();
+}
+
+void KCountryFlagEmojiIconEngine_SetGlobalDefaultFont(const QFont* font) {
+    KCountryFlagEmojiIconEngine::setGlobalDefaultFont(*font);
+}
+
+// Base class handler implementation
+QIconEngine* KCountryFlagEmojiIconEngine_SuperClone(const KCountryFlagEmojiIconEngine* self) {
+    return self->KCountryFlagEmojiIconEngine::clone();
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnClone(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = const_cast<VirtualKCountryFlagEmojiIconEngine*>(dynamic_cast<const VirtualKCountryFlagEmojiIconEngine*>(self)))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_clone_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_Clone_Callback>(slot);
+}
+
+// Base class handler implementation
+libqt_string KCountryFlagEmojiIconEngine_SuperKey(const KCountryFlagEmojiIconEngine* self) {
+    auto _ret = self->KCountryFlagEmojiIconEngine::key();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnKey(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = const_cast<VirtualKCountryFlagEmojiIconEngine*>(dynamic_cast<const VirtualKCountryFlagEmojiIconEngine*>(self)))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_key_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_Key_Callback>(slot);
+}
+
+// Base class handler implementation
+void KCountryFlagEmojiIconEngine_SuperPaint(KCountryFlagEmojiIconEngine* self, QPainter* painter, const QRect* rect, int mode, int state) {
+    self->KCountryFlagEmojiIconEngine::paint(painter, *rect, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state));
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnPaint(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_paint_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_Paint_Callback>(slot);
+}
+
+// Base class handler implementation
+QPixmap* KCountryFlagEmojiIconEngine_SuperPixmap(KCountryFlagEmojiIconEngine* self, const QSize* size, int mode, int state) {
+    return new QPixmap(self->KCountryFlagEmojiIconEngine::pixmap(*size, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state)));
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnPixmap(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_pixmap_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_Pixmap_Callback>(slot);
+}
+
+// Base class handler implementation
+QPixmap* KCountryFlagEmojiIconEngine_SuperScaledPixmap(KCountryFlagEmojiIconEngine* self, const QSize* size, int mode, int state, double scale) {
+    return new QPixmap(self->KCountryFlagEmojiIconEngine::scaledPixmap(*size, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state), static_cast<qreal>(scale)));
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnScaledPixmap(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_scaledpixmap_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_ScaledPixmap_Callback>(slot);
+}
+
+// Base class handler implementation
+bool KCountryFlagEmojiIconEngine_SuperIsNull(KCountryFlagEmojiIconEngine* self) {
+    return self->KCountryFlagEmojiIconEngine::isNull();
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnIsNull(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_isnull_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_IsNull_Callback>(slot);
+}
+
+// Derived class handler implementation
+QSize* KCountryFlagEmojiIconEngine_ActualSize(KCountryFlagEmojiIconEngine* self, const QSize* size, int mode, int state) {
+    return new QSize(self->actualSize(*size, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state)));
+}
+
+// Base class handler implementation
+QSize* KCountryFlagEmojiIconEngine_SuperActualSize(KCountryFlagEmojiIconEngine* self, const QSize* size, int mode, int state) {
+    return new QSize(self->KCountryFlagEmojiIconEngine::actualSize(*size, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state)));
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnActualSize(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_actualsize_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_ActualSize_Callback>(slot);
+}
+
+// Derived class handler implementation
+void KCountryFlagEmojiIconEngine_AddPixmap(KCountryFlagEmojiIconEngine* self, const QPixmap* pixmap, int mode, int state) {
+    self->addPixmap(*pixmap, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state));
+}
+
+// Base class handler implementation
+void KCountryFlagEmojiIconEngine_SuperAddPixmap(KCountryFlagEmojiIconEngine* self, const QPixmap* pixmap, int mode, int state) {
+    self->KCountryFlagEmojiIconEngine::addPixmap(*pixmap, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state));
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnAddPixmap(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_addpixmap_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_AddPixmap_Callback>(slot);
+}
+
+// Derived class handler implementation
+void KCountryFlagEmojiIconEngine_AddFile(KCountryFlagEmojiIconEngine* self, const libqt_string fileName, const QSize* size, int mode, int state) {
+    QString fileName_QString = QString::fromUtf8(fileName.data, fileName.len);
+    self->addFile(fileName_QString, *size, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state));
+}
+
+// Base class handler implementation
+void KCountryFlagEmojiIconEngine_SuperAddFile(KCountryFlagEmojiIconEngine* self, const libqt_string fileName, const QSize* size, int mode, int state) {
+    QString fileName_QString = QString::fromUtf8(fileName.data, fileName.len);
+    self->KCountryFlagEmojiIconEngine::addFile(fileName_QString, *size, static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state));
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnAddFile(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_addfile_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_AddFile_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool KCountryFlagEmojiIconEngine_Read(KCountryFlagEmojiIconEngine* self, QDataStream* in) {
+    return self->read(*in);
+}
+
+// Base class handler implementation
+bool KCountryFlagEmojiIconEngine_SuperRead(KCountryFlagEmojiIconEngine* self, QDataStream* in) {
+    return self->KCountryFlagEmojiIconEngine::read(*in);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnRead(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_read_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_Read_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool KCountryFlagEmojiIconEngine_Write(const KCountryFlagEmojiIconEngine* self, QDataStream* out) {
+    return self->write(*out);
+}
+
+// Base class handler implementation
+bool KCountryFlagEmojiIconEngine_SuperWrite(const KCountryFlagEmojiIconEngine* self, QDataStream* out) {
+    return self->KCountryFlagEmojiIconEngine::write(*out);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnWrite(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = const_cast<VirtualKCountryFlagEmojiIconEngine*>(dynamic_cast<const VirtualKCountryFlagEmojiIconEngine*>(self)))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_write_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_Write_Callback>(slot);
+}
+
+// Derived class handler implementation
+libqt_list /* of QSize* */ KCountryFlagEmojiIconEngine_AvailableSizes(KCountryFlagEmojiIconEngine* self, int mode, int state) {
+    QList<QSize> _ret = self->availableSizes(static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state));
+    // Convert QList<> from C++ memory to manually-managed C memory
+    QSize** _arr = static_cast<QSize**>(malloc(sizeof(QSize*) * (_ret.size())));
+    for (qsizetype i = 0; i < _ret.size(); ++i) {
+        _arr[i] = new QSize(_ret[i]);
+    }
+    libqt_list _out;
+    _out.len = _ret.size();
+    _out.data = static_cast<void*>(_arr);
+    return _out;
+}
+
+// Base class handler implementation
+libqt_list /* of QSize* */ KCountryFlagEmojiIconEngine_SuperAvailableSizes(KCountryFlagEmojiIconEngine* self, int mode, int state) {
+    QList<QSize> _ret = self->KCountryFlagEmojiIconEngine::availableSizes(static_cast<QIcon::Mode>(mode), static_cast<QIcon::State>(state));
+    // Convert QList<> from C++ memory to manually-managed C memory
+    QSize** _arr = static_cast<QSize**>(malloc(sizeof(QSize*) * (_ret.size())));
+    for (qsizetype i = 0; i < _ret.size(); ++i) {
+        _arr[i] = new QSize(_ret[i]);
+    }
+    libqt_list _out;
+    _out.len = _ret.size();
+    _out.data = static_cast<void*>(_arr);
+    return _out;
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnAvailableSizes(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_availablesizes_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_AvailableSizes_Callback>(slot);
+}
+
+// Derived class handler implementation
+libqt_string KCountryFlagEmojiIconEngine_IconName(KCountryFlagEmojiIconEngine* self) {
+    auto _ret = self->iconName();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+// Base class handler implementation
+libqt_string KCountryFlagEmojiIconEngine_SuperIconName(KCountryFlagEmojiIconEngine* self) {
+    auto _ret = self->KCountryFlagEmojiIconEngine::iconName();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnIconName(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_iconname_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_IconName_Callback>(slot);
+}
+
+// Derived class handler implementation
+void KCountryFlagEmojiIconEngine_VirtualHook(KCountryFlagEmojiIconEngine* self, int id, void* data) {
+    self->virtual_hook(static_cast<int>(id), data);
+}
+
+// Base class handler implementation
+void KCountryFlagEmojiIconEngine_SuperVirtualHook(KCountryFlagEmojiIconEngine* self, int id, void* data) {
+    self->KCountryFlagEmojiIconEngine::virtual_hook(static_cast<int>(id), data);
+}
+
+// Auxiliary method to allow providing re-implementation
+void KCountryFlagEmojiIconEngine_OnVirtualHook(KCountryFlagEmojiIconEngine* self, intptr_t slot) {
+    if (auto* vkcountryflagemojiiconengine = dynamic_cast<VirtualKCountryFlagEmojiIconEngine*>(self))
+        vkcountryflagemojiiconengine->kcountryflagemojiiconengine_virtualhook_callback = reinterpret_cast<VirtualKCountryFlagEmojiIconEngine::KCountryFlagEmojiIconEngine_VirtualHook_Callback>(slot);
+}
+
+void KCountryFlagEmojiIconEngine_Delete(KCountryFlagEmojiIconEngine* self) {
+    delete self;
+}

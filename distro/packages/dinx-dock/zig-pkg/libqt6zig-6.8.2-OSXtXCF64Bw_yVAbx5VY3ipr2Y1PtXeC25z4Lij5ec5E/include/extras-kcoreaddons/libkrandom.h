@@ -1,0 +1,27 @@
+#pragma once
+#ifndef EXTRAS_KCOREADDONS_LIBKRANDOM_H
+#define EXTRAS_KCOREADDONS_LIBKRANDOM_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "../qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct KRandom KRandom;
+#endif
+
+libqt_string KRandom_RandomString(int length);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

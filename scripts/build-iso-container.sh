@@ -133,8 +133,27 @@ trap finish EXIT
                 scripts/cache-verified-extract.sh \
                   "$zig016_archive_path" "$zig016_sha256" \
                   "$zig016_version" zig "$zig016_root"
-              printf 'dinx-build-timing phase=toolchain-setup elapsed_seconds=%s exit_status=0\n' \
-                "$((SECONDS - toolchain_started))"
+              bun_version=1.4.5
+              bun_archive="bun-linux-x64-${bun_version}.zip"
+              bun_sha256=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
+              bun_archive_path="$toolchain_cache/$bun_archive"
+              DINX_CACHE_DIRTY_MARKER="$toolchain_dirty_marker" \
+                scripts/cache-verified-download.sh \
+                  "$bun_archive_path" \
+                  "https://github.com/oven-sh/bun/releases/download/bun-v${bun_version}/bun-linux-x64.zip" \
+                  "$bun_sha256"
+              bun_root="$toolchain_extraction_cache/bun-${bun_version}-${bun_sha256}"
+              if [[ ! -x "$bun_root/bun" ]] \
+                || [[ "$("$bun_root/bun" --version 2>/dev/null)" != "$bun_version" ]]; then
+                rm -rf -- "$bun_root"
+                bun_extract_root=$(mktemp -d "$toolchain_extraction_cache/.bun.XXXXXXXX")
+                bsdtar -xf "$bun_archive_path" -C "$bun_extract_root"
+                install -d -- "$bun_root"
+                install -m 0755 "$bun_extract_root/bun-linux-x64/bun" "$bun_root/bun"
+                rm -rf -- "$bun_extract_root"
+              fi
+              export PATH="$bun_root:$PATH"
+              printf "bun_version=%s\n" "$(bun --version)"
 
               # KWM and KWIM build.zig still read the Build.build_root field that
               # Zig 0.17 removed, so they compile against a verified 0.16 toolchain.
@@ -152,8 +171,6 @@ trap finish EXIT
                 scripts/cache-verified-extract.sh \
                   "$kwm_zig_archive_path" "$kwm_zig_sha256" "$kwm_zig_version" zig "$kwm_zig_root"
 
-              # Run before makepkg --clean removes source trees used by the static theme contract.
-              scripts/check_morghulis_theme.sh
               package_repo=${DINX_PACKAGE_OUTPUT:-/workspace/dist/packages}
               rm -rf "$package_repo"
               mkdir -p "$package_repo"
@@ -241,6 +258,40 @@ trap finish EXIT
               }
 
 
+              prepare_wizp_lean() {
+                local wizp_source_root=/tmp/dinx-wizp-source
+                local wizp_runtime_root=/tmp/dinx-eurooffice-runtime
+                local wizp_output_root=/tmp/dinx-wizp-lean-package
+                local wizp_source_archive
+                local wizp_source_stage
+                source /workspace/distro/packages/wizp-lean/source.env
+                : "${DINX_EUROOFFICE_SQUASHFS:?EuroOffice squashfs is required for wizp-lean}"
+                [[ -s "$DINX_EUROOFFICE_SQUASHFS" ]] || {
+                  printf 'build-iso-container: EuroOffice squashfs is missing: %s\n' \
+                    "$DINX_EUROOFFICE_SQUASHFS" >&2
+                  return 1
+                }
+                wizp_source_stage="$makepkg_source_cache/wizp-lean"
+                wizp_source_archive="$wizp_source_stage/${WIZP_VERSION}-${WIZP_SOURCE_COMMIT}.tar.gz"
+                scripts/cache-verified-download.sh \
+                  "$wizp_source_archive" "$WIZP_SOURCE_URL" "$WIZP_SOURCE_SHA256"
+                rm -rf -- "$wizp_source_root" "$wizp_runtime_root" "$wizp_output_root"
+                mkdir -p -- "$wizp_source_root"
+                tar -xzf "$wizp_source_archive" --strip-components=1 -C "$wizp_source_root"
+                unsquashfs -no-progress -d "$wizp_runtime_root" "$DINX_EUROOFFICE_SQUASHFS" >/dev/null
+                [[ -f "$wizp_runtime_root/opt/eurooffice/libcef.so" ]] || {
+                  printf 'build-iso-container: EuroOffice squashfs lacks /opt/eurooffice/libcef.so\n' >&2
+                  return 1
+                }
+                chown -R dinxbuild:dinxbuild "$wizp_source_root" "$wizp_runtime_root"
+                runuser -u dinxbuild -- env \
+                  WIZP_SOURCE_DIR="$wizp_source_root" \
+                  WIZP_SOURCE_COMMIT="$WIZP_SOURCE_COMMIT" \
+                  WIZP_LEAN_OUTPUT_DIR="$wizp_output_root" \
+                  EUROOFFICE_ROOT="$wizp_runtime_root/opt/eurooffice" \
+                  bash /workspace/distro/packages/wizp-lean/build.sh
+                [[ -x "$wizp_output_root/bin/launcher" ]]
+              }
 
               build_package() {
                 local package_name="$1"
@@ -249,11 +300,7 @@ trap finish EXIT
                 local package_output="/tmp/dinx-package-output/$package_name"
                 local package_source_cache="$makepkg_source_cache/$package_name"
                 local package_makepkg_conf="/tmp/dinx-makepkg-$package_name.conf"
-                local status archive archive_name installed_packages_sha256 cache_key
-                local precompiled_only=false
-                case ",${DINX_PRECOMPILED_ONLY:-}," in
-                  *,"$package_name",*) precompiled_only=true ;;
-                esac
+                local status archive archive_name installed_packages_sha256 cache_key force_source_build
                 local -a extra_env=(
                   "CARGO_HOME=/var/cache/dinx/cargo"
                   "CARGO_TARGET_DIR=/var/cache/dinx/cargo-target/$package_name"
@@ -262,14 +309,17 @@ trap finish EXIT
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
                 case "$package_name" in
-                  dinitui|dinxpanel|dinx-dock|dinx-first-run|redbean)
-                    # These packages build directly from checked-in source trees;
-                    # makepkg --clean would delete tracked Redbean sources.
+                  dinitui|dinxpanel|redbean|dinx-dock|dinx-first-run)
+                    # These packages build directly from checked-in source trees.
                     ;;
                   *)
                     makepkg_options+=(--clean)
                     ;;
                 esac
+                force_source_build=${DINX_FORCE_REBUILD:-false}
+                if [[ "$package_name" == dinx-live-autologin ]]; then
+                  force_source_build=true
+                fi
                 if [[ "$package_name" == deetty ]]; then
                   extra_env+=(GLYCIN_DISABLE_SANDBOX=i-know-the-risks)
                   makepkg_options+=(--cleanbuild)
@@ -281,8 +331,8 @@ trap finish EXIT
                   extra_env+=("ZIG=$zig016_root/zig")
                 elif [[ "$package_name" == pori ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
-                elif [[ "$package_name" == kwim || "$package_name" == kwm ]]; then
-                  extra_env+=("ZIG=$kwm_zig_root/zig")
+                elif [[ "$package_name" == wizp-lean ]]; then
+                  extra_env+=("WIZP_PACKAGE_DIR=/tmp/dinx-wizp-lean-package")
                 fi
 
                 installed_packages_sha256=$(pacman -Q | LC_ALL=C sort | sha256sum)
@@ -306,7 +356,7 @@ trap finish EXIT
                     fi
                   fi
                 fi
-                if [[ "${DINX_FORCE_REBUILD:-false}" != true ]]; then
+                if [[ "$force_source_build" != true ]]; then
                   local -a precompiled_candidates=()
                   local all_candidates_found=true
                   local candidate_archive expected_path
@@ -344,7 +394,9 @@ trap finish EXIT
                 if [[ -n ${DINX_CACHE_DIRTY_MARKER:-} ]]; then
                   touch -- "$DINX_CACHE_DIRTY_MARKER"
                 fi
-
+                if [[ "$package_name" == wizp-lean ]]; then
+                  prepare_wizp_lean
+                fi
                 rm -rf -- "$package_output"
                 mkdir -p -- "$package_output" "$package_source_cache" \
                   "$cargo_target_cache/$package_name" "$zig_cache/$package_name"
@@ -400,7 +452,8 @@ trap finish EXIT
                 fi
               }
               package_cache_recipe_sha256=$(
-                { declare -f package_cache_as_build_user; declare -f build_package; } | sha256sum
+                { declare -f package_cache_as_build_user; declare -f prepare_wizp_lean; \
+                  declare -f build_package; } | sha256sum
               )
               package_cache_recipe_sha256=${package_cache_recipe_sha256%% *}
               repository_seed_started=$SECONDS
@@ -464,38 +517,71 @@ trap finish EXIT
               pacman_install_local \
                 "$package_repo"/kwm-*.pkg.tar.zst \
                 "$package_repo"/kwim-*.pkg.tar.zst
-              # Morghulis desktop shell chain. Each step is installed locally before the
-              # next builds, because astal-tray resolves appmenu-glib-translator and
-              # Morghulis resolves the astal libraries through pkg-config at build time.
-              # blueprint-compiler is not in the builder image manifest and makepkg runs
-              # --nodeps, so morghulis would fail at meson setup without it here.
-              pacman_sync_install \
-                vala gobject-introspection glib2-devel dart-sass json-glib \
-                networkmanager wireplumber gsound libportal \
-                blueprint-compiler
-              build_package appmenu-glib-translator
-              pacman_install_local "$package_repo"/appmenu-glib-translator-*.pkg.tar.zst
-              build_package astal
-              pacman_install_local "$package_repo"/astal-*.pkg.tar.zst
+              # Redbean is a Zig backend plus a Quickshell Qt6 layer-shell UI.
+              # The Qt6 dock is a complementary KWM task surface.
+              # Explicit dependencies are required because makepkg runs --nodeps.
+              pacman_sync_install quickshell layer-shell-qt pcmanfm-qt qt6-declarative qt6-wayland
               build_package redbean
               pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
-              build_package morghulis
-              pacman_install_local "$package_repo"/morghulis-*.pkg.tar.zst
-              # Octopi is a Qt6/CMake package not available from Artix.
+              build_package dinx-dock
+              pacman_install_local "$package_repo"/dinx-dock-*.pkg.tar.zst
+              build_package zenkai
+              pacman_install_local "$package_repo"/zenkai-*.pkg.tar.zst
+              # Octopi and TuxManager use the Qt6 toolchain, which is fetched
+              # explicitly because makepkg runs --nodeps.
               pacman_sync_install \
                 cmake ninja qt6-tools qt6-5compat qt6-multimedia qt6-svg \
                 qtermwidget pacman-contrib
               build_package octopi
               pacman_install_local "$package_repo"/octopi-*.pkg.tar.zst
-              # First-party desktop shell components.
-              build_package dinx-dock
+              build_package tuxmanager
+              pacman_install_local "$package_repo"/tuxmanager-*.pkg.tar.zst
+              # Blender packages are generated on the blender branch and pinned on main.
+              # Bootstrap builds keep the old source recipe until the first generated
+              # release has been published and pinned.
+              blender_stage_dir=$(scripts/lib/stage-blender.sh)
+              if [[ -n "$blender_stage_dir" ]]; then
+                blender_package=$(awk -F= '$1 == "package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
+                blender_full_package=$(awk -F= '$1 == "full_package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
+                cp -- "$blender_stage_dir/$blender_package" "$blender_stage_dir/$blender_full_package" "$package_repo/"
+                GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_package"
+                GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_full_package"
+                pacman_install_local "$package_repo/$blender_package"
+                printf 'dinx-build-timing phase=blender-staged lean=%s full=%s\n' \
+                  "$blender_package" "$blender_full_package"
+              else
+                pacman_sync_install \
+                  alembic boost boost-libs bullet bzip2 ceres-solver cmake cython draco \
+                  eigen fftw fmt freetype2 fribidi gmp git harfbuzz hip-runtime-amd \
+                  libdecor libgl libpng libtiff libwebp libxcursor \
+                  libxml2 libx11 libxi libxrandr llvm ninja manifold ncurses openal \
+                  opencolorio openexr openimageio openjpeg2 openpgl \
+                  patch pkgconf potrace pugixml python python-numpy rubberband \
+                  sdl2 speexdsp tbb wayland wayland-protocols xxd zlib zstd
+                build_package blender
+                blender_package=$(basename -- "$(find "$package_repo" -maxdepth 1 -type f -name 'blender-*.pkg.tar.zst' -print -quit)")
+                blender_full_package=
+                pacman_install_local "$package_repo/$blender_package"
+                printf 'dinx-build-timing phase=blender-source-bootstrap package=%s\n' "$blender_package"
+              fi
+              # The first-run wizard is built from checked-in sources.
               build_package dinx-first-run
-              pacman_install_local \
-                "$package_repo"/dinx-dock-*.pkg.tar.zst \
-                "$package_repo"/dinx-first-run-*.pkg.tar.zst
+              pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
+              build_package pori
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good
               build_package dinx-noto-latin
-              pacman_install_local "$package_repo"/dinx-noto-latin-*.pkg.tar.zst
+              build_package dinx-gtk-themes
+              build_package dinx-plymouth-theme
+              build_package dinx-live-autologin
+              live_autologin_package=$(find "$package_repo" -maxdepth 1 -type f \
+                -name 'dinx-live-autologin-*.pkg.tar.zst' -print -quit)
+              [[ -n "$live_autologin_package" ]]
+              live_autologin_service=$(bsdtar -xOf "$live_autologin_package" \
+                etc/dinit.d/dinx-live-autologin)
+              live_session_service=$(bsdtar -xOf "$live_autologin_package" \
+                etc/dinit.d/dinx-live-session)
+              ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
+              ! grep -Fq 'waits-for = firewalld' <<<"$live_session_service"
               build_package swayimg
               pacman_install_local "$package_repo"/swayimg-*.pkg.tar.zst
               # Build Haruna against its Artix runtime/build dependencies.
@@ -509,7 +595,22 @@ trap finish EXIT
               build_package dinx-gtk-themes
               build_package gapless
               build_package haruna
+              eurooffice_stage_dir=$(scripts/lib/stage-eurooffice.sh)
+              [[ -n "$eurooffice_stage_dir" ]] || {
+                printf 'build-iso-container: EuroOffice staging is required by the DINX profile\n' >&2
+                exit 1
+              }
+              eurooffice_package=$(awk -F= '$1 == "package" { print $2; exit }' /workspace/distro/office/eurooffice.pin)
+              eurooffice_squashfs=$(awk -F= '$1 == "squashfs" { print $2; exit }' /workspace/distro/office/eurooffice.pin)
+              cp -- "$eurooffice_stage_dir/$eurooffice_package" "$package_repo/"
+              GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$eurooffice_package"
+              export DINX_EUROOFFICE_SQUASHFS="$eurooffice_stage_dir/$eurooffice_squashfs"
+              printf 'dinx-build-timing phase=eurooffice-staged package=%s\n' "$eurooffice_package"
+              if [[ "${DINX_ENABLE_WIZP_LEAN:-false}" == true ]]; then
+                build_package wizp-lean
+              fi
               if [[ "$package_repository_only" != true ]]; then
+              repository_seed_started=$SECONDS
               GNUPGHOME="$signing_home" repo-add --include-sigs --sign --key "$signing_key" \
                 "$package_repo/dinx.db.tar.gz" "$package_repo"/*.pkg.tar.zst
               rm -f "$package_repo/dinx.db" "$package_repo/dinx.db.sig"

@@ -40,7 +40,7 @@ O escopo de usuário usa `dinitctl --user`. O escopo de sistema usa `dinitctl --
 
 ## Integração de display e Seafoam
 
-`dinx-wdisplays` inicia o editor interativo de displays Wayland. Ao fechar, serializa o resultado com `flock`, substitui atomicamente o perfil DINX `DINX wdisplays` em `~/.config/shikane/config.toml` e recarrega o Shikane. Falha no reload é reportada como falha. O Shikane inicia dentro de River/KWM/Morghulis e reaplica perfis correspondentes quando as saídas mudam.
+River e KWM mantêm determinístico o caminho de decoração do cliente: o KWM força CSD porque sua borda de `river-window-management` não é uma titlebar, e GTK, Qt e Godot/libdecor renderizam suas próprias titlebars e botões temáticos. `GTK_CSD=1` ativa as decorações de cliente do GTK, enquanto `MOZ_GTK_TITLEBAR_DECORATION=system` mantém os navegadores Gecko no mesmo caminho temático de decoração do cliente. Os defaults GTK versionados trazem `gtk-decoration-layout=:minimize,maximize,close`; o KWM fornece o contorno neutro de 1 px sem desenhar uma segunda titlebar.
 
 O Seafoam Settings expõe entradas fixas para wdisplays, salvador de perfil, Shikane, DinitUI, DINXPanel, Qt6ct e Mission Center. Mission Center fornece monitoramento GTK4 de recursos/processos. Os pacotes Zig nativos da DINX usam Zig 0.17.0. O ZLS é um backend opcional do editor; quando instalado, seu runtime compacto contém a biblioteca padrão Zig 0.16.0 correspondente e um shim de metadados. Instalar o pacote opcional `zig` do Artix habilita comandos de compilação pelo mesmo shim.
 
@@ -72,9 +72,10 @@ DINX Gaming é um launcher manual oculto, não uma sessão de usuário selecion�
 | Greeter/instalador/boot | tuigreet, Calamares e GRUB expõem estados DINX de superfície, texto, seleção e foco |
 | Floorp padrão | O Floorp trata HTML/XHTML/HTTP/HTTPS por padrão |
 | Armazenamento e arquivos | persistência dinit do Pori, diretórios no PCManFM, arquivos compactados no File Roller e edição no GParted estão presentes |
-| Layout do desktop | River/KWM/Morghulis é a sessão base e PCManFM é o desktop; a configuração declarada da sessão é preservada |
-| Gráficos em VM | O gate P0 completo testa o desktop live no VGA padrão e Virtio-VGA do QEMU; o boot direto VMSVGA no VBox continua sem qualificação. |
-| Decorações das janelas | Os contratos River/KWM e de tema verificam o comportamento Wayland dos clientes e os controles de titlebar dos toolkits |
+| Layout do desktop | River/KWM é a única sessão de usuário; a política empacotada do KWM inicia toda janela gerenciada em layout flutuante empilhado, preserva a geometria flutuante e desativa auto-swallow. O usuário ainda pode escolher outro layout em `~/.config/kwm/config.zon`; esse arquivo é semeado de `/etc/xdg/kwm/config.zon` somente quando não existe |
+| Gráficos em VM | Um relato manual anterior chegou ao desktop DINX no VirtualBox 7.2.22/Windows 11 (VMSVGA, 3D habilitado, EFI, 4 vCPUs, 8 GiB); o log não comprovou origem de boot nem checksum da ISO, portanto não qualifica o release. O código atual direciona render nodes `vmwgfx`/`vboxvideo` acessíveis ao Pixman (`WLR_RENDERER=pixman`), pois o log VMSVGA anexado mostrou o dispositivo Vulkan llvmpipe do VirtualBox falhando ao associar o dispositivo DRM; o QEMU `virtio_gpu` usa GLES2 com efeitos reduzidos. A renderização de superfícies de clientes na ISO reconstruída ainda aguarda verificação direta no VirtualBox. |
+| Gráficos em VM | O gate P0 completo testa o desktop live no VGA padrão e Virtio-VGA do QEMU. O caminho `vmware-svga` do QEMU 11.1.2/KVM trava no udev inicial com `vmwgfx` carregado e não é um proxy confiável do VirtualBox; o boot direto VMSVGA no VBox continua sem qualificação. |
+| Decorações das janelas | Testes da sessão verificam a política de decoração xdg-decoration negociada, decorações do sistema no Firefox/Gecko, o layout fixo `:minimize,maximize,close` do GTK e a aparência DINX salva |
 | Segurança da sessão | lock por idle, lock antes de suspend, lock explícito e brilho usam caminhos fixos |
 | Persistência de display | mudanças do wdisplays atualizam atomicamente e recarregam o perfil nomeado do Shikane |
 | ZLS | Pacote opcional; quando instalado, o Dintor encontra a biblioteca Zig correspondente sem compilador completo |

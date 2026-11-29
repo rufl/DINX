@@ -15,6 +15,7 @@ live_grub_logo="$repo_root/distro/iso/iso-profiles/dinx/live-overlay/usr/share/g
 live_grub_cfg="$repo_root/distro/iso/iso-profiles/dinx/live-overlay/usr/share/grub/cfg/grub.cfg"
 live_grub_kernels="$repo_root/distro/iso/iso-profiles/dinx/live-overlay/usr/share/grub/cfg/kernels.cfg"
 live_grub_variable="$repo_root/distro/iso/iso-profiles/dinx/live-overlay/usr/share/grub/cfg/variable.cfg"
+plymouth_script="$repo_root/distro/packages/dinx-plymouth-theme/dinx.script"
 calamares="$overlay/etc/calamares/branding/dinx/stylesheet.qss"
 calamares_notes="$overlay/etc/calamares/branding/dinx/notesqml.qml"
 calamares_branding="$overlay/etc/calamares/branding/dinx/branding.desc"
@@ -32,11 +33,7 @@ grub_logo="$overlay/usr/share/grub/themes/artix/logo.png"
 boot_mark_source="$repo_root/design/brand/dinx-boot-mark.svg"
 dinitui_source="$repo_root/distro/packages/dinitui/src/main.zig"
 dinxpanel_source="$repo_root/distro/packages/dinxpanel/src/main.zig"
-gtk_index="$overlay/usr/share/themes/DINX/index.theme"
-gtk3="$overlay/usr/share/themes/DINX/gtk-3.0/gtk.css"
-gtk3_dark="$overlay/usr/share/themes/DINX/gtk-3.0/gtk-dark.css"
-gtk4="$overlay/usr/share/themes/DINX/gtk-4.0/gtk.css"
-gtk4_dark="$overlay/usr/share/themes/DINX/gtk-4.0/gtk-dark.css"
+orchis_theme="$overlay/usr/share/themes/Orchis-Dark"
 gtk3_settings="$overlay/etc/skel/.config/gtk-3.0/settings.ini"
 gtk4_settings="$overlay/etc/skel/.config/gtk-4.0/settings.ini"
 system_gtk3="$overlay/etc/xdg/gtk-3.0/settings.ini"
@@ -44,9 +41,11 @@ system_gtk4="$overlay/etc/xdg/gtk-4.0/settings.ini"
 dconf_dark="$overlay/etc/dconf/db/local.d/99-dinx-dark"
 session_wrapper="$overlay/usr/local/libexec/dinx-river-session"
 theme_sync="$overlay/usr/local/libexec/dinx-sync-session-theme"
+kwm_config="$overlay/etc/xdg/kwm/config.zon"
 gtk_themes_pkgbuild="$repo_root/distro/packages/dinx-gtk-themes/PKGBUILD"
 patchy_launcher="$repo_root/distro/packages/patchy/patchy"
 patchy_force_darkest="$repo_root/distro/packages/patchy/patchy-force-darkest"
+godot_settings="$overlay/etc/skel/.config/godot/editor_settings-4.tres"
 swayimg="$overlay/etc/skel/.config/swayimg/init.lua"
 haruna_wrapper="$overlay/usr/local/bin/haruna"
 fail() {
@@ -58,10 +57,9 @@ for path in "$profile" "$feature_groups" "$palette" "$profile_shell" \
   "$grub" "$grub_defaults" "$grub_logo" "$boot_mark_source" "$calamares" "$calamares_notes" "$calamares_branding" "$calamares_wordmark" \
   "$calamares_ray" "$brand_wordmark" "$brand_ray_source" "$fastfetch_logo" "$cli_issue" \
   "$qt" "$qt_palette" "$swayimg" "$dinitui_source" "$dinxpanel_source" \
-  "$gtk_index" "$gtk3" "$gtk3_dark" "$gtk4" "$gtk4_dark" \
   "$gtk3_settings" "$gtk4_settings" "$system_gtk3" "$system_gtk4" "$dconf_dark" \
   "$session_wrapper" "$gtk_themes_pkgbuild" "$qt_palette_seed" "$theme_sync" \
-  "$patchy_launcher" "$patchy_force_darkest" "$haruna_wrapper"; do
+  "$patchy_launcher" "$patchy_force_darkest" "$haruna_wrapper" "$plymouth_script" "$godot_settings"; do
   [[ -r "$path" ]] || fail "missing file: $path"
 done
 for path in "$live_grub" "$live_grub_defaults" "$live_grub_logo" \
@@ -80,10 +78,10 @@ cmp -s "$cli_issue" "$live_cli_issue" || fail 'live and installed CLI login bann
 
 # --- the removed theme stack must stay gone -----------------------------------
 for removed in \
-  "$repo_root/distro/packages/dinx-pearl-themes" \
-  "$repo_root/distro/packages/pearl" \
-  "$repo_root/distro/packages/aqueous" \
-  "$repo_root/distro/packages/matugen" \
+  "$repo_root/distro/packages/dinx-pearl-themes/PKGBUILD" \
+  "$repo_root/distro/packages/pearl/PKGBUILD" \
+  "$repo_root/distro/packages/aqueous/PKGBUILD" \
+  "$repo_root/distro/packages/matugen/PKGBUILD" \
   "$repo_root/distro/packages/pearl/dinx-first-run-wizard.c" \
   "$overlay/usr/share/pearl" \
   "$overlay/etc/pearl" \
@@ -245,19 +243,14 @@ if grep -Eiq 'pearl|matugen' "$gtk_themes_pkgbuild"; then
 fi
 
 # --- fixed dark session defaults ----------------------------------------------
-grep -Fq 'DINX_COLOR_SCHEME="${DINX_COLOR_SCHEME:-dark}"' "$profile_shell" || fail 'DINX color scheme environment contract is missing'
-grep -Fq 'DINTOR_THEME="${DINTOR_THEME:-prefer-dark}"' "$profile_shell" || fail 'DINX editor dark scheme contract is missing'
-grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$session_wrapper" || fail 'River session does not set the DINX fallback scheme'
-grep -Fqx 'export DINTOR_THEME=prefer-dark' "$session_wrapper" || fail 'River session does not set the editor fallback scheme'
-# The live per-user appearance is applied by dinx-sync-session-theme from
-# $config_home/dinx/appearance.json. The session must NOT force a dark toolkit
-# scheme through the environment: an exported GTK_APPLICATION_PREFER_DARK_THEME
-# or ADW_DEBUG_COLOR_SCHEME would pin every app to dark and silently defeat a
-# saved light selection.
-if grep -Eq 'GTK_APPLICATION_PREFER_DARK_THEME=|ADW_DEBUG_COLOR_SCHEME=' "$session_wrapper"; then
-  fail 'River session forces a toolkit scheme that would override the saved appearance'
+grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$profile_shell" || fail 'DINX color scheme environment contract is missing'
+grep -Fqx 'export DINTOR_THEME=prefer-dark' "$profile_shell" || fail 'DINX editor dark scheme contract is missing'
+grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$session_wrapper" || fail 'River session does not export the DINX dark scheme'
+grep -Fqx 'export DINTOR_THEME=prefer-dark' "$session_wrapper" || fail 'River session does not export the dark editor scheme'
+if grep -Eq 'ADW_COLOR_SCHEME_FORCE_DARK|GTK_THEME=' "$session_wrapper" "$profile_shell"; then
+  fail 'session defaults override the selected GTK theme or libadwaita color scheme'
 fi
-grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' "$session_wrapper" || fail 'River session does not force Qt6ct for GUI apps'
+grep -Fqx 'export QT_QPA_PLATFORMTHEME=qt6ct' "$session_wrapper" || fail 'River session does not force Qt6ct for GUI apps'
 grep -Fq 'qt6ct/qt6ct.conf' "$session_wrapper" || fail 'River session does not seed the Qt6ct config for existing users'
 grep -Fq 'qt6ct/colors/DINX.conf' "$session_wrapper" || fail 'River session does not seed the DINX Qt palette for existing users'
 grep -Fq 'dinx-qt6ct-palette-seed' "$session_wrapper" \
@@ -268,9 +261,6 @@ grep -Fq 'if [ -L "$target" ]; then' "$qt_palette_seed" \
   || fail 'Qt6ct palette seed helper may overwrite a user-managed symlink'
 grep -Fq 'install -Dm644 "$seed" "$target"' "$qt_palette_seed" \
   || fail 'Qt6ct palette seed helper does not install the DINX palette'
-if grep -Eq 'GTK_THEME=' "$session_wrapper" "$profile_shell"; then
-  fail 'DINX session overrides the GTK theme selected by applications'
-fi
 if grep -Fq 'preferences.json' "$session_wrapper"; then
   fail 'River session still reads a saved shell theme selection'
 fi
@@ -341,7 +331,7 @@ grep -Fq '[org/gnome/desktop/interface]' "$dconf_dark" || fail 'system dconf dar
 sh -n "$theme_sync" || fail 'GTK/Qt theme synchronizer has invalid shell syntax'
 grep -Fq 'appearance=$config_home/dinx/appearance.json' "$theme_sync" \
   || fail 'Theme sync does not read the DINX per-user appearance file'
-grep -Fq 'gtk_theme=DINX' "$theme_sync" || fail 'Theme sync has no DINX default GTK theme'
+grep -Fq 'theme_family=Orchis' "$theme_sync" || fail 'Theme sync has no Orchis default GTK theme'
 for supported_family in Skeuos Orchis Fluent Jasper; do
   grep -Fq "$supported_family" "$theme_sync" \
     || fail "Theme sync cannot resolve the ported GTK family: $supported_family"
@@ -372,7 +362,9 @@ fi
 [[ -x "$patchy_force_darkest" ]] || fail 'Patchy Darkest-theme helper is not executable'
 sh -n "$patchy_force_darkest" || fail 'Patchy Darkest-theme helper has invalid shell syntax'
 grep -Fq '/usr/lib/patchy/patchy-force-darkest' "$patchy_launcher" || fail 'Patchy does not force its internal Darkest theme'
-grep -Fq 'export GTK_THEME=DINX' "$patchy_launcher" || fail 'Patchy does not launch with the DINX GTK theme'
+if grep -Fq 'export GTK_THEME=' "$patchy_launcher"; then
+  fail 'Patchy launcher overrides the selected GTK theme'
+fi
 grep -Fq 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$patchy_launcher" || fail 'Patchy does not prefer the dark GTK variant'
 grep -Fq 'customThemeId=bundled:darkest.patchytheme' "$patchy_force_darkest" || fail 'Patchy internal theme is not forced to Darkest'
 grep -Fq 'colorScheme=dark' "$patchy_force_darkest" || fail 'Patchy is not forced to the dark color scheme'
@@ -381,6 +373,10 @@ grep -Fq 'swayimg.text.font = "Noto Sans"' "$swayimg" || fail 'Swayimg font cont
 grep -Fq 'swayimg.text.size = 10' "$swayimg" || fail 'Swayimg text size does not match Noto Sans 10'
 
 # --- boot and installer branding ---------------------------------------------
+grep -Fq 'item_font = "unicode 20"' "$grub" || fail 'GRUB menu font is not the readable Unicode font'
+grep -Fq 'left = 37%' "$grub" || fail 'GRUB menu is not placed on the right of the logo'
+grep -Fq 'left = 5%' "$grub" || fail 'GRUB logo is not placed on the left'
+grep -Fq 'indicator.sprite.SetOpacity' "$plymouth_script" || fail 'Plymouth splash has no boot animation'
 grep -Fq 'file = "logo.png"' "$grub" || fail 'GRUB theme does not display the DINX logo asset'
 grep -Fq 'GRUB_DISTRIBUTOR="DINX"' "$grub_defaults" || fail 'GRUB menu distributor is not DINX'
 grep -Fq 'GRUB_THEME="/usr/share/grub/themes/artix/theme.txt"' "$grub_defaults" || fail 'GRUB does not activate the DINX theme'
@@ -440,28 +436,24 @@ grep -Fq "selected_item_color = \"${dark_token[mPrimary]}\"" "$grub" || fail 'GR
 if grep -Eq '^[[:space:]]*(desktop-image|menu_pixmap_style|selected_item_pixmap_style)[[:space:]]*=' "$grub"; then
   fail 'GRUB still uses an opaque/image-backed DINX-incompatible surface'
 fi
-grep -Fq 'Name=DINX' "$gtk_index" || fail 'GTK theme index name is missing'
-grep -Fq 'IconTheme=Papirus' "$gtk_index" || fail 'DINX GTK theme does not select Papirus icons'
-grep -Fqx '@import url("gtk.css");' "$gtk3_dark" || fail 'GTK3 dark theme bridge is missing'
-grep -Fqx '@import url("gtk.css");' "$gtk4_dark" || fail 'GTK4 dark theme bridge is missing'
+if find "$overlay/usr/share/themes/DINX" -type f -print -quit 2>/dev/null | grep -q .; then
+  fail 'the retired DINX GTK theme is still installed in the root overlay'
+fi
 for gtk_settings in "$gtk3_settings" "$gtk4_settings" "$system_gtk3" "$system_gtk4"; do
-  grep -Fq 'gtk-theme-name=Adwaita' "$gtk_settings" || fail "GTK settings omit the Adwaita theme: $gtk_settings"
+  grep -Fq 'gtk-theme-name=Orchis-Dark' "$gtk_settings" || fail "GTK settings do not default to Orchis-Dark: $gtk_settings"
   grep -Fq 'gtk-icon-theme-name=Papirus' "$gtk_settings" || fail "GTK settings omit the Papirus icon default: $gtk_settings"
   grep -Fq 'gtk-font-name=Noto Sans 10' "$gtk_settings" || fail "GTK settings omit Noto Sans 10: $gtk_settings"
   grep -Fq 'gtk-application-prefer-dark-theme=1' "$gtk_settings" || fail "GTK settings omit dark preference: $gtk_settings"
 done
-for gtk_theme in "$gtk3" "$gtk4"; do
-  grep -Fq "background-color: ${dark_token[mSurface]}" "$gtk_theme" || fail "GTK theme lacks DINX surface: $gtk_theme"
-  grep -Fq "color: ${dark_token[mOnSurface]}" "$gtk_theme" || fail "GTK theme lacks DINX foreground: $gtk_theme"
-  grep -Fq "background-color: ${dark_token[mSurfaceVariant]}" "$gtk_theme" || fail "GTK theme lacks DINX control surface: $gtk_theme"
-  grep -Fq "background-color: ${dark_token[mHover]}" "$gtk_theme" || fail "GTK theme lacks DINX hover state: $gtk_theme"
-  grep -Fq "background-color: ${dark_token[mPrimary]}" "$gtk_theme" || fail "GTK theme lacks DINX primary state: $gtk_theme"
-  grep -Fq 'font-family: Noto Sans;' "$gtk_theme" || fail "GTK theme font family is not Noto Sans: $gtk_theme"
-  grep -Fq 'font-size: 10pt;' "$gtk_theme" || fail "GTK theme font size is not 10pt: $gtk_theme"
-  if grep -Eq '#(31415d|151923|2859a8)' "$gtk_theme"; then
-    fail "GTK theme contains an out-of-contract color: $gtk_theme"
-  fi
+for gtk_theme_name in Orchis-Light Orchis-Dark Orchis-Square-Light Orchis-Square-Dark; do
+  grep -Fq "$gtk_theme_name" "$gtk_themes_pkgbuild" \
+    || fail "GTK theme package does not ship the Orchis variant: $gtk_theme_name"
 done
+if rg -n 'GTK_THEME=DINX|DINX:dark' "$overlay/usr/local" "$repo_root/distro/packages/patchy" >/dev/null; then
+  fail 'a launcher still forces the removed DINX GTK theme'
+fi
+grep -Fq '    .width = 0,' "$kwm_config" \
+  || fail 'KWM compositor border must be disabled for rounded GTK client borders'
 grep -Fq "background: ${dark_token[mSurface]}" "$calamares" || fail 'Calamares surface does not use DINX background'
 grep -Fq "background: ${dark_token[mSurfaceVariant]}" "$calamares" || fail 'Calamares control surface does not use DINX panel'
 grep -Fq "background: ${dark_token[mHover]}" "$calamares" || fail 'Calamares hover state does not use DINX hover'
@@ -494,10 +486,8 @@ grep -Fq "background-color: ${dark_token[mPrimary]}" "$dinitui_source" || fail '
 grep -Fq "color: ${dark_token[mOnPrimary]}" "$dinitui_source" || fail 'DinitUI action text does not use DINX on-primary'
 grep -Fq "background-color: ${dark_token[mHover]}" "$dinitui_source" || fail 'DinitUI selection does not use DINX hover'
 grep -Fq "border-color: ${dark_token[mOutline]}" "$dinitui_source" || fail 'DinitUI controls do not use DINX outline'
-grep -Fq 'background-color: @window_bg_color; color: @window_fg_color;' "$dinxpanel_source" \
-  || fail 'DINXPanel output surface does not follow the DINX dark toolkit scheme'
-grep -Fq 'background-color: @card_bg_color; color: @view_fg_color;' "$dinxpanel_source" \
-  || fail 'DINXPanel output view does not use theme-aware toolkit colors'
-grep -Fq 'background-color: @accent_bg_color; color: @accent_fg_color;' "$dinxpanel_source" \
-  || fail 'DINXPanel action surfaces do not use theme-aware accent colors'
-printf 'dinx_theme_contract session=river appearance_selectable=true dark_default=true palette=true static=true typography=true states=true gtk=true gtk_system=true gtk_package=true qt=true qt_palette=true qt_session_seed=true dconf_scheme=true theme_sync_input=appearance.json theme_families=DINX+Skeuos+Orchis+Fluent+Jasper patchy_darkest=true swayimg=true haruna_dark=true no_pearl=true grub=true calamares=true branding=true wordmark_d_geometry=true ascii_logo=true boot_mark=true\n'
+grep -Fq "background: ${dark_token[mSurface]}" "$dinxpanel_source" || fail 'DINXPanel output surface does not use DINX background'
+grep -Fq "color: ${dark_token[mOnSurface]}" "$dinxpanel_source" || fail 'DINXPanel output text does not use DINX foreground'
+grep -Fq "background-color: ${dark_token[mPrimary]}" "$dinxpanel_source" || fail 'DINXPanel action does not use DINX primary'
+grep -Fq "color: ${dark_token[mOnPrimary]}" "$dinxpanel_source" || fail 'DINXPanel action text does not use DINX on-primary'
+printf 'dinx_theme_contract session=river appearance_selectable=true orchis_dark_default=true palette=true gtk_package=true qt=true qt_palette=true qt_session_seed=true dconf_scheme=true theme_sync_input=appearance.json theme_families=Skeuos+Orchis+Fluent+Jasper patchy_darkest=true swayimg=true haruna_dark=true no_pearl=true grub=true calamares=true branding=true wordmark_d_geometry=true ascii_logo=true boot_mark=true\n'

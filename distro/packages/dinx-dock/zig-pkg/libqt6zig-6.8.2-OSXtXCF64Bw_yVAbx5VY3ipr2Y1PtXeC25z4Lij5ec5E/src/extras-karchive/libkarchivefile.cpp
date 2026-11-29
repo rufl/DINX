@@ -1,0 +1,143 @@
+#include <KArchive>
+#include <KArchiveEntry>
+#include <KArchiveFile>
+#include <QByteArray>
+#include <QDateTime>
+#include <QIODevice>
+#include <QString>
+#include <karchivefile.h>
+#include "libkarchivefile.h"
+#include "libkarchivefile.hxx"
+
+KArchiveFile* KArchiveFile_new(KArchive* archive, const libqt_string name, int access, const QDateTime* date, const libqt_string user, const libqt_string group, const libqt_string symlink, long long pos, long long size) {
+    QString name_QString = QString::fromUtf8(name.data, name.len);
+    QString user_QString = QString::fromUtf8(user.data, user.len);
+    QString group_QString = QString::fromUtf8(group.data, group.len);
+    QString symlink_QString = QString::fromUtf8(symlink.data, symlink.len);
+    return new VirtualKArchiveFile(archive, name_QString, static_cast<int>(access), *date, user_QString, group_QString, symlink_QString, static_cast<qint64>(pos), static_cast<qint64>(size));
+}
+
+KArchiveFile* KArchiveFile_new2(const KArchiveFile* param1) {
+    return new VirtualKArchiveFile(*param1);
+}
+
+long long KArchiveFile_Position(const KArchiveFile* self) {
+    return static_cast<long long>(self->position());
+}
+
+long long KArchiveFile_Size(const KArchiveFile* self) {
+    return static_cast<long long>(self->size());
+}
+
+void KArchiveFile_SetSize(KArchiveFile* self, long long s) {
+    self->setSize(static_cast<qint64>(s));
+}
+
+libqt_string KArchiveFile_Data(const KArchiveFile* self) {
+    QByteArray _qb = self->data();
+    libqt_string _str;
+    _str.len = _qb.length();
+    _str.data = static_cast<char*>(malloc(_str.len));
+    memcpy((void*)_str.data, _qb.data(), _str.len);
+    return _str;
+}
+
+QIODevice* KArchiveFile_CreateDevice(const KArchiveFile* self) {
+    return self->createDevice();
+}
+
+bool KArchiveFile_IsFile(const KArchiveFile* self) {
+    return self->isFile();
+}
+
+bool KArchiveFile_CopyTo(const KArchiveFile* self, const libqt_string dest) {
+    QString dest_QString = QString::fromUtf8(dest.data, dest.len);
+    return self->copyTo(dest_QString);
+}
+
+void KArchiveFile_VirtualHook(KArchiveFile* self, int id, void* data) {
+    auto* vkarchivefile = dynamic_cast<VirtualKArchiveFile*>(self);
+    if (vkarchivefile) {
+        vkarchivefile->virtual_hook(static_cast<int>(id), data);
+    }
+}
+
+// Base class handler implementation
+libqt_string KArchiveFile_SuperData(const KArchiveFile* self) {
+    QByteArray _qb = self->KArchiveFile::data();
+    libqt_string _str;
+    _str.len = _qb.length();
+    _str.data = static_cast<char*>(malloc(_str.len));
+    memcpy((void*)_str.data, _qb.data(), _str.len);
+    return _str;
+}
+
+// Auxiliary method to allow providing re-implementation
+void KArchiveFile_OnData(KArchiveFile* self, intptr_t slot) {
+    if (auto* vkarchivefile = const_cast<VirtualKArchiveFile*>(dynamic_cast<const VirtualKArchiveFile*>(self)))
+        vkarchivefile->karchivefile_data_callback = reinterpret_cast<VirtualKArchiveFile::KArchiveFile_Data_Callback>(slot);
+}
+
+// Base class handler implementation
+QIODevice* KArchiveFile_SuperCreateDevice(const KArchiveFile* self) {
+    return self->KArchiveFile::createDevice();
+}
+
+// Auxiliary method to allow providing re-implementation
+void KArchiveFile_OnCreateDevice(KArchiveFile* self, intptr_t slot) {
+    if (auto* vkarchivefile = const_cast<VirtualKArchiveFile*>(dynamic_cast<const VirtualKArchiveFile*>(self)))
+        vkarchivefile->karchivefile_createdevice_callback = reinterpret_cast<VirtualKArchiveFile::KArchiveFile_CreateDevice_Callback>(slot);
+}
+
+// Base class handler implementation
+bool KArchiveFile_SuperIsFile(const KArchiveFile* self) {
+    return self->KArchiveFile::isFile();
+}
+
+// Auxiliary method to allow providing re-implementation
+void KArchiveFile_OnIsFile(KArchiveFile* self, intptr_t slot) {
+    if (auto* vkarchivefile = const_cast<VirtualKArchiveFile*>(dynamic_cast<const VirtualKArchiveFile*>(self)))
+        vkarchivefile->karchivefile_isfile_callback = reinterpret_cast<VirtualKArchiveFile::KArchiveFile_IsFile_Callback>(slot);
+}
+
+// Base class handler implementation
+void KArchiveFile_SuperVirtualHook(KArchiveFile* self, int id, void* data) {
+    if (auto* vkarchivefile = dynamic_cast<VirtualKArchiveFile*>(self)) {
+        vkarchivefile->KArchiveFile::virtual_hook(static_cast<int>(id), data);
+    } else
+        qFatal("Error: Protected virtual method KArchiveFile::virtual_hook called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void KArchiveFile_OnVirtualHook(KArchiveFile* self, intptr_t slot) {
+    if (auto* vkarchivefile = dynamic_cast<VirtualKArchiveFile*>(self))
+        vkarchivefile->karchivefile_virtualhook_callback = reinterpret_cast<VirtualKArchiveFile::KArchiveFile_VirtualHook_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool KArchiveFile_IsDirectory(const KArchiveFile* self) {
+    return self->isDirectory();
+}
+
+// Base class handler implementation
+bool KArchiveFile_SuperIsDirectory(const KArchiveFile* self) {
+    return self->KArchiveFile::isDirectory();
+}
+
+// Auxiliary method to allow providing re-implementation
+void KArchiveFile_OnIsDirectory(KArchiveFile* self, intptr_t slot) {
+    if (auto* vkarchivefile = const_cast<VirtualKArchiveFile*>(dynamic_cast<const VirtualKArchiveFile*>(self)))
+        vkarchivefile->karchivefile_isdirectory_callback = reinterpret_cast<VirtualKArchiveFile::KArchiveFile_IsDirectory_Callback>(slot);
+}
+
+// Derived class protected handler implementation
+KArchive* KArchiveFile_Archive(const KArchiveFile* self) {
+    if (auto* vkarchivefile = const_cast<VirtualKArchiveFile*>(dynamic_cast<const VirtualKArchiveFile*>(self))) {
+        return vkarchivefile->VirtualKArchiveFile::archive();
+    } else
+        qFatal("Error: Protected method KArchiveFile::archive called without a directly constructed type");
+}
+
+void KArchiveFile_Delete(KArchiveFile* self) {
+    delete self;
+}

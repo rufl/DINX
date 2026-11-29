@@ -62,7 +62,7 @@
          .cb = cb,
          .ud = ud,
      };
-@@ -389,8 +395,10 @@
+@@ -389,8 +389,10 @@
  fn closeOptions(ctx: *OptionsCtx, choice: ?MountChoice) void {
      const cb = ctx.cb;
      const ud = ctx.ud;

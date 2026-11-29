@@ -153,7 +153,6 @@ const App = struct {
         appendAction(appearance, "Show desktop icons", "Start the PCManFM desktop manager and persist desktop icons enabled", &onDesktopIconsOnClicked, self);
         appendAction(appearance, "Hide desktop icons", "Stop the PCManFM desktop manager and persist desktop icons disabled", &onDesktopIconsOffClicked, self);
         appendAction(appearance, "Qt appearance", "Open Qt6ct with the DINX palette", &onQtClicked, self);
-        appendAction(appearance, "Open Morghulis", "Open the active desktop shell", &onMorghulisClicked, self);
         appendAction(appearance, "Refresh session theme", "Reapply the saved DINX appearance to GTK and Qt", &onThemeRefreshClicked, self);
 
         const compositor = makePage("Compositor & windows", "River owns the compositor; KWM owns tiling and KWIM owns input. Changes stay in the user's config.");
@@ -222,7 +221,6 @@ const App = struct {
         appendAction(tools, "Open Dintor", "Open the DINX text editor", &onDintorClicked, self);
         appendAction(tools, "Edit Redbean settings", "Open the persisted Redbean mode and pin configuration", &onRedbeanSettingsClicked, self);
         appendAction(tools, "Edit KWM config", "Open the persistent KWM configuration", &onKwmConfigClicked, self);
-        appendAction(tools, "Refresh DINX Dock", "Reload dock launchers after Redbean pin changes", &onDockRefreshClicked, self);
         _ = c.gtk_stack_add_titled(@ptrCast(stack), tools, "tools", "DINX tools");
 
         const session = makePage("Session", "Read-only diagnostics and safe session actions for the running River/KWM desktop.");
@@ -800,13 +798,6 @@ fn onDintorClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).launch(&.{"dintor"});
 }
 
-fn onDockRefreshClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "pkill", "-HUP", "dinx-dock" });
-}
-
-fn onMorghulisClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{"morghulis"});
-}
 
 fn onDarkThemeClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).launch(&.{ "/usr/local/libexec/dinx-set-theme", "dark" });
@@ -1020,6 +1011,7 @@ fn applyTheme() void {
     const manager = c.adw_style_manager_get_default();
     c.adw_style_manager_set_color_scheme(manager, c.ADW_COLOR_SCHEME_FORCE_DARK);
     const provider = c.gtk_css_provider_new() orelse return;
+    defer c.g_object_unref(@ptrCast(provider));
     const css =
         ".dinx-shell { background-color: @window_bg_color; color: @window_fg_color; }\n" ++
         ".dinx-sidebar { background-color: @view_bg_color; border-right: 1px solid @borders; }\n" ++
@@ -1036,7 +1028,6 @@ fn applyTheme() void {
     c.gtk_css_provider_load_from_data(provider, css.ptr, @intCast(css.len));
     const display = c.gdk_display_get_default() orelse return;
     c.gtk_style_context_add_provider_for_display(display, @ptrCast(provider), c.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-    c.g_object_unref(@ptrCast(provider));
 }
 
 pub fn main(init: std.process.Init) !void {

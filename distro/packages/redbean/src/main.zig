@@ -1,1129 +1,438 @@
 // SPDX-FileCopyrightText: 2026 DINX Contributors
 // SPDX-License-Identifier: Apache-2.0
 const std = @import("std");
-const c = @import("c");
 
-const allocator = std.heap.c_allocator;
-fn dupSentinel(value: []const u8) ![:0]u8 {
-    return std.fmt.allocPrintSentinel(allocator, "{s}", .{value}, 0);
-}
+// Gio owns desktop-file resolution and launching. These narrow declarations avoid
+// binding the backend to any particular widget toolkit or generated C headers.
+const GList = extern struct {
+    data: ?*anyopaque,
+    next: ?*GList,
+    prev: ?*GList,
+};
+extern "gio-2.0" fn g_app_info_get_all() ?*GList;
+extern "gio-2.0" fn g_app_info_get_id(?*anyopaque) ?[*:0]const u8;
+extern "gio-2.0" fn g_app_info_get_name(?*anyopaque) [*:0]const u8;
+extern "gio-2.0" fn g_app_info_get_description(?*anyopaque) ?[*:0]const u8;
+extern "gio-2.0" fn g_app_info_get_icon(?*anyopaque) ?*anyopaque;
+extern "gio-2.0" fn g_app_info_should_show(?*anyopaque) c_int;
+extern "gio-2.0" fn g_app_info_launch(?*anyopaque, ?*GList, ?*anyopaque, ?*?*anyopaque) c_int;
+extern "gio-2.0" fn g_app_info_launch_default_for_uri([*:0]const u8, ?*anyopaque, ?*?*anyopaque) c_int;
+extern "gio-2.0" fn g_desktop_app_info_get_categories(?*anyopaque) ?[*:0]const u8;
+extern "gio-2.0" fn g_desktop_app_info_new([*:0]const u8) ?*anyopaque;
+extern "gio-2.0" fn g_icon_to_string(?*anyopaque) ?[*:0]u8;
+extern "glib-2.0" fn g_list_free(?*GList) void;
+extern "gobject-2.0" fn g_object_unref(?*anyopaque) void;
+extern "glib-2.0" fn g_free(?*anyopaque) void;
+extern "glib-2.0" fn g_error_free(?*anyopaque) void;
+extern "glib-2.0" fn g_filename_to_uri([*:0]const u8, ?[*:0]const u8, ?*?*anyopaque) ?[*:0]u8;
+extern "glib-2.0" fn g_spawn_async(?[*:0]const u8, [*:null]const ?[*:0]const u8, ?*anyopaque, c_uint, ?*anyopaque, ?*anyopaque, ?*c_int, ?*?*anyopaque) c_int;
+extern "glib-2.0" fn g_spawn_sync(?[*:0]const u8, [*:null]const ?[*:0]const u8, ?*anyopaque, c_uint, ?*anyopaque, ?*anyopaque, ?*?[*:0]u8, ?*?[*:0]u8, ?*c_int, ?*?*anyopaque) c_int;
+extern "glib-2.0" fn g_mkdir_with_parents([*:0]const u8, c_int) c_int;
+extern "glib-2.0" fn g_file_set_contents([*:0]const u8, [*]const u8, isize, ?*?*anyopaque) c_int;
+extern "glib-2.0" fn g_file_test([*:0]const u8, c_int) c_int;
+extern "glib-2.0" fn g_dir_open([*:0]const u8, c_uint, ?*?*anyopaque) ?*anyopaque;
+extern "glib-2.0" fn g_dir_read_name(?*anyopaque) ?[*:0]const u8;
+extern "glib-2.0" fn g_dir_close(?*anyopaque) void;
+extern "glib-2.0" fn g_date_time_new_now_local() ?*anyopaque;
+extern "glib-2.0" fn g_date_time_format(?*anyopaque, [*:0]const u8) ?[*:0]u8;
+extern "glib-2.0" fn g_date_time_unref(?*anyopaque) void;
+extern "c" fn write(c_int, [*]const u8, usize) isize;
+extern "c" fn open([*:0]const u8, c_int) c_int;
+extern "c" fn dup(c_int) c_int;
+extern "c" fn dup2(c_int, c_int) c_int;
+extern "c" fn close(c_int) c_int;
 
-const log = std.log.scoped(.redbean);
-
-const app_id = "com.dinx.Redbean";
-const app_name = "Redbean";
-const lock_name = "redbean.lock";
-const config_limit: usize = 16 * 1024;
-const panel_height: c_int = 56;
-
-const css =
-    \\window.redbean-panel {
-    \\  background-color: transparent;
-    \\}
-    \\window.redbean-menu {
-    \\  background-color: transparent;
-    \\}
-    \\.redbean-surface {
-    \\  background-color: alpha(@window_bg_color, 0.98);
-    \\  color: @theme_fg_color;
-    \\  border: 1px solid @borders;
-    \\  border-radius: 14px;
-    \\  padding: 14px;
-    \\}
-    \\.redbean-panel-surface {
-    \\  background-color: alpha(@window_bg_color, 0.96);
-    \\  color: @theme_fg_color;
-    \\  border-top: 1px solid @borders;
-    \\  padding: 7px 12px;
-    \\}
-    \\.redbean-title {
-    \\  font-weight: 700;
-    \\  font-size: 18px;
-    \\}
-    \\.redbean-caption {
-    \\  color: @insensitive_fg_color;
-    \\  font-size: 12px;
-    \\}
-    \\.redbean-search {
-    \\  min-height: 42px;
-    \\  border-radius: 10px;
-    \\  margin-top: 10px;
-    \\  margin-bottom: 12px;
-    \\}
-    \\.redbean-sidebar {
-    \\  background-color: alpha(@card_bg_color, 0.55);
-    \\  border-radius: 10px;
-    \\  padding: 8px;
-    \\}
-    \\.redbean-category {
-    \\  min-height: 40px;
-    \\  padding: 4px 10px;
-    \\  text-align: left;
-    \\}
-    \\.redbean-list {
-    \\  background-color: transparent;
-    \\  padding: 0 0 0 12px;
-    \\}
-    \\.redbean-flow-list {
-    \\  background-color: transparent;
-    \\  padding: 0;
-    \\}
-    \\.redbean-app {
-    \\  min-height: 62px;
-    \\  margin-bottom: 6px;
-    \\  padding: 8px 10px;
-    \\  border-radius: 10px;
-    \\  text-align: left;
-    \\.redbean-app-row {
-    \\  margin-bottom: 6px;
-    \\}
-    \\.redbean-pin {
-    \\  min-width: 64px;
-    \\  min-height: 62px;
-    \\}
-    \\.redbean-notification {
-    \\  padding: 8px 10px;
-    \\  border-radius: 10px;
-    \\  text-align: left;
-    \\}
-    \\.redbean-app-description {
-    \\  color: @insensitive_fg_color;
-    \\  font-size: 12px;
-    \\}
-    \\.redbean-footer {
-    \\  min-height: 40px;
-    \\  padding: 4px 10px;
-    \\}
-    \\.redbean-start {
-    \\  min-height: 40px;
-    \\  padding: 4px 16px;
-    \\  font-weight: 700;
-    \\}
-    \\.redbean-shortcut {
-    \\  min-height: 40px;
-    \\  padding: 4px 12px;
-    \\}
-    \\.redbean-mode {
-    \\  min-height: 40px;
-    \\  padding: 4px 12px;
-    \\}
-    \\.redbean-status {
-    \\  color: @insensitive_fg_color;
-    \\  padding: 0 8px;
-    \\}
-    \\button:focus-visible,
-    \\entry:focus-visible {
-    \\  outline: 2px solid @theme_selected_bg_color;
-    \\  outline-offset: 2px;
-    \\}
-    \\button.redbean-start,
-    \\button.redbean-mode {
-    \\  background-color: @theme_selected_bg_color;
-    \\  color: @theme_selected_fg_color;
-    \\}
-    \\button.redbean-start:hover,
-    \\button.redbean-mode:hover {
-    \\  background-color: alpha(@theme_selected_bg_color, 0.86);
-    \\}
-    \\button.redbean-category:hover,
-    \\button.redbean-app:hover {
-    \\  background-color: alpha(@theme_selected_bg_color, 0.12);
-    \\}
-    \\.redbean-header {
-    \\  padding-bottom: 2px;
-    \\}
-    \\.redbean-hint {
-    \\  margin-top: -4px;
-    \\  margin-bottom: 4px;
-    \\}
-;
-
-const Mode = enum { windows, flow };
-const Category = enum { all, internet, office, graphics, system, utilities };
-
+const file_is_dir = 1 << 2;
+const file_is_symlink = 1 << 5;
+const max_results: usize = 100;
 const Config = struct {
-    version: ?i64 = null,
-    mode: ?[]const u8 = null,
-    pinned: ?[][]const u8 = null,
+    version: i32 = 1,
+    mode: []const u8 = "windows",
+    pinned: ?[]const []const u8 = null,
 };
-
-const default_pins = [_][:0]const u8{
-    "org.dinx.Deetty.desktop",
-    "pcmanfm.desktop",
-    "firefox.desktop",
+const Appearance = struct { bar: ?[]const u8 = null };
+const Result = struct {
+    id: []const u8,
+    name: []const u8,
+    description: []const u8,
+    icon: []const u8,
+    kind: []const u8,
+    pinned: bool,
 };
-
-const SettingItem = struct {
-    id: [*:0]const u8,
-    label: [*:0]const u8,
-    description: [*:0]const u8,
+const Snapshot = struct {
+    mode: []const u8,
+    panelTop: bool,
+    pins: []const []const u8,
+    results: []const Result,
 };
-
-const settings_items = [_]SettingItem{
-    .{ .id = "dinxpanel.desktop", .label = "DINX Control Center", .description = "Hardware, network, audio, display, updates, and services" },
-    .{ .id = "nm-connection-editor.desktop", .label = "Network connections", .description = "Manage Wi-Fi, wired, and VPN connections" },
-    .{ .id = "blueman-manager.desktop", .label = "Bluetooth", .description = "Pair and manage Bluetooth devices" },
-    .{ .id = "com.saivert.pwvucontrol.desktop", .label = "Audio", .description = "Manage PipeWire devices and streams" },
-    .{ .id = "com.pori.app.desktop", .label = "Storage", .description = "Inspect disks and persistent mounts" },
-    .{ .id = "wdisplays.desktop", .label = "Displays", .description = "Configure monitors and saved display profiles" },
-    .{ .id = "octopi.desktop", .label = "Packages", .description = "Install, remove, and update packages" },
+const Status = struct {
+    clock: []const u8,
+    workspace: []const u8,
+    volume: i32,
+    muted: bool,
 };
-
-const App = struct {
-    home: [:0]const u8,
-    mode_path: []const u8,
-    apps: *anyopaque,
-    mode: Mode,
-    category: Category = .all,
-    pinned: std.ArrayList([:0]const u8) = .empty,
-    custom_pins: bool = false,
-    panel_window: ?*c.GtkWidget = null,
-    menu_window: ?*c.GtkWidget = null,
-    search_entry: ?*c.GtkWidget = null,
-    windows_content: ?*c.GtkWidget = null,
-    flow_content: ?*c.GtkWidget = null,
-    windows_list: ?*c.GtkWidget = null,
-    flow_list: ?*c.GtkWidget = null,
-    pinned_panel: ?*c.GtkWidget = null,
-    panel_mode_button: ?*c.GtkWidget = null,
-    menu_mode_button: ?*c.GtkWidget = null,
-    menu_title: ?*c.GtkWidget = null,
-    notifications_list: ?*c.GtkWidget = null,
-    notifications_button: ?*c.GtkWidget = null,
-    tray_button: ?*c.GtkWidget = null,
+const Reply = struct { ok: bool, status: []const u8 };
+const Setting = struct { id: []const u8, name: []const u8, description: []const u8 };
+const settings = [_]Setting{
+    .{ .id = "dinxpanel.desktop", .name = "DINX Control Center", .description = "Hardware, network, audio, display, updates, and services" },
+    .{ .id = "nm-connection-editor.desktop", .name = "Network connections", .description = "Manage Wi-Fi, wired, and VPN connections" },
+    .{ .id = "blueman-manager.desktop", .name = "Bluetooth", .description = "Pair and manage Bluetooth devices" },
+    .{ .id = "com.saivert.pwvucontrol.desktop", .name = "Audio", .description = "Manage PipeWire devices and streams" },
+    .{ .id = "com.pori.app.desktop", .name = "Storage", .description = "Inspect disks and persistent mounts" },
+    .{ .id = "wdisplays.desktop", .name = "Displays", .description = "Configure monitors and saved display profiles" },
+    .{ .id = "octopi.desktop", .name = "Packages", .description = "Install, remove, and update packages" },
 };
+const defaults = [_][]const u8{ "org.dinx.Deetty.desktop", "pcmanfm-qt.desktop", "firefox.desktop" };
 
-var lock_fd: c_int = -1;
-
-fn envAbsolute(environ: *const std.process.Environ.Map, key: []const u8) ?[]const u8 {
-    const value = environ.get(key) orelse return null;
-    if (value.len == 0 or value[0] != '/') return null;
-    return value;
+fn z(arena: std.mem.Allocator, value: []const u8) ![:0]const u8 {
+    return arena.dupeSentinel(u8, value, 0);
 }
-
-fn modePath(environ: *const std.process.Environ.Map, arena: std.mem.Allocator) []const u8 {
-    const base = envAbsolute(environ, "XDG_CONFIG_HOME") orelse blk: {
-        const home = envAbsolute(environ, "HOME") orelse return "";
-        break :blk std.fmt.allocPrint(arena, "{s}/.config", .{home}) catch return "";
-    };
-    return std.fmt.allocPrint(arena, "{s}/dinx/redbean.json", .{base}) catch "";
+fn text(ptr: ?[*:0]const u8) []const u8 {
+    return if (ptr) |p| std.mem.span(p) else "";
 }
-
-fn parseMode(value: []const u8) Mode {
-    if (std.mem.eql(u8, value, "flow")) return .flow;
-    return .windows;
+fn eql(a: []const u8, b: []const u8) bool {
+    return std.mem.eql(u8, a, b);
 }
-
-fn validDesktopId(value: []const u8) bool {
-    if (value.len < 9 or !std.mem.endsWith(u8, value, ".desktop")) return false;
-    for (value) |byte| {
+fn validDesktopId(id: []const u8) bool {
+    if (id.len < 9 or id.len > 256 or !std.mem.endsWith(u8, id, ".desktop")) return false;
+    for (id) |byte| {
         if (!std.ascii.isAlphanumeric(byte) and byte != '.' and byte != '_' and byte != '-') return false;
     }
     return true;
 }
-
-fn readConfig(io: std.Io, path: []const u8) Config {
+fn absoluteEnv(env: *const std.process.Environ.Map, key: []const u8) ?[]const u8 {
+    const value = env.get(key) orelse return null;
+    return if (value.len != 0 and value[0] == '/') value else null;
+}
+fn configPath(arena: std.mem.Allocator, env: *const std.process.Environ.Map) ![]const u8 {
+    const base = absoluteEnv(env, "XDG_CONFIG_HOME") orelse
+        try std.fmt.allocPrint(arena, "{s}/.config", .{absoluteEnv(env, "HOME") orelse return ""});
+    return std.fmt.allocPrint(arena, "{s}/dinx/redbean.json", .{base});
+}
+fn loadConfig(io: std.Io, arena: std.mem.Allocator, path: []const u8) Config {
     if (path.len == 0) return .{};
-    const text = std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .limited(config_limit)) catch return .{};
-    defer allocator.free(text);
-    return std.json.parseFromSliceLeaky(Config, allocator, text, .{
-        .ignore_unknown_fields = true,
-        .duplicate_field_behavior = .use_last,
-    }) catch .{};
+    const source = std.Io.Dir.cwd().readFileAlloc(io, path, arena, .limited(16 * 1024)) catch return .{};
+    return std.json.parseFromSliceLeaky(Config, arena, source, .{ .ignore_unknown_fields = true }) catch .{};
 }
-
-fn modeName(mode: Mode) [*:0]const u8 {
-    return switch (mode) {
-        .windows => "Windows mode",
-        .flow => "Flow mode",
-    };
+fn panelTop(io: std.Io, arena: std.mem.Allocator, path: []const u8) bool {
+    if (path.len == 0) return false;
+    const dir = std.fs.path.dirname(path) orelse return false;
+    const appearance_path = std.fmt.allocPrint(arena, "{s}/appearance.json", .{dir}) catch return false;
+    const source = std.Io.Dir.cwd().readFileAlloc(io, appearance_path, arena, .limited(4096)) catch return false;
+    const appearance = std.json.parseFromSliceLeaky(Appearance, arena, source, .{ .ignore_unknown_fields = true }) catch return false;
+    return eql(appearance.bar orelse "", "top");
 }
-
-fn persistConfig(self: *App) void {
-    if (self.mode_path.len == 0) return;
-    const directory = std.fs.path.dirname(self.mode_path) orelse return;
-    const directory_z = std.fmt.allocPrintSentinel(allocator, "{s}", .{directory}, 0) catch return;
-    defer allocator.free(directory_z);
-    if (c.redbean_mkdir(directory_z.ptr) != 0) return;
-    var output: std.ArrayList(u8) = .empty;
-    defer output.deinit(allocator);
-    output.appendSlice(allocator, "{\"version\":1,\"mode\":\"") catch return;
-    output.appendSlice(allocator, if (self.mode == .flow) "flow" else "windows") catch return;
-    output.appendSlice(allocator, "\",\"pinned\":[") catch return;
-    for (self.pinned.items, 0..) |pin, index| {
-        if (index > 0) output.append(allocator, ',') catch return;
-        output.append(allocator, '"') catch return;
-        output.appendSlice(allocator, pin) catch return;
-        output.append(allocator, '"') catch return;
+fn pins(arena: std.mem.Allocator, config: Config) ![]const []const u8 {
+    const configured = config.pinned orelse &defaults;
+    var selected: std.ArrayList([]const u8) = .empty;
+    for (configured) |id| {
+        if (!validDesktopId(id) or contains(selected.items, id) or selected.items.len == 32) continue;
+        try selected.append(arena, id);
     }
-    output.appendSlice(allocator, "]}\n") catch return;
-    const path_z = std.fmt.allocPrintSentinel(allocator, "{s}", .{self.mode_path}, 0) catch return;
-    defer allocator.free(path_z);
-    _ = c.g_file_set_contents(path_z.ptr, output.items.ptr, @intCast(output.items.len), null);
+    return selected.items;
 }
-
-fn otherInstanceHoldsLock(environ: *const std.process.Environ.Map, arena: std.mem.Allocator) bool {
-    const runtime_dir = envAbsolute(environ, "XDG_RUNTIME_DIR") orelse "/tmp";
-    const raw = std.fmt.allocPrint(arena, "{s}/{s}", .{ runtime_dir, lock_name }) catch return false;
-    const path = arena.alloc(u8, raw.len + 1) catch return false;
-    @memcpy(path[0..raw.len], raw);
-    path[raw.len] = 0;
-    const fd = c.open(path.ptr, c.O_RDWR | c.O_CREAT | c.O_CLOEXEC, @as(c_int, 0o600));
-    if (fd < 0) return false;
-    if (c.flock(fd, c.LOCK_EX | c.LOCK_NB) != 0) {
-        _ = c.close(fd);
-        return true;
-    }
-    lock_fd = fd;
+fn contains(haystack: []const []const u8, needle: []const u8) bool {
+    for (haystack) |entry| if (eql(entry, needle)) return true;
     return false;
 }
-
-fn connect(instance: anytype, signal: [*:0]const u8, callback: anytype, data: *App) void {
-    _ = c.g_signal_connect_data(@ptrCast(instance), signal, @ptrCast(callback), data, null, 0);
+fn saveConfig(arena: std.mem.Allocator, path: []const u8, mode: []const u8, selected: []const []const u8) !bool {
+    if (path.len == 0) return false;
+    const directory = std.fs.path.dirname(path) orelse return false;
+    if (g_mkdir_with_parents((try z(arena, directory)).ptr, 0o700) != 0) return false;
+    const content = try std.json.Stringify.valueAlloc(arena, Config{ .mode = mode, .pinned = selected }, .{});
+    return g_file_set_contents((try z(arena, path)).ptr, content.ptr, @intCast(content.len), null) != 0;
 }
-
-fn applyStyle() void {
-    const provider = c.gtk_css_provider_new() orelse return;
-    defer c.g_object_unref(@ptrCast(provider));
-    c.gtk_css_provider_load_from_data(provider, css.ptr, @intCast(css.len));
-    const display = c.gdk_display_get_default() orelse return;
-    c.gtk_style_context_add_provider_for_display(display, @ptrCast(provider), c.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-}
-
-fn makeButton(self: *App, text: [*:0]const u8, class_name: [*:0]const u8, callback: anytype) ?*c.GtkWidget {
-    const button = c.gtk_button_new_with_label(text) orelse return null;
-    c.gtk_widget_add_css_class(button, class_name);
-    connect(button, "clicked", callback, self);
-    return button;
-}
-
-fn makeLabel(text: [*:0]const u8, class_name: ?[*:0]const u8) ?*c.GtkWidget {
-    const label = c.gtk_label_new(text) orelse return null;
-    c.gtk_label_set_xalign(@ptrCast(label), 0.0);
-    if (class_name) |name| c.gtk_widget_add_css_class(label, name);
-    return label;
-}
-
-fn categoryToken(category: Category) ?[*:0]const u8 {
-    return switch (category) {
-        .all => null,
-        .internet => "Network",
-        .office => "Office",
-        .graphics => "Graphics",
-        .system => "System",
-        .utilities => "Utility",
-    };
-}
-
-fn categoryFromLabel(label: [*:0]const u8) Category {
-    const text = std.mem.span(label);
-    if (std.mem.eql(u8, text, "Internet")) return .internet;
-    if (std.mem.eql(u8, text, "Office")) return .office;
-    if (std.mem.eql(u8, text, "Graphics")) return .graphics;
-    if (std.mem.eql(u8, text, "System")) return .system;
-    if (std.mem.eql(u8, text, "Utilities")) return .utilities;
-    return .all;
-}
-
-fn clearList(list: *c.GtkWidget) void {
-    while (c.gtk_widget_get_first_child(list)) |child| {
-        c.gtk_list_box_remove(@ptrCast(list), child);
-    }
-}
-
-fn appendEmptyResult(list: *c.GtkWidget, text: [*:0]const u8) void {
-    const label = makeLabel(text, "redbean-caption") orelse return;
-    c.gtk_widget_set_margin_start(label, 12);
-    c.gtk_widget_set_margin_top(label, 12);
-    c.gtk_list_box_append(@ptrCast(list), label);
-}
-
-fn isPinned(self: *App, entry: []const u8) bool {
-    for (self.pinned.items) |pin| {
-        if (std.mem.eql(u8, pin, entry)) return true;
+fn matches(needle: []const u8, haystack: []const u8) bool {
+    if (needle.len == 0) return true;
+    // GLib desktop metadata is UTF-8; ASCII matching also works on UTF-8
+    // without requiring a per-field temporary allocation.
+    if (haystack.len < needle.len) return false;
+    for (0..haystack.len - needle.len + 1) |start| {
+        if (std.ascii.eqlIgnoreCase(haystack[start .. start + needle.len], needle)) return true;
     }
     return false;
 }
-
-fn togglePin(self: *App, application: *anyopaque) void {
-    const entry_ptr = c.redbean_app_entry(application) orelse return;
-    const entry = std.mem.span(entry_ptr);
-    if (!validDesktopId(entry)) return;
-    self.custom_pins = true;
-    for (self.pinned.items, 0..) |pin, index| {
-        if (std.mem.eql(u8, pin, entry)) {
-            allocator.free(pin);
-            _ = self.pinned.orderedRemove(index);
-            persistConfig(self);
-            rebuildPinnedPanel(self);
-            rebuildResults(self);
-            _ = c.redbean_spawn_fixed_args("/usr/bin/pkill", "-HUP", "dinx-dock", null);
-            return;
+fn appendSettings(arena: std.mem.Allocator, results: *std.ArrayList(Result), query: []const u8, limit: usize) !void {
+    for (settings) |item| {
+        if (results.items.len >= limit) break;
+        if (!matches(query, item.name) and !matches(query, item.description) and !matches(query, item.id)) continue;
+        try results.append(arena, .{
+            .id = item.id, .name = item.name, .description = item.description,
+            .icon = "preferences-system", .kind = "settings", .pinned = false,
+        });
+    }
+}
+fn searchFiles(arena: std.mem.Allocator, results: *std.ArrayList(Result), root: []const u8, query: []const u8, depth: usize, limit: usize) !void {
+    if (query.len == 0 or results.items.len >= limit or depth > 3) return;
+    const dir = g_dir_open((try z(arena, root)).ptr, 0, null) orelse return;
+    defer g_dir_close(dir);
+    while (g_dir_read_name(dir)) |name_ptr| {
+        if (results.items.len >= limit) break;
+        const name = std.mem.span(name_ptr);
+        if (name.len == 0 or name[0] == '.') continue;
+        const path_z = try std.fmt.allocPrintSentinel(std.heap.c_allocator, "{s}/{s}", .{ root, name }, 0);
+        defer std.heap.c_allocator.free(path_z);
+        const path = path_z[0..path_z.len];
+        if (g_file_test(path_z.ptr, file_is_symlink) != 0) continue;
+        if (matches(query, name) and std.unicode.utf8ValidateSlice(path)) {
+            const result_path = try arena.dupe(u8, path);
+            try results.append(arena, .{
+                .id = result_path, .name = try arena.dupe(u8, name),
+                .description = result_path,
+                .icon = if (g_file_test(path_z.ptr, file_is_dir) != 0) "folder" else "text-x-generic",
+                .kind = "file", .pinned = false,
+            });
         }
-    }
-    const copy = dupSentinel(entry) catch return;
-    self.pinned.append(allocator, copy) catch {
-        allocator.free(copy);
-        return;
-    };
-    persistConfig(self);
-    rebuildPinnedPanel(self);
-    rebuildResults(self);
-    _ = c.redbean_spawn_fixed_args("/usr/bin/pkill", "-HUP", "dinx-dock", null);
-}
-
-fn makeAppRow(self: *App, application: *anyopaque) ?*c.GtkWidget {
-    const container = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 6) orelse return null;
-    c.gtk_widget_add_css_class(container, "redbean-app-row");
-
-    const app_button = c.gtk_button_new() orelse return null;
-    c.gtk_widget_add_css_class(app_button, "redbean-app");
-    c.gtk_widget_add_css_class(app_button, "redbean-app-launch");
-    c.redbean_set_app_pointer(app_button, application);
-    connect(app_button, "clicked", &onAppClicked, self);
-
-    const app_content = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 12) orelse return null;
-    const icon_name: [*:0]const u8 = if (c.redbean_app_icon_name(application)) |name| @ptrCast(name) else "application-x-executable";
-    const icon = c.gtk_image_new_from_icon_name(icon_name) orelse return null;
-    c.gtk_image_set_pixel_size(@ptrCast(icon), 32);
-    c.gtk_widget_set_valign(icon, c.GTK_ALIGN_CENTER);
-
-    const text_box = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 2) orelse return null;
-    c.gtk_widget_set_hexpand(text_box, 1);
-    const name: [*:0]const u8 = if (c.redbean_app_name(application)) |value| @ptrCast(value) else "Application";
-    const description: [*:0]const u8 = if (c.redbean_app_description(application)) |value| @ptrCast(value) else "Launch application";
-    const name_label = makeLabel(name, "redbean-app-name") orelse return null;
-    const description_label = makeLabel(description, "redbean-app-description") orelse return null;
-    c.gtk_label_set_ellipsize(@ptrCast(description_label), c.PANGO_ELLIPSIZE_END);
-    c.gtk_label_set_max_width_chars(@ptrCast(description_label), 64);
-    c.gtk_box_append(@ptrCast(text_box), name_label);
-    c.gtk_box_append(@ptrCast(text_box), description_label);
-    c.gtk_box_append(@ptrCast(app_content), icon);
-    c.gtk_box_append(@ptrCast(app_content), text_box);
-    c.gtk_button_set_child(@ptrCast(app_button), app_content);
-    c.gtk_widget_set_hexpand(app_button, 1);
-    c.gtk_widget_set_tooltip_text(app_button, name);
-
-    const entry = c.redbean_app_entry(application) orelse return null;
-    const pin = c.gtk_button_new_with_label(if (isPinned(self, std.mem.span(entry))) "Unpin" else "Pin") orelse return null;
-    c.gtk_widget_add_css_class(pin, "redbean-pin");
-    c.redbean_set_app_pointer(pin, application);
-    c.gtk_widget_set_tooltip_text(pin, "Add or remove this application from Redbean and the DINX Dock");
-    connect(pin, "clicked", &onPinClicked, self);
-    const manage = c.gtk_button_new_with_label("Manage") orelse return null;
-    c.gtk_widget_add_css_class(manage, "redbean-pin");
-    c.redbean_set_app_pointer(manage, application);
-    c.gtk_widget_set_tooltip_text(manage, "Uninstall this application package");
-    connect(manage, "clicked", &onManageClicked, self);
-    c.gtk_box_append(@ptrCast(container), app_button);
-    c.gtk_box_append(@ptrCast(container), pin);
-    c.gtk_box_append(@ptrCast(container), manage);
-    return container;
-}
-
-fn makeSettingButton(self: *App, item: SettingItem) ?*c.GtkWidget {
-    const button = c.gtk_button_new() orelse return null;
-    c.gtk_widget_add_css_class(button, "redbean-app");
-    c.redbean_set_string_data(button, "redbean-desktop-id", item.id);
-    const row = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 2) orelse return null;
-    const title = makeLabel(item.label, "redbean-app-name") orelse return null;
-    const description = makeLabel(item.description, "redbean-app-description") orelse return null;
-    c.gtk_box_append(@ptrCast(row), title);
-    c.gtk_box_append(@ptrCast(row), description);
-    c.gtk_button_set_child(@ptrCast(button), row);
-    c.gtk_widget_set_tooltip_text(button, item.description);
-    connect(button, "clicked", &onSettingClicked, self);
-    return button;
-}
-
-fn makeFileButton(self: *App, path: [*:0]const u8) ?*c.GtkWidget {
-    const button = c.gtk_button_new() orelse return null;
-    c.gtk_widget_add_css_class(button, "redbean-app");
-    c.redbean_set_string_data(button, "redbean-file-path", path);
-    const row = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 2) orelse return null;
-    const name = std.fs.path.basename(std.mem.span(path));
-    const name_z = dupSentinel(name) catch return null;
-    defer allocator.free(name_z);
-    const title = makeLabel(name_z.ptr, "redbean-app-name") orelse return null;
-    const description = makeLabel(path, "redbean-app-description") orelse return null;
-    c.gtk_box_append(@ptrCast(row), title);
-    c.gtk_box_append(@ptrCast(row), description);
-    c.gtk_button_set_child(@ptrCast(button), row);
-    c.gtk_widget_set_tooltip_text(button, path);
-    connect(button, "clicked", &onFileClicked, self);
-    return button;
-}
-
-fn appendSettings(self: *App, list: *c.GtkWidget, query: []const u8, limit: usize, shown: *usize) void {
-    for (settings_items) |item| {
-        if (shown.* >= limit) break;
-        if (query.len != 0 and
-            c.redbean_text_matches(item.label, query.ptr) == 0 and
-            c.redbean_text_matches(item.description, query.ptr) == 0 and
-            c.redbean_text_matches(item.id, query.ptr) == 0) continue;
-        const button = makeSettingButton(self, item) orelse continue;
-        c.gtk_list_box_append(@ptrCast(list), button);
-        shown.* += 1;
+        if (g_file_test(path_z.ptr, file_is_dir) != 0) try searchFiles(arena, results, path, query, depth + 1, limit);
     }
 }
-
-fn appendFiles(self: *App, list: *c.GtkWidget, query: []const u8, limit: usize, shown: *usize) void {
-    if (self.home.len == 0 or query.len == 0) return;
-    const results = c.redbean_file_search(self.home.ptr, query.ptr, @intCast(limit -| shown.*));
-    defer c.redbean_file_list_free(results);
-    var node = results;
-    while (node) |current| : (node = c.redbean_list_next(current)) {
-        if (shown.* >= limit) break;
-        const path = c.redbean_list_data(current) orelse continue;
-        const button = makeFileButton(self, @ptrCast(path)) orelse continue;
-        c.gtk_list_box_append(@ptrCast(list), button);
-        shown.* += 1;
-    }
+fn categoryToken(label: []const u8) ?[]const u8 {
+    if (eql(label, "All apps") or label.len == 0) return null;
+    if (eql(label, "Internet")) return "Network";
+    if (eql(label, "Office")) return "Office";
+    if (eql(label, "Graphics")) return "Graphics";
+    if (eql(label, "System")) return "System";
+    if (eql(label, "Utilities")) return "Utility";
+    return null;
 }
-
-fn populateList(self: *App, list: *c.GtkWidget, category: Category, limit: usize) void {
-    clearList(list);
-    const raw = std.mem.span(c.gtk_editable_get_text(@ptrCast(self.search_entry.?)));
-    if (std.mem.startsWith(u8, raw, "file:")) {
-        var shown: usize = 0;
-        appendFiles(self, list, raw["file:".len..], limit, &shown);
-        if (shown == 0) appendEmptyResult(list, "No matching files");
-        return;
-    }
-    if (std.mem.startsWith(u8, raw, "settings:")) {
-        var shown: usize = 0;
-        appendSettings(self, list, raw["settings:".len..], limit, &shown);
-        if (shown == 0) appendEmptyResult(list, "No matching settings");
-        return;
-    }
-
-    const results = if (raw.len == 0)
-        c.redbean_apps_list(self.apps)
-    else
-        c.redbean_apps_query(self.apps, raw.ptr);
-    defer c.redbean_list_free(results);
-
-    var node = results;
-    var shown: usize = 0;
-    while (node) |current| : (node = c.redbean_list_next(current)) {
-        if (shown >= limit) break;
-        const application = c.redbean_list_data(current) orelse continue;
-        if (categoryToken(category)) |token| {
-            if (c.redbean_app_has_category(application, token) == 0) continue;
+fn inCategory(categories: []const u8, desired: []const u8) bool {
+    var tokens = std.mem.splitScalar(u8, categories, ';');
+    while (tokens.next()) |token| if (eql(token, desired)) return true;
+    return false;
+}
+fn searchApps(arena: std.mem.Allocator, results: *std.ArrayList(Result), selected: []const []const u8, query: []const u8, category: []const u8, limit: usize) !void {
+    const list = g_app_info_get_all();
+    defer g_list_free(list);
+    var node = list;
+    while (node) |current| : (node = current.next) {
+        const app = current.data orelse continue;
+        defer g_object_unref(app);
+        // g_app_info_get_all returns desktop entries on Linux; ids are checked
+        // before either launching or serializing them.
+        const id_ptr = g_app_info_get_id(app) orelse continue;
+        const id = std.mem.span(id_ptr);
+        if (g_app_info_should_show(app) == 0 or !validDesktopId(id) or results.items.len >= limit) continue;
+        const desktop = g_desktop_app_info_new(id_ptr) orelse continue;
+        defer g_object_unref(desktop);
+        const categories = text(g_desktop_app_info_get_categories(desktop));
+        if (categoryToken(category)) |wanted| {
+            if (!inCategory(categories, wanted)) continue;
         }
-        const row = makeAppRow(self, application) orelse continue;
-        c.gtk_list_box_append(@ptrCast(list), row);
-        shown += 1;
-    }
-    if (raw.len != 0 and category == .all) appendSettings(self, list, raw, limit, &shown);
-    if (shown == 0) appendEmptyResult(list, if (raw.len == 0) "No applications found" else "No matching applications or settings");
-}
-
-fn rebuildResults(self: *App) void {
-    if (self.windows_list) |list| populateList(self, list, self.category, 18);
-    if (self.flow_list) |list| populateList(self, list, .all, 24);
-}
-
-fn updateModeSurface(self: *App) void {
-    const windows_visible: c.gboolean = if (self.mode == .windows) 1 else 0;
-    const flow_visible: c.gboolean = if (self.mode == .flow) 1 else 0;
-    if (self.windows_content) |widget| c.gtk_widget_set_visible(widget, windows_visible);
-    if (self.flow_content) |widget| c.gtk_widget_set_visible(widget, flow_visible);
-    if (self.panel_mode_button) |button| c.gtk_button_set_label(@ptrCast(button), modeName(self.mode));
-    if (self.menu_mode_button) |button| c.gtk_button_set_label(@ptrCast(button), modeName(self.mode));
-    if (self.menu_title) |title| c.gtk_label_set_text(@ptrCast(title), if (self.mode == .windows) "Start here" else "Quick launch");
-    if (self.search_entry) |entry| {
-        c.gtk_entry_set_placeholder_text(@ptrCast(entry), if (self.mode == .windows) "Search apps, settings, and files" else "Type to launch");
-    }
-    rebuildResults(self);
-}
-
-fn setMode(self: *App, mode: Mode) void {
-    self.mode = mode;
-    self.category = .all;
-    persistConfig(self);
-    updateModeSurface(self);
-}
-
-fn toggleMenu(self: *App) void {
-    const menu = self.menu_window orelse return;
-    const visible = c.gtk_widget_get_visible(menu) != 0;
-    c.gtk_widget_set_visible(menu, if (visible) 0 else 1);
-    if (!visible) {
-        c.gtk_window_present(@ptrCast(menu));
-        if (self.search_entry) |entry| {
-            _ = c.gtk_widget_grab_focus(entry);
-            c.gtk_editable_set_position(@ptrCast(entry), -1);
-        }
+        const name = std.mem.span(g_app_info_get_name(app));
+        const description = text(g_app_info_get_description(app));
+        if (!matches(query, name) and !matches(query, description) and
+            !matches(query, id) and !matches(query, categories)) continue;
+        const raw_icon = if (g_app_info_get_icon(app)) |value| g_icon_to_string(value) else null;
+        defer if (raw_icon) |value| g_free(@ptrCast(value));
+        const icon = if (raw_icon) |value| std.mem.span(value) else "application-x-executable";
+        try results.append(arena, .{
+            .id = try arena.dupe(u8, id),
+            .name = try arena.dupe(u8, name),
+            .description = try arena.dupe(u8, description),
+            .icon = try arena.dupe(u8, icon),
+            .kind = "app",
+            .pinned = contains(selected, id),
+        });
     }
 }
-
-fn launchFirst(self: *App) void {
-    const search_ptr = c.gtk_editable_get_text(@ptrCast(self.search_entry.?));
-    const raw = std.mem.span(search_ptr);
-    if (std.mem.startsWith(u8, raw, "file:")) {
-        const query = raw["file:".len..];
-        if (query.len == 0 or self.home.len == 0) return;
-        const results = c.redbean_file_search(self.home.ptr, query.ptr, 1);
-        defer c.redbean_file_list_free(results);
-        if (results) |node| {
-            if (c.redbean_list_data(node)) |path| {
-                if (c.redbean_launch_path(@ptrCast(path)) != 0) {
-                    c.gtk_widget_set_visible(self.menu_window.?, 0);
-                }
-            }
-        }
-        return;
-    }
-    if (std.mem.startsWith(u8, raw, "settings:")) {
-        const query = raw["settings:".len..];
-        for (settings_items) |item| {
-            if (query.len == 0 or
-                c.redbean_text_matches(item.label, query.ptr) != 0 or
-                c.redbean_text_matches(item.description, query.ptr) != 0 or
-                c.redbean_text_matches(item.id, query.ptr) != 0)
-            {
-                if (c.redbean_launch_desktop(item.id) != 0) {
-                    c.gtk_widget_set_visible(self.menu_window.?, 0);
-                }
-                return;
-            }
-        }
-        return;
-    }
-    const results = if (raw.len == 0)
-        c.redbean_apps_list(self.apps)
-    else
-        c.redbean_apps_query(self.apps, raw.ptr);
-    defer c.redbean_list_free(results);
-    const application = if (results) |node| c.redbean_list_data(node) else null;
-    if (application) |item| {
-        if (c.redbean_app_launch(item) == 0) log.warn("application launch failed", .{});
-        c.gtk_widget_set_visible(self.menu_window.?, 0);
-    }
-}
-
-fn onAppClicked(button: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    const application = c.redbean_get_app_pointer(@ptrCast(button orelse return)) orelse return;
-    if (c.redbean_app_launch(application) == 0) log.warn("application launch failed", .{});
-    if (self.menu_window) |menu| c.gtk_widget_set_visible(menu, 0);
-}
-fn onPinClicked(button: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    const application = c.redbean_get_app_pointer(@ptrCast(button orelse return)) orelse return;
-    togglePin(self, application);
-}
-fn onManageClicked(button: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    const application = c.redbean_get_app_pointer(@ptrCast(button orelse return)) orelse return;
-    const entry = c.redbean_app_entry(application) orelse return;
-    if (!validDesktopId(std.mem.span(entry))) return;
-    if (c.redbean_spawn_fixed_args("/usr/lib/redbean/uninstall", entry, null, null) == 0) {
-        log.warn("package uninstall helper launch failed", .{});
-    }
-    if (self.menu_window) |menu| c.gtk_widget_set_visible(menu, 0);
-}
-
-fn onSettingClicked(button: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    const widget: *c.GtkWidget = @ptrCast(button orelse return);
-    const desktop_id = c.redbean_get_string_data(widget, "redbean-desktop-id") orelse return;
-    if (c.redbean_launch_desktop(desktop_id) == 0) log.warn("setting launch failed", .{});
-    if (self.menu_window) |menu| c.gtk_widget_set_visible(menu, 0);
-}
-
-fn onFileClicked(button: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    const widget: *c.GtkWidget = @ptrCast(button orelse return);
-    const path = c.redbean_get_string_data(widget, "redbean-file-path") orelse return;
-    if (c.redbean_launch_path(path) == 0) log.warn("file launch failed", .{});
-    if (self.menu_window) |menu| c.gtk_widget_set_visible(menu, 0);
-}
-
-fn onSearchChanged(_: ?*c.GtkEditable, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    rebuildResults(self);
-}
-
-fn onSearchActivate(_: ?*c.GtkSearchEntry, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    launchFirst(self);
-}
-
-fn onKeyPressed(_: ?*c.GtkEventControllerKey, keyval: c.guint, _: c.guint, _: c.GdkModifierType, data: ?*anyopaque) callconv(.c) c.gboolean {
-    const self: *App = @ptrCast(@alignCast(data orelse return 0));
-    if (keyval == 65307) {
-        if (self.menu_window) |menu| c.gtk_widget_set_visible(menu, 0);
-        return 1;
-    }
-    return 0;
-}
-
-fn onStartClicked(_: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    toggleMenu(@ptrCast(@alignCast(data orelse return)));
-}
-
-fn onModeClicked(_: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    setMode(self, if (self.mode == .windows) .flow else .windows);
-}
-
-fn onCategoryClicked(button: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    const label = c.gtk_button_get_label(button orelse return) orelse return;
-    self.category = categoryFromLabel(label);
-    if (self.windows_list) |list| populateList(self, list, self.category, 18);
-}
-
-fn onDesktopShortcutClicked(button: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    const widget: *c.GtkWidget = @ptrCast(button orelse return);
-    const configured = c.redbean_get_string_data(widget, "redbean-desktop-id");
-    const label = c.gtk_button_get_label(button orelse return) orelse return;
-    const desktop_id: [*:0]const u8 = configured orelse blk: {
-        if (std.mem.eql(u8, std.mem.span(label), "Files")) break :blk "pcmanfm.desktop";
-        if (std.mem.eql(u8, std.mem.span(label), "Terminal")) break :blk "org.dinx.Deetty.desktop";
-        if (std.mem.eql(u8, std.mem.span(label), "Browser")) break :blk "firefox.desktop";
-        return;
-    };
-    if (c.redbean_launch_desktop(desktop_id) == 0) log.warn("desktop shortcut launch failed", .{});
-}
-
-fn onLockClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    if (c.redbean_spawn_fixed("/usr/local/libexec/dinx-lock") == 0) log.warn("lock helper launch failed", .{});
-}
-
-fn onFocusPreviousClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_river_command("focus-view", "previous");
-}
-
-fn onFocusNextClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_river_command("focus-view", "next");
-}
-
-fn onWorkspacePreviousClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_river_move_tag(-1);
-}
-
-fn onWorkspaceNextClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_river_move_tag(1);
-}
-
-fn onAudioDownClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_audio_change(-0.05);
-}
-
-fn onAudioUpClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_audio_change(0.05);
-}
-
-fn onAudioMuteClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_audio_toggle_mute();
-}
-
-fn onNetworkClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_spawn_fixed("/usr/bin/nm-connection-editor");
-}
-
-fn onBluetoothClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_spawn_fixed("/usr/bin/blueman-manager");
-}
-
-fn onAudioClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_spawn_fixed("/usr/bin/pwvucontrol");
-}
-
-fn onPackagesClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_spawn_fixed("/usr/bin/octopi");
-}
-
-fn onControlCenterClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    _ = c.redbean_spawn_fixed("/usr/bin/dinxpanel");
-}
-fn onTrayClicked(_: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    refreshNotifications(self);
-    _ = c.redbean_spawn_fixed("/usr/bin/dinxpanel");
-}
-
-fn appendNotification(
-    id: c.guint,
-    notification_app_name: [*:0]const u8,
-    summary: [*:0]const u8,
-    body: [*:0]const u8,
-    data: ?*anyopaque,
-) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    const list = self.notifications_list orelse return;
-    const button = c.gtk_button_new() orelse return;
-    c.gtk_widget_add_css_class(button, "redbean-notification");
-    c.redbean_set_uint_data(button, "redbean-notification-id", id);
-    const row = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 2) orelse return;
-    const title_text = std.fmt.allocPrintSentinel(allocator, "{s}: {s}", .{ notification_app_name, summary }, 0) catch return;
-    defer allocator.free(title_text);
-    const title = makeLabel(title_text.ptr, "redbean-app-name") orelse return;
-    const detail = makeLabel(body, "redbean-app-description") orelse return;
-    c.gtk_label_set_wrap(@ptrCast(detail), 1);
-    c.gtk_box_append(@ptrCast(row), title);
-    c.gtk_box_append(@ptrCast(row), detail);
-    c.gtk_button_set_child(@ptrCast(button), row);
-    c.gtk_widget_set_tooltip_text(button, "Dismiss notification");
-    connect(button, "clicked", &onNotificationClicked, self);
-    c.gtk_box_append(@ptrCast(list), button);
-}
-
-fn refreshNotifications(self: *App) void {
-    const list = self.notifications_list orelse return;
-    clearBox(list);
-    c.redbean_notifications_each(@ptrCast(&appendNotification), self);
-    if (c.gtk_widget_get_first_child(list) == null) {
-        const empty = makeLabel("No unread notifications", "redbean-caption") orelse return;
-        c.gtk_box_append(@ptrCast(list), empty);
-    }
-    if (self.notifications_button) |button| {
-        var text: [32]u8 = undefined;
-        const rendered = std.fmt.bufPrint(text[0 .. text.len - 1], "Alerts ({d})", .{c.redbean_notification_count()}) catch return;
-        text[rendered.len] = 0;
-        c.gtk_button_set_label(@ptrCast(button), rendered.ptr);
-    }
-    if (self.tray_button) |button| {
-        var text: [32]u8 = undefined;
-        const rendered = std.fmt.bufPrint(text[0 .. text.len - 1], "Tray ({d})", .{c.redbean_tray_count()}) catch return;
-        text[rendered.len] = 0;
-        c.gtk_button_set_label(@ptrCast(button), rendered.ptr);
-    }
-}
-
-fn onNotificationClicked(button: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    const id = c.redbean_get_uint_data(@ptrCast(button orelse return), "redbean-notification-id");
-    c.redbean_dismiss_notification(id);
-    refreshNotifications(self);
-}
-
-fn onAlertsClicked(_: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const self: *App = @ptrCast(@alignCast(data orelse return));
-    refreshNotifications(self);
-    toggleMenu(self);
-}
-
-fn onRefreshTimer(data: ?*anyopaque) callconv(.c) c.gboolean {
-    const self: *App = @ptrCast(@alignCast(data orelse return 0));
-    refreshNotifications(self);
-    return 1;
-}
-
-fn onLogoutClicked(_: ?*c.GtkButton, _: ?*anyopaque) callconv(.c) void {
-    if (c.redbean_spawn_fixed("/usr/local/libexec/dinx-logout") == 0) log.warn("logout helper launch failed", .{});
-}
-
-fn clearBox(box: *c.GtkWidget) void {
-    while (c.gtk_widget_get_first_child(box)) |child| {
-        c.gtk_box_remove(@ptrCast(box), child);
-    }
-}
-
-fn pinLabel(id: []const u8) []const u8 {
-    if (std.mem.eql(u8, id, "org.dinx.Deetty.desktop")) return "Terminal";
-    if (std.mem.eql(u8, id, "pcmanfm.desktop")) return "Files";
-    if (std.mem.eql(u8, id, "firefox.desktop")) return "Browser";
-    if (std.mem.eql(u8, id, "org.dinx.Dintor.desktop")) return "Editor";
-    if (std.mem.eql(u8, id, "octopi.desktop")) return "Packages";
-    if (std.mem.eql(u8, id, "dinxpanel.desktop")) return "Control Center";
-    return std.fs.path.basename(id);
-}
-
-fn rebuildPinnedPanel(self: *App) void {
-    const panel = self.pinned_panel orelse return;
-    clearBox(panel);
-    const ids = if (self.custom_pins) self.pinned.items else default_pins[0..];
-    for (ids) |id| {
-        const label = std.fmt.allocPrintSentinel(allocator, "{s}", .{pinLabel(id)}, 0) catch continue;
-        defer allocator.free(label);
-        const button = makeButton(self, label.ptr, "redbean-shortcut", &onDesktopShortcutClicked) orelse continue;
-        c.redbean_set_string_data(button, "redbean-desktop-id", id.ptr);
-        c.gtk_widget_set_tooltip_text(button, id.ptr);
-        c.gtk_box_append(@ptrCast(panel), button);
-    }
-}
-
-fn buildPanel(self: *App) void {
-    const window = c.gtk_window_new() orelse return;
-    c.gtk_window_set_title(@ptrCast(window), app_name);
-    c.gtk_window_set_decorated(@ptrCast(window), 0);
-    c.gtk_window_set_default_size(@ptrCast(window), 0, panel_height);
-
-    const surface = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8) orelse return;
-    c.gtk_widget_add_css_class(surface, "redbean-panel-surface");
-    const start = makeButton(self, "Start", "redbean-start", &onStartClicked) orelse return;
-    c.gtk_widget_set_tooltip_text(start, "Open Redbean start menu");
-    c.gtk_box_append(@ptrCast(surface), start);
-    self.pinned_panel = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 6);
-    if (self.pinned_panel) |panel| {
-        c.gtk_box_append(@ptrCast(surface), panel);
-        rebuildPinnedPanel(self);
-    }
-    const spacer = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 0) orelse return;
-    c.gtk_widget_set_hexpand(spacer, 1);
-    c.gtk_box_append(@ptrCast(surface), spacer);
-    const status = makeLabel("Redbean", "redbean-status") orelse return;
-    c.gtk_box_append(@ptrCast(surface), status);
-    self.panel_mode_button = makeButton(self, modeName(self.mode), "redbean-mode", &onModeClicked);
-    if (self.panel_mode_button) |button| {
-        c.gtk_widget_set_tooltip_text(button, "Switch between Windows and Flow modes");
-        c.gtk_box_append(@ptrCast(surface), button);
-    }
-    c.gtk_window_set_child(@ptrCast(window), surface);
-
-    const gtk_window: *c.GtkWindow = @ptrCast(window);
-    c.gtk_layer_init_for_window(gtk_window);
-    c.gtk_layer_set_namespace(gtk_window, "redbean-panel");
-    c.gtk_layer_set_layer(gtk_window, c.GTK_LAYER_SHELL_LAYER_TOP);
-    c.gtk_layer_set_keyboard_mode(gtk_window, c.GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
-    c.gtk_layer_set_anchor(gtk_window, c.GTK_LAYER_SHELL_EDGE_BOTTOM, 1);
-    c.gtk_layer_set_anchor(gtk_window, c.GTK_LAYER_SHELL_EDGE_LEFT, 1);
-    c.gtk_layer_set_anchor(gtk_window, c.GTK_LAYER_SHELL_EDGE_RIGHT, 1);
-    c.gtk_layer_auto_exclusive_zone_enable(gtk_window);
-    self.panel_window = window;
-    c.gtk_window_present(@ptrCast(window));
-}
-
-fn buildMenu(self: *App) void {
-    const window = c.gtk_window_new() orelse return;
-    c.gtk_window_set_title(@ptrCast(window), app_name);
-    c.gtk_window_set_decorated(@ptrCast(window), 0);
-    c.gtk_window_set_default_size(@ptrCast(window), 720, 620);
-
-    const surface = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 8) orelse return;
-    c.gtk_widget_add_css_class(surface, "redbean-surface");
-    const header = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 10) orelse return;
-    c.gtk_widget_add_css_class(header, "redbean-header");
-    const title_group = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 2) orelse return;
-    c.gtk_widget_set_hexpand(title_group, 1);
-    self.menu_title = makeLabel("Start here", "redbean-title");
-    if (self.menu_title) |title| c.gtk_box_append(@ptrCast(title_group), title);
-    const subtitle = makeLabel("Search and launch installed apps", "redbean-caption") orelse return;
-    c.gtk_box_append(@ptrCast(title_group), subtitle);
-    c.gtk_box_append(@ptrCast(header), title_group);
-    self.menu_mode_button = makeButton(self, modeName(self.mode), "redbean-mode", &onModeClicked);
-    if (self.menu_mode_button) |button| {
-        c.gtk_widget_set_tooltip_text(button, "Switch between Windows and Flow modes");
-        c.gtk_box_append(@ptrCast(header), button);
-    }
-    c.gtk_box_append(@ptrCast(surface), header);
-
-    self.search_entry = c.gtk_search_entry_new();
-    if (self.search_entry) |entry| {
-        c.gtk_widget_add_css_class(entry, "redbean-search");
-        c.gtk_widget_set_hexpand(entry, 1);
-        c.gtk_search_entry_set_placeholder_text(@ptrCast(entry), "Search apps, settings, and files");
-        c.gtk_widget_set_tooltip_text(entry, "Search installed applications; press Enter to launch the first result");
-        connect(entry, "search-changed", &onSearchChanged, self);
-        connect(entry, "activate", &onSearchActivate, self);
-        c.gtk_box_append(@ptrCast(surface), entry);
-    }
-    const search_hint = makeLabel("Enter launches the first result", "redbean-hint") orelse return;
-    c.gtk_box_append(@ptrCast(surface), search_hint);
-    const focus_row = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 6) orelse return;
-    const focus_prev = makeButton(self, "Focus prev", "redbean-footer", &onFocusPreviousClicked) orelse return;
-    const focus_next = makeButton(self, "Focus next", "redbean-footer", &onFocusNextClicked) orelse return;
-    const workspace_prev = makeButton(self, "Workspace prev", "redbean-footer", &onWorkspacePreviousClicked) orelse return;
-    const workspace_next = makeButton(self, "Workspace next", "redbean-footer", &onWorkspaceNextClicked) orelse return;
-    c.gtk_widget_set_tooltip_text(focus_prev, "Focus the previous window");
-    c.gtk_widget_set_tooltip_text(focus_next, "Focus the next window");
-    c.gtk_widget_set_tooltip_text(workspace_prev, "Switch to the previous workspace");
-    c.gtk_widget_set_tooltip_text(workspace_next, "Switch to the next workspace");
-    c.gtk_box_append(@ptrCast(focus_row), focus_prev);
-    c.gtk_box_append(@ptrCast(focus_row), focus_next);
-    c.gtk_box_append(@ptrCast(focus_row), workspace_prev);
-    c.gtk_box_append(@ptrCast(focus_row), workspace_next);
-    c.gtk_box_append(@ptrCast(surface), focus_row);
-
-    const system_row = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 6) orelse return;
-    const audio_down = makeButton(self, "Volume -", "redbean-footer", &onAudioDownClicked) orelse return;
-    const audio_up = makeButton(self, "Volume +", "redbean-footer", &onAudioUpClicked) orelse return;
-    const mute = makeButton(self, "Mute", "redbean-footer", &onAudioMuteClicked) orelse return;
-    self.notifications_button = makeButton(self, "Alerts", "redbean-footer", &onAlertsClicked);
-    self.tray_button = makeButton(self, "Tray", "redbean-footer", &onTrayClicked);
-    const network = makeButton(self, "Network", "redbean-footer", &onNetworkClicked) orelse return;
-    const bluetooth = makeButton(self, "Bluetooth", "redbean-footer", &onBluetoothClicked) orelse return;
-    const audio = makeButton(self, "Audio", "redbean-footer", &onAudioClicked) orelse return;
-    const packages = makeButton(self, "Packages", "redbean-footer", &onPackagesClicked) orelse return;
-    const controls = makeButton(self, "Controls", "redbean-footer", &onControlCenterClicked) orelse return;
-    c.gtk_widget_set_tooltip_text(network, "Open network connections");
-    c.gtk_widget_set_tooltip_text(bluetooth, "Open Bluetooth devices");
-    c.gtk_widget_set_tooltip_text(audio, "Open PipeWire audio controls");
-    c.gtk_widget_set_tooltip_text(packages, "Open package management");
-    c.gtk_widget_set_tooltip_text(controls, "Open the DINX control center");
-    for ([_]?*c.GtkWidget{ self.notifications_button, self.tray_button, audio_down, audio_up, mute, network, bluetooth, audio, packages, controls }) |button| {
-        if (button) |item| c.gtk_box_append(@ptrCast(system_row), item);
-    }
-    c.gtk_box_append(@ptrCast(surface), system_row);
-
-    const notification_scroll = c.gtk_scrolled_window_new() orelse return;
-    c.gtk_scrolled_window_set_policy(@ptrCast(notification_scroll), c.GTK_POLICY_NEVER, c.GTK_POLICY_AUTOMATIC);
-    c.gtk_widget_set_size_request(notification_scroll, -1, 120);
-    self.notifications_list = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 4);
-    if (self.notifications_list) |list| {
-        c.gtk_scrolled_window_set_child(@ptrCast(notification_scroll), list);
-        c.gtk_box_append(@ptrCast(surface), notification_scroll);
-        refreshNotifications(self);
-    }
-
-    self.windows_content = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8);
-    if (self.windows_content) |content| {
-        const sidebar = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 4) orelse return;
-        c.gtk_widget_add_css_class(sidebar, "redbean-sidebar");
-        c.gtk_widget_set_size_request(sidebar, 150, -1);
-        for ([_][*:0]const u8{ "All apps", "Internet", "Office", "Graphics", "System", "Utilities" }) |category| {
-            const button = makeButton(self, category, "redbean-category", &onCategoryClicked) orelse continue;
-            c.gtk_box_append(@ptrCast(sidebar), button);
-        }
-        const scroll = c.gtk_scrolled_window_new() orelse return;
-        c.gtk_scrolled_window_set_policy(@ptrCast(scroll), c.GTK_POLICY_NEVER, c.GTK_POLICY_AUTOMATIC);
-        c.gtk_widget_set_vexpand(scroll, 1);
-        self.windows_list = c.gtk_list_box_new();
-        if (self.windows_list) |list| {
-            c.gtk_widget_add_css_class(list, "redbean-list");
-            c.gtk_list_box_set_selection_mode(@ptrCast(list), c.GTK_SELECTION_NONE);
-            c.gtk_scrolled_window_set_child(@ptrCast(scroll), list);
-        }
-        c.gtk_box_append(@ptrCast(content), sidebar);
-        c.gtk_box_append(@ptrCast(content), scroll);
-        c.gtk_widget_set_vexpand(content, 1);
-        c.gtk_box_append(@ptrCast(surface), content);
-    }
-
-    self.flow_content = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 6);
-    if (self.flow_content) |content| {
-        const caption = makeLabel("Search by name, category, or keyword. Press Enter to launch.", "redbean-caption") orelse return;
-        c.gtk_box_append(@ptrCast(content), caption);
-        const scroll = c.gtk_scrolled_window_new() orelse return;
-        c.gtk_scrolled_window_set_policy(@ptrCast(scroll), c.GTK_POLICY_NEVER, c.GTK_POLICY_AUTOMATIC);
-        c.gtk_widget_set_vexpand(scroll, 1);
-        self.flow_list = c.gtk_list_box_new();
-        if (self.flow_list) |list| {
-            c.gtk_widget_add_css_class(list, "redbean-flow-list");
-            c.gtk_list_box_set_selection_mode(@ptrCast(list), c.GTK_SELECTION_NONE);
-            c.gtk_scrolled_window_set_child(@ptrCast(scroll), list);
-        }
-        c.gtk_box_append(@ptrCast(content), scroll);
-        c.gtk_widget_set_vexpand(content, 1);
-        c.gtk_box_append(@ptrCast(surface), content);
-    }
-
-    const footer = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8) orelse return;
-    const footer_spacer = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 0) orelse return;
-    c.gtk_widget_set_hexpand(footer_spacer, 1);
-    c.gtk_box_append(@ptrCast(footer), footer_spacer);
-    const lock = makeButton(self, "Lock", "redbean-footer", &onLockClicked) orelse return;
-    const logout = makeButton(self, "Log out", "redbean-footer", &onLogoutClicked) orelse return;
-    c.gtk_box_append(@ptrCast(footer), lock);
-    c.gtk_box_append(@ptrCast(footer), logout);
-    c.gtk_box_append(@ptrCast(surface), footer);
-    c.gtk_window_set_child(@ptrCast(window), surface);
-
-    const controller = c.gtk_event_controller_key_new() orelse return;
-    connect(controller, "key-pressed", &onKeyPressed, self);
-    c.gtk_widget_add_controller(window, controller);
-
-    const gtk_window: *c.GtkWindow = @ptrCast(window);
-    c.gtk_layer_init_for_window(gtk_window);
-    c.gtk_layer_set_namespace(gtk_window, "redbean-menu");
-    c.gtk_layer_set_layer(gtk_window, c.GTK_LAYER_SHELL_LAYER_OVERLAY);
-    c.gtk_layer_set_keyboard_mode(gtk_window, c.GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
-    c.gtk_layer_set_anchor(gtk_window, c.GTK_LAYER_SHELL_EDGE_BOTTOM, 1);
-    c.gtk_layer_set_anchor(gtk_window, c.GTK_LAYER_SHELL_EDGE_LEFT, 1);
-    c.gtk_layer_set_margin(gtk_window, c.GTK_LAYER_SHELL_EDGE_BOTTOM, panel_height + 10);
-    c.gtk_layer_set_margin(gtk_window, c.GTK_LAYER_SHELL_EDGE_LEFT, 14);
-    self.menu_window = window;
-    c.gtk_widget_set_visible(window, 0);
-}
-
-fn deinitPins(self: *App) void {
-    for (self.pinned.items) |pin| allocator.free(pin);
-    self.pinned.deinit(allocator);
-}
-
-fn deinit(self: *App) void {
-    deinitPins(self);
-    allocator.free(self.home);
-}
-
-pub fn main(init: std.process.Init) !void {
-    const environ = init.environ_map;
-    const arena = init.arena.allocator();
-    const mode_path = modePath(environ, arena);
-    const config = readConfig(init.io, mode_path);
-    const mode = parseMode(config.mode orelse "windows");
-    if (otherInstanceHoldsLock(environ, arena)) return;
-
-    c.g_set_prgname(app_id);
-    c.g_set_application_name(app_name);
-    if (c.gtk_init_check() == 0) {
-        log.warn("no display available; Redbean needs a Wayland session", .{});
-        if (lock_fd >= 0) _ = c.close(lock_fd);
-        return;
-    }
-    if (c.gdk_display_get_default() == null) {
-        if (lock_fd >= 0) _ = c.close(lock_fd);
-        return;
-    }
-    const apps = c.redbean_apps_new() orelse {
-        if (lock_fd >= 0) _ = c.close(lock_fd);
-        return error.AppDiscoveryUnavailable;
-    };
-    const home = dupSentinel(environ.get("HOME") orelse "") catch {
-        c.redbean_object_unref(@ptrCast(apps));
-        if (lock_fd >= 0) _ = c.close(lock_fd);
-        return error.OutOfMemory;
-    };
-    var shell = App{
-        .home = home,
-        .mode_path = mode_path,
-        .apps = @ptrCast(apps),
-        .mode = mode,
-        .custom_pins = config.pinned != null,
-    };
-    if (config.pinned) |pins| {
-        for (pins) |pin| {
-            if (!validDesktopId(pin)) continue;
-            const copy = dupSentinel(pin) catch continue;
-            shell.pinned.append(allocator, copy) catch {
-                allocator.free(copy);
-                continue;
-            };
-        }
+fn snapshot(arena: std.mem.Allocator, env: *const std.process.Environ.Map, io: std.Io, path: []const u8, config: Config, args: []const []const u8) !Snapshot {
+    const query = if (args.len > 2) args[2] else "";
+    const category = if (args.len > 3) args[3] else "All apps";
+    const fallback: usize = if (eql(config.mode, "flow")) 24 else 18;
+    const limit = if (args.len > 4) @min(std.fmt.parseInt(usize, args[4], 10) catch fallback, max_results) else fallback;
+    const selected = try pins(arena, config);
+    var results: std.ArrayList(Result) = .empty;
+    if (std.mem.startsWith(u8, query, "file:")) {
+        if (absoluteEnv(env, "HOME")) |home| try searchFiles(arena, &results, home, query[5..], 0, limit);
+    } else if (std.mem.startsWith(u8, query, "settings:")) {
+        try appendSettings(arena, &results, query[9..], limit);
     } else {
-        for (default_pins) |pin| {
-            const copy = dupSentinel(pin) catch continue;
-            shell.pinned.append(allocator, copy) catch {
-                allocator.free(copy);
-                continue;
-            };
+        try searchApps(arena, &results, selected, query, category, limit);
+        if (query.len != 0 and (category.len == 0 or eql(category, "All apps"))) {
+            try appendSettings(arena, &results, query, limit);
         }
     }
-    applyStyle();
-    buildPanel(&shell);
-    buildMenu(&shell);
-    if (shell.panel_window == null or shell.menu_window == null) {
-        c.redbean_object_unref(@ptrCast(apps));
-        deinit(&shell);
-        if (lock_fd >= 0) _ = c.close(lock_fd);
-        return;
-    }
-    updateModeSurface(&shell);
-    _ = c.g_timeout_add_seconds(2, &onRefreshTimer, &shell);
-
-    const loop = c.g_main_loop_new(null, 0) orelse {
-        c.redbean_object_unref(@ptrCast(apps));
-        deinit(&shell);
-        if (lock_fd >= 0) _ = c.close(lock_fd);
-        return error.MainLoopUnavailable;
+    return .{
+        .mode = if (eql(config.mode, "flow")) "flow" else "windows",
+        .panelTop = panelTop(io, arena, path),
+        .pins = selected,
+        .results = results.items,
     };
-    c.g_main_loop_run(loop);
-    c.g_main_loop_unref(loop);
-    c.redbean_object_unref(@ptrCast(apps));
-    deinit(&shell);
-    if (lock_fd >= 0) _ = c.close(lock_fd);
+}
+fn spawn(argv: []const [*:0]const u8) bool {
+    var args: [8:null]?[*:0]const u8 = @splat(null);
+    if (argv.len == 0 or argv.len > 8) return false;
+    for (argv, 0..) |arg, i| args[i] = arg;
+    var err: ?*anyopaque = null;
+    // A launched program must never write into this CLI's JSON output pipe.
+    const ok = g_spawn_async(null, @ptrCast(&args), null, (1 << 3) | (1 << 4), null, null, null, &err) != 0;
+    if (err) |e| g_error_free(e);
+    return ok;
+}
+// Gio launches desktop-file processes itself, so prevent their output from
+// contaminating the JSON response just as we do for direct spawns.
+fn silenceLaunch() ?c_int {
+    const saved = dup(1);
+    if (saved < 0) return null;
+    const sink = open("/dev/null", 1);
+    if (sink < 0) {
+        _ = close(saved);
+        return null;
+    }
+    const redirected = dup2(sink, 1) >= 0;
+    _ = close(sink);
+    if (!redirected) {
+        _ = close(saved);
+        return null;
+    }
+    return saved;
+}
+fn restoreLaunch(saved: ?c_int) void {
+    if (saved) |fd| {
+        _ = dup2(fd, 1);
+        _ = close(fd);
+    }
+}
+fn launchDesktop(arena: std.mem.Allocator, id: []const u8) !bool {
+    if (!validDesktopId(id)) return false;
+    const app = g_desktop_app_info_new((try z(arena, id)).ptr) orelse return false;
+    defer g_object_unref(app);
+    const output = silenceLaunch();
+    defer restoreLaunch(output);
+    var err: ?*anyopaque = null;
+    const ok = g_app_info_launch(app, null, null, &err) != 0;
+    if (err) |e| g_error_free(e);
+    return ok;
+}
+fn openFile(arena: std.mem.Allocator, path: []const u8) !bool {
+    if (path.len == 0 or path[0] != '/') return false;
+    const uri = g_filename_to_uri((try z(arena, path)).ptr, null, null) orelse return false;
+    defer g_free(@ptrCast(uri));
+    const output = silenceLaunch();
+    defer restoreLaunch(output);
+    var err: ?*anyopaque = null;
+    const ok = g_app_info_launch_default_for_uri(uri, null, &err) != 0;
+    if (err) |e| g_error_free(e);
+    return ok;
+}
+fn audioState() struct { volume: i32, muted: bool } {
+    const argv = [_:null]?[*:0]const u8{ "/usr/bin/wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@" };
+    var output: ?[*:0]u8 = null;
+    var err: ?*anyopaque = null;
+    const ok = g_spawn_sync(null, &argv, null, 1 << 4, null, null, &output, null, null, &err) != 0;
+    defer if (output) |data| g_free(@ptrCast(data));
+    if (err) |e| g_error_free(e);
+    if (!ok or output == null) return .{ .volume = -1, .muted = false };
+    const line = std.mem.span(output.?);
+    const prefix = "Volume: ";
+    if (!std.mem.startsWith(u8, line, prefix)) return .{ .volume = -1, .muted = false };
+    var tokens = std.mem.tokenizeAny(u8, line[prefix.len..], " \t\n");
+    const number = tokens.next() orelse return .{ .volume = -1, .muted = false };
+    const value = std.fmt.parseFloat(f64, number) catch return .{ .volume = -1, .muted = false };
+    return .{ .volume = @intFromFloat(@round(@max(0, @min(1.5, value)) * 100)), .muted = std.mem.indexOf(u8, line, "[MUTED]") != null };
+}
+fn currentStatus(arena: std.mem.Allocator) !Status {
+    const now = g_date_time_new_now_local();
+    const clock_raw = if (now) |date| g_date_time_format(date, "%a %H:%M") else null;
+    defer if (clock_raw) |value| g_free(@ptrCast(value));
+    defer if (now) |date| g_date_time_unref(date);
+    const audio = audioState();
+    return .{
+        .clock = try arena.dupe(u8, if (clock_raw) |value| std.mem.span(value) else "--:--"),
+        .workspace = "WS unavailable",
+        .volume = audio.volume,
+        .muted = audio.muted,
+    };
+}
+fn action(arena: std.mem.Allocator, id: []const u8, argument: []const u8) !Reply {
+    if (eql(id, "app.launch") or eql(id, "settings.open")) {
+        if (eql(id, "settings.open")) {
+            var allowed = false;
+            for (settings) |setting| if (eql(setting.id, argument)) {
+                allowed = true;
+                break;
+            };
+            if (!allowed) return .{ .ok = false, .status = "Unknown setting" };
+        }
+        const ok = try launchDesktop(arena, argument);
+        return .{ .ok = ok, .status = if (ok) "Application launched" else "Application unavailable" };
+    }
+    if (eql(id, "file.open")) {
+        const ok = try openFile(arena, argument);
+        return .{ .ok = ok, .status = if (ok) "File opened" else "File open failed" };
+    }
+    if (eql(id, "launcher.files")) {
+        const ok = try launchDesktop(arena, "pcmanfm-qt.desktop");
+        return .{ .ok = ok, .status = if (ok) "Files opened" else "Files unavailable" };
+    }
+    if (eql(id, "launcher.zenkai")) {
+        const ok = spawn(&.{"/usr/bin/zenkai"});
+        return .{ .ok = ok, .status = if (ok) "Zenkai opened" else "Zenkai unavailable" };
+    }
+    const spec: ?struct { argv: []const [*:0]const u8, label: []const u8 } =
+        if (eql(id, "session.lock")) .{ .argv = &.{"/usr/local/libexec/dinx-lock"}, .label = "Locking" }
+        else if (eql(id, "session.logout")) .{ .argv = &.{"/usr/local/libexec/dinx-logout"}, .label = "Logging out" }
+        else if (eql(id, "session.shutdown")) .{ .argv = &.{ "/usr/bin/loginctl", "poweroff" }, .label = "Shutting down" }
+        else if (eql(id, "session.restart")) .{ .argv = &.{ "/usr/bin/loginctl", "reboot" }, .label = "Restarting" }
+        else if (eql(id, "audio.volume_up")) .{ .argv = &.{ "/usr/bin/wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "5%+" }, .label = "Volume up" }
+        else if (eql(id, "audio.volume_down")) .{ .argv = &.{ "/usr/bin/wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-" }, .label = "Volume down" }
+        else if (eql(id, "audio.toggle_mute")) .{ .argv = &.{ "/usr/bin/wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle" }, .label = "Mute toggled" }
+        else if (eql(id, "display.brightness_up")) .{ .argv = &.{ "/usr/bin/brightnessctl", "set", "5%+" }, .label = "Brightness up" }
+        else if (eql(id, "display.brightness_down")) .{ .argv = &.{ "/usr/bin/brightnessctl", "set", "5%-" }, .label = "Brightness down" }
+        else if (eql(id, "system.network")) .{ .argv = &.{"/usr/bin/nm-connection-editor"}, .label = "Network settings" }
+        else if (eql(id, "system.bluetooth")) .{ .argv = &.{"/usr/bin/blueman-manager"}, .label = "Bluetooth settings" }
+        else if (eql(id, "system.audio")) .{ .argv = &.{"/usr/bin/pwvucontrol"}, .label = "Audio settings" }
+        else if (eql(id, "system.packages")) .{ .argv = &.{"/usr/bin/octopi"}, .label = "Package manager" }
+        else if (eql(id, "system.controls")) .{ .argv = &.{"/usr/bin/dinxpanel"}, .label = "Control center" }
+        else null;
+    if (spec) |command| {
+        const ok = spawn(command.argv);
+        return .{ .ok = ok, .status = if (ok) command.label else "Action unavailable" };
+    }
+    return .{ .ok = false, .status = "Unknown action" };
+}
+fn emit(arena: std.mem.Allocator, value: anytype) !void {
+    const json = try std.json.Stringify.valueAlloc(arena, value, .{});
+    var offset: usize = 0;
+    while (offset < json.len) {
+        const count = write(1, json[offset..].ptr, json.len - offset);
+        if (count <= 0) return error.WriteFailed;
+        offset += @intCast(count);
+    }
+    _ = write(1, "\n", 1);
+}
+pub fn main(init: std.process.Init) !void {
+    const arena = init.arena.allocator();
+    const args = try init.minimal.args.toSlice(arena);
+    const path = try configPath(arena, init.environ_map);
+    const config = loadConfig(init.io, arena, path);
+    const command = if (args.len > 1) args[1] else "snapshot";
+    if (eql(command, "snapshot")) return emit(arena, try snapshot(arena, init.environ_map, init.io, path, config, args));
+    if (eql(command, "status")) return emit(arena, try currentStatus(arena));
+    if (eql(command, "action")) {
+        return emit(arena, if (args.len > 2) try action(arena, args[2], if (args.len > 3) args[3] else "") else Reply{ .ok = false, .status = "Missing action" });
+    }
+    if (eql(command, "mode")) {
+        if (args.len < 3 or (!eql(args[2], "flow") and !eql(args[2], "windows")))
+            return emit(arena, Reply{ .ok = false, .status = "Expected windows or flow" });
+        const ok = try saveConfig(arena, path, args[2], try pins(arena, config));
+        return emit(arena, Reply{ .ok = ok, .status = if (ok) "Mode updated" else "Config unavailable" });
+    }
+    if (eql(command, "pin")) {
+        if (args.len < 3 or !validDesktopId(args[2])) return emit(arena, Reply{ .ok = false, .status = "Invalid desktop ID" });
+        var selected: std.ArrayList([]const u8) = .empty;
+        try selected.appendSlice(arena, try pins(arena, config));
+        var index: usize = 0;
+        while (index < selected.items.len and !eql(selected.items[index], args[2])) : (index += 1) {}
+        const removed = index < selected.items.len;
+        if (removed) {
+            _ = selected.orderedRemove(index);
+        } else {
+            if (selected.items.len == 32) return emit(arena, Reply{ .ok = false, .status = "Too many pins" });
+            try selected.append(arena, args[2]);
+        }
+        const ok = try saveConfig(arena, path, if (eql(config.mode, "flow")) "flow" else "windows", selected.items);
+        return emit(arena, Reply{ .ok = ok, .status = if (!ok) "Config unavailable" else if (removed) "Unpinned" else "Pinned" });
+    }
+    return emit(arena, Reply{ .ok = false, .status = "Unknown command" });
 }

@@ -1,0 +1,264 @@
+#pragma once
+#ifndef EXTRAS_KTEXTWIDGETS_LIBKFINDDIALOG_H
+#define EXTRAS_KTEXTWIDGETS_LIBKFINDDIALOG_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "../qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct KFindDialog KFindDialog;
+typedef struct QActionEvent QActionEvent;
+typedef struct QChildEvent QChildEvent;
+typedef struct QCloseEvent QCloseEvent;
+typedef struct QContextMenuEvent QContextMenuEvent;
+typedef struct QDialog QDialog;
+typedef struct QDragEnterEvent QDragEnterEvent;
+typedef struct QDragLeaveEvent QDragLeaveEvent;
+typedef struct QDragMoveEvent QDragMoveEvent;
+typedef struct QDropEvent QDropEvent;
+typedef struct QEnterEvent QEnterEvent;
+typedef struct QEvent QEvent;
+typedef struct QFocusEvent QFocusEvent;
+typedef struct QHideEvent QHideEvent;
+typedef struct QInputMethodEvent QInputMethodEvent;
+typedef struct QKeyEvent QKeyEvent;
+typedef struct QMetaMethod QMetaMethod;
+typedef struct QMetaObject QMetaObject;
+typedef struct QMouseEvent QMouseEvent;
+typedef struct QMoveEvent QMoveEvent;
+typedef struct QObject QObject;
+typedef struct QPaintDevice QPaintDevice;
+typedef struct QPaintEngine QPaintEngine;
+typedef struct QPaintEvent QPaintEvent;
+typedef struct QPainter QPainter;
+typedef struct QPoint QPoint;
+typedef struct QResizeEvent QResizeEvent;
+typedef struct QShowEvent QShowEvent;
+typedef struct QSize QSize;
+typedef struct QTabletEvent QTabletEvent;
+typedef struct QTimerEvent QTimerEvent;
+typedef struct QVariant QVariant;
+typedef struct QWheelEvent QWheelEvent;
+typedef struct QWidget QWidget;
+#endif
+
+KFindDialog* KFindDialog_new(QWidget* parent);
+KFindDialog* KFindDialog_new2();
+KFindDialog* KFindDialog_new3(QWidget* parent, long options);
+KFindDialog* KFindDialog_new4(QWidget* parent, long options, const libqt_list /* of libqt_string */ findStrings);
+KFindDialog* KFindDialog_new5(QWidget* parent, long options, const libqt_list /* of libqt_string */ findStrings, bool hasSelection);
+KFindDialog* KFindDialog_new6(QWidget* parent, long options, const libqt_list /* of libqt_string */ findStrings, bool hasSelection, bool replaceDialog);
+QMetaObject* KFindDialog_MetaObject(const KFindDialog* self);
+void* KFindDialog_Metacast(KFindDialog* self, const char* param1);
+int KFindDialog_Metacall(KFindDialog* self, int param1, int param2, void** param3);
+libqt_string KFindDialog_Tr(const char* s);
+void KFindDialog_SetFindHistory(KFindDialog* self, const libqt_list /* of libqt_string */ history);
+libqt_list /* of libqt_string */ KFindDialog_FindHistory(const KFindDialog* self);
+void KFindDialog_SetHasSelection(KFindDialog* self, bool hasSelection);
+void KFindDialog_SetHasCursor(KFindDialog* self, bool hasCursor);
+void KFindDialog_SetSupportsBackwardsFind(KFindDialog* self, bool supports);
+void KFindDialog_SetSupportsCaseSensitiveFind(KFindDialog* self, bool supports);
+void KFindDialog_SetSupportsWholeWordsFind(KFindDialog* self, bool supports);
+void KFindDialog_SetSupportsRegularExpressionFind(KFindDialog* self, bool supports);
+void KFindDialog_SetOptions(KFindDialog* self, long options);
+long KFindDialog_Options(const KFindDialog* self);
+libqt_string KFindDialog_Pattern(const KFindDialog* self);
+void KFindDialog_SetPattern(KFindDialog* self, const libqt_string pattern);
+QWidget* KFindDialog_FindExtension(const KFindDialog* self);
+void KFindDialog_OptionsChanged(KFindDialog* self);
+void KFindDialog_Connect_OptionsChanged(KFindDialog* self, intptr_t slot);
+void KFindDialog_OkClicked(KFindDialog* self);
+void KFindDialog_Connect_OkClicked(KFindDialog* self, intptr_t slot);
+void KFindDialog_CancelClicked(KFindDialog* self);
+void KFindDialog_Connect_CancelClicked(KFindDialog* self, intptr_t slot);
+void KFindDialog_ShowEvent(KFindDialog* self, QShowEvent* param1);
+libqt_string KFindDialog_Tr2(const char* s, const char* c);
+libqt_string KFindDialog_Tr3(const char* s, const char* c, int n);
+void KFindDialog_OnMetaObject(KFindDialog* self, intptr_t slot);
+QMetaObject* KFindDialog_SuperMetaObject(const KFindDialog* self);
+void KFindDialog_OnMetacast(KFindDialog* self, intptr_t slot);
+void* KFindDialog_SuperMetacast(KFindDialog* self, const char* param1);
+void KFindDialog_OnMetacall(KFindDialog* self, intptr_t slot);
+int KFindDialog_SuperMetacall(KFindDialog* self, int param1, int param2, void** param3);
+void KFindDialog_OnShowEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperShowEvent(KFindDialog* self, QShowEvent* param1);
+void KFindDialog_SetVisible(KFindDialog* self, bool visible);
+void KFindDialog_OnSetVisible(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperSetVisible(KFindDialog* self, bool visible);
+QSize* KFindDialog_SizeHint(const KFindDialog* self);
+void KFindDialog_OnSizeHint(KFindDialog* self, intptr_t slot);
+QSize* KFindDialog_SuperSizeHint(const KFindDialog* self);
+QSize* KFindDialog_MinimumSizeHint(const KFindDialog* self);
+void KFindDialog_OnMinimumSizeHint(KFindDialog* self, intptr_t slot);
+QSize* KFindDialog_SuperMinimumSizeHint(const KFindDialog* self);
+void KFindDialog_Open(KFindDialog* self);
+void KFindDialog_OnOpen(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperOpen(KFindDialog* self);
+int KFindDialog_Exec(KFindDialog* self);
+void KFindDialog_OnExec(KFindDialog* self, intptr_t slot);
+int KFindDialog_SuperExec(KFindDialog* self);
+void KFindDialog_Done(KFindDialog* self, int param1);
+void KFindDialog_OnDone(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperDone(KFindDialog* self, int param1);
+void KFindDialog_Accept(KFindDialog* self);
+void KFindDialog_OnAccept(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperAccept(KFindDialog* self);
+void KFindDialog_Reject(KFindDialog* self);
+void KFindDialog_OnReject(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperReject(KFindDialog* self);
+void KFindDialog_KeyPressEvent(KFindDialog* self, QKeyEvent* param1);
+void KFindDialog_OnKeyPressEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperKeyPressEvent(KFindDialog* self, QKeyEvent* param1);
+void KFindDialog_CloseEvent(KFindDialog* self, QCloseEvent* param1);
+void KFindDialog_OnCloseEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperCloseEvent(KFindDialog* self, QCloseEvent* param1);
+void KFindDialog_ResizeEvent(KFindDialog* self, QResizeEvent* param1);
+void KFindDialog_OnResizeEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperResizeEvent(KFindDialog* self, QResizeEvent* param1);
+void KFindDialog_ContextMenuEvent(KFindDialog* self, QContextMenuEvent* param1);
+void KFindDialog_OnContextMenuEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperContextMenuEvent(KFindDialog* self, QContextMenuEvent* param1);
+bool KFindDialog_EventFilter(KFindDialog* self, QObject* param1, QEvent* param2);
+void KFindDialog_OnEventFilter(KFindDialog* self, intptr_t slot);
+bool KFindDialog_SuperEventFilter(KFindDialog* self, QObject* param1, QEvent* param2);
+int KFindDialog_DevType(const KFindDialog* self);
+void KFindDialog_OnDevType(KFindDialog* self, intptr_t slot);
+int KFindDialog_SuperDevType(const KFindDialog* self);
+int KFindDialog_HeightForWidth(const KFindDialog* self, int param1);
+void KFindDialog_OnHeightForWidth(KFindDialog* self, intptr_t slot);
+int KFindDialog_SuperHeightForWidth(const KFindDialog* self, int param1);
+bool KFindDialog_HasHeightForWidth(const KFindDialog* self);
+void KFindDialog_OnHasHeightForWidth(KFindDialog* self, intptr_t slot);
+bool KFindDialog_SuperHasHeightForWidth(const KFindDialog* self);
+QPaintEngine* KFindDialog_PaintEngine(const KFindDialog* self);
+void KFindDialog_OnPaintEngine(KFindDialog* self, intptr_t slot);
+QPaintEngine* KFindDialog_SuperPaintEngine(const KFindDialog* self);
+bool KFindDialog_Event(KFindDialog* self, QEvent* event);
+void KFindDialog_OnEvent(KFindDialog* self, intptr_t slot);
+bool KFindDialog_SuperEvent(KFindDialog* self, QEvent* event);
+void KFindDialog_MousePressEvent(KFindDialog* self, QMouseEvent* event);
+void KFindDialog_OnMousePressEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperMousePressEvent(KFindDialog* self, QMouseEvent* event);
+void KFindDialog_MouseReleaseEvent(KFindDialog* self, QMouseEvent* event);
+void KFindDialog_OnMouseReleaseEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperMouseReleaseEvent(KFindDialog* self, QMouseEvent* event);
+void KFindDialog_MouseDoubleClickEvent(KFindDialog* self, QMouseEvent* event);
+void KFindDialog_OnMouseDoubleClickEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperMouseDoubleClickEvent(KFindDialog* self, QMouseEvent* event);
+void KFindDialog_MouseMoveEvent(KFindDialog* self, QMouseEvent* event);
+void KFindDialog_OnMouseMoveEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperMouseMoveEvent(KFindDialog* self, QMouseEvent* event);
+void KFindDialog_WheelEvent(KFindDialog* self, QWheelEvent* event);
+void KFindDialog_OnWheelEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperWheelEvent(KFindDialog* self, QWheelEvent* event);
+void KFindDialog_KeyReleaseEvent(KFindDialog* self, QKeyEvent* event);
+void KFindDialog_OnKeyReleaseEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperKeyReleaseEvent(KFindDialog* self, QKeyEvent* event);
+void KFindDialog_FocusInEvent(KFindDialog* self, QFocusEvent* event);
+void KFindDialog_OnFocusInEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperFocusInEvent(KFindDialog* self, QFocusEvent* event);
+void KFindDialog_FocusOutEvent(KFindDialog* self, QFocusEvent* event);
+void KFindDialog_OnFocusOutEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperFocusOutEvent(KFindDialog* self, QFocusEvent* event);
+void KFindDialog_EnterEvent(KFindDialog* self, QEnterEvent* event);
+void KFindDialog_OnEnterEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperEnterEvent(KFindDialog* self, QEnterEvent* event);
+void KFindDialog_LeaveEvent(KFindDialog* self, QEvent* event);
+void KFindDialog_OnLeaveEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperLeaveEvent(KFindDialog* self, QEvent* event);
+void KFindDialog_PaintEvent(KFindDialog* self, QPaintEvent* event);
+void KFindDialog_OnPaintEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperPaintEvent(KFindDialog* self, QPaintEvent* event);
+void KFindDialog_MoveEvent(KFindDialog* self, QMoveEvent* event);
+void KFindDialog_OnMoveEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperMoveEvent(KFindDialog* self, QMoveEvent* event);
+void KFindDialog_TabletEvent(KFindDialog* self, QTabletEvent* event);
+void KFindDialog_OnTabletEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperTabletEvent(KFindDialog* self, QTabletEvent* event);
+void KFindDialog_ActionEvent(KFindDialog* self, QActionEvent* event);
+void KFindDialog_OnActionEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperActionEvent(KFindDialog* self, QActionEvent* event);
+void KFindDialog_DragEnterEvent(KFindDialog* self, QDragEnterEvent* event);
+void KFindDialog_OnDragEnterEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperDragEnterEvent(KFindDialog* self, QDragEnterEvent* event);
+void KFindDialog_DragMoveEvent(KFindDialog* self, QDragMoveEvent* event);
+void KFindDialog_OnDragMoveEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperDragMoveEvent(KFindDialog* self, QDragMoveEvent* event);
+void KFindDialog_DragLeaveEvent(KFindDialog* self, QDragLeaveEvent* event);
+void KFindDialog_OnDragLeaveEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperDragLeaveEvent(KFindDialog* self, QDragLeaveEvent* event);
+void KFindDialog_DropEvent(KFindDialog* self, QDropEvent* event);
+void KFindDialog_OnDropEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperDropEvent(KFindDialog* self, QDropEvent* event);
+void KFindDialog_HideEvent(KFindDialog* self, QHideEvent* event);
+void KFindDialog_OnHideEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperHideEvent(KFindDialog* self, QHideEvent* event);
+bool KFindDialog_NativeEvent(KFindDialog* self, const libqt_string eventType, void* message, intptr_t* result);
+void KFindDialog_OnNativeEvent(KFindDialog* self, intptr_t slot);
+bool KFindDialog_SuperNativeEvent(KFindDialog* self, const libqt_string eventType, void* message, intptr_t* result);
+void KFindDialog_ChangeEvent(KFindDialog* self, QEvent* param1);
+void KFindDialog_OnChangeEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperChangeEvent(KFindDialog* self, QEvent* param1);
+int KFindDialog_Metric(const KFindDialog* self, int param1);
+void KFindDialog_OnMetric(KFindDialog* self, intptr_t slot);
+int KFindDialog_SuperMetric(const KFindDialog* self, int param1);
+void KFindDialog_InitPainter(const KFindDialog* self, QPainter* painter);
+void KFindDialog_OnInitPainter(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperInitPainter(const KFindDialog* self, QPainter* painter);
+QPaintDevice* KFindDialog_Redirected(const KFindDialog* self, QPoint* offset);
+void KFindDialog_OnRedirected(KFindDialog* self, intptr_t slot);
+QPaintDevice* KFindDialog_SuperRedirected(const KFindDialog* self, QPoint* offset);
+QPainter* KFindDialog_SharedPainter(const KFindDialog* self);
+void KFindDialog_OnSharedPainter(KFindDialog* self, intptr_t slot);
+QPainter* KFindDialog_SuperSharedPainter(const KFindDialog* self);
+void KFindDialog_InputMethodEvent(KFindDialog* self, QInputMethodEvent* param1);
+void KFindDialog_OnInputMethodEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperInputMethodEvent(KFindDialog* self, QInputMethodEvent* param1);
+QVariant* KFindDialog_InputMethodQuery(const KFindDialog* self, int param1);
+void KFindDialog_OnInputMethodQuery(KFindDialog* self, intptr_t slot);
+QVariant* KFindDialog_SuperInputMethodQuery(const KFindDialog* self, int param1);
+bool KFindDialog_FocusNextPrevChild(KFindDialog* self, bool next);
+void KFindDialog_OnFocusNextPrevChild(KFindDialog* self, intptr_t slot);
+bool KFindDialog_SuperFocusNextPrevChild(KFindDialog* self, bool next);
+void KFindDialog_TimerEvent(KFindDialog* self, QTimerEvent* event);
+void KFindDialog_OnTimerEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperTimerEvent(KFindDialog* self, QTimerEvent* event);
+void KFindDialog_ChildEvent(KFindDialog* self, QChildEvent* event);
+void KFindDialog_OnChildEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperChildEvent(KFindDialog* self, QChildEvent* event);
+void KFindDialog_CustomEvent(KFindDialog* self, QEvent* event);
+void KFindDialog_OnCustomEvent(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperCustomEvent(KFindDialog* self, QEvent* event);
+void KFindDialog_ConnectNotify(KFindDialog* self, const QMetaMethod* signal);
+void KFindDialog_OnConnectNotify(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperConnectNotify(KFindDialog* self, const QMetaMethod* signal);
+void KFindDialog_DisconnectNotify(KFindDialog* self, const QMetaMethod* signal);
+void KFindDialog_OnDisconnectNotify(KFindDialog* self, intptr_t slot);
+void KFindDialog_SuperDisconnectNotify(KFindDialog* self, const QMetaMethod* signal);
+void KFindDialog_AdjustPosition(KFindDialog* self, QWidget* param1);
+void KFindDialog_UpdateMicroFocus(KFindDialog* self);
+void KFindDialog_Create(KFindDialog* self);
+void KFindDialog_Destroy(KFindDialog* self);
+bool KFindDialog_FocusNextChild(KFindDialog* self);
+bool KFindDialog_FocusPreviousChild(KFindDialog* self);
+QObject* KFindDialog_Sender(const KFindDialog* self);
+int KFindDialog_SenderSignalIndex(const KFindDialog* self);
+int KFindDialog_Receivers(const KFindDialog* self, const char* signal);
+bool KFindDialog_IsSignalConnected(const KFindDialog* self, const QMetaMethod* signal);
+double KFindDialog_GetDecodedMetricF(const KFindDialog* self, int metricA, int metricB);
+void KFindDialog_Delete(KFindDialog* self);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

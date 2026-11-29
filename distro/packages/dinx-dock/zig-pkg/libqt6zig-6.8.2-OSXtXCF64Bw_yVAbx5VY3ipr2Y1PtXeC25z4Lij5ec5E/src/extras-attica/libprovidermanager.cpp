@@ -1,0 +1,433 @@
+#define WORKAROUND_INNER_CLASS_DEFINITION_Attica__Provider
+#define WORKAROUND_INNER_CLASS_DEFINITION_Attica__ProviderManager
+#include <QChildEvent>
+#include <QEvent>
+#include <QList>
+#include <QMetaMethod>
+#include <QMetaObject>
+#include <QObject>
+#include <QString>
+#include <QTimerEvent>
+#include <QUrl>
+#include <providermanager.h>
+#include "libprovidermanager.h"
+#include "libprovidermanager.hxx"
+
+Attica__ProviderManager* Attica__ProviderManager_new() {
+    return new VirtualAtticaProviderManager();
+}
+
+Attica__ProviderManager* Attica__ProviderManager_new2(const int* flags) {
+    return new VirtualAtticaProviderManager((const Attica::ProviderManager::ProviderFlags&)(*flags));
+}
+
+QMetaObject* Attica__ProviderManager_MetaObject(const Attica__ProviderManager* self) {
+    return (QMetaObject*)self->metaObject();
+}
+
+void* Attica__ProviderManager_Metacast(Attica__ProviderManager* self, const char* param1) {
+    return self->qt_metacast(param1);
+}
+
+int Attica__ProviderManager_Metacall(Attica__ProviderManager* self, int param1, int param2, void** param3) {
+    return self->qt_metacall(static_cast<QMetaObject::Call>(param1), static_cast<int>(param2), param3);
+}
+
+libqt_string Attica__ProviderManager_Tr(const char* s) {
+    auto _ret = Attica::ProviderManager::tr(s);
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+void Attica__ProviderManager_LoadDefaultProviders(Attica__ProviderManager* self) {
+    self->loadDefaultProviders();
+}
+
+libqt_list /* of QUrl* */ Attica__ProviderManager_DefaultProviderFiles(Attica__ProviderManager* self) {
+    QList<QUrl> _ret = self->defaultProviderFiles();
+    // Convert QList<> from C++ memory to manually-managed C memory
+    QUrl** _arr = static_cast<QUrl**>(malloc(sizeof(QUrl*) * (_ret.size())));
+    for (qsizetype i = 0; i < _ret.size(); ++i) {
+        _arr[i] = new QUrl(_ret[i]);
+    }
+    libqt_list _out;
+    _out.len = _ret.size();
+    _out.data = static_cast<void*>(_arr);
+    return _out;
+}
+
+void Attica__ProviderManager_AddProviderFileToDefaultProviders(Attica__ProviderManager* self, const QUrl* url) {
+    self->addProviderFileToDefaultProviders(*url);
+}
+
+void Attica__ProviderManager_RemoveProviderFileFromDefaultProviders(Attica__ProviderManager* self, const QUrl* url) {
+    self->removeProviderFileFromDefaultProviders(*url);
+}
+
+void Attica__ProviderManager_SetAuthenticationSuppressed(Attica__ProviderManager* self, bool suppressed) {
+    self->setAuthenticationSuppressed(suppressed);
+}
+
+void Attica__ProviderManager_Clear(Attica__ProviderManager* self) {
+    self->clear();
+}
+
+void Attica__ProviderManager_AddProviderFromXml(Attica__ProviderManager* self, const libqt_string providerXml) {
+    QString providerXml_QString = QString::fromUtf8(providerXml.data, providerXml.len);
+    self->addProviderFromXml(providerXml_QString);
+}
+
+void Attica__ProviderManager_AddProviderFile(Attica__ProviderManager* self, const QUrl* file) {
+    self->addProviderFile(*file);
+}
+
+libqt_list /* of QUrl* */ Attica__ProviderManager_ProviderFiles(const Attica__ProviderManager* self) {
+    QList<QUrl> _ret = self->providerFiles();
+    // Convert QList<> from C++ memory to manually-managed C memory
+    QUrl** _arr = static_cast<QUrl**>(malloc(sizeof(QUrl*) * (_ret.size())));
+    for (qsizetype i = 0; i < _ret.size(); ++i) {
+        _arr[i] = new QUrl(_ret[i]);
+    }
+    libqt_list _out;
+    _out.len = _ret.size();
+    _out.data = static_cast<void*>(_arr);
+    return _out;
+}
+
+libqt_list /* of Attica__Provider* */ Attica__ProviderManager_Providers(const Attica__ProviderManager* self) {
+    QList<Attica::Provider> _ret = self->providers();
+    // Convert QList<> from C++ memory to manually-managed C memory
+    Attica__Provider** _arr = static_cast<Attica__Provider**>(malloc(sizeof(Attica__Provider*) * (_ret.size())));
+    for (qsizetype i = 0; i < _ret.size(); ++i) {
+        _arr[i] = new Attica::Provider(_ret[i]);
+    }
+    libqt_list _out;
+    _out.len = _ret.size();
+    _out.data = static_cast<void*>(_arr);
+    return _out;
+}
+
+bool Attica__ProviderManager_Contains(const Attica__ProviderManager* self, const QUrl* provider) {
+    return self->contains(*provider);
+}
+
+Attica__Provider* Attica__ProviderManager_ProviderByUrl(const Attica__ProviderManager* self, const QUrl* url) {
+    return new Attica::Provider(self->providerByUrl(*url));
+}
+
+Attica__Provider* Attica__ProviderManager_ProviderFor(const Attica__ProviderManager* self, const QUrl* url) {
+    return new Attica::Provider(self->providerFor(*url));
+}
+
+void Attica__ProviderManager_ProviderAdded(Attica__ProviderManager* self, const Attica__Provider* provider) {
+    self->providerAdded(*provider);
+}
+
+void Attica__ProviderManager_Connect_ProviderAdded(Attica__ProviderManager* self, intptr_t slot) {
+    void (*slotFunc)(Attica__ProviderManager*, Attica__Provider*) = reinterpret_cast<void (*)(Attica__ProviderManager*, Attica__Provider*)>(slot);
+    Attica::ProviderManager::connect(self,
+                                     static_cast<void (Attica::ProviderManager::*)(const Attica::Provider&)>(&Attica::ProviderManager::providerAdded),
+                                     [self, slotFunc](const Attica::Provider& provider) {
+                                         const Attica::Provider& provider_ret = provider;
+                                         // Cast returned reference into pointer
+                                         Attica__Provider* sigval1 = const_cast<Attica::Provider*>(&provider_ret);
+                                         slotFunc(self, sigval1);
+                                     });
+}
+
+void Attica__ProviderManager_DefaultProvidersLoaded(Attica__ProviderManager* self) {
+    self->defaultProvidersLoaded();
+}
+
+void Attica__ProviderManager_Connect_DefaultProvidersLoaded(Attica__ProviderManager* self, intptr_t slot) {
+    void (*slotFunc)(Attica__ProviderManager*) = reinterpret_cast<void (*)(Attica__ProviderManager*)>(slot);
+    Attica::ProviderManager::connect(self,
+                                     static_cast<void (Attica::ProviderManager::*)()>(&Attica::ProviderManager::defaultProvidersLoaded),
+                                     [self, slotFunc]() {
+                                         slotFunc(self);
+                                     });
+}
+
+void Attica__ProviderManager_AuthenticationCredentialsMissing(Attica__ProviderManager* self, const Attica__Provider* provider) {
+    self->authenticationCredentialsMissing(*provider);
+}
+
+void Attica__ProviderManager_Connect_AuthenticationCredentialsMissing(Attica__ProviderManager* self, intptr_t slot) {
+    void (*slotFunc)(Attica__ProviderManager*, Attica__Provider*) = reinterpret_cast<void (*)(Attica__ProviderManager*, Attica__Provider*)>(slot);
+    Attica::ProviderManager::connect(self,
+                                     static_cast<void (Attica::ProviderManager::*)(const Attica::Provider&)>(&Attica::ProviderManager::authenticationCredentialsMissing),
+                                     [self, slotFunc](const Attica::Provider& provider) {
+                                         const Attica::Provider& provider_ret = provider;
+                                         // Cast returned reference into pointer
+                                         Attica__Provider* sigval1 = const_cast<Attica::Provider*>(&provider_ret);
+                                         slotFunc(self, sigval1);
+                                     });
+}
+
+void Attica__ProviderManager_FailedToLoad(Attica__ProviderManager* self, const QUrl* provider, int errorVal) {
+    self->failedToLoad(*provider, static_cast<QNetworkReply::NetworkError>(errorVal));
+}
+
+void Attica__ProviderManager_Connect_FailedToLoad(Attica__ProviderManager* self, intptr_t slot) {
+    void (*slotFunc)(Attica__ProviderManager*, QUrl*, int) = reinterpret_cast<void (*)(Attica__ProviderManager*, QUrl*, int)>(slot);
+    Attica::ProviderManager::connect(self,
+                                     static_cast<void (Attica::ProviderManager::*)(const QUrl&, QNetworkReply::NetworkError)>(&Attica::ProviderManager::failedToLoad),
+                                     [self, slotFunc](const QUrl& provider, QNetworkReply::NetworkError errorVal) {
+                                         const QUrl& provider_ret = provider;
+                                         // Cast returned reference into pointer
+                                         QUrl* sigval1 = const_cast<QUrl*>(&provider_ret);
+                                         int sigval2 = static_cast<int>(errorVal);
+                                         slotFunc(self, sigval1, sigval2);
+                                     });
+}
+
+libqt_string Attica__ProviderManager_Tr2(const char* s, const char* c) {
+    auto _ret = Attica::ProviderManager::tr(s, c);
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+libqt_string Attica__ProviderManager_Tr3(const char* s, const char* c, int n) {
+    auto _ret = Attica::ProviderManager::tr(s, c, static_cast<int>(n));
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+// Base class handler implementation
+QMetaObject* Attica__ProviderManager_SuperMetaObject(const Attica__ProviderManager* self) {
+    return (QMetaObject*)self->Attica::ProviderManager::metaObject();
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnMetaObject(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = const_cast<VirtualAtticaProviderManager*>(dynamic_cast<const VirtualAtticaProviderManager*>(self)))
+        vatticaprovidermanager->attica__providermanager_metaobject_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_MetaObject_Callback>(slot);
+}
+
+// Base class handler implementation
+void* Attica__ProviderManager_SuperMetacast(Attica__ProviderManager* self, const char* param1) {
+    return self->Attica::ProviderManager::qt_metacast(param1);
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnMetacast(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self))
+        vatticaprovidermanager->attica__providermanager_metacast_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_Metacast_Callback>(slot);
+}
+
+// Base class handler implementation
+int Attica__ProviderManager_SuperMetacall(Attica__ProviderManager* self, int param1, int param2, void** param3) {
+    return self->Attica::ProviderManager::qt_metacall(static_cast<QMetaObject::Call>(param1), static_cast<int>(param2), param3);
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnMetacall(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self))
+        vatticaprovidermanager->attica__providermanager_metacall_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_Metacall_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool Attica__ProviderManager_Event(Attica__ProviderManager* self, QEvent* event) {
+    return self->event(event);
+}
+
+// Base class handler implementation
+bool Attica__ProviderManager_SuperEvent(Attica__ProviderManager* self, QEvent* event) {
+    return self->Attica::ProviderManager::event(event);
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnEvent(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self))
+        vatticaprovidermanager->attica__providermanager_event_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_Event_Callback>(slot);
+}
+
+// Derived class handler implementation
+bool Attica__ProviderManager_EventFilter(Attica__ProviderManager* self, QObject* watched, QEvent* event) {
+    return self->eventFilter(watched, event);
+}
+
+// Base class handler implementation
+bool Attica__ProviderManager_SuperEventFilter(Attica__ProviderManager* self, QObject* watched, QEvent* event) {
+    return self->Attica::ProviderManager::eventFilter(watched, event);
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnEventFilter(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self))
+        vatticaprovidermanager->attica__providermanager_eventfilter_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_EventFilter_Callback>(slot);
+}
+
+// Derived class handler implementation
+void Attica__ProviderManager_TimerEvent(Attica__ProviderManager* self, QTimerEvent* event) {
+    auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self);
+    if (vatticaprovidermanager) {
+        vatticaprovidermanager->timerEvent(event);
+    } else {
+        qFatal("Error: Protected virtual method Attica::ProviderManager::timerEvent called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void Attica__ProviderManager_SuperTimerEvent(Attica__ProviderManager* self, QTimerEvent* event) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self)) {
+        vatticaprovidermanager->Attica::ProviderManager::timerEvent(event);
+    } else
+        qFatal("Error: Protected virtual method Attica::ProviderManager::timerEvent called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnTimerEvent(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self))
+        vatticaprovidermanager->attica__providermanager_timerevent_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_TimerEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void Attica__ProviderManager_ChildEvent(Attica__ProviderManager* self, QChildEvent* event) {
+    auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self);
+    if (vatticaprovidermanager) {
+        vatticaprovidermanager->childEvent(event);
+    } else {
+        qFatal("Error: Protected virtual method Attica::ProviderManager::childEvent called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void Attica__ProviderManager_SuperChildEvent(Attica__ProviderManager* self, QChildEvent* event) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self)) {
+        vatticaprovidermanager->Attica::ProviderManager::childEvent(event);
+    } else
+        qFatal("Error: Protected virtual method Attica::ProviderManager::childEvent called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnChildEvent(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self))
+        vatticaprovidermanager->attica__providermanager_childevent_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_ChildEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void Attica__ProviderManager_CustomEvent(Attica__ProviderManager* self, QEvent* event) {
+    auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self);
+    if (vatticaprovidermanager) {
+        vatticaprovidermanager->customEvent(event);
+    } else {
+        qFatal("Error: Protected virtual method Attica::ProviderManager::customEvent called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void Attica__ProviderManager_SuperCustomEvent(Attica__ProviderManager* self, QEvent* event) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self)) {
+        vatticaprovidermanager->Attica::ProviderManager::customEvent(event);
+    } else
+        qFatal("Error: Protected virtual method Attica::ProviderManager::customEvent called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnCustomEvent(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self))
+        vatticaprovidermanager->attica__providermanager_customevent_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_CustomEvent_Callback>(slot);
+}
+
+// Derived class handler implementation
+void Attica__ProviderManager_ConnectNotify(Attica__ProviderManager* self, const QMetaMethod* signal) {
+    auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self);
+    if (vatticaprovidermanager) {
+        vatticaprovidermanager->connectNotify(*signal);
+    } else {
+        qFatal("Error: Protected virtual method Attica::ProviderManager::connectNotify called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void Attica__ProviderManager_SuperConnectNotify(Attica__ProviderManager* self, const QMetaMethod* signal) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self)) {
+        vatticaprovidermanager->Attica::ProviderManager::connectNotify(*signal);
+    } else
+        qFatal("Error: Protected virtual method Attica::ProviderManager::connectNotify called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnConnectNotify(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self))
+        vatticaprovidermanager->attica__providermanager_connectnotify_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_ConnectNotify_Callback>(slot);
+}
+
+// Derived class handler implementation
+void Attica__ProviderManager_DisconnectNotify(Attica__ProviderManager* self, const QMetaMethod* signal) {
+    auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self);
+    if (vatticaprovidermanager) {
+        vatticaprovidermanager->disconnectNotify(*signal);
+    } else {
+        qFatal("Error: Protected virtual method Attica::ProviderManager::disconnectNotify called without a directly constructed type");
+    }
+}
+
+// Base class handler implementation
+void Attica__ProviderManager_SuperDisconnectNotify(Attica__ProviderManager* self, const QMetaMethod* signal) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self)) {
+        vatticaprovidermanager->Attica::ProviderManager::disconnectNotify(*signal);
+    } else
+        qFatal("Error: Protected virtual method Attica::ProviderManager::disconnectNotify called without a directly constructed type");
+}
+
+// Auxiliary method to allow providing re-implementation
+void Attica__ProviderManager_OnDisconnectNotify(Attica__ProviderManager* self, intptr_t slot) {
+    if (auto* vatticaprovidermanager = dynamic_cast<VirtualAtticaProviderManager*>(self))
+        vatticaprovidermanager->attica__providermanager_disconnectnotify_callback = reinterpret_cast<VirtualAtticaProviderManager::Attica__ProviderManager_DisconnectNotify_Callback>(slot);
+}
+
+// Derived class protected handler implementation
+QObject* Attica__ProviderManager_Sender(const Attica__ProviderManager* self) {
+    if (auto* vatticaprovidermanager = const_cast<VirtualAtticaProviderManager*>(dynamic_cast<const VirtualAtticaProviderManager*>(self))) {
+        return vatticaprovidermanager->VirtualAtticaProviderManager::sender();
+    } else
+        qFatal("Error: Protected method Attica::ProviderManager::sender called without a directly constructed type");
+}
+
+// Derived class protected handler implementation
+int Attica__ProviderManager_SenderSignalIndex(const Attica__ProviderManager* self) {
+    if (auto* vatticaprovidermanager = const_cast<VirtualAtticaProviderManager*>(dynamic_cast<const VirtualAtticaProviderManager*>(self))) {
+        return vatticaprovidermanager->VirtualAtticaProviderManager::senderSignalIndex();
+    } else
+        qFatal("Error: Protected method Attica::ProviderManager::senderSignalIndex called without a directly constructed type");
+}
+
+// Derived class protected handler implementation
+int Attica__ProviderManager_Receivers(const Attica__ProviderManager* self, const char* signal) {
+    if (auto* vatticaprovidermanager = const_cast<VirtualAtticaProviderManager*>(dynamic_cast<const VirtualAtticaProviderManager*>(self))) {
+        return vatticaprovidermanager->VirtualAtticaProviderManager::receivers(signal);
+    } else
+        qFatal("Error: Protected method Attica::ProviderManager::receivers called without a directly constructed type");
+}
+
+// Derived class protected handler implementation
+bool Attica__ProviderManager_IsSignalConnected(const Attica__ProviderManager* self, const QMetaMethod* signal) {
+    if (auto* vatticaprovidermanager = const_cast<VirtualAtticaProviderManager*>(dynamic_cast<const VirtualAtticaProviderManager*>(self))) {
+        return vatticaprovidermanager->VirtualAtticaProviderManager::isSignalConnected(*signal);
+    } else
+        qFatal("Error: Protected method Attica::ProviderManager::isSignalConnected called without a directly constructed type");
+}
+
+void Attica__ProviderManager_Delete(Attica__ProviderManager* self) {
+    delete self;
+}

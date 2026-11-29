@@ -1,6 +1,15 @@
 #!/bin/sh
 set -u
 
+show_logs=0
+case "${1:-}" in
+  "") ;;
+  --logs) show_logs=1 ;;
+  *)
+    printf 'usage: %s [--logs]\n' "$0" >&2
+    exit 64
+    ;;
+esac
 print_value() {
   key=$1
   value=${2:-unknown}
@@ -56,17 +65,17 @@ print_value session.type "${XDG_SESSION_TYPE:-unknown}"
 print_value session.desktop "${XDG_CURRENT_DESKTOP:-unknown}"
 print_value session.session_desktop "${XDG_SESSION_DESKTOP:-unknown}"
 print_value session.wayland_display "${WAYLAND_DISPLAY:-unknown}"
-print_value session.default river+kwm+morghulis
-print_value session.selectable river+kwm+morghulis-only
-print_value session.greeter_host tuigreet
-command_state session.command.greeter tuigreet
+print_value session.default river+kwm+redbean
+print_value session.selectable river+kwm+redbean-only
+print_value session.greeter_host agreety
+command_state session.command.greeter agreety
 command_state session.command.dinitctl dinitctl
 command_state session.command.dinitui dinitui
 command_state session.command.dinxpanel dinxpanel
 command_state session.command.river river
 command_state session.command.kwm kwm
 command_state session.command.kwim kwim
-command_state session.command.morghulis morghulis
+command_state session.command.redbean redbean
 
 if [ "${DINX_DOCTOR_QUERY_DINIT:-0}" = 1 ]; then
   if command -v dinitctl >/dev/null 2>&1 && dinitctl --user list >/dev/null 2>&1; then
@@ -80,7 +89,7 @@ fi
 path_state dinit.system_directory /etc/dinit.d
 path_state dinit.user_directory "${XDG_CONFIG_HOME:-${home:-/nonexistent}/.config}/dinit.d"
 
-command_state storage.command.pcmanfm pcmanfm
+command_state storage.command.pcmanfm_qt pcmanfm-qt
 command_state storage.command.pori pori
 command_state storage.command.udisksctl udisksctl
 path_state storage.udisks2_socket /run/udisks2
@@ -109,10 +118,32 @@ fi
 print_value display.actions not-run
 
 for package in \
-  dinit pcmanfm pori wdisplays shikane file-roller gparted \
-  dinitui dinxpanel octopi river kwm kwim morghulis; do
+  dinit pcmanfm-qt pori wdisplays shikane file-roller gparted \
+  dinitui dinxpanel octopi river kwm kwim redbean quickshell zenkai; do
   package_state "$package"
 done
 
 print_value package.transactions not-run
 print_value network.access not-run
+
+if [ "$show_logs" = 1 ]; then
+  state_home=${XDG_STATE_HOME:-${home:-/tmp}/.local/state}
+  session_dir="$state_home/dinx"
+  print_value diagnostics.logs "$session_dir/logs (last 100 lines per file)"
+  for path in "$session_dir/session.log" "$session_dir"/logs/*.log; do
+    [ -f "$path" ] && [ ! -L "$path" ] || continue
+    printf '%s\n' "--- log: ${path##*/} ---"
+    tail -n 100 -- "$path"
+  done
+  core_dir="$session_dir/cores"
+  if [ -d "$core_dir" ] && [ ! -L "$core_dir" ]; then
+    for core in "$core_dir"/*; do
+      [ -f "$core" ] && [ ! -L "$core" ] || continue
+      size=$(stat -c '%s' "$core" 2>/dev/null || printf unknown)
+      print_value "diagnostics.core.${core##*/}" "present bytes=$size"
+    done
+  fi
+  if [ -r /proc/sys/kernel/core_pattern ]; then
+    print_value diagnostics.core_pattern "$(cat /proc/sys/kernel/core_pattern 2>/dev/null)"
+  fi
+fi

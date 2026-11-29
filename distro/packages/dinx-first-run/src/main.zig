@@ -8,68 +8,158 @@ const allocator = std.heap.c_allocator;
 const version_string = "0.1.0";
 const app_id = "com.dinx.FirstRun";
 const window_title = "DINX | Configuração inicial / Initial setup";
-const morghulis_schema = "com.arkye.morghulis";
-const morghulis_bar_key = "navbar-anchor";
 const dconf_color_scheme_path = "/org/gnome/desktop/interface/color-scheme";
 
-// Five lines: the GTK theme family belongs to gtk-theme-name (resolved by
-// dinx-sync-session-theme), so main.css only carries dock-safe shell tweaks.
-const shell_css =
-    \\/* DINX shell adjustments */
-    \\/* The GTK theme family follows gtk-theme-name. */
-    \\/* dinx-sync-session-theme resolves theme, variant and corners. */
-    \\/* This file carries only dock-safe shell tweaks. */
-    \\.dock { padding: 4px; } window.dinx-shell { font-family: "Noto Sans"; }
-;
 
-const Language = enum { pt_br, en_us };
-const Location = enum { sao_paulo, utc };
-const Theme = enum { dinx, skeuos, orchis, fluent, jasper };
+const Language = enum {
+    en_us,
+    pt_br,
+    fr,
+    de,
+    nl,
+    da,
+    pt_pt,
+    es,
+    it,
+    en_gb,
+    uk,
+    ja,
+    zh_cn,
+    zh_tw,
+};
+const Location = enum {
+    us_new_york,
+    us_chicago,
+    us_denver,
+    us_los_angeles,
+    us_anchorage,
+    us_honolulu,
+    brazil_sao_paulo,
+    brazil_manaus,
+    brazil_rio_branco,
+    brazil_noronha,
+    france_paris,
+    germany_berlin,
+    netherlands_amsterdam,
+    denmark_copenhagen,
+    portugal_lisbon,
+    portugal_madeira,
+    portugal_azores,
+    spain_madrid,
+    spain_canary,
+    italy_rome,
+    united_kingdom_london,
+    ukraine_kyiv,
+    japan_tokyo,
+    china_shanghai,
+    china_urumqi,
+    taiwan_taipei,
+};
+
+const location_timezones = [_][]const u8{
+    "America/New_York",
+    "America/Chicago",
+    "America/Denver",
+    "America/Los_Angeles",
+    "America/Anchorage",
+    "Pacific/Honolulu",
+    "America/Sao_Paulo",
+    "America/Manaus",
+    "America/Rio_Branco",
+    "America/Noronha",
+    "Europe/Paris",
+    "Europe/Berlin",
+    "Europe/Amsterdam",
+    "Europe/Copenhagen",
+    "Europe/Lisbon",
+    "Atlantic/Madeira",
+    "Atlantic/Azores",
+    "Europe/Madrid",
+    "Atlantic/Canary",
+    "Europe/Rome",
+    "Europe/London",
+    "Europe/Kyiv",
+    "Asia/Tokyo",
+    "Asia/Shanghai",
+    "Asia/Urumqi",
+    "Asia/Taipei",
+};
+const Theme = enum { skeuos, orchis, fluent, jasper };
 const Variant = enum { dark, light };
 const Corners = enum { rounded, square };
 const Bar = enum { top, bottom };
-const Dock = enum { none, left, right, bottom };
 
 const Selections = struct {
     language: Language = .pt_br,
-    location: Location = .sao_paulo,
-    theme: Theme = .dinx,
+    location: Location = .brazil_sao_paulo,
+    theme: Theme = .orchis,
     variant: Variant = .dark,
     corners: Corners = .rounded,
     bar: Bar = .bottom,
-    dock: Dock = .left,
 
     fn languageCode(self: Selections) []const u8 {
         return switch (self.language) {
-            .pt_br => "pt-BR",
             .en_us => "en-US",
+            .pt_br => "pt-BR",
+            .fr => "fr",
+            .de => "de",
+            .nl => "nl",
+            .da => "da",
+            .pt_pt => "pt-PT",
+            .es => "es",
+            .it => "it",
+            .en_gb => "en-GB",
+            .uk => "uk",
+            .ja => "ja",
+            .zh_cn => "zh-CN",
+            .zh_tw => "zh-TW",
         };
     }
 
     fn locale(self: Selections) []const u8 {
         return switch (self.language) {
-            .pt_br => "pt_BR.UTF-8",
             .en_us => "en_US.UTF-8",
+            .pt_br => "pt_BR.UTF-8",
+            .fr => "fr_FR.UTF-8",
+            .de => "de_DE.UTF-8",
+            .nl => "nl_NL.UTF-8",
+            .da => "da_DK.UTF-8",
+            .pt_pt => "pt_PT.UTF-8",
+            .es => "es_ES.UTF-8",
+            .it => "it_IT.UTF-8",
+            .en_gb => "en_GB.UTF-8",
+            .uk => "uk_UA.UTF-8",
+            .ja => "ja_JP.UTF-8",
+            .zh_cn => "zh_CN.UTF-8",
+            .zh_tw => "zh_TW.UTF-8",
         };
     }
 
     fn timezone(self: Selections) []const u8 {
-        return switch (self.location) {
-            .sao_paulo => "America/Sao_Paulo",
-            .utc => "UTC",
-        };
+        return location_timezones[@intFromEnum(self.location)];
     }
 
     fn keyboard(self: Selections) []const u8 {
         return switch (self.language) {
-            .pt_br => "br",
             .en_us => "us",
+            .pt_br => "br",
+            .fr => "fr",
+            .de => "de",
+            .nl => "nl",
+            .da => "dk",
+            .pt_pt => "pt",
+            .es => "es",
+            .it => "it",
+            .en_gb => "gb",
+            .uk => "ua",
+            .ja => "jp",
+            .zh_cn => "cn",
+            .zh_tw => "tw",
         };
     }
 
     fn themeName(self: Selections) []const u8 {
         return switch (self.theme) {
-            .dinx => "DINX",
             .skeuos => "Skeuos",
             .orchis => "Orchis",
             .fluent => "Fluent",
@@ -98,14 +188,6 @@ const Selections = struct {
         };
     }
 
-    fn dockName(self: Selections) []const u8 {
-        return switch (self.dock) {
-            .none => "none",
-            .left => "left",
-            .right => "right",
-            .bottom => "bottom",
-        };
-    }
 
     fn colorScheme(self: Selections) []const u8 {
         return switch (self.variant) {
@@ -116,7 +198,7 @@ const Selections = struct {
 
     fn appearanceJson(self: Selections) ![]u8 {
         return std.fmt.allocPrint(allocator,
-            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"{s}","variant":"{s}","corners":"{s}","bar":"{s}","dock":"{s}"}}
+            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"{s}","variant":"{s}","corners":"{s}","bar":"{s}"}}
         , .{
             self.languageCode(),
             self.locale(),
@@ -126,7 +208,6 @@ const Selections = struct {
             self.variantName(),
             self.cornersName(),
             self.barName(),
-            self.dockName(),
         });
     }
 
@@ -141,19 +222,31 @@ const Selections = struct {
 // hand-edited file fails to match keeps the DINX default, so no preset string
 // can reach an environment, gsettings or dconf value verbatim.
 fn parseLanguage(value: []const u8) ?Language {
-    if (std.mem.eql(u8, value, "pt-BR")) return .pt_br;
     if (std.mem.eql(u8, value, "en-US")) return .en_us;
+    if (std.mem.eql(u8, value, "pt-BR")) return .pt_br;
+    if (std.mem.eql(u8, value, "fr")) return .fr;
+    if (std.mem.eql(u8, value, "de")) return .de;
+    if (std.mem.eql(u8, value, "nl")) return .nl;
+    if (std.mem.eql(u8, value, "da")) return .da;
+    if (std.mem.eql(u8, value, "pt-PT")) return .pt_pt;
+    if (std.mem.eql(u8, value, "es")) return .es;
+    if (std.mem.eql(u8, value, "it")) return .it;
+    if (std.mem.eql(u8, value, "en-GB")) return .en_gb;
+    if (std.mem.eql(u8, value, "uk")) return .uk;
+    if (std.mem.eql(u8, value, "ja")) return .ja;
+    if (std.mem.eql(u8, value, "zh-CN")) return .zh_cn;
+    if (std.mem.eql(u8, value, "zh-TW")) return .zh_tw;
     return null;
 }
 
 fn parseLocation(value: []const u8) ?Location {
-    if (std.mem.eql(u8, value, "America/Sao_Paulo")) return .sao_paulo;
-    if (std.mem.eql(u8, value, "UTC")) return .utc;
+    for (location_timezones, 0..) |timezone, index| {
+        if (std.mem.eql(u8, value, timezone)) return @enumFromInt(index);
+    }
     return null;
 }
 
 fn parseTheme(value: []const u8) ?Theme {
-    if (std.mem.eql(u8, value, "DINX")) return .dinx;
     if (std.mem.eql(u8, value, "Skeuos")) return .skeuos;
     if (std.mem.eql(u8, value, "Orchis")) return .orchis;
     if (std.mem.eql(u8, value, "Fluent")) return .fluent;
@@ -179,13 +272,6 @@ fn parseBar(value: []const u8) ?Bar {
     return null;
 }
 
-fn parseDock(value: []const u8) ?Dock {
-    if (std.mem.eql(u8, value, "none")) return .none;
-    if (std.mem.eql(u8, value, "left")) return .left;
-    if (std.mem.eql(u8, value, "right")) return .right;
-    if (std.mem.eql(u8, value, "bottom")) return .bottom;
-    return null;
-}
 
 fn presetString(root: std.json.Value, key: []const u8) ?[]const u8 {
     if (root != .object) return null;
@@ -213,16 +299,12 @@ fn applyPreset(root: std.json.Value, selections: *Selections) void {
     if (presetString(root, "bar")) |value| {
         if (parseBar(value)) |parsed| selections.bar = parsed;
     }
-    if (presetString(root, "dock")) |value| {
-        if (parseDock(value)) |parsed| selections.dock = parsed;
-    }
 }
 
 const Paths = struct {
     marker: []const u8,
     appearance: []const u8,
     installer_preferences: []const u8,
-    shell_css: []const u8,
 };
 
 /// Absolute environment values only: a relative or empty base has no safe
@@ -250,7 +332,6 @@ fn resolvePaths(environ: *std.process.Environ.Map) ?Paths {
         .marker = join(arena, state_home, "/dinx/desktop-first-run-complete") orelse return null,
         .appearance = join(arena, config_home, "/dinx/appearance.json") orelse return null,
         .installer_preferences = join(arena, config_home, "/dinx/installer-preferences.json") orelse return null,
-        .shell_css = join(arena, config_home, "/morghulis/main.css") orelse return null,
     };
 }
 
@@ -336,25 +417,6 @@ fn programAvailable(name: [*:0]const u8) bool {
     return true;
 }
 
-fn barAnchorSchemaAvailable() bool {
-    const source = c.g_settings_schema_source_get_default() orelse return false;
-    const schema = c.g_settings_schema_source_lookup(source, morghulis_schema, 1) orelse return false;
-    defer c.g_settings_schema_unref(schema);
-    return c.g_settings_schema_has_key(schema, morghulis_bar_key) != 0;
-}
-
-fn applyBarSetting(bar: Bar) void {
-    // g_settings_new aborts when the schema id is unknown, so the explicit
-    // schema and key lookup is what keeps a system without Morghulis alive.
-    if (!barAnchorSchemaAvailable()) return;
-    const settings = c.g_settings_new(morghulis_schema) orelse return;
-    defer c.g_object_unref(@ptrCast(settings));
-    const anchor: [*:0]const u8 = switch (bar) {
-        .top => "top",
-        .bottom => "bottom",
-    };
-    _ = c.g_settings_set_string(settings, morghulis_bar_key, anchor);
-}
 
 fn applyDconfColorScheme(selections: Selections) void {
     if (!programAvailable("dconf")) return;
@@ -363,10 +425,48 @@ fn applyDconfColorScheme(selections: Selections) void {
     spawnIgnored(&.{ "dconf", "write", dconf_color_scheme_path, value.ptr }, true);
 }
 
-fn reloadDock() void {
-    spawnIgnored(&.{ "/usr/bin/pkill", "-HUP", "dinx-dock" }, false);
+
+fn applyFirstRunTheme() void {
+    c.adw_style_manager_set_color_scheme(
+        c.adw_style_manager_get_default(),
+        c.ADW_COLOR_SCHEME_FORCE_DARK,
+    );
 }
 
+
+fn languageFromIndex(index: c.guint) Language {
+    return switch (index) {
+        0 => .en_us,
+        1 => .pt_br,
+        2 => .fr,
+        3 => .de,
+        4 => .nl,
+        5 => .da,
+        6 => .pt_pt,
+        7 => .es,
+        8 => .it,
+        9 => .en_gb,
+        10 => .uk,
+        11 => .ja,
+        12 => .zh_cn,
+        13 => .zh_tw,
+        else => .pt_br,
+    };
+}
+
+fn locationFromIndex(index: c.guint) Location {
+    const numeric: usize = @intCast(index);
+    if (numeric < location_timezones.len) return @enumFromInt(numeric);
+    return .brazil_sao_paulo;
+}
+
+fn languageIndex(language: Language) c.guint {
+    return @intCast(@intFromEnum(language));
+}
+
+fn locationIndex(location: Location) c.guint {
+    return @intCast(@intFromEnum(location));
+}
 const App = struct {
     application: *c.AdwApplication,
     io: std.Io,
@@ -382,26 +482,21 @@ const App = struct {
     corners_button: ?*c.GtkCheckButton = null,
     bar_top_button: ?*c.GtkCheckButton = null,
     bar_bottom_button: ?*c.GtkCheckButton = null,
-    dock_none_button: ?*c.GtkCheckButton = null,
-    dock_left_button: ?*c.GtkCheckButton = null,
-    dock_right_button: ?*c.GtkCheckButton = null,
-    dock_bottom_button: ?*c.GtkCheckButton = null,
 
     /// Reads the live widget state into the selection record.
     fn collect(self: *App) void {
         if (self.language_dropdown) |dropdown| {
-            self.selections.language = if (c.gtk_drop_down_get_selected(dropdown) == 1) .en_us else .pt_br;
+            self.selections.language = languageFromIndex(c.gtk_drop_down_get_selected(dropdown));
         }
         if (self.location_dropdown) |dropdown| {
-            self.selections.location = if (c.gtk_drop_down_get_selected(dropdown) == 1) .utc else .sao_paulo;
+            self.selections.location = locationFromIndex(c.gtk_drop_down_get_selected(dropdown));
         }
         if (self.theme_dropdown) |dropdown| {
             self.selections.theme = switch (c.gtk_drop_down_get_selected(dropdown)) {
                 1 => .skeuos,
-                2 => .orchis,
-                3 => .fluent,
-                4 => .jasper,
-                else => .dinx,
+                2 => .fluent,
+                3 => .jasper,
+                else => .orchis,
             };
         }
         if (self.dark_button) |button| {
@@ -412,18 +507,6 @@ const App = struct {
         }
         if (self.bar_top_button) |button| {
             self.selections.bar = if (c.gtk_check_button_get_active(button) != 0) .top else .bottom;
-        }
-        if (self.dock_none_button) |button| {
-            if (c.gtk_check_button_get_active(button) != 0) self.selections.dock = .none;
-        }
-        if (self.dock_left_button) |button| {
-            if (c.gtk_check_button_get_active(button) != 0) self.selections.dock = .left;
-        }
-        if (self.dock_right_button) |button| {
-            if (c.gtk_check_button_get_active(button) != 0) self.selections.dock = .right;
-        }
-        if (self.dock_bottom_button) |button| {
-            if (c.gtk_check_button_get_active(button) != 0) self.selections.dock = .bottom;
         }
     }
 
@@ -442,9 +525,6 @@ const App = struct {
                 writePrivateFileAtomic(self.io, self.paths.installer_preferences, json);
             } else |_| {}
         }
-        applyBarSetting(selections.bar);
-        reloadDock();
-        writePrivateFileAtomic(self.io, self.paths.shell_css, shell_css);
         applyDconfColorScheme(selections);
         writePrivateFileAtomic(self.io, self.paths.marker, "");
     }
@@ -504,6 +584,7 @@ const App = struct {
     }
 
     fn buildWindow(self: *App) void {
+        applyFirstRunTheme();
         if (self.window_ready) return;
         self.window_ready = true;
 
@@ -534,14 +615,14 @@ const App = struct {
         const language_page = self.makePage("language", "Idioma / Language") orelse return;
         self.addLabel(language_page, "Idioma do sistema / System language");
         self.language_dropdown = self.addDropdown(language_page, &language_strings);
-        if (self.language_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, 0);
+        if (self.language_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, languageIndex(self.selections.language));
         self.addButton(language_page, "Continuar / Continue", &onLanguageContinue);
 
         // P2 location.
         const location_page = self.makePage("location", "Localização / Location") orelse return;
         self.addLabel(location_page, "Fuso horário / Time zone");
         self.location_dropdown = self.addDropdown(location_page, &location_strings);
-        if (self.location_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, 0);
+        if (self.location_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, locationIndex(self.selections.location));
         self.addButton(location_page, "Continuar / Continue", &onLocationContinue);
 
         // P3 appearance.
@@ -557,15 +638,8 @@ const App = struct {
         const bar_page = self.makePage("bar", "Barra / Bar") orelse return;
         self.bar_top_button = self.addCheck(bar_page, "Barra superior / Top bar", null, false);
         self.bar_bottom_button = self.addCheck(bar_page, "Barra inferior / Bottom bar", self.bar_top_button, true);
-        self.addButton(bar_page, "Continuar / Continue", &onBarContinue);
+        self.addButton(bar_page, "Aplicar / Apply", &onApplyClicked);
 
-        // P5 dock plus the single Apply action that commits the wizard.
-        const dock_page = self.makePage("dock", "Dock") orelse return;
-        self.dock_none_button = self.addCheck(dock_page, "Nenhum / None", null, false);
-        self.dock_left_button = self.addCheck(dock_page, "Esquerda / Left", self.dock_none_button, true);
-        self.dock_right_button = self.addCheck(dock_page, "Direita / Right", self.dock_none_button, false);
-        self.dock_bottom_button = self.addCheck(dock_page, "Inferior / Bottom", self.dock_none_button, false);
-        self.addButton(dock_page, "Aplicar / Apply", &onApplyClicked);
 
         c.adw_toolbar_view_set_content(@ptrCast(toolbar), stack_widget);
         c.adw_application_window_set_content(window, toolbar);
@@ -575,21 +649,56 @@ const App = struct {
 };
 
 const language_strings = [_:null]?[*:0]const u8{
-    "Português (Brasil)",
     "English (United States)",
+    "Português (Brasil)",
+    "Français (France)",
+    "Deutsch (Deutschland)",
+    "Nederlands (Nederland)",
+    "Dansk (Danmark)",
+    "Português (Portugal)",
+    "Español (España)",
+    "Italiano (Italia)",
+    "English (United Kingdom)",
+    "Українська (Україна)",
+    "日本語 (日本)",
+    "简体中文 (中国)",
+    "繁體中文 (台灣)",
     null,
 };
 
 const location_strings = [_:null]?[*:0]const u8{
+    "United States — New York (America/New_York)",
+    "United States — Chicago (America/Chicago)",
+    "United States — Denver (America/Denver)",
+    "United States — Los Angeles (America/Los_Angeles)",
+    "United States — Anchorage (America/Anchorage)",
+    "United States — Honolulu (Pacific/Honolulu)",
     "Brasil — São Paulo (America/Sao_Paulo)",
-    "United States — UTC",
+    "Brasil — Manaus (America/Manaus)",
+    "Brasil — Rio Branco (America/Rio_Branco)",
+    "Brasil — Fernando de Noronha (America/Noronha)",
+    "France — Paris (Europe/Paris)",
+    "Deutschland — Berlin (Europe/Berlin)",
+    "Nederland — Amsterdam (Europe/Amsterdam)",
+    "Danmark — Copenhagen (Europe/Copenhagen)",
+    "Portugal — Lisboa (Europe/Lisbon)",
+    "Portugal — Madeira (Atlantic/Madeira)",
+    "Portugal — Açores (Atlantic/Azores)",
+    "España — Madrid (Europe/Madrid)",
+    "España — Canarias (Atlantic/Canary)",
+    "Italia — Roma (Europe/Rome)",
+    "United Kingdom — London (Europe/London)",
+    "Україна — Kyiv (Europe/Kyiv)",
+    "日本 — Tokyo (Asia/Tokyo)",
+    "中国 — Shanghai (Asia/Shanghai)",
+    "中国 — Ürümqi (Asia/Urumqi)",
+    "台灣 — Taipei (Asia/Taipei)",
     null,
 };
 
 const theme_strings = [_:null]?[*:0]const u8{
-    "DINX",
-    "Skeuos",
     "Orchis",
+    "Skeuos",
     "Fluent",
     "Jasper",
     null,
@@ -626,9 +735,6 @@ fn onAppearanceContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).gotoPage("bar");
 }
 
-fn onBarContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).gotoPage("dock");
-}
 
 fn onApplyClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     const app = asApp(data);

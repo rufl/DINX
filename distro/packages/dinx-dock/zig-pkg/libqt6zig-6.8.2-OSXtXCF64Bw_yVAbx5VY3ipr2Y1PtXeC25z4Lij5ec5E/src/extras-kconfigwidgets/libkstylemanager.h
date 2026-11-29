@@ -1,0 +1,30 @@
+#pragma once
+#ifndef EXTRAS_KCONFIGWIDGETS_LIBKSTYLEMANAGER_H
+#define EXTRAS_KCONFIGWIDGETS_LIBKSTYLEMANAGER_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "../qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct KStyleManager KStyleManager;
+typedef struct QAction QAction;
+typedef struct QObject QObject;
+#endif
+
+void KStyleManager_InitStyle();
+QAction* KStyleManager_CreateConfigureAction(QObject* parent);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

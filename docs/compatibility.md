@@ -40,7 +40,7 @@ User scope uses `dinitctl --user`. System scope uses `dinitctl --system` and ret
 
 ## Display and Seafoam integration
 
-`dinx-wdisplays` launches the interactive Wayland display editor. On close it serializes the result with `flock`, atomically replaces the DINX-owned `DINX wdisplays` profile in `~/.config/shikane/config.toml` and reloads Shikane. A reload failure is reported as failure. Shikane starts inside River/KWM/Morghulis and reapplies matching profiles when outputs change.
+River and KWM keep the client-decoration path deterministic: KWM forces CSD because its `river-window-management` border is not a titlebar, and GTK, Qt and Godot/libdecor render their own themed titlebars and buttons. `GTK_CSD=1` enables GTK's client-side decorations, while `MOZ_GTK_TITLEBAR_DECORATION=system` keeps Gecko browsers on the same themed client-decoration path. The shipped GTK defaults carry `gtk-decoration-layout=:minimize,maximize,close`; KWM supplies the neutral 1px outline without drawing a second titlebar.
 
 Seafoam Settings exposes fixed entry points for wdisplays, the profile saver, Shikane, DinitUI, DINXPanel, Qt6ct and Mission Center. Mission Center provides GTK4 resource/process monitoring. DINX native Zig packages use Zig 0.17.0. ZLS is an optional editor backend; when installed, its compact runtime contains the matching Zig 0.16.0 standard library and metadata shim. Installing the optional Artix `zig` package enables compiler commands through the same shim.
 
@@ -72,9 +72,10 @@ DINX Gaming is a hidden manual launcher, not a selectable user session. The ISO 
 | Greeter/installer/boot | tuigreet, Calamares and GRUB expose DINX surface, text, selection and focus states |
 | Floorp default | Floorp handles HTML/XHTML/HTTP/HTTPS by default |
 | Storage and files | Pori dinit persistence, PCManFM directory handling, File Roller archives and GParted partition editing are present |
-| Desktop layout | River/KWM/Morghulis owns the base user session and PCManFM owns the desktop; fresh outputs preserve the declared session configuration |
-| VM graphics | The full P0 gate tests the live desktop on default VGA and QEMU Virtio-VGA. Direct VirtualBox VMSVGA boot remains unqualified. |
-| Window chrome | River/KWM and the session theme contracts verify Wayland client behavior and toolkit titlebar controls |
+| Desktop layout | River/KWM owns the only user session; the packaged KWM policy starts every managed window in a floating stacking layout, preserves floating geometry and disables auto-swallow. The user may still select another layout in `~/.config/kwm/config.zon`; that file is seeded from `/etc/xdg/kwm/config.zon` only when absent |
+| VM graphics | A prior manual report reached the DINX desktop in VirtualBox 7.2.22 on Windows 11 (VMSVGA, 3D enabled, EFI, 4 vCPUs, 8 GiB); its log did not prove ISO boot selection or checksum, so it is not release-wide qualification. The current source routes accessible `vmwgfx`/`vboxvideo` render nodes through Pixman (`WLR_RENDERER=pixman`) because the attached VMSVGA log showed VirtualBox's llvmpipe Vulkan device failing DRM-device matching; QEMU `virtio_gpu` uses reduced-effects GLES2. Client-surface rendering on the rebuilt ISO is still awaiting direct VirtualBox verification. |
+| VM graphics | The full P0 gate tests the live desktop on default VGA and QEMU Virtio-VGA. QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a reliable VirtualBox proxy; direct VirtualBox VMSVGA boot remains unqualified. |
+| Window chrome | Session smoke verifies the negotiated xdg-decoration policy, Firefox/Gecko system decorations, the fixed `:minimize,maximize,close` GTK decoration layout and the saved DINX appearance |
 | Session safety | idle lock, suspend lock, explicit lock and brightness actions use fixed paths |
 | Display persistence | wdisplays changes atomically update and reload the named Shikane profile |
 | ZLS | Optional package; when installed, Dintor finds the matching Zig standard library without a full compiler |

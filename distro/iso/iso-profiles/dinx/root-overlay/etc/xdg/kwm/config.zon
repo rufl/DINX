@@ -10,24 +10,74 @@
     .startup_cmds = .{
     },
 
-    // All windows float by default (Aqueous/Pearl-style stacking desktop).
-    // .layout has no .float sub-struct (float takes no config params), so
-    // default_layout alone is sufficient.
+    // Windows/macOS-style desktop: every managed client is placed in the
+    // floating layout and stacked by focus order instead of being tiled.
     .default_layout = .float,
 
-    // key/pointer bindings (inherit upstream defaults)
+    // key/pointer bindings: DINX desktop conventions
     .bindings = .{
         .repeat_info = .{
             .rate = 50,
             .delay = 300,
         },
+        .key = .{
+            // Super+Space opens the Zig/Qt launcher independently of the panel.
+            .{
+                .keysym = "space",
+                .modifiers = .{ .mod4 = true },
+                .event = .{ .click = .{ .pressed = .{
+                    .spawn = .{ .argv = .{ "zenkai" } },
+                } } },
+            },
+            // Super+E opens the Qt file manager.
+            .{
+                .keysym = "e",
+                .modifiers = .{ .mod4 = true },
+                .event = .{ .click = .{ .pressed = .{
+                    .spawn = .{ .argv = .{ "pcmanfm-qt" } },
+                } } },
+            },
+            // Alt+Tab  — cycle focus forward (window switcher)
+            .{
+                .keysym = "Tab",
+                .modifiers = .{ .mod1 = true },
+                .event = .{
+                    .click = .{
+                        .pressed = .{
+                            .focus_iter = .{ .direction = .forward },
+                        },
+                    },
+                },
+            },
+            // Alt+Shift+Tab — cycle focus backward
+            .{
+                .keysym = "Tab",
+                .modifiers = .{ .mod1 = true, .shift = true },
+                .event = .{
+                    .click = .{
+                        .pressed = .{
+                            .focus_iter = .{ .direction = .reverse },
+                        },
+                    },
+                },
+            },
+            // Alt+F4 — close focused window
+            .{
+                .keysym = "F4",
+                .modifiers = .{ .mod1 = true },
+                .event = .{
+                    .click = .{
+                        .pressed = .close,
+                    },
+                },
+            },
+        },
     },
 
-    // window rules: global float rule catches every window (including those
-    // with a null app_id). default_layout = .float already floats everything;
-    // this rule makes it explicit and future-proof.
+    // No app_id filter: this rule applies to every managed client, including
+    // GTK, Qt, XWayland and clients that report a non-null app_id.
     .window_rules = .{
-        .{ .app_id = .{ .str = ".*", .regex = true, .match_null = true }, .floating = true },
+        .{ .floating = true, .decoration = .csd },
     },
 
     // output rules (empty - inherit upstream)
@@ -36,8 +86,8 @@
 
     // cursor warp and auto-swallow
     .cursor_warp = .none,
-    .auto_swallow = true,
-    .remember_floating_geometry = false,
+    .auto_swallow = false,
+    .remember_floating_geometry = true,
     .disable_wrap_around_for_scroller = false,
     .default_attach_mode = .{
         .tile = .top,
@@ -48,13 +98,15 @@
         .centered_master = .top,
         .float = .top,
     },
-    .default_window_decoration = .ssd,
+    .default_window_decoration = .csd,
+    // GTK draws the DINX rounded client-side border. KWM has no radius-aware
+    // border primitive, so a compositor border would remain square outside it.
     .border = .{
-        .width = 5,
+        .width = 0,
         .color = .{
-            .focus = 0xffc777ff,
-            .unfocus = 0x828bb8ff,
-            .swallowing = 0x0830e6ff,
+            .focus   = 0x3a4352ff,
+            .unfocus = 0x222a38ff,
+            .swallowing = 0x2f3743ff,
         },
     },
 }

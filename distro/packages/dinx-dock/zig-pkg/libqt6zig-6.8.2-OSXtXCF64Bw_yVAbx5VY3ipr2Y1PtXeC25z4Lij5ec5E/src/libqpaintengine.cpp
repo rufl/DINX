@@ -1,0 +1,561 @@
+#include <QBrush>
+#include <QFont>
+#include <QImage>
+#include <QLine>
+#include <QLineF>
+#include <QPaintDevice>
+#include <QPaintEngine>
+#include <QPaintEngineState>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPen>
+#include <QPixmap>
+#include <QPoint>
+#include <QPointF>
+#include <QRect>
+#include <QRectF>
+#include <QRegion>
+#include <QSize>
+#include <QString>
+#include <QTextItem>
+#include <QTransform>
+#include <qpaintengine.h>
+#include "libqpaintengine.h"
+#include "libqpaintengine.hxx"
+
+QTextItem* QTextItem_new(const QTextItem* other) {
+    return new QTextItem(*other);
+}
+
+QTextItem* QTextItem_new2(QTextItem* other) {
+    return new QTextItem(std::move(*other));
+}
+
+QTextItem* QTextItem_new3() {
+    return new QTextItem();
+}
+
+QTextItem* QTextItem_new4(const QTextItem* param1) {
+    return new QTextItem(*param1);
+}
+
+void QTextItem_CopyAssign(QTextItem* self, QTextItem* other) {
+    *self = *other;
+}
+
+void QTextItem_MoveAssign(QTextItem* self, QTextItem* other) {
+    *self = std::move(*other);
+}
+
+double QTextItem_Descent(const QTextItem* self) {
+    return static_cast<double>(self->descent());
+}
+
+double QTextItem_Ascent(const QTextItem* self) {
+    return static_cast<double>(self->ascent());
+}
+
+double QTextItem_Width(const QTextItem* self) {
+    return static_cast<double>(self->width());
+}
+
+int QTextItem_RenderFlags(const QTextItem* self) {
+    return static_cast<int>(self->renderFlags());
+}
+
+libqt_string QTextItem_Text(const QTextItem* self) {
+    auto _ret = self->text();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+QFont* QTextItem_Font(const QTextItem* self) {
+    return new QFont(self->font());
+}
+
+void QTextItem_Delete(QTextItem* self) {
+    delete self;
+}
+
+QPaintEngine* QPaintEngine_new() {
+    return new VirtualQPaintEngine();
+}
+
+QPaintEngine* QPaintEngine_new2(int features) {
+    return new VirtualQPaintEngine(static_cast<QPaintEngine::PaintEngineFeatures>(features));
+}
+
+bool QPaintEngine_IsActive(const QPaintEngine* self) {
+    return self->isActive();
+}
+
+void QPaintEngine_SetActive(QPaintEngine* self, bool newState) {
+    self->setActive(newState);
+}
+
+bool QPaintEngine_Begin(QPaintEngine* self, QPaintDevice* pdev) {
+    return self->begin(pdev);
+}
+
+bool QPaintEngine_End(QPaintEngine* self) {
+    return self->end();
+}
+
+void QPaintEngine_UpdateState(QPaintEngine* self, const QPaintEngineState* state) {
+    self->updateState(*state);
+}
+
+void QPaintEngine_DrawRects(QPaintEngine* self, const QRect* rects, int rectCount) {
+    self->drawRects(rects, static_cast<int>(rectCount));
+}
+
+void QPaintEngine_DrawRects2(QPaintEngine* self, const QRectF* rects, int rectCount) {
+    self->drawRects(rects, static_cast<int>(rectCount));
+}
+
+void QPaintEngine_DrawLines(QPaintEngine* self, const QLine* lines, int lineCount) {
+    self->drawLines(lines, static_cast<int>(lineCount));
+}
+
+void QPaintEngine_DrawLines2(QPaintEngine* self, const QLineF* lines, int lineCount) {
+    self->drawLines(lines, static_cast<int>(lineCount));
+}
+
+void QPaintEngine_DrawEllipse(QPaintEngine* self, const QRectF* r) {
+    self->drawEllipse(*r);
+}
+
+void QPaintEngine_DrawEllipse2(QPaintEngine* self, const QRect* r) {
+    self->drawEllipse(*r);
+}
+
+void QPaintEngine_DrawPath(QPaintEngine* self, const QPainterPath* path) {
+    self->drawPath(*path);
+}
+
+void QPaintEngine_DrawPoints(QPaintEngine* self, const QPointF* points, int pointCount) {
+    self->drawPoints(points, static_cast<int>(pointCount));
+}
+
+void QPaintEngine_DrawPoints2(QPaintEngine* self, const QPoint* points, int pointCount) {
+    self->drawPoints(points, static_cast<int>(pointCount));
+}
+
+void QPaintEngine_DrawPolygon(QPaintEngine* self, const QPointF* points, int pointCount, int mode) {
+    self->drawPolygon(points, static_cast<int>(pointCount), static_cast<QPaintEngine::PolygonDrawMode>(mode));
+}
+
+void QPaintEngine_DrawPolygon2(QPaintEngine* self, const QPoint* points, int pointCount, int mode) {
+    self->drawPolygon(points, static_cast<int>(pointCount), static_cast<QPaintEngine::PolygonDrawMode>(mode));
+}
+
+void QPaintEngine_DrawPixmap(QPaintEngine* self, const QRectF* r, const QPixmap* pm, const QRectF* sr) {
+    self->drawPixmap(*r, *pm, *sr);
+}
+
+void QPaintEngine_DrawTextItem(QPaintEngine* self, const QPointF* p, const QTextItem* textItem) {
+    self->drawTextItem(*p, *textItem);
+}
+
+void QPaintEngine_DrawTiledPixmap(QPaintEngine* self, const QRectF* r, const QPixmap* pixmap, const QPointF* s) {
+    self->drawTiledPixmap(*r, *pixmap, *s);
+}
+
+void QPaintEngine_DrawImage(QPaintEngine* self, const QRectF* r, const QImage* pm, const QRectF* sr, int flags) {
+    self->drawImage(*r, *pm, *sr, static_cast<Qt::ImageConversionFlags>(flags));
+}
+
+void QPaintEngine_SetPaintDevice(QPaintEngine* self, QPaintDevice* device) {
+    self->setPaintDevice(device);
+}
+
+QPaintDevice* QPaintEngine_PaintDevice(const QPaintEngine* self) {
+    return self->paintDevice();
+}
+
+void QPaintEngine_SetSystemClip(QPaintEngine* self, const QRegion* baseClip) {
+    self->setSystemClip(*baseClip);
+}
+
+QRegion* QPaintEngine_SystemClip(const QPaintEngine* self) {
+    return new QRegion(self->systemClip());
+}
+
+void QPaintEngine_SetSystemRect(QPaintEngine* self, const QRect* rect) {
+    self->setSystemRect(*rect);
+}
+
+QRect* QPaintEngine_SystemRect(const QPaintEngine* self) {
+    return new QRect(self->systemRect());
+}
+
+QPoint* QPaintEngine_CoordinateOffset(const QPaintEngine* self) {
+    return new QPoint(self->coordinateOffset());
+}
+
+int QPaintEngine_Type(const QPaintEngine* self) {
+    return static_cast<int>(self->type());
+}
+
+void QPaintEngine_FixNegRect(QPaintEngine* self, int* x, int* y, int* w, int* h) {
+    self->fix_neg_rect(static_cast<int*>(x), static_cast<int*>(y), static_cast<int*>(w), static_cast<int*>(h));
+}
+
+bool QPaintEngine_TestDirty(QPaintEngine* self, int df) {
+    return self->testDirty(static_cast<QPaintEngine::DirtyFlags>(df));
+}
+
+void QPaintEngine_SetDirty(QPaintEngine* self, int df) {
+    self->setDirty(static_cast<QPaintEngine::DirtyFlags>(df));
+}
+
+void QPaintEngine_ClearDirty(QPaintEngine* self, int df) {
+    self->clearDirty(static_cast<QPaintEngine::DirtyFlags>(df));
+}
+
+bool QPaintEngine_HasFeature(const QPaintEngine* self, int feature) {
+    return self->hasFeature(static_cast<QPaintEngine::PaintEngineFeatures>(feature));
+}
+
+QPainter* QPaintEngine_Painter(const QPaintEngine* self) {
+    return self->painter();
+}
+
+void QPaintEngine_SyncState(QPaintEngine* self) {
+    self->syncState();
+}
+
+bool QPaintEngine_IsExtended(const QPaintEngine* self) {
+    return self->isExtended();
+}
+
+QPixmap* QPaintEngine_CreatePixmap(QPaintEngine* self, QSize* size) {
+    return new QPixmap(self->createPixmap(*size));
+}
+
+QPixmap* QPaintEngine_CreatePixmapFromImage(QPaintEngine* self, QImage* image, int flags) {
+    return new QPixmap(self->createPixmapFromImage(*image, static_cast<Qt::ImageConversionFlags>(flags)));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnBegin(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_begin_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_Begin_Callback>(slot);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnEnd(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_end_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_End_Callback>(slot);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnUpdateState(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_updatestate_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_UpdateState_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawRects(QPaintEngine* self, const QRect* rects, int rectCount) {
+    self->QPaintEngine::drawRects(rects, static_cast<int>(rectCount));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawRects(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawrects_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawRects_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawRects2(QPaintEngine* self, const QRectF* rects, int rectCount) {
+    self->QPaintEngine::drawRects(rects, static_cast<int>(rectCount));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawRects2(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawrects2_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawRects2_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawLines(QPaintEngine* self, const QLine* lines, int lineCount) {
+    self->QPaintEngine::drawLines(lines, static_cast<int>(lineCount));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawLines(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawlines_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawLines_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawLines2(QPaintEngine* self, const QLineF* lines, int lineCount) {
+    self->QPaintEngine::drawLines(lines, static_cast<int>(lineCount));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawLines2(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawlines2_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawLines2_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawEllipse(QPaintEngine* self, const QRectF* r) {
+    self->QPaintEngine::drawEllipse(*r);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawEllipse(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawellipse_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawEllipse_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawEllipse2(QPaintEngine* self, const QRect* r) {
+    self->QPaintEngine::drawEllipse(*r);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawEllipse2(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawellipse2_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawEllipse2_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawPath(QPaintEngine* self, const QPainterPath* path) {
+    self->QPaintEngine::drawPath(*path);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawPath(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawpath_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawPath_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawPoints(QPaintEngine* self, const QPointF* points, int pointCount) {
+    self->QPaintEngine::drawPoints(points, static_cast<int>(pointCount));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawPoints(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawpoints_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawPoints_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawPoints2(QPaintEngine* self, const QPoint* points, int pointCount) {
+    self->QPaintEngine::drawPoints(points, static_cast<int>(pointCount));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawPoints2(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawpoints2_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawPoints2_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawPolygon(QPaintEngine* self, const QPointF* points, int pointCount, int mode) {
+    self->QPaintEngine::drawPolygon(points, static_cast<int>(pointCount), static_cast<QPaintEngine::PolygonDrawMode>(mode));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawPolygon(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawpolygon_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawPolygon_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawPolygon2(QPaintEngine* self, const QPoint* points, int pointCount, int mode) {
+    self->QPaintEngine::drawPolygon(points, static_cast<int>(pointCount), static_cast<QPaintEngine::PolygonDrawMode>(mode));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawPolygon2(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawpolygon2_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawPolygon2_Callback>(slot);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawPixmap(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawpixmap_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawPixmap_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawTextItem(QPaintEngine* self, const QPointF* p, const QTextItem* textItem) {
+    self->QPaintEngine::drawTextItem(*p, *textItem);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawTextItem(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawtextitem_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawTextItem_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawTiledPixmap(QPaintEngine* self, const QRectF* r, const QPixmap* pixmap, const QPointF* s) {
+    self->QPaintEngine::drawTiledPixmap(*r, *pixmap, *s);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawTiledPixmap(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawtiledpixmap_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawTiledPixmap_Callback>(slot);
+}
+
+// Base class handler implementation
+void QPaintEngine_SuperDrawImage(QPaintEngine* self, const QRectF* r, const QImage* pm, const QRectF* sr, int flags) {
+    self->QPaintEngine::drawImage(*r, *pm, *sr, static_cast<Qt::ImageConversionFlags>(flags));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnDrawImage(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_drawimage_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_DrawImage_Callback>(slot);
+}
+
+// Base class handler implementation
+QPoint* QPaintEngine_SuperCoordinateOffset(const QPaintEngine* self) {
+    return new QPoint(self->QPaintEngine::coordinateOffset());
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnCoordinateOffset(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = const_cast<VirtualQPaintEngine*>(dynamic_cast<const VirtualQPaintEngine*>(self)))
+        vqpaintengine->qpaintengine_coordinateoffset_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_CoordinateOffset_Callback>(slot);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnType(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = const_cast<VirtualQPaintEngine*>(dynamic_cast<const VirtualQPaintEngine*>(self)))
+        vqpaintengine->qpaintengine_type_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_Type_Callback>(slot);
+}
+
+// Base class handler implementation
+QPixmap* QPaintEngine_SuperCreatePixmap(QPaintEngine* self, QSize* size) {
+    return new QPixmap(self->QPaintEngine::createPixmap(*size));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnCreatePixmap(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_createpixmap_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_CreatePixmap_Callback>(slot);
+}
+
+// Base class handler implementation
+QPixmap* QPaintEngine_SuperCreatePixmapFromImage(QPaintEngine* self, QImage* image, int flags) {
+    return new QPixmap(self->QPaintEngine::createPixmapFromImage(*image, static_cast<Qt::ImageConversionFlags>(flags)));
+}
+
+// Auxiliary method to allow providing re-implementation
+void QPaintEngine_OnCreatePixmapFromImage(QPaintEngine* self, intptr_t slot) {
+    if (auto* vqpaintengine = dynamic_cast<VirtualQPaintEngine*>(self))
+        vqpaintengine->qpaintengine_createpixmapfromimage_callback = reinterpret_cast<VirtualQPaintEngine::QPaintEngine_CreatePixmapFromImage_Callback>(slot);
+}
+
+void QPaintEngine_Delete(QPaintEngine* self) {
+    delete self;
+}
+
+QPaintEngineState* QPaintEngineState_new() {
+    return new QPaintEngineState();
+}
+
+QPaintEngineState* QPaintEngineState_new2(const QPaintEngineState* other) {
+    return new QPaintEngineState(*other);
+}
+
+QPaintEngineState* QPaintEngineState_new3(QPaintEngineState* other) {
+    return new QPaintEngineState(std::move(*other));
+}
+
+void QPaintEngineState_CopyAssign(QPaintEngineState* self, QPaintEngineState* other) {
+    *self = *other;
+}
+
+void QPaintEngineState_MoveAssign(QPaintEngineState* self, QPaintEngineState* other) {
+    *self = std::move(*other);
+}
+
+int QPaintEngineState_State(const QPaintEngineState* self) {
+    return static_cast<int>(self->state());
+}
+
+QPen* QPaintEngineState_Pen(const QPaintEngineState* self) {
+    return new QPen(self->pen());
+}
+
+QBrush* QPaintEngineState_Brush(const QPaintEngineState* self) {
+    return new QBrush(self->brush());
+}
+
+QPointF* QPaintEngineState_BrushOrigin(const QPaintEngineState* self) {
+    return new QPointF(self->brushOrigin());
+}
+
+QBrush* QPaintEngineState_BackgroundBrush(const QPaintEngineState* self) {
+    return new QBrush(self->backgroundBrush());
+}
+
+int QPaintEngineState_BackgroundMode(const QPaintEngineState* self) {
+    return static_cast<int>(self->backgroundMode());
+}
+
+QFont* QPaintEngineState_Font(const QPaintEngineState* self) {
+    return new QFont(self->font());
+}
+
+QTransform* QPaintEngineState_Transform(const QPaintEngineState* self) {
+    return new QTransform(self->transform());
+}
+
+int QPaintEngineState_ClipOperation(const QPaintEngineState* self) {
+    return static_cast<int>(self->clipOperation());
+}
+
+QRegion* QPaintEngineState_ClipRegion(const QPaintEngineState* self) {
+    return new QRegion(self->clipRegion());
+}
+
+QPainterPath* QPaintEngineState_ClipPath(const QPaintEngineState* self) {
+    return new QPainterPath(self->clipPath());
+}
+
+bool QPaintEngineState_IsClipEnabled(const QPaintEngineState* self) {
+    return self->isClipEnabled();
+}
+
+int QPaintEngineState_RenderHints(const QPaintEngineState* self) {
+    return static_cast<int>(self->renderHints());
+}
+
+int QPaintEngineState_CompositionMode(const QPaintEngineState* self) {
+    return static_cast<int>(self->compositionMode());
+}
+
+double QPaintEngineState_Opacity(const QPaintEngineState* self) {
+    return static_cast<double>(self->opacity());
+}
+
+QPainter* QPaintEngineState_Painter(const QPaintEngineState* self) {
+    return self->painter();
+}
+
+bool QPaintEngineState_BrushNeedsResolving(const QPaintEngineState* self) {
+    return self->brushNeedsResolving();
+}
+
+bool QPaintEngineState_PenNeedsResolving(const QPaintEngineState* self) {
+    return self->penNeedsResolving();
+}
+
+void QPaintEngineState_Delete(QPaintEngineState* self) {
+    delete self;
+}

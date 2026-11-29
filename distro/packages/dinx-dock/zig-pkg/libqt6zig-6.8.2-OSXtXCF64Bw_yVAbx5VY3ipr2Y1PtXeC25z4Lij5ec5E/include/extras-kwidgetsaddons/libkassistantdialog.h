@@ -1,0 +1,264 @@
+#pragma once
+#ifndef EXTRAS_KWIDGETSADDONS_LIBKASSISTANTDIALOG_H
+#define EXTRAS_KWIDGETSADDONS_LIBKASSISTANTDIALOG_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "../qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct KAssistantDialog KAssistantDialog;
+typedef struct KPageDialog KPageDialog;
+typedef struct KPageWidget KPageWidget;
+typedef struct KPageWidgetItem KPageWidgetItem;
+typedef struct QActionEvent QActionEvent;
+typedef struct QChildEvent QChildEvent;
+typedef struct QCloseEvent QCloseEvent;
+typedef struct QContextMenuEvent QContextMenuEvent;
+typedef struct QDialog QDialog;
+typedef struct QDialogButtonBox QDialogButtonBox;
+typedef struct QDragEnterEvent QDragEnterEvent;
+typedef struct QDragLeaveEvent QDragLeaveEvent;
+typedef struct QDragMoveEvent QDragMoveEvent;
+typedef struct QDropEvent QDropEvent;
+typedef struct QEnterEvent QEnterEvent;
+typedef struct QEvent QEvent;
+typedef struct QFocusEvent QFocusEvent;
+typedef struct QHideEvent QHideEvent;
+typedef struct QInputMethodEvent QInputMethodEvent;
+typedef struct QKeyEvent QKeyEvent;
+typedef struct QMetaMethod QMetaMethod;
+typedef struct QMetaObject QMetaObject;
+typedef struct QMouseEvent QMouseEvent;
+typedef struct QMoveEvent QMoveEvent;
+typedef struct QObject QObject;
+typedef struct QPaintDevice QPaintDevice;
+typedef struct QPaintEngine QPaintEngine;
+typedef struct QPaintEvent QPaintEvent;
+typedef struct QPainter QPainter;
+typedef struct QPoint QPoint;
+typedef struct QPushButton QPushButton;
+typedef struct QResizeEvent QResizeEvent;
+typedef struct QShowEvent QShowEvent;
+typedef struct QSize QSize;
+typedef struct QTabletEvent QTabletEvent;
+typedef struct QTimerEvent QTimerEvent;
+typedef struct QVariant QVariant;
+typedef struct QWheelEvent QWheelEvent;
+typedef struct QWidget QWidget;
+#endif
+
+KAssistantDialog* KAssistantDialog_new(QWidget* parent);
+KAssistantDialog* KAssistantDialog_new2();
+KAssistantDialog* KAssistantDialog_new3(QWidget* parent, int flags);
+QMetaObject* KAssistantDialog_MetaObject(const KAssistantDialog* self);
+void* KAssistantDialog_Metacast(KAssistantDialog* self, const char* param1);
+int KAssistantDialog_Metacall(KAssistantDialog* self, int param1, int param2, void** param3);
+libqt_string KAssistantDialog_Tr(const char* s);
+void KAssistantDialog_SetValid(KAssistantDialog* self, KPageWidgetItem* page, bool enable);
+bool KAssistantDialog_IsValid(const KAssistantDialog* self, KPageWidgetItem* page);
+void KAssistantDialog_SetAppropriate(KAssistantDialog* self, KPageWidgetItem* page, bool appropriate);
+bool KAssistantDialog_IsAppropriate(const KAssistantDialog* self, KPageWidgetItem* page);
+QPushButton* KAssistantDialog_NextButton(const KAssistantDialog* self);
+QPushButton* KAssistantDialog_BackButton(const KAssistantDialog* self);
+QPushButton* KAssistantDialog_FinishButton(const KAssistantDialog* self);
+void KAssistantDialog_Back(KAssistantDialog* self);
+void KAssistantDialog_Next(KAssistantDialog* self);
+void KAssistantDialog_ShowEvent(KAssistantDialog* self, QShowEvent* event);
+libqt_string KAssistantDialog_Tr2(const char* s, const char* c);
+libqt_string KAssistantDialog_Tr3(const char* s, const char* c, int n);
+void KAssistantDialog_OnMetaObject(KAssistantDialog* self, intptr_t slot);
+QMetaObject* KAssistantDialog_SuperMetaObject(const KAssistantDialog* self);
+void KAssistantDialog_OnMetacast(KAssistantDialog* self, intptr_t slot);
+void* KAssistantDialog_SuperMetacast(KAssistantDialog* self, const char* param1);
+void KAssistantDialog_OnMetacall(KAssistantDialog* self, intptr_t slot);
+int KAssistantDialog_SuperMetacall(KAssistantDialog* self, int param1, int param2, void** param3);
+void KAssistantDialog_OnBack(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperBack(KAssistantDialog* self);
+void KAssistantDialog_OnNext(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperNext(KAssistantDialog* self);
+void KAssistantDialog_OnShowEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperShowEvent(KAssistantDialog* self, QShowEvent* event);
+void KAssistantDialog_SetVisible(KAssistantDialog* self, bool visible);
+void KAssistantDialog_OnSetVisible(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperSetVisible(KAssistantDialog* self, bool visible);
+QSize* KAssistantDialog_SizeHint(const KAssistantDialog* self);
+void KAssistantDialog_OnSizeHint(KAssistantDialog* self, intptr_t slot);
+QSize* KAssistantDialog_SuperSizeHint(const KAssistantDialog* self);
+QSize* KAssistantDialog_MinimumSizeHint(const KAssistantDialog* self);
+void KAssistantDialog_OnMinimumSizeHint(KAssistantDialog* self, intptr_t slot);
+QSize* KAssistantDialog_SuperMinimumSizeHint(const KAssistantDialog* self);
+void KAssistantDialog_Open(KAssistantDialog* self);
+void KAssistantDialog_OnOpen(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperOpen(KAssistantDialog* self);
+int KAssistantDialog_Exec(KAssistantDialog* self);
+void KAssistantDialog_OnExec(KAssistantDialog* self, intptr_t slot);
+int KAssistantDialog_SuperExec(KAssistantDialog* self);
+void KAssistantDialog_Done(KAssistantDialog* self, int param1);
+void KAssistantDialog_OnDone(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperDone(KAssistantDialog* self, int param1);
+void KAssistantDialog_Accept(KAssistantDialog* self);
+void KAssistantDialog_OnAccept(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperAccept(KAssistantDialog* self);
+void KAssistantDialog_Reject(KAssistantDialog* self);
+void KAssistantDialog_OnReject(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperReject(KAssistantDialog* self);
+void KAssistantDialog_KeyPressEvent(KAssistantDialog* self, QKeyEvent* param1);
+void KAssistantDialog_OnKeyPressEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperKeyPressEvent(KAssistantDialog* self, QKeyEvent* param1);
+void KAssistantDialog_CloseEvent(KAssistantDialog* self, QCloseEvent* param1);
+void KAssistantDialog_OnCloseEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperCloseEvent(KAssistantDialog* self, QCloseEvent* param1);
+void KAssistantDialog_ResizeEvent(KAssistantDialog* self, QResizeEvent* param1);
+void KAssistantDialog_OnResizeEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperResizeEvent(KAssistantDialog* self, QResizeEvent* param1);
+void KAssistantDialog_ContextMenuEvent(KAssistantDialog* self, QContextMenuEvent* param1);
+void KAssistantDialog_OnContextMenuEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperContextMenuEvent(KAssistantDialog* self, QContextMenuEvent* param1);
+bool KAssistantDialog_EventFilter(KAssistantDialog* self, QObject* param1, QEvent* param2);
+void KAssistantDialog_OnEventFilter(KAssistantDialog* self, intptr_t slot);
+bool KAssistantDialog_SuperEventFilter(KAssistantDialog* self, QObject* param1, QEvent* param2);
+int KAssistantDialog_DevType(const KAssistantDialog* self);
+void KAssistantDialog_OnDevType(KAssistantDialog* self, intptr_t slot);
+int KAssistantDialog_SuperDevType(const KAssistantDialog* self);
+int KAssistantDialog_HeightForWidth(const KAssistantDialog* self, int param1);
+void KAssistantDialog_OnHeightForWidth(KAssistantDialog* self, intptr_t slot);
+int KAssistantDialog_SuperHeightForWidth(const KAssistantDialog* self, int param1);
+bool KAssistantDialog_HasHeightForWidth(const KAssistantDialog* self);
+void KAssistantDialog_OnHasHeightForWidth(KAssistantDialog* self, intptr_t slot);
+bool KAssistantDialog_SuperHasHeightForWidth(const KAssistantDialog* self);
+QPaintEngine* KAssistantDialog_PaintEngine(const KAssistantDialog* self);
+void KAssistantDialog_OnPaintEngine(KAssistantDialog* self, intptr_t slot);
+QPaintEngine* KAssistantDialog_SuperPaintEngine(const KAssistantDialog* self);
+bool KAssistantDialog_Event(KAssistantDialog* self, QEvent* event);
+void KAssistantDialog_OnEvent(KAssistantDialog* self, intptr_t slot);
+bool KAssistantDialog_SuperEvent(KAssistantDialog* self, QEvent* event);
+void KAssistantDialog_MousePressEvent(KAssistantDialog* self, QMouseEvent* event);
+void KAssistantDialog_OnMousePressEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperMousePressEvent(KAssistantDialog* self, QMouseEvent* event);
+void KAssistantDialog_MouseReleaseEvent(KAssistantDialog* self, QMouseEvent* event);
+void KAssistantDialog_OnMouseReleaseEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperMouseReleaseEvent(KAssistantDialog* self, QMouseEvent* event);
+void KAssistantDialog_MouseDoubleClickEvent(KAssistantDialog* self, QMouseEvent* event);
+void KAssistantDialog_OnMouseDoubleClickEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperMouseDoubleClickEvent(KAssistantDialog* self, QMouseEvent* event);
+void KAssistantDialog_MouseMoveEvent(KAssistantDialog* self, QMouseEvent* event);
+void KAssistantDialog_OnMouseMoveEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperMouseMoveEvent(KAssistantDialog* self, QMouseEvent* event);
+void KAssistantDialog_WheelEvent(KAssistantDialog* self, QWheelEvent* event);
+void KAssistantDialog_OnWheelEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperWheelEvent(KAssistantDialog* self, QWheelEvent* event);
+void KAssistantDialog_KeyReleaseEvent(KAssistantDialog* self, QKeyEvent* event);
+void KAssistantDialog_OnKeyReleaseEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperKeyReleaseEvent(KAssistantDialog* self, QKeyEvent* event);
+void KAssistantDialog_FocusInEvent(KAssistantDialog* self, QFocusEvent* event);
+void KAssistantDialog_OnFocusInEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperFocusInEvent(KAssistantDialog* self, QFocusEvent* event);
+void KAssistantDialog_FocusOutEvent(KAssistantDialog* self, QFocusEvent* event);
+void KAssistantDialog_OnFocusOutEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperFocusOutEvent(KAssistantDialog* self, QFocusEvent* event);
+void KAssistantDialog_EnterEvent(KAssistantDialog* self, QEnterEvent* event);
+void KAssistantDialog_OnEnterEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperEnterEvent(KAssistantDialog* self, QEnterEvent* event);
+void KAssistantDialog_LeaveEvent(KAssistantDialog* self, QEvent* event);
+void KAssistantDialog_OnLeaveEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperLeaveEvent(KAssistantDialog* self, QEvent* event);
+void KAssistantDialog_PaintEvent(KAssistantDialog* self, QPaintEvent* event);
+void KAssistantDialog_OnPaintEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperPaintEvent(KAssistantDialog* self, QPaintEvent* event);
+void KAssistantDialog_MoveEvent(KAssistantDialog* self, QMoveEvent* event);
+void KAssistantDialog_OnMoveEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperMoveEvent(KAssistantDialog* self, QMoveEvent* event);
+void KAssistantDialog_TabletEvent(KAssistantDialog* self, QTabletEvent* event);
+void KAssistantDialog_OnTabletEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperTabletEvent(KAssistantDialog* self, QTabletEvent* event);
+void KAssistantDialog_ActionEvent(KAssistantDialog* self, QActionEvent* event);
+void KAssistantDialog_OnActionEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperActionEvent(KAssistantDialog* self, QActionEvent* event);
+void KAssistantDialog_DragEnterEvent(KAssistantDialog* self, QDragEnterEvent* event);
+void KAssistantDialog_OnDragEnterEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperDragEnterEvent(KAssistantDialog* self, QDragEnterEvent* event);
+void KAssistantDialog_DragMoveEvent(KAssistantDialog* self, QDragMoveEvent* event);
+void KAssistantDialog_OnDragMoveEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperDragMoveEvent(KAssistantDialog* self, QDragMoveEvent* event);
+void KAssistantDialog_DragLeaveEvent(KAssistantDialog* self, QDragLeaveEvent* event);
+void KAssistantDialog_OnDragLeaveEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperDragLeaveEvent(KAssistantDialog* self, QDragLeaveEvent* event);
+void KAssistantDialog_DropEvent(KAssistantDialog* self, QDropEvent* event);
+void KAssistantDialog_OnDropEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperDropEvent(KAssistantDialog* self, QDropEvent* event);
+void KAssistantDialog_HideEvent(KAssistantDialog* self, QHideEvent* event);
+void KAssistantDialog_OnHideEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperHideEvent(KAssistantDialog* self, QHideEvent* event);
+bool KAssistantDialog_NativeEvent(KAssistantDialog* self, const libqt_string eventType, void* message, intptr_t* result);
+void KAssistantDialog_OnNativeEvent(KAssistantDialog* self, intptr_t slot);
+bool KAssistantDialog_SuperNativeEvent(KAssistantDialog* self, const libqt_string eventType, void* message, intptr_t* result);
+void KAssistantDialog_ChangeEvent(KAssistantDialog* self, QEvent* param1);
+void KAssistantDialog_OnChangeEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperChangeEvent(KAssistantDialog* self, QEvent* param1);
+int KAssistantDialog_Metric(const KAssistantDialog* self, int param1);
+void KAssistantDialog_OnMetric(KAssistantDialog* self, intptr_t slot);
+int KAssistantDialog_SuperMetric(const KAssistantDialog* self, int param1);
+void KAssistantDialog_InitPainter(const KAssistantDialog* self, QPainter* painter);
+void KAssistantDialog_OnInitPainter(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperInitPainter(const KAssistantDialog* self, QPainter* painter);
+QPaintDevice* KAssistantDialog_Redirected(const KAssistantDialog* self, QPoint* offset);
+void KAssistantDialog_OnRedirected(KAssistantDialog* self, intptr_t slot);
+QPaintDevice* KAssistantDialog_SuperRedirected(const KAssistantDialog* self, QPoint* offset);
+QPainter* KAssistantDialog_SharedPainter(const KAssistantDialog* self);
+void KAssistantDialog_OnSharedPainter(KAssistantDialog* self, intptr_t slot);
+QPainter* KAssistantDialog_SuperSharedPainter(const KAssistantDialog* self);
+void KAssistantDialog_InputMethodEvent(KAssistantDialog* self, QInputMethodEvent* param1);
+void KAssistantDialog_OnInputMethodEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperInputMethodEvent(KAssistantDialog* self, QInputMethodEvent* param1);
+QVariant* KAssistantDialog_InputMethodQuery(const KAssistantDialog* self, int param1);
+void KAssistantDialog_OnInputMethodQuery(KAssistantDialog* self, intptr_t slot);
+QVariant* KAssistantDialog_SuperInputMethodQuery(const KAssistantDialog* self, int param1);
+bool KAssistantDialog_FocusNextPrevChild(KAssistantDialog* self, bool next);
+void KAssistantDialog_OnFocusNextPrevChild(KAssistantDialog* self, intptr_t slot);
+bool KAssistantDialog_SuperFocusNextPrevChild(KAssistantDialog* self, bool next);
+void KAssistantDialog_TimerEvent(KAssistantDialog* self, QTimerEvent* event);
+void KAssistantDialog_OnTimerEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperTimerEvent(KAssistantDialog* self, QTimerEvent* event);
+void KAssistantDialog_ChildEvent(KAssistantDialog* self, QChildEvent* event);
+void KAssistantDialog_OnChildEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperChildEvent(KAssistantDialog* self, QChildEvent* event);
+void KAssistantDialog_CustomEvent(KAssistantDialog* self, QEvent* event);
+void KAssistantDialog_OnCustomEvent(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperCustomEvent(KAssistantDialog* self, QEvent* event);
+void KAssistantDialog_ConnectNotify(KAssistantDialog* self, const QMetaMethod* signal);
+void KAssistantDialog_OnConnectNotify(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperConnectNotify(KAssistantDialog* self, const QMetaMethod* signal);
+void KAssistantDialog_DisconnectNotify(KAssistantDialog* self, const QMetaMethod* signal);
+void KAssistantDialog_OnDisconnectNotify(KAssistantDialog* self, intptr_t slot);
+void KAssistantDialog_SuperDisconnectNotify(KAssistantDialog* self, const QMetaMethod* signal);
+KPageWidget* KAssistantDialog_PageWidget(KAssistantDialog* self);
+void KAssistantDialog_SetPageWidget(KAssistantDialog* self, KPageWidget* widget);
+QDialogButtonBox* KAssistantDialog_ButtonBox(KAssistantDialog* self);
+void KAssistantDialog_SetButtonBox(KAssistantDialog* self, QDialogButtonBox* box);
+void KAssistantDialog_AdjustPosition(KAssistantDialog* self, QWidget* param1);
+void KAssistantDialog_UpdateMicroFocus(KAssistantDialog* self);
+void KAssistantDialog_Create(KAssistantDialog* self);
+void KAssistantDialog_Destroy(KAssistantDialog* self);
+bool KAssistantDialog_FocusNextChild(KAssistantDialog* self);
+bool KAssistantDialog_FocusPreviousChild(KAssistantDialog* self);
+QObject* KAssistantDialog_Sender(const KAssistantDialog* self);
+int KAssistantDialog_SenderSignalIndex(const KAssistantDialog* self);
+int KAssistantDialog_Receivers(const KAssistantDialog* self, const char* signal);
+bool KAssistantDialog_IsSignalConnected(const KAssistantDialog* self, const QMetaMethod* signal);
+double KAssistantDialog_GetDecodedMetricF(const KAssistantDialog* self, int metricA, int metricB);
+void KAssistantDialog_Delete(KAssistantDialog* self);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

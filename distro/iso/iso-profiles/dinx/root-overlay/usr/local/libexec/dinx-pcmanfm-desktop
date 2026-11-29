@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 
-config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
-state="$config_home/dinx/pcmanfm-desktop"
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
+export XDG_CURRENT_DESKTOP=river
+export XDG_SESSION_DESKTOP=river
 
 read_state() {
   if [ -r "$state" ]; then
@@ -44,9 +45,6 @@ case "$1" in
     exit 64
     ;;
 esac
-write_state "$value"
-if [ "$value" = on ]; then
-  exec pcmanfm --desktop
-else
-  exec pcmanfm --desktop-off
-fi
+
+
+exec pcmanfm-qt --desktop --profile=dinx

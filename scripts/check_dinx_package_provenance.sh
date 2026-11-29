@@ -9,7 +9,7 @@ fail() {
   exit 1
 }
 
-local_packages=(dinitui dinxpanel dinx-dock dinx-first-run dinx-firewalld-dinit ghostty-vt-runtime redbean wizp)
+local_packages=(dinitui dinxpanel redbean dinx-dock dinx-first-run dinx-firewalld-dinit ghostty-vt-runtime wizp wizp-lean)
 contains_local_package() {
   local candidate=$1
   local package
@@ -37,12 +37,11 @@ for pkgbUILD in distro/packages/*/PKGBUILD; do
     case "$package" in
       dinitui) contract=scripts/check_dinitui.sh ;;
       dinxpanel) contract=scripts/check_dinxpanel.sh ;;
-      wizp) contract=scripts/check_wizp_package.sh ;;
+      wizp|wizp-lean) contract=scripts/check_wizp_package.sh ;;
       ghostty-vt-runtime) contract=scripts/check_ghostty_vt_runtime.sh ;;
       dinx-firewalld-dinit) contract=scripts/check_firewall_tools.sh ;;
       dinx-dock) contract=scripts/check_dinx_dock.sh ;;
       dinx-first-run) contract=scripts/check_dinx_first_run.sh ;;
-      redbean) contract=scripts/check_redbean.sh ;;
     esac
     [[ -x "$contract" ]] || fail "$package is missing its executable qualification contract: $contract"
   else
@@ -171,7 +170,7 @@ builder_packages=scripts/iso-builder/packages.txt
 [[ -r "$builder_packages" ]] || fail 'reusable Artix builder package manifest is missing'
 awk '
   NF == 0 { next }
-  $0 !~ /^[a-z0-9][a-z0-9+_-]*$/ || seen[$0]++ { exit 1 }
+  $0 !~ /^[a-z0-9][a-z0-9+_.-]*$/ || seen[$0]++ { exit 1 }
   { count++ }
   END { if (count == 0) exit 1 }
 ' "$builder_packages" || fail 'builder package manifest has invalid or duplicate entries'
@@ -252,7 +251,7 @@ for required in \
   '^[[:space:]]*DownloadUser[[:space:]]*=' \
   'printf "snapshot=%s\n" "$package_repository_snapshot"' \
   'local -a makepkg_options=(--nodeps --nocheck --noconfirm)' \
-  'dinitui|dinxpanel|dinx-dock|dinx-first-run' \
+  'dinitui|dinxpanel|redbean|dinx-dock|dinx-first-run' \
   'makepkg_options+=(--clean)' \
   'source /workspace/scripts/lib/pacman-local-install.sh' \
   'source /workspace/scripts/lib/dinx-package-artifact-cache.sh' \

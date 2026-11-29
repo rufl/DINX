@@ -1,0 +1,62 @@
+#include <QDesignerOptionsPageInterface>
+#include <QString>
+#include <QWidget>
+#include <abstractoptionspage.h>
+#include "libabstractoptionspage.h"
+#include "libabstractoptionspage.hxx"
+
+QDesignerOptionsPageInterface* QDesignerOptionsPageInterface_new() {
+    return new VirtualQDesignerOptionsPageInterface();
+}
+
+libqt_string QDesignerOptionsPageInterface_Name(const QDesignerOptionsPageInterface* self) {
+    auto _ret = self->name();
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+QWidget* QDesignerOptionsPageInterface_CreatePage(QDesignerOptionsPageInterface* self, QWidget* parent) {
+    return self->createPage(parent);
+}
+
+void QDesignerOptionsPageInterface_Apply(QDesignerOptionsPageInterface* self) {
+    self->apply();
+}
+
+void QDesignerOptionsPageInterface_Finish(QDesignerOptionsPageInterface* self) {
+    self->finish();
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDesignerOptionsPageInterface_OnName(QDesignerOptionsPageInterface* self, intptr_t slot) {
+    if (auto* vqdesigneroptionspageinterface = const_cast<VirtualQDesignerOptionsPageInterface*>(dynamic_cast<const VirtualQDesignerOptionsPageInterface*>(self)))
+        vqdesigneroptionspageinterface->qdesigneroptionspageinterface_name_callback = reinterpret_cast<VirtualQDesignerOptionsPageInterface::QDesignerOptionsPageInterface_Name_Callback>(slot);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDesignerOptionsPageInterface_OnCreatePage(QDesignerOptionsPageInterface* self, intptr_t slot) {
+    if (auto* vqdesigneroptionspageinterface = dynamic_cast<VirtualQDesignerOptionsPageInterface*>(self))
+        vqdesigneroptionspageinterface->qdesigneroptionspageinterface_createpage_callback = reinterpret_cast<VirtualQDesignerOptionsPageInterface::QDesignerOptionsPageInterface_CreatePage_Callback>(slot);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDesignerOptionsPageInterface_OnApply(QDesignerOptionsPageInterface* self, intptr_t slot) {
+    if (auto* vqdesigneroptionspageinterface = dynamic_cast<VirtualQDesignerOptionsPageInterface*>(self))
+        vqdesigneroptionspageinterface->qdesigneroptionspageinterface_apply_callback = reinterpret_cast<VirtualQDesignerOptionsPageInterface::QDesignerOptionsPageInterface_Apply_Callback>(slot);
+}
+
+// Auxiliary method to allow providing re-implementation
+void QDesignerOptionsPageInterface_OnFinish(QDesignerOptionsPageInterface* self, intptr_t slot) {
+    if (auto* vqdesigneroptionspageinterface = dynamic_cast<VirtualQDesignerOptionsPageInterface*>(self))
+        vqdesigneroptionspageinterface->qdesigneroptionspageinterface_finish_callback = reinterpret_cast<VirtualQDesignerOptionsPageInterface::QDesignerOptionsPageInterface_Finish_Callback>(slot);
+}
+
+void QDesignerOptionsPageInterface_Delete(QDesignerOptionsPageInterface* self) {
+    delete self;
+}

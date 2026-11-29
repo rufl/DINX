@@ -80,21 +80,9 @@ BC-250 software is not installed in the generic ISO; its packages are in the sig
 | Base | Artix Linux x86_64 with dinit |
 | Next milestone | System Beta 0.1: planned, not released, and undated |
 | Gaming qualification | Separate P5 track; not complete |
-## Morghulis — session shell
+## Redbean — session shell
 
-**Morghulis** is the DINX Wayland desktop shell for the River + KWM session. It is built on **Astal** with **GTK4/libadwaita** and compiles without **libgtop** (dropped from the Artix repos in 2026); uptime is read from `/proc/uptime` via a DINX patch.
-
-| Item | Status |
-|------|--------|
-| Pinned version | `0.14.0` (`MORGHULIS_VERSION` in `distro/packages/morghulis/source.env`) |
-| Source pin | `archive/refs/tags/v0.14.0.tar.gz` (tag archive, not the release asset; the published release asset has no `meson.build`) |
-| libgtop dependency | Made optional (`required: false`) and removed from runtime use |
-| ISO build | Passes P0 stage 60 (`dinx-build-timing package=morghulis exit_status=0`) |
-| Session role | Status bar (NavBar), runner, quick menu, OSD and power menu; KWM is built with `-Dbar=false` so its own bar is not used |
-| Bar anchor | Controlled by GSettings key `com.arkye.morghulis navbar-anchor`, written by the first-run wizard and reapplied on SIGHUP |
-| Theme fallback | `dinx-river-session` exports `DINX_COLOR_SCHEME=dark` and `DINTOR_THEME=prefer-dark` as recovery defaults |
-
-There is no package called "redbean" in the DINX tree; the session shell is **Morghulis** above.
+**Redbean** is the River + KWM desktop shell: a Zig backend and a Qt6/Quickshell panel and start menu. KWM has its own bar disabled. The first-run appearance file selects the Redbean panel's top or bottom anchor. PCManFM-Qt owns the desktop and handles directories; Zenkai is available as a separate launcher. The first-run wizard and some other DINX applications still use GTK4.
 
 The [GitHub release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) is **2 GiB** (`2,147,483,648` bytes). ISOs above it use the split delivery (`.iso.part-*` + `.iso.parts.json`); the rolling direct-ISO alias only advances when a release qualifies with a single image below the limit. [Full criteria in the roadmap](docs/roadmap.md).
 

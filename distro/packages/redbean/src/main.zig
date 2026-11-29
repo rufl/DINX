@@ -361,11 +361,6 @@ fn action(arena: std.mem.Allocator, id: []const u8, argument: []const u8) !Reply
         const ok = try openFile(arena, argument);
         return .{ .ok = ok, .status = if (ok) "File opened" else "File open failed" };
     }
-    if (eql(id, "app.manage")) {
-        if (!validDesktopId(argument)) return .{ .ok = false, .status = "Invalid desktop ID" };
-        const ok = spawn(&.{ "/usr/lib/redbean/uninstall", try z(arena, argument) });
-        return .{ .ok = ok, .status = if (ok) "Opening package manager" else "Package manager unavailable" };
-    }
     if (eql(id, "launcher.files")) {
         const ok = try launchDesktop(arena, "pcmanfm-qt.desktop");
         return .{ .ok = ok, .status = if (ok) "Files opened" else "Files unavailable" };
@@ -379,11 +374,6 @@ fn action(arena: std.mem.Allocator, id: []const u8, argument: []const u8) !Reply
         else if (eql(id, "session.logout")) .{ .argv = &.{"/usr/local/libexec/dinx-logout"}, .label = "Logging out" }
         else if (eql(id, "session.shutdown")) .{ .argv = &.{ "/usr/bin/loginctl", "poweroff" }, .label = "Shutting down" }
         else if (eql(id, "session.restart")) .{ .argv = &.{ "/usr/bin/loginctl", "reboot" }, .label = "Restarting" }
-        // River 0.5 provides neither riverctl nor the old tag-control API.
-        // Never claim success for commands that this session cannot execute.
-        else if (eql(id, "focus.previous") or eql(id, "focus.next") or
-            eql(id, "workspace.previous") or eql(id, "workspace.next") or eql(id, "workspace.scroll"))
-            return .{ .ok = false, .status = "River window controls unavailable" }
         else if (eql(id, "audio.volume_up")) .{ .argv = &.{ "/usr/bin/wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "5%+" }, .label = "Volume up" }
         else if (eql(id, "audio.volume_down")) .{ .argv = &.{ "/usr/bin/wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-" }, .label = "Volume down" }
         else if (eql(id, "audio.toggle_mute")) .{ .argv = &.{ "/usr/bin/wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle" }, .label = "Mute toggled" }
@@ -393,8 +383,7 @@ fn action(arena: std.mem.Allocator, id: []const u8, argument: []const u8) !Reply
         else if (eql(id, "system.bluetooth")) .{ .argv = &.{"/usr/bin/blueman-manager"}, .label = "Bluetooth settings" }
         else if (eql(id, "system.audio")) .{ .argv = &.{"/usr/bin/pwvucontrol"}, .label = "Audio settings" }
         else if (eql(id, "system.packages")) .{ .argv = &.{"/usr/bin/octopi"}, .label = "Package manager" }
-        else if (eql(id, "system.controls") or eql(id, "notifications.open")) .{ .argv = &.{"/usr/bin/dinxpanel"}, .label = "Control center" }
-        else if (eql(id, "record.toggle")) .{ .argv = &.{"/usr/lib/redbean/screen-record"}, .label = "Recording toggled" }
+        else if (eql(id, "system.controls")) .{ .argv = &.{"/usr/bin/dinxpanel"}, .label = "Control center" }
         else null;
     if (spec) |command| {
         const ok = spawn(command.argv);
@@ -443,7 +432,6 @@ pub fn main(init: std.process.Init) !void {
             try selected.append(arena, args[2]);
         }
         const ok = try saveConfig(arena, path, if (eql(config.mode, "flow")) "flow" else "windows", selected.items);
-        if (ok) _ = spawn(&.{ "/usr/bin/pkill", "-HUP", "dinx-dock" });
         return emit(arena, Reply{ .ok = ok, .status = if (!ok) "Config unavailable" else if (removed) "Unpinned" else "Pinned" });
     }
     return emit(arena, Reply{ .ok = false, .status = "Unknown command" });

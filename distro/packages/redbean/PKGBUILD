@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=redbean
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='DINX River shell implemented with Zig and Qt6/Quickshell'
+arch=(x86_64)
+url='https://github.com/rufl/DINX'
+license=(Apache-2.0)
+depends=(quickshell qt6-declarative qt6-wayland glib2 hicolor-icon-theme)
+makedepends=('zig>=0.17')
+optdepends=('brightnessctl: brightness controls'
+            'wl-screenrec: screen recording'
+            'river-shifttags: tag scrolling')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir"
+  zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
+}
+
+package() {
+  install -Dm755 "$srcdir/stage/bin/redbeanctl" "$pkgdir/usr/bin/redbeanctl"
+  install -Dm755 "$startdir/redbean" "$pkgdir/usr/bin/redbean"
+  install -Dm644 "$startdir/qml/shell.qml" "$pkgdir/usr/share/redbean/shell.qml"
+  install -Dm644 "$startdir/qml/RedbeanButton.qml" "$pkgdir/usr/share/redbean/RedbeanButton.qml"
+  install -Dm644 "$startdir/../../../LICENSE" "$pkgdir/usr/share/licenses/redbean/LICENSE"
+}

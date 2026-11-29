@@ -1,6 +1,7 @@
 # Changelog
 
 Este arquivo registra as mudanças importantes da DINX em linguagem direta. Ele não afirma que o roadmap terminou; a evidência de qualificação e os metadados do release são a fonte de verdade.
+- Substituir o shell GTK4 Morghulis/DINX Dock pelo Redbean com backend Zig e painel Qt6/Quickshell; usar PCManFM-Qt para área de trabalho e diretórios. Empacotar Zenkai 1.7 com atalho Super+Espaço. Outros aplicativos GTK4, inclusive o assistente inicial, permanecem.
 - Separar as saídas do River e dos helpers supervisionados em logs privados por componente, oferecer trechos limitados via `dinx-doctor --logs`, habilitar core dumps opt-in limitados a 64 MiB e tornar não fatais as saídas dos helpers opcionais. Registrar status de saída do first-run e dos helpers; o wizard continua síncrono, então deixá-lo aberto atrasa o shell, mas não faz o supervisor falhar.
 - Remover payloads adicionais exclusivos de build do SquashFS final: ferramentas/dados PO do gettext, ferramentas builder do GTK, `Tools` do Python e dados Valgrind do GTK; preservar os comandos gettext de runtime e utilitários GTK de lançamento/consulta.
 - Corrigir sete regressões do desktop da ISO: validar o D-Bus da sessão live do Calamares antes de ler preferências, direcionar as entradas desktop do PaintFE/Blender/EuroOffice para os wrappers DINX, preparar o perfil do PCManFM com ícones e menu contextual próprio, remover a borda quadrada do KWM ao redor de janelas GTK arredondadas e iniciar o first-run com Orchis-Dark.

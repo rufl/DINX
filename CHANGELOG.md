@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Replace the default Morghulis/DINX Dock GTK4 shell with Redbean's Zig backend and Qt6/Quickshell panel; switch desktop ownership and the directory handler to PCManFM-Qt. Package pinned Zenkai 1.7 and bind Super+Space for its launcher. Other GTK4 applications, including the first-run wizard, remain.
 - Split River and supervised-helper output into private per-component logs, expose bounded log tails through `dinx-doctor --logs`, add opt-in 64 MiB core dumps, and make optional-helper exits non-fatal. Record first-run and helper exit statuses; the first-run wizard remains synchronous, so leaving it open delays shell startup without causing a supervisor failure.
 - Trim additional builder-only payloads from the final SquashFS: gettext PO tooling/data, GTK builder tools, Python source-tree Tools and GTK Valgrind data; preserve runtime gettext commands and GTK launch/query utilities.
 - Fix seven ISO desktop regressions: validate the live Calamares session D-Bus before preference handling, route PaintFE/Blender/EuroOffice desktop entries through their DINX wrappers, seed PCManFM's desktop profile with icons and its own context menu, remove KWM's square compositor border around rounded GTK windows, and start the first-run wizard with Orchis-Dark.

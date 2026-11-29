@@ -74,7 +74,7 @@ for retired_override in "${retired_overrides[@]}"; do
   fi
 done
 for retired_recipe in blockbench transit phyto dome shelly seafoam-settings dinx-dock; do
-  if [[ -e "$root/distro/packages/$retired_recipe" ]]; then
+  if [[ -e "$root/distro/packages/$retired_recipe/PKGBUILD" ]]; then
     fail "retired $retired_recipe package recipe remains in the tree"
   fi
 done

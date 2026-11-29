@@ -21,6 +21,22 @@
             .delay = 300,
         },
         .key = .{
+            // Super+Space opens the Zig/Qt launcher independently of the panel.
+            .{
+                .keysym = "space",
+                .modifiers = .{ .mod4 = true },
+                .event = .{ .click = .{ .pressed = .{
+                    .spawn = .{ .argv = .{ "zenkai" } },
+                } } },
+            },
+            // Super+E opens the Qt file manager.
+            .{
+                .keysym = "e",
+                .modifiers = .{ .mod4 = true },
+                .event = .{ .click = .{ .pressed = .{
+                    .spawn = .{ .argv = .{ "pcmanfm-qt" } },
+                } } },
+            },
             // Alt+Tab  — cycle focus forward (window switcher)
             .{
                 .keysym = "Tab",

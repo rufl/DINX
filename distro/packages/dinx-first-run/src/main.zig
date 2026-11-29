@@ -8,19 +8,8 @@ const allocator = std.heap.c_allocator;
 const version_string = "0.1.0";
 const app_id = "com.dinx.FirstRun";
 const window_title = "DINX | Configuração inicial / Initial setup";
-const morghulis_schema = "com.arkye.morghulis";
-const morghulis_bar_key = "navbar-anchor";
 const dconf_color_scheme_path = "/org/gnome/desktop/interface/color-scheme";
 
-// Five lines: the GTK theme family belongs to gtk-theme-name (resolved by
-// dinx-sync-session-theme), so main.css only carries dock-safe shell tweaks.
-const shell_css =
-    \\/* DINX shell adjustments */
-    \\/* The GTK theme family follows gtk-theme-name. */
-    \\/* dinx-sync-session-theme resolves theme, variant and corners. */
-    \\/* This file carries only dock-safe shell tweaks. */
-    \\.dock { padding: 4px; } window.dinx-shell { font-family: "Noto Sans"; }
-;
 
 const Language = enum {
     en_us,
@@ -99,7 +88,6 @@ const Theme = enum { skeuos, orchis, fluent, jasper };
 const Variant = enum { dark, light };
 const Corners = enum { rounded, square };
 const Bar = enum { top, bottom };
-const Dock = enum { none, left, right, bottom };
 
 const Selections = struct {
     language: Language = .pt_br,
@@ -108,7 +96,6 @@ const Selections = struct {
     variant: Variant = .dark,
     corners: Corners = .rounded,
     bar: Bar = .bottom,
-    dock: Dock = .left,
 
     fn languageCode(self: Selections) []const u8 {
         return switch (self.language) {
@@ -201,14 +188,6 @@ const Selections = struct {
         };
     }
 
-    fn dockName(self: Selections) []const u8 {
-        return switch (self.dock) {
-            .none => "none",
-            .left => "left",
-            .right => "right",
-            .bottom => "bottom",
-        };
-    }
 
     fn colorScheme(self: Selections) []const u8 {
         return switch (self.variant) {
@@ -219,7 +198,7 @@ const Selections = struct {
 
     fn appearanceJson(self: Selections) ![]u8 {
         return std.fmt.allocPrint(allocator,
-            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"{s}","variant":"{s}","corners":"{s}","bar":"{s}","dock":"{s}"}}
+            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"{s}","variant":"{s}","corners":"{s}","bar":"{s}"}}
         , .{
             self.languageCode(),
             self.locale(),
@@ -229,7 +208,6 @@ const Selections = struct {
             self.variantName(),
             self.cornersName(),
             self.barName(),
-            self.dockName(),
         });
     }
 
@@ -294,13 +272,6 @@ fn parseBar(value: []const u8) ?Bar {
     return null;
 }
 
-fn parseDock(value: []const u8) ?Dock {
-    if (std.mem.eql(u8, value, "none")) return .none;
-    if (std.mem.eql(u8, value, "left")) return .left;
-    if (std.mem.eql(u8, value, "right")) return .right;
-    if (std.mem.eql(u8, value, "bottom")) return .bottom;
-    return null;
-}
 
 fn presetString(root: std.json.Value, key: []const u8) ?[]const u8 {
     if (root != .object) return null;
@@ -328,16 +299,12 @@ fn applyPreset(root: std.json.Value, selections: *Selections) void {
     if (presetString(root, "bar")) |value| {
         if (parseBar(value)) |parsed| selections.bar = parsed;
     }
-    if (presetString(root, "dock")) |value| {
-        if (parseDock(value)) |parsed| selections.dock = parsed;
-    }
 }
 
 const Paths = struct {
     marker: []const u8,
     appearance: []const u8,
     installer_preferences: []const u8,
-    shell_css: []const u8,
 };
 
 /// Absolute environment values only: a relative or empty base has no safe
@@ -365,7 +332,6 @@ fn resolvePaths(environ: *std.process.Environ.Map) ?Paths {
         .marker = join(arena, state_home, "/dinx/desktop-first-run-complete") orelse return null,
         .appearance = join(arena, config_home, "/dinx/appearance.json") orelse return null,
         .installer_preferences = join(arena, config_home, "/dinx/installer-preferences.json") orelse return null,
-        .shell_css = join(arena, config_home, "/morghulis/main.css") orelse return null,
     };
 }
 
@@ -451,25 +417,6 @@ fn programAvailable(name: [*:0]const u8) bool {
     return true;
 }
 
-fn barAnchorSchemaAvailable() bool {
-    const source = c.g_settings_schema_source_get_default() orelse return false;
-    const schema = c.g_settings_schema_source_lookup(source, morghulis_schema, 1) orelse return false;
-    defer c.g_settings_schema_unref(schema);
-    return c.g_settings_schema_has_key(schema, morghulis_bar_key) != 0;
-}
-
-fn applyBarSetting(bar: Bar) void {
-    // g_settings_new aborts when the schema id is unknown, so the explicit
-    // schema and key lookup is what keeps a system without Morghulis alive.
-    if (!barAnchorSchemaAvailable()) return;
-    const settings = c.g_settings_new(morghulis_schema) orelse return;
-    defer c.g_object_unref(@ptrCast(settings));
-    const anchor: [*:0]const u8 = switch (bar) {
-        .top => "top",
-        .bottom => "bottom",
-    };
-    _ = c.g_settings_set_string(settings, morghulis_bar_key, anchor);
-}
 
 fn applyDconfColorScheme(selections: Selections) void {
     if (!programAvailable("dconf")) return;
@@ -478,9 +425,6 @@ fn applyDconfColorScheme(selections: Selections) void {
     spawnIgnored(&.{ "dconf", "write", dconf_color_scheme_path, value.ptr }, true);
 }
 
-fn reloadDock() void {
-    spawnIgnored(&.{ "/usr/bin/pkill", "-HUP", "dinx-dock" }, false);
-}
 
 fn applyFirstRunTheme() void {
     c.adw_style_manager_set_color_scheme(
@@ -538,10 +482,6 @@ const App = struct {
     corners_button: ?*c.GtkCheckButton = null,
     bar_top_button: ?*c.GtkCheckButton = null,
     bar_bottom_button: ?*c.GtkCheckButton = null,
-    dock_none_button: ?*c.GtkCheckButton = null,
-    dock_left_button: ?*c.GtkCheckButton = null,
-    dock_right_button: ?*c.GtkCheckButton = null,
-    dock_bottom_button: ?*c.GtkCheckButton = null,
 
     /// Reads the live widget state into the selection record.
     fn collect(self: *App) void {
@@ -568,18 +508,6 @@ const App = struct {
         if (self.bar_top_button) |button| {
             self.selections.bar = if (c.gtk_check_button_get_active(button) != 0) .top else .bottom;
         }
-        if (self.dock_none_button) |button| {
-            if (c.gtk_check_button_get_active(button) != 0) self.selections.dock = .none;
-        }
-        if (self.dock_left_button) |button| {
-            if (c.gtk_check_button_get_active(button) != 0) self.selections.dock = .left;
-        }
-        if (self.dock_right_button) |button| {
-            if (c.gtk_check_button_get_active(button) != 0) self.selections.dock = .right;
-        }
-        if (self.dock_bottom_button) |button| {
-            if (c.gtk_check_button_get_active(button) != 0) self.selections.dock = .bottom;
-        }
     }
 
     /// Writes every output, applies the shell settings, and leaves the marker
@@ -597,9 +525,6 @@ const App = struct {
                 writePrivateFileAtomic(self.io, self.paths.installer_preferences, json);
             } else |_| {}
         }
-        applyBarSetting(selections.bar);
-        reloadDock();
-        writePrivateFileAtomic(self.io, self.paths.shell_css, shell_css);
         applyDconfColorScheme(selections);
         writePrivateFileAtomic(self.io, self.paths.marker, "");
     }
@@ -713,15 +638,8 @@ const App = struct {
         const bar_page = self.makePage("bar", "Barra / Bar") orelse return;
         self.bar_top_button = self.addCheck(bar_page, "Barra superior / Top bar", null, false);
         self.bar_bottom_button = self.addCheck(bar_page, "Barra inferior / Bottom bar", self.bar_top_button, true);
-        self.addButton(bar_page, "Continuar / Continue", &onBarContinue);
+        self.addButton(bar_page, "Aplicar / Apply", &onApplyClicked);
 
-        // P5 dock plus the single Apply action that commits the wizard.
-        const dock_page = self.makePage("dock", "Dock") orelse return;
-        self.dock_none_button = self.addCheck(dock_page, "Nenhum / None", null, false);
-        self.dock_left_button = self.addCheck(dock_page, "Esquerda / Left", self.dock_none_button, true);
-        self.dock_right_button = self.addCheck(dock_page, "Direita / Right", self.dock_none_button, false);
-        self.dock_bottom_button = self.addCheck(dock_page, "Inferior / Bottom", self.dock_none_button, false);
-        self.addButton(dock_page, "Aplicar / Apply", &onApplyClicked);
 
         c.adw_toolbar_view_set_content(@ptrCast(toolbar), stack_widget);
         c.adw_application_window_set_content(window, toolbar);
@@ -817,9 +735,6 @@ fn onAppearanceContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).gotoPage("bar");
 }
 
-fn onBarContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).gotoPage("dock");
-}
 
 fn onApplyClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     const app = asApp(data);

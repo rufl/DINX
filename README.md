@@ -81,21 +81,9 @@ O software BC-250 não é instalado na ISO genérica; os pacotes estão no repos
 
 O [limite por arquivo de release do GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) é **2 GiB** (`2.147.483.648` bytes). ISOs acima dele usam a entrega dividida (`.iso.part-*` + `.iso.parts.json`); o alias rolante de ISO direta só avança quando uma release qualifica com imagem única abaixo do limite. [Critérios completos no roadmap](docs/pt-BR/roadmap.md).
 
-## Morghulis — shell da sessão
+## Redbean — shell da sessão
 
-O **Morghulis** é o shell da área de trabalho Wayland da DINX para a sessão River + KWM. É construído sobre **Astal** com **GTK4/libadwaita** e compila sem **libgtop** (removido dos repositórios Artix em 2026); o uptime é lido de `/proc/uptime` por um patch da DINX.
-
-| Item | Estado |
-|------|--------|
-| Versão pina | `0.14.0` (`MORGHULIS_VERSION` em `distro/packages/morghulis/source.env`) |
-| Pin da fonte | `archive/refs/tags/v0.14.0.tar.gz` (arquivo de tag, não o asset de release; o asset publicado não tem `meson.build`) |
-| Dependência libgtop | Tornada opcional (`required: false`) e removida do uso em tempo de execução |
-| Construção ISO | Passa na etapa 60 do P0 (`dinx-build-timing package=morghulis exit_status=0`) |
-| Papel na sessão | Barra de status (NavBar), runner, menu rápido, OSD e menu de energia; o KWM é compilado com `-Dbar=false`, então sua própria barra não é usada |
-| Âncora da barra | Controlada pela chave GSettings `com.arkye.morghulis navbar-anchor`, gravada pelo assistente de primeira execução e recarregada via SIGHUP |
-| Recuperação de tema | `dinx-river-session` exporta `DINX_COLOR_SCHEME=dark` e `DINTOR_THEME=prefer-dark` como defaults de recuperação |
-
-Não há nenhum pacote chamado "redbean" na árvore DINX; o shell da sessão é o **Morghulis** acima.
+**Redbean** é o shell da sessão River + KWM: backend em Zig, painel e menu inicial em Qt6/Quickshell. A barra do KWM está desativada. O arquivo de aparência da primeira execução define a posição superior ou inferior do painel. PCManFM-Qt gerencia a área de trabalho e os diretórios; Zenkai é um lançador adicional. O assistente da primeira execução e outros aplicativos DINX ainda usam GTK4.
 ## Instalação rápida
 
 1. Baixe a [ISO direta mais recente](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) e seu [arquivo SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512).

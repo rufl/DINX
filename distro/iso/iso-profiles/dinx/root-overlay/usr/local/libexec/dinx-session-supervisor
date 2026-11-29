@@ -170,8 +170,8 @@ start_required wm kwm
 start_required shikane shikane
 start_required policykit lxqt-policykit-agent
 start_required idle "$libexec_dir/dinx-idle"
-# The wizard is intentionally synchronous: Morghulis reads its navbar anchor
-# at construction. A visible first-run window can therefore delay shell start.
+# Apply appearance and locale before Redbean reads its bar placement.
+# The wizard remains non-fatal so a dismissed first-run screen cannot block login.
 # Keep it non-fatal, but preserve its output and exact exit status.
 first_run_helper=${DINX_FIRST_RUN_HELPER:-$libexec_dir/dinx-desktop-first-run}
 if [ -x "$first_run_helper" ]; then
@@ -188,22 +188,8 @@ if [ -r "$session_env" ]; then
     # shellcheck disable=SC1090
     . "$session_env"
 fi
-# Morghulis is the DINX bar: force its selected anchor before construction so
-# the first-run result is applied even when the wizard could not reach dconf.
-if command -v gsettings >/dev/null 2>&1 \
-    && gsettings writable com.arkye.morghulis navbar-anchor >/dev/null 2>&1; then
-    bar_anchor=bottom
-    appearance=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/dinx/appearance.json
-    if command -v jq >/dev/null 2>&1 && [ -r "$appearance" ]; then
-        bar_anchor=$(jq -er '.bar | select(. == "top" or . == "bottom")' "$appearance" 2>/dev/null) || bar_anchor=bottom
-    fi
-    gsettings set com.arkye.morghulis navbar-anchor "$bar_anchor" >/dev/null 2>&1 \
-        || log "bar anchor update failed: $bar_anchor"
-fi
-start_required shell morghulis
-start_optional dock dinx-dock
-# The desktop surface is a required part of the main session: without this
-# child PCManFM cannot provide desktop icons or the right-click menu.
+start_required shell redbean
+# PCManFM-Qt owns the desktop surface and its context menu.
 start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"
 start_optional bc250 bc250-control-centerd
 # KWM is supervised above as a required session component. Its default build

@@ -36,11 +36,12 @@ rootfs:
     - river
     - kwm
     - kwim
-    - morghulis
-    - dinx-dock
+    - redbean
+    - quickshell
+    - zenkai
     - dinx-first-run
     - greetd-agreety
-    - pcmanfm
+    - pcmanfm-qt
     - e2fsprogs
     - efibootmgr
     - elogind

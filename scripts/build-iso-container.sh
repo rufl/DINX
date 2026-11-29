@@ -295,7 +295,7 @@ trap finish EXIT
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
                 case "$package_name" in
-                  dinitui|dinxpanel|dinx-dock|dinx-first-run)
+                  dinitui|dinxpanel|redbean|dinx-first-run)
                     # These packages build directly from checked-in source trees.
                     ;;
                   *)
@@ -482,21 +482,13 @@ trap finish EXIT
               pacman_install_local \
                 "$package_repo"/kwm-*.pkg.tar.zst \
                 "$package_repo"/kwim-*.pkg.tar.zst
-              # Morghulis desktop shell chain. Each step is installed locally before the
-              # next builds, because astal-tray resolves appmenu-glib-translator and
-              # Morghulis resolves the astal libraries through pkg-config at build time.
-              # blueprint-compiler is not in the builder image manifest and makepkg runs
-              # --nodeps, so morghulis would fail at meson setup without it here.
-              pacman_sync_install \
-                vala gobject-introspection glib2-devel dart-sass json-glib \
-                networkmanager wireplumber gsound libportal \
-                blueprint-compiler
-              build_package appmenu-glib-translator
-              pacman_install_local "$package_repo"/appmenu-glib-translator-*.pkg.tar.zst
-              build_package astal
-              pacman_install_local "$package_repo"/astal-*.pkg.tar.zst
-              build_package morghulis
-              pacman_install_local "$package_repo"/morghulis-*.pkg.tar.zst
+              # Redbean is a Zig backend plus a Quickshell Qt6 layer-shell UI.
+              # Explicit dependencies are required because makepkg runs --nodeps.
+              pacman_sync_install quickshell pcmanfm-qt qt6-declarative qt6-wayland
+              build_package redbean
+              pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
+              build_package zenkai
+              pacman_install_local "$package_repo"/zenkai-*.pkg.tar.zst
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
               # explicitly because makepkg runs --nodeps.
               pacman_sync_install \
@@ -534,14 +526,9 @@ trap finish EXIT
                 pacman_install_local "$package_repo/$blender_package"
                 printf 'dinx-build-timing phase=blender-source-bootstrap package=%s\n' "$blender_package"
               fi
-              # First-party desktop shell components: the layer-shell dock and the
-              # GTK4 first-run wizard. Both build from checked-in Zig sources with
-              # the builder's Zig 0.17 toolchain, so no upstream download happens.
-              build_package dinx-dock
+              # The first-run wizard is built from checked-in sources.
               build_package dinx-first-run
-              pacman_install_local \
-                "$package_repo"/dinx-dock-*.pkg.tar.zst \
-                "$package_repo"/dinx-first-run-*.pkg.tar.zst
+              pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good
               build_package dinx-noto-latin

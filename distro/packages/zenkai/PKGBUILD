@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=zenkai
+pkgver=1.7
+pkgrel=1
+pkgdesc='Zig and Qt6 keyboard-first app launcher for DINX'
+arch=(x86_64)
+url='https://github.com/dayvster/zenkai'
+license=(GPL-3.0-only)
+depends=(qt6-base qt6-svg qt6-wayland)
+optdepends=('wl-clipboard: Wayland clipboard history'
+            'xdg-utils: open URLs and files')
+source=("zenkai-v${pkgver}-linux-x64.tar.gz::https://github.com/dayvster/zenkai/releases/download/v${pkgver}/zenkai-v${pkgver}-linux-x64.tar.gz")
+sha256sums=('307c8abd7cfebaa6b8e45363f58c36a6c03abc247ffb5553b2b61d15ae88d5b8')
+
+package() {
+  local bundle="$srcdir/zenkai-v${pkgver}-linux-x64"
+  install -Dm755 "$bundle/zenkai" "$pkgdir/usr/bin/zenkai"
+  install -Dm644 "$bundle/zenkai.desktop" "$pkgdir/usr/share/applications/zenkai.desktop"
+  install -Dm644 "$bundle/zenkai.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/zenkai.png"
+  install -d "$pkgdir/usr/share/zenkai"
+  install -Dm644 "$bundle/LICENCE.md" "$pkgdir/usr/share/licenses/zenkai/LICENCE.md"
+  install -Dm644 "$bundle/README.md" "$pkgdir/usr/share/doc/zenkai/README.md"
+  cp -a "$bundle/external/plugins" "$pkgdir/usr/share/zenkai/"
+  cp -a "$bundle/external/translations" "$pkgdir/usr/share/zenkai/"
+}

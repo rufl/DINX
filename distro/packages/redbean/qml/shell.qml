@@ -36,16 +36,12 @@ ShellRoot {
         "brightness up": "display.brightness_up", "brightness down": "display.brightness_down",
         "network": "system.network", "bluetooth": "system.bluetooth",
         "audio": "system.audio", "packages": "system.packages",
-        "control center": "system.controls", "notifications": "notifications.open",
-        "record": "record.toggle", "tags": "workspace.scroll"
+        "control center": "system.controls", "notifications": "notifications.open"
     })
     readonly property var quickActions: [
-        { label: "Focus prev", id: "focus.previous" }, { label: "Focus next", id: "focus.next" },
-        { label: "Workspace prev", id: "workspace.previous" }, { label: "Workspace next", id: "workspace.next" },
         { label: "Volume −", id: "audio.volume_down" }, { label: "Volume +", id: "audio.volume_up" },
         { label: "Mute", id: "audio.toggle_mute" }, { label: "Bright −", id: "display.brightness_down" },
-        { label: "Bright +", id: "display.brightness_up" }, { label: "Record", id: "record.toggle" },
-        { label: "Tags", id: "workspace.scroll" }, { label: "Network", id: "system.network" },
+        { label: "Bright +", id: "display.brightness_up" }, { label: "Network", id: "system.network" },
         { label: "Bluetooth", id: "system.bluetooth" }, { label: "Audio", id: "system.audio" },
         { label: "Packages", id: "system.packages" }, { label: "Controls", id: "system.controls" }
     ]
@@ -280,11 +276,6 @@ ShellRoot {
                 onTriggered: root.toggleMenu(true)
             }
             RedbeanButton {
-                label: root.workspace
-                compact: true
-                onTriggered: root.runAction("workspace.next")
-            }
-            RedbeanButton {
                 label: root.volume < 0 ? "Audio" : (root.muted ? "Muted " : "Vol ") + root.volume + "%"
                 compact: true
                 onTriggered: root.runAction("audio.toggle_mute")
@@ -320,6 +311,12 @@ ShellRoot {
                     Text { text: "Apps, settings, files and system controls"; color: "#abc3be"; font.pixelSize: 12 }
                 }
                 RedbeanButton { label: root.mode === "windows" ? "Switch to Flow" : "Switch to Windows"; onTriggered: root.changeMode() }
+                RedbeanButton {
+                    visible: root.mode === "windows" && menu.height < 550
+                    label: root.category + " ›"
+                    compact: true
+                    onTriggered: root.category = root.categories[(root.categories.indexOf(root.category) + 1) % root.categories.length]
+                }
                 RedbeanButton { label: "Close"; onTriggered: root.menuOpen = false }
             }
             Rectangle {
@@ -366,7 +363,7 @@ ShellRoot {
                 Layout.fillHeight: true
                 spacing: 12
                 ColumnLayout {
-                    visible: root.mode === "windows"
+                    visible: root.mode === "windows" && menu.height >= 550
                     Layout.preferredWidth: visible ? 128 : 0
                     Layout.fillHeight: true
                     spacing: 4
@@ -438,12 +435,6 @@ ShellRoot {
                                     compact: true
                                     label: entry.pinned ? "Unpin" : "Pin"
                                     onTriggered: root.togglePin(entry.id)
-                                }
-                                RedbeanButton {
-                                    visible: entry.kind === "app"
-                                    compact: true
-                                    label: "Manage"
-                                    onTriggered: root.runAction("app.manage", entry.id, true)
                                 }
                             }
                         }

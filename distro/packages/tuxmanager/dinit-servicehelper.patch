@@ -1,0 +1,176 @@
+--- a/src/os/servicehelper.h
++++ b/src/os/servicehelper.h
+@@ -61,6 +61,17 @@
+             static bool ManageUnit(const QString &unit,
+                                    UnitAction     action,
+                                    QString       *error = nullptr);
++            static bool IsDinitAvailable(QString *reason = nullptr);
++            static bool RunDinitctl(const QStringList &args,
++                                    QString          &stdoutText,
++                                    QString          &stderrText,
++                                    int              &exitCode,
++                                    int               timeoutMs = 8000);
++            static bool ListServicesViaDinitctl(QList<ServiceRecord> &records,
++                                                QString              *error = nullptr);
++            static bool ManageUnitViaDinitctl(const QString &unit,
++                                              UnitAction     action,
++                                              QString       *error = nullptr);
+ 
+         private:
+             ServiceHelper() = delete;
+--- a/src/os/servicehelper.cpp
++++ b/src/os/servicehelper.cpp
+@@ -22,6 +22,7 @@
+ #include <dlfcn.h>
+ #include <QFileInfo>
+ #include <QProcess>
++#include <QRegularExpression>
+ #include <QStandardPaths>
+ 
+ using namespace OS;
+@@ -322,6 +323,8 @@
+     QString reason;
+     if (!IsSystemdAvailable(&reason))
+     {
++        if (IsDinitAvailable())
++            return ManageUnitViaDinitctl(unit, action, error);
+         if (error)
+             *error = reason;
+         return false;
+@@ -422,3 +425,104 @@
+     LOG_DEBUG(QString("Managed service %1 via systemctl fallback").arg(unit));
+     return true;
+ }
++bool ServiceHelper::IsDinitAvailable(QString *reason)
++{
++    const QString exe = QStandardPaths::findExecutable("dinitctl");
++    if (exe.isEmpty())
++    {
++        if (reason)
++            *reason = QObject::tr("dinitctl not found");
++        return false;
++    }
++    if (reason)
++        reason->clear();
++    return true;
++}
++
++bool ServiceHelper::RunDinitctl(const QStringList &args, QString &stdoutText, QString &stderrText, int &exitCode, int timeoutMs)
++{
++    stdoutText.clear();
++    stderrText.clear();
++    exitCode = -1;
++    const QString exe = QStandardPaths::findExecutable("dinitctl");
++    if (exe.isEmpty())
++    {
++        stderrText = QObject::tr("dinitctl not found");
++        return false;
++    }
++    QProcess process;
++    process.start(exe, args);
++    if (!process.waitForStarted(500))
++    {
++        stderrText = QObject::tr("Failed to start dinitctl");
++        return false;
++    }
++    if (!process.waitForFinished(timeoutMs))
++    {
++        process.kill();
++        process.waitForFinished(200);
++        stderrText = QObject::tr("dinitctl timed out");
++        return false;
++    }
++    stdoutText = QString::fromUtf8(process.readAllStandardOutput());
++    stderrText = QString::fromUtf8(process.readAllStandardError());
++    exitCode = process.exitCode();
++    return process.exitStatus() == QProcess::NormalExit;
++}
++
++bool ServiceHelper::ListServicesViaDinitctl(QList<ServiceRecord> &records, QString *error)
++{
++    records.clear();
++    QString stdoutText;
++    QString stderrText;
++    int exitCode = -1;
++    if (!RunDinitctl({"list"}, stdoutText, stderrText, exitCode) || exitCode != 0)
++    {
++        if (error)
++            *error = stderrText.trimmed().isEmpty() ? QObject::tr("Unable to query services via dinitctl") : stderrText.trimmed();
++        return false;
++    }
++    const QRegularExpression lineRe("^\\s*(\\S+)\\s+\\(([^)]+)\\)(?:\\s+\\[(\\d+)\\])?\\s*(.*)$");
++    for (const QString &rawLine : stdoutText.split('\n', Qt::SkipEmptyParts))
++    {
++        const QRegularExpressionMatch match = lineRe.match(rawLine);
++        if (!match.hasMatch())
++            continue;
++        ServiceRecord record;
++        record.unit = match.captured(1);
++        record.loadState = "loaded";
++        record.activeState = match.captured(2);
++        record.subState = match.captured(2);
++        record.description = match.captured(4).trimmed();
++        records.append(record);
++    }
++    if (error)
++        error->clear();
++    return true;
++}
++
++bool ServiceHelper::ManageUnitViaDinitctl(const QString &unit, UnitAction action, QString *error)
++{
++    QString verb;
++    switch (action)
++    {
++        case UnitAction::Start: verb = "start"; break;
++        case UnitAction::Stop: verb = "stop"; break;
++        case UnitAction::Restart:
++        case UnitAction::TryRestart:
++        case UnitAction::Reload:
++        case UnitAction::ReloadOrRestart: verb = "restart"; break;
++    }
++    QString stdoutText;
++    QString stderrText;
++    int exitCode = -1;
++    if (!RunDinitctl({verb, unit}, stdoutText, stderrText, exitCode, kSystemctlManageTimeoutMs) || exitCode != 0)
++    {
++        if (error)
++            *error = stderrText.trimmed().isEmpty() ? QObject::tr("dinitctl %1 %2 failed").arg(verb, unit) : stderrText.trimmed();
++        return false;
++    }
++    if (error)
++        error->clear();
++    return true;
++}
+--- a/src/os/service.cpp
++++ b/src/os/service.cpp
+@@ -30,8 +30,29 @@
+     QString reason;
+     if (!ServiceHelper::IsSystemdAvailable(&reason))
+     {
++        QString dinitReason;
++        if (!ServiceHelper::IsDinitAvailable(&dinitReason))
++        {
++            if (error)
++                *error = reason;
++            return out;
++        }
++        QList<ServiceHelper::ServiceRecord> rows;
++        if (!ServiceHelper::ListServicesViaDinitctl(rows, error))
++            return out;
++        out.reserve(rows.size());
++        for (const auto &r : rows)
++        {
++            Service s;
++            s.Unit = r.unit;
++            s.Description = r.description;
++            s.LoadState = r.loadState;
++            s.ActiveState = r.activeState;
++            s.SubState = r.subState;
++            out.append(s);
++        }
+         if (error)
+-            *error = reason;
++            error->clear();
+         return out;
+     }

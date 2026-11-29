@@ -5,15 +5,21 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 groups="$root/distro/iso/iso-profiles/dinx/feature-groups.json"
 pkg="$root/distro/packages/tuxmanager/PKGBUILD"
+patch_file="$root/distro/packages/tuxmanager/dinit-servicehelper.patch"
 source_env="$root/distro/packages/tuxmanager/source.env"
 builder="$root/scripts/build-iso-container.sh"
 workflow="$root/.github/workflows/p0-iso.yml"
 iso_check="$root/scripts/check-iso-content.sh"
 fail() { printf 'tuxmanager_contract: %s\n' "$*" >&2; exit 1; }
 
-for path in "$profile" "$groups" "$pkg" "$source_env" "$builder" "$workflow" "$iso_check"; do
+for path in "$profile" "$groups" "$pkg" "$source_env" "$patch_file" "$builder" "$workflow" "$iso_check"; do
   [[ -r "$path" ]] || fail "missing ${path#$root/}"
 done
+grep -Fq 'patch -Np1 -i "$startdir/dinit-servicehelper.patch"' "$pkg" \
+  || fail 'PKGBUILD does not apply the dinit service patch'
+grep -Fq 'IsDinitAvailable' "$patch_file" || fail 'dinit availability support is missing'
+grep -Fq 'ListServicesViaDinitctl' "$patch_file" || fail 'dinit service listing support is missing'
+grep -Fq 'ManageUnitViaDinitctl' "$patch_file" || fail 'dinit service management support is missing'
 source "$source_env"
 [[ "$TUXMANAGER_VERSION" == 1.1.0 ]] || fail 'TuxManager version changed without a reviewed pin'
 [[ "$TUXMANAGER_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail 'TuxManager source checksum is invalid'

@@ -130,6 +130,7 @@ rootfs:
     - swaylock
     - wlopm
     - haruna
+    - obs-studio
     - upower
     - usbutils
     - wl-clipboard

@@ -318,6 +318,9 @@ required_paths=(
   usr/share/applications/io.missioncenter.MissionCenter.desktop
   usr/share/metainfo/io.missioncenter.MissionCenter.metainfo.xml
   usr/share/licenses/mission-center/COPYING
+  usr/bin/obs
+  usr/share/applications/com.obsproject.Studio.desktop
+  usr/share/metainfo/com.obsproject.Studio.metainfo.xml
   usr/bin/gparted
   usr/share/polkit-1/actions/org.gnome.gparted.policy
   usr/bin/shikane

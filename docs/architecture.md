@@ -99,7 +99,7 @@ The supervisor waits for Wayland and session D-Bus, applies first-run appearance
 
 Morghulis first use asks for the light/dark variant and saves it in `~/.config/morghulis/preferences.json`; the session synchronizer reapplies it to GTK/Qt at login. PCManFM owns the desktop and is the default `inode/directory` handler.
 
-Installed login uses greetd and agreety. The selectable session is `River + KWM + Redbean (DINX)`; no alternate shell starts automatically.
+Installed login uses greetd and `dinx-greeter` (native Zig + Qt6/LayerShellQt Wayland greeter running inside River + KWM). The selectable session is `River + KWM + Redbean (DINX)`; no alternate shell starts automatically.
 
 Live and newly installed session accounts receive `render` group access: `dinx-live-autologin` appends `dinx` to the group during live boot preparation and Calamares' `users.conf` grants it to the installed user. The graphics helper binds to the driver behind each accessible DRM render node rather than to DRM card order, and `dinx-graphics-environment.sh` applies the resulting profile: QEMU `virtio_gpu`/virgl selects `virtual-gl` with `WLR_RENDERER=gles2`; VirtualBox VMSVGA (`vmwgfx`) and legacy `vboxvideo` select `cpu` with `WLR_RENDERER=pixman` because VirtualBox's llvmpipe Vulkan device cannot be matched to its DRM render node; no accessible render node, `qxl`, `bochs`, `simpledrm` and `cirrus` select `cpu` with `WLR_RENDERER=pixman`; and any other driver selects `hardware` with no override. `GSK_RENDERER` is a…
 

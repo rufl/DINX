@@ -8,7 +8,7 @@ import Quickshell.Services.SystemTray
 ShellRoot {
     id: root
 
-    property bool panelTop: false
+    property bool panelTop: true
     property bool menuOpen: false
     property bool alertsOpen: false
     property string mode: "windows"

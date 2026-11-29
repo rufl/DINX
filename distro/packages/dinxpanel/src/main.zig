@@ -208,9 +208,9 @@ const App = struct {
         _ = c.gtk_stack_add_titled(@ptrCast(stack), hardware, "hardware", "Hardware");
 
         const system = makePage("System tools", "Common desktop utilities are one click away; privileged changes stay inside their native authorization flows.");
-        appendAction(system, "System monitor", "Open Mission Center for CPU, memory, disk, network and GPU usage", &onMissionCenterClicked, self);
-        appendAction(system, "File manager", "Open the DINX PCManFM desktop and file manager", &onFileManagerClicked, self);
-        appendAction(system, "PCManFM desktop preferences", "Open PCManFM's desktop and wallpaper preferences", &onPcmanfmPreferencesClicked, self);
+        appendAction(system, "System monitor", "Open TuxManager for CPU, memory, disk, network and dinit service monitoring", &onMissionCenterClicked, self);
+        appendAction(system, "File manager", "Open the DINX PCManFM-Qt desktop and file manager", &onFileManagerClicked, self);
+        appendAction(system, "PCManFM desktop preferences", "Open PCManFM-Qt's desktop and wallpaper preferences", &onPcmanfmPreferencesClicked, self);
         appendAction(system, "Disks & mounts", "Open Pori for removable media and mount management", &onPoriClicked, self);
         appendAction(system, "Partition editor", "Open GParted for explicit disk partitioning", &onGpartedClicked, self);
         appendAction(system, "Archive manager", "Open File Roller for archive operations", &onFileRollerClicked, self);
@@ -221,6 +221,7 @@ const App = struct {
         appendAction(tools, "Open Dintor", "Open the DINX text editor", &onDintorClicked, self);
         appendAction(tools, "Edit Redbean settings", "Open the persisted Redbean mode and pin configuration", &onRedbeanSettingsClicked, self);
         appendAction(tools, "Edit KWM config", "Open the persistent KWM configuration", &onKwmConfigClicked, self);
+        appendAction(tools, "Refresh DINX Dock", "Reload dock launchers after Redbean pin changes", &onDockRefreshClicked, self);
         _ = c.gtk_stack_add_titled(@ptrCast(stack), tools, "tools", "DINX tools");
 
         const session = makePage("Session", "Read-only diagnostics and safe session actions for the running River/KWM desktop.");
@@ -827,7 +828,7 @@ fn onWallpaperSelected(source: *c.GObject, result: *c.GAsyncResult, data: ?*anyo
         defer c.g_object_unref(@ptrCast(selected));
         if (c.g_file_get_path(selected)) |path| {
             defer c.g_free(path);
-            app.launch(&.{ "pcmanfm", "-w", std.mem.span(path), "--wallpaper-mode=crop" });
+            app.launch(&.{ "pcmanfm-qt", "-w", std.mem.span(path), "--wallpaper-mode=crop" });
         } else {
             app.setStatusError("Selected wallpaper has no local path");
         }
@@ -853,18 +854,21 @@ fn onThemeRefreshClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 }
 
 fn onPcmanfmPreferencesClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "pcmanfm", "--desktop-pref" });
+    asApp(data).launch(&.{ "pcmanfm-qt", "--desktop-pref" });
 }
 
 fn onKwmConfigClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).launch(&.{ "deetty", "-e", "dintor", ".config/kwm/config.zon" });
 }
+fn onDockRefreshClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "pkill", "-HUP", "dinx-dock" });
+}
 fn onMissionCenterClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{"missioncenter"});
+    asApp(data).launch(&.{"tux-manager"});
 }
 
 fn onFileManagerClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{"pcmanfm"});
+    asApp(data).launch(&.{"pcmanfm-qt"});
 }
 
 fn onPoriClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
@@ -1013,18 +1017,19 @@ fn applyTheme() void {
     const provider = c.gtk_css_provider_new() orelse return;
     defer c.g_object_unref(@ptrCast(provider));
     const css =
-        ".dinx-shell { background-color: @window_bg_color; color: @window_fg_color; }\n" ++
-        ".dinx-sidebar { background-color: @view_bg_color; border-right: 1px solid @borders; }\n" ++
-        ".dinx-brand { color: @accent_color; font-size: 1.45rem; font-weight: 800; }\n" ++
+        "window.background { background-color: #0b0d12; }\n" ++
+        ".dinx-shell { background-color: #0b0d12; color: #d7dde8; }\n" ++
+        ".dinx-sidebar { background-color: #11151d; border-right: 1px solid #2b3547; }\n" ++
+        ".dinx-brand { color: #8fb8ff; font-size: 1.45rem; font-weight: 800; }\n" ++
         ".dinx-navigation { background-color: transparent; padding: 0 8px; }\n" ++
         ".dinx-nav-row { min-height: 42px; border-radius: 10px; margin: 2px 0; }\n" ++
-        ".dinx-nav-row:selected { background-color: @accent_bg_color; color: @accent_fg_color; }\n" ++
-        ".dinx-nav-row:hover { background-color: @accent_bg_color; }\n" ++
-        ".dinx-page { background-color: @window_bg_color; }\n" ++
+        ".dinx-nav-row:selected { background-color: #8fb8ff; color: #0b0d12; }\n" ++
+        ".dinx-nav-row:hover { background-color: #263249; }\n" ++
+        ".dinx-page { background-color: #0b0d12; }\n" ++
         ".dinx-page-title { font-size: 1.6rem; font-weight: 700; }\n" ++
-        ".dinx-page-subtitle { color: @dim_color; margin-bottom: 12px; }\n" ++
-        "button.dinx-action { min-height: 40px; }\n" ++
-        ".dinx-output { font-family: monospace; background-color: @card_bg_color; color: @view_fg_color; padding: 12px; }\n";
+        ".dinx-page-subtitle { color: #7f8a9c; margin-bottom: 12px; }\n" ++
+        "button.dinx-action { min-height: 40px; background-color: #8fb8ff; color: #0b0d12; }\n" ++
+        ".dinx-output { font-family: monospace; background: #0b0d12; color: #d7dde8; padding: 12px; }\n";
     c.gtk_css_provider_load_from_data(provider, css.ptr, @intCast(css.len));
     const display = c.gdk_display_get_default() orelse return;
     c.gtk_style_context_add_provider_for_display(display, @ptrCast(provider), c.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);

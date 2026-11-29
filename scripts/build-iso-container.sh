@@ -298,7 +298,8 @@ trap finish EXIT
                 local package_dir="/workspace/distro/packages/$package_name"
                 local package_started=$SECONDS
                 local package_output="/tmp/dinx-package-output/$package_name"
-                local package_source_cache="$makepkg_source_cache/$package_name"
+                # Scope downloaded sources by the builder recipe. Broad cache restores can contain a same-named AppImage from an older package pin; makepkg validates it but does not redownload checksum failures.
+                local package_source_cache="$makepkg_source_cache/${package_name}-${package_cache_recipe_sha256}"
                 local package_makepkg_conf="/tmp/dinx-makepkg-$package_name.conf"
                 local status archive archive_name installed_packages_sha256 cache_key force_source_build
                 local -a extra_env=(
@@ -309,7 +310,7 @@ trap finish EXIT
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
                 case "$package_name" in
-                  dinitui|dinxpanel|redbean|dinx-dock|dinx-first-run)
+                  dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run)
                     # These packages build directly from checked-in source trees.
                     ;;
                   *)
@@ -331,6 +332,8 @@ trap finish EXIT
                   extra_env+=("ZIG=$zig016_root/zig")
                 elif [[ "$package_name" == pori ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
+                elif [[ "$package_name" == redbean || "$package_name" == dinx-dock || "$package_name" == dinx-greeter || "$package_name" == dinx-first-run || "$package_name" == dinxpanel || "$package_name" == dinitui ]]; then
+                  extra_env+=("PATH=$zig_root:$PATH")
                 elif [[ "$package_name" == wizp-lean ]]; then
                   extra_env+=("WIZP_PACKAGE_DIR=/tmp/dinx-wizp-lean-package")
                 fi
@@ -491,6 +494,12 @@ trap finish EXIT
               pacman_install_local "$package_repo"/dinx-plymouth-theme-*.pkg.tar.zst
               build_package dinx-live-autologin
               pacman_install_local "$package_repo"/dinx-live-autologin-*.pkg.tar.zst
+              live_autologin_package=$(find "$package_repo" -maxdepth 1 -type f \
+                -name 'dinx-live-autologin-*.pkg.tar.zst' -print -quit)
+              [[ -n "$live_autologin_package" ]]
+              live_autologin_service=$(bsdtar -xOf "$live_autologin_package" \
+                etc/dinit.d/dinx-live-autologin)
+              ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
               build_package dinx-firewalld-dinit
               pacman_install_local "$package_repo"/dinx-firewalld-dinit-*.pkg.tar.zst
               build_package deetty
@@ -507,8 +516,6 @@ trap finish EXIT
               scripts/smoke_calamares_startup.sh
               build_package pori
               pacman_install_local "$package_repo"/pori-*.pkg.tar.zst
-              build_package dinxpanel
-              pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
               build_package shikane
               pacman_install_local "$package_repo"/shikane-*.pkg.tar.zst
               pacman_sync_install wdisplays qt6ct
@@ -525,6 +532,8 @@ trap finish EXIT
               pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
               build_package dinx-dock
               pacman_install_local "$package_repo"/dinx-dock-*.pkg.tar.zst
+              build_package dinx-greeter
+              pacman_install_local "$package_repo"/dinx-greeter-*.pkg.tar.zst
               build_package zenkai
               pacman_install_local "$package_repo"/zenkai-*.pkg.tar.zst
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
@@ -536,52 +545,14 @@ trap finish EXIT
               pacman_install_local "$package_repo"/octopi-*.pkg.tar.zst
               build_package tuxmanager
               pacman_install_local "$package_repo"/tuxmanager-*.pkg.tar.zst
-              # Blender packages are generated on the blender branch and pinned on main.
-              # Bootstrap builds keep the old source recipe until the first generated
-              # release has been published and pinned.
-              blender_stage_dir=$(scripts/lib/stage-blender.sh)
-              if [[ -n "$blender_stage_dir" ]]; then
-                blender_package=$(awk -F= '$1 == "package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
-                blender_full_package=$(awk -F= '$1 == "full_package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
-                cp -- "$blender_stage_dir/$blender_package" "$blender_stage_dir/$blender_full_package" "$package_repo/"
-                GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_package"
-                GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_full_package"
-                pacman_install_local "$package_repo/$blender_package"
-                printf 'dinx-build-timing phase=blender-staged lean=%s full=%s\n' \
-                  "$blender_package" "$blender_full_package"
-              else
-                pacman_sync_install \
-                  alembic boost boost-libs bullet bzip2 ceres-solver cmake cython draco \
-                  eigen fftw fmt freetype2 fribidi gmp git harfbuzz hip-runtime-amd \
-                  libdecor libgl libpng libtiff libwebp libxcursor \
-                  libxml2 libx11 libxi libxrandr llvm ninja manifold ncurses openal \
-                  opencolorio openexr openimageio openjpeg2 openpgl \
-                  patch pkgconf potrace pugixml python python-numpy rubberband \
-                  sdl2 speexdsp tbb wayland wayland-protocols xxd zlib zstd
-                build_package blender
-                blender_package=$(basename -- "$(find "$package_repo" -maxdepth 1 -type f -name 'blender-*.pkg.tar.zst' -print -quit)")
-                blender_full_package=
-                pacman_install_local "$package_repo/$blender_package"
-                printf 'dinx-build-timing phase=blender-source-bootstrap package=%s\n' "$blender_package"
-              fi
+              build_package dinxpanel
+              pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
               # The first-run wizard is built from checked-in sources.
               build_package dinx-first-run
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
-              build_package pori
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good
               build_package dinx-noto-latin
               build_package dinx-gtk-themes
-              build_package dinx-plymouth-theme
-              build_package dinx-live-autologin
-              live_autologin_package=$(find "$package_repo" -maxdepth 1 -type f \
-                -name 'dinx-live-autologin-*.pkg.tar.zst' -print -quit)
-              [[ -n "$live_autologin_package" ]]
-              live_autologin_service=$(bsdtar -xOf "$live_autologin_package" \
-                etc/dinit.d/dinx-live-autologin)
-              live_session_service=$(bsdtar -xOf "$live_autologin_package" \
-                etc/dinit.d/dinx-live-session)
-              ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
-              ! grep -Fq 'waits-for = firewalld' <<<"$live_session_service"
               build_package swayimg
               pacman_install_local "$package_repo"/swayimg-*.pkg.tar.zst
               # Build Haruna against its Artix runtime/build dependencies.
@@ -592,20 +563,8 @@ trap finish EXIT
                 qt6-5compat qt6-declarative
               # Custom packages referenced directly by the ISO profile.
               build_package dinx-keyring
-              build_package dinx-gtk-themes
               build_package gapless
               build_package haruna
-              eurooffice_stage_dir=$(scripts/lib/stage-eurooffice.sh)
-              [[ -n "$eurooffice_stage_dir" ]] || {
-                printf 'build-iso-container: EuroOffice staging is required by the DINX profile\n' >&2
-                exit 1
-              }
-              eurooffice_package=$(awk -F= '$1 == "package" { print $2; exit }' /workspace/distro/office/eurooffice.pin)
-              eurooffice_squashfs=$(awk -F= '$1 == "squashfs" { print $2; exit }' /workspace/distro/office/eurooffice.pin)
-              cp -- "$eurooffice_stage_dir/$eurooffice_package" "$package_repo/"
-              GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$eurooffice_package"
-              export DINX_EUROOFFICE_SQUASHFS="$eurooffice_stage_dir/$eurooffice_squashfs"
-              printf 'dinx-build-timing phase=eurooffice-staged package=%s\n' "$eurooffice_package"
               if [[ "${DINX_ENABLE_WIZP_LEAN:-false}" == true ]]; then
                 build_package wizp-lean
               fi

@@ -2,8 +2,13 @@
 set -eu
 
 export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt6ct}"
+export QT_STYLE_OVERRIDE="${QT_STYLE_OVERRIDE:-fusion}"
 export XDG_CURRENT_DESKTOP=river
 export XDG_SESSION_DESKTOP=river
+
+state_home=${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}
+state="$state_home/dinx/desktop-icons"
 
 read_state() {
   if [ -r "$state" ]; then
@@ -26,14 +31,56 @@ write_state() {
   trap - EXIT HUP INT TERM
 }
 
+seed_profile() {
+  if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+    xdg-user-dirs-update || true
+  fi
+  desktop_dir=$(xdg-user-dir DESKTOP 2>/dev/null || printf '%s/Desktop' "${HOME:-/tmp}")
+  case "$desktop_dir" in
+    /*) mkdir -p -- "$desktop_dir" ;;
+    *) desktop_dir=${HOME:-/tmp}/Desktop; mkdir -p -- "$desktop_dir" ;;
+  esac
+
+  # PCManFM-Qt renders the River desktop surface via Wayland layer-shell.
+  # A dedicated profile preserves the user's file-manager settings separately.
+  profile_dir=${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/pcmanfm-qt/dinx
+  mkdir -p -- "$profile_dir"
+  if [ ! -e "$profile_dir/settings.conf" ]; then
+    umask 077
+    cat >"$profile_dir/settings.conf" <<'EOF'
+[Behavior]
+UseTrash=false
+
+[Desktop]
+DesktopShortcuts=Home
+OpenWithDefaultFileManager=true
+
+[Volume]
+MountOnStartup=false
+MountRemovable=false
+AutoRun=false
+EOF
+  fi
+}
+
+if [ "$#" -eq 0 ]; then
+  if [ "$(read_state)" = off ]; then
+    exit 0
+  fi
+  seed_profile
+  exec pcmanfm-qt --desktop --profile=dinx
+fi
+
 if [ "$#" -eq 1 ] && [ "$1" = --enabled ]; then
   [ "$(read_state)" = on ]
   exit $?
 fi
+
 [ "$#" -eq 1 ] || {
-  printf '%s\n' 'usage: dinx-pcmanfm-desktop on|off|toggle' >&2
+  printf '%s\n' 'usage: dinx-pcmanfm-desktop [on|off|toggle|--enabled]' >&2
   exit 64
 }
+
 case "$1" in
   on) value=on ;;
   off) value=off ;;
@@ -46,5 +93,13 @@ case "$1" in
     ;;
 esac
 
+write_state "$value"
+if [ "$value" = off ]; then
+  pkill -u "$(id -u)" -f 'pcmanfm-qt --desktop' 2>/dev/null || true
+  exit 0
+fi
 
-exec pcmanfm-qt --desktop --profile=dinx
+if ! pgrep -u "$(id -u)" -f 'pcmanfm-qt --desktop' >/dev/null 2>&1; then
+  seed_profile
+  pcmanfm-qt --desktop --profile=dinx </dev/null >/dev/null 2>&1 &
+fi

@@ -23,9 +23,9 @@ mkdir -p "$runtime" "$home" "$config_home/gtk-3.0" "$config_home/gtk-4.0" \
   "$config_home/qt6ct/colors" "$config_home/dconf"
 chmod 700 "$runtime"
 printf 'user-db:user\n' >"$profile"
-cp "$seed_palette" "$config/qt6ct/colors/DINX.conf"
+cp "$seed_palette" "$config_home/qt6ct/colors/DINX.conf"
 for version in 3.0 4.0; do
-  printf '[Settings]\ngtk-icon-theme-name=Papirus\ngtk-application-prefer-dark-theme=0\n' >"$config/gtk-$version/settings.ini"
+  printf '[Settings]\ngtk-icon-theme-name=Papirus\ngtk-application-prefer-dark-theme=0\n' >"$config_home/gtk-$version/settings.ini"
 done
 cat >"$config_home/qt6ct/qt6ct.conf" <<'INI'
 [Appearance]
@@ -37,7 +37,6 @@ style=Fusion
 general="Noto Sans,10"
 INI
 
-# Appearance fixtures the inner session consumes from $tmp.
 cat >"$tmp/appearance-port.json" <<'JSON'
 {"version":1,"theme":"Jasper","variant":"light","corners":"square"}
 JSON
@@ -48,10 +47,8 @@ JSON
 env HOME="$home" XDG_CONFIG_HOME="$config_home" XDG_RUNTIME_DIR="$runtime" DCONF_PROFILE="$profile" GIO_USE_VFS=local \
   dbus-run-session -- bash -c '
     set -euo pipefail
-    sync=$1 config=$2
-    ini_value() { awk -F= -v k="$2" '\''$1 == k {v=$2} END {print v}'\'' "$1"; }
-    run_sync() { "$sync" >/dev/null; }
-    key=/org/gnome/desktop/interface/color-scheme
+    theme_sync=$1 config_home=$2 tmp=$3
+    color_scheme_key=/org/gnome/desktop/interface/color-scheme
 
     ini_value() {
       awk -F= -v key="$2" '\''$1 == key { value = $2; found = 1 } END { if (found) print value }'\'' "$1"
@@ -78,8 +75,10 @@ env HOME="$home" XDG_CONFIG_HOME="$config_home" XDG_RUNTIME_DIR="$runtime" DCONF
     grep -Fq "family=Orchis variant=dark corners=rounded gtk_theme=Orchis-Dark prefer_dark=1" "$tmp/stdout"
     [[ -z "$(find "$config_home" -name "*.tmp.*" -print -quit)" ]]
 
-    jq '\''.variant="light" | .theme="Jasper" | .corners="square"'\'' "$config/dinx/appearance.json" >"$config/dinx/appearance.json.tmp"
-    mv "$config/dinx/appearance.json.tmp" "$config/dinx/appearance.json"
+    # Idempotence check.
+    for settings_dir in gtk-3.0 gtk-4.0 qt6ct; do
+      cp -a "$config_home/$settings_dir" "$tmp/snapshot-$settings_dir"
+    done
     run_sync
     for settings_dir in gtk-3.0 gtk-4.0 qt6ct; do
       diff -r "$tmp/snapshot-$settings_dir" "$config_home/$settings_dir"
@@ -110,13 +109,12 @@ env HOME="$home" XDG_CONFIG_HOME="$config_home" XDG_RUNTIME_DIR="$runtime" DCONF
     [[ $(ini_value "$fresh_config/qt6ct/qt6ct.conf" custom_palette) == true ]]
 
     # A saved appearance selection drives the ported GTK theme families and
-    # their light/dark and rounded/square variants. The symlink-guard case above
-    # left gtk-3.0 as a user symlink, so remove it and let the synchronizer
-    # create a plain settings file again, keeping this block order-independent.
+    # their light/dark and rounded/square variants.
     XDG_CONFIG_HOME="$config_home"
     export XDG_CONFIG_HOME
     for gtk_version in 3.0 4.0; do
       rm -f -- "$config_home/gtk-$gtk_version/settings.ini"
+      printf "%s\n%s\n" "[Settings]" "gtk-icon-theme-name=Papirus" >"$config_home/gtk-$gtk_version/settings.ini"
     done
     mkdir -p "$config_home/dinx"
     cp "$tmp/appearance-port.json" "$config_home/dinx/appearance.json"
@@ -127,7 +125,7 @@ env HOME="$home" XDG_CONFIG_HOME="$config_home" XDG_RUNTIME_DIR="$runtime" DCONF
       [[ $(ini_value "$settings" gtk-application-prefer-dark-theme) == 0 ]]
       [[ $(ini_value "$settings" gtk-icon-theme-name) == Papirus ]]
     done
-    [[ $(ini_value "$config/qt6ct/qt6ct.conf" custom_palette) == false ]]
+    [[ $(ini_value "$config_home/qt6ct/qt6ct.conf" custom_palette) == false ]]
 
     # A retired DINX family and invalid variant/corner fall back to Orchis dark.
     cp "$tmp/appearance-invalid.json" "$config_home/dinx/appearance.json"

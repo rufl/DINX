@@ -30,6 +30,7 @@ checks=(
   check_dinxpanel.sh
   check_redbean.sh
   check_dinx_dock.sh
+  check_dinx_greeter.sh
   check_dinx_live_autologin.sh
   check_dinx_doctor.sh
   check_install_lifecycle.sh

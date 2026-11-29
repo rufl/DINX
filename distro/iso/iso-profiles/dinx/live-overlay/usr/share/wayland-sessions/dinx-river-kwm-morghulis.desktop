@@ -1,7 +1,0 @@
-[Desktop Entry]
-Name=River + KWM + Morghulis (DINX)
-Comment=River compositor with KWM and the Morghulis desktop shell
-Exec=/usr/local/libexec/dinx-live-session
-TryExec=/usr/local/libexec/dinx-live-session
-Type=Application
-DesktopNames=River;KWM;Morghulis

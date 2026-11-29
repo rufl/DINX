@@ -1,0 +1,12 @@
+.{
+    .name = .dinx_greeter,
+    .version = "0.1.0",
+    .fingerprint = 0xd3e3e3129d6cff33,
+    .dependencies = .{
+        .libqt6zig = .{
+            .url = "git+https://github.com/rcalixte/libqt6zig#c79516bbb8606a060e99072fb803e784e32fa7aa",
+            .hash = "libqt6zig-6.8.2-OSXtXCF64Bw_yVAbx5VY3ipr2Y1PtXeC25z4Lij5ec5E",
+        },
+    },
+    .paths = .{""},
+}

@@ -1,0 +1,70 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+fallback_cmd=''
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --cmd)
+      [ "$#" -ge 2 ] || exit 64
+      fallback_cmd=$2
+      shift 2
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+
+export XDG_CURRENT_DESKTOP=river
+export XDG_SESSION_DESKTOP=river
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+export QT_QPA_PLATFORMTHEME=qt6ct
+export QT_STYLE_OVERRIDE=fusion
+export DINX_COLOR_SCHEME=dark
+export DINX_GREETER_COMPOSITOR_PID=$$
+export DINX_GREETER_FALLBACK_CMD="$fallback_cmd"
+unset DISPLAY
+
+if [ -z "${LIBSEAT_BACKEND:-}" ]; then
+  if [ -S /run/seatd.sock ] \
+    && id -nG 2>/dev/null | tr ' ' '\n' | grep -qx seat; then
+    export LIBSEAT_BACKEND=seatd
+  else
+    export LIBSEAT_BACKEND=logind
+  fi
+fi
+
+graphics_profile=$(/usr/local/libexec/dinx-graphics-profile)
+. /usr/local/libexec/dinx-graphics-environment.sh
+dinx_apply_graphics_environment "$graphics_profile"
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+  XDG_RUNTIME_DIR="/run/user/$(id -u)"
+  export XDG_RUNTIME_DIR
+fi
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 0700 "$XDG_RUNTIME_DIR"
+
+greeter_home="$XDG_RUNTIME_DIR/dinx-greeter"
+mkdir -p "$greeter_home/config" "$greeter_home/cache" "$greeter_home/state"
+chmod 0700 "$greeter_home"
+export XDG_CONFIG_HOME="$greeter_home/config"
+export XDG_CACHE_HOME="$greeter_home/cache"
+export XDG_STATE_HOME="$greeter_home/state"
+
+if [ -r /etc/xdg/kwm/config.zon ]; then
+  install -Dm644 /etc/xdg/kwm/config.zon "$XDG_CONFIG_HOME/kwm/config.zon"
+fi
+if [ -r /etc/skel/.config/qt6ct/qt6ct.conf ]; then
+  install -Dm644 /etc/skel/.config/qt6ct/qt6ct.conf "$XDG_CONFIG_HOME/qt6ct/qt6ct.conf"
+fi
+if [ -x /usr/local/libexec/dinx-qt6ct-palette-seed ]; then
+  /usr/local/libexec/dinx-qt6ct-palette-seed \
+    "$XDG_CONFIG_HOME/qt6ct/colors/DINX.conf" \
+    /etc/skel/.config/qt6ct/colors/DINX.conf || true
+fi
+
+exec river -c /usr/local/libexec/dinx-greeter-init

@@ -6,7 +6,7 @@ set -eu
 config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
 config_dir=$config_home/dinx
 config=$config_dir/appearance.json
-defaults='["org.dinx.Deetty.desktop","pcmanfm.desktop","firefox.desktop","org.dinx.Dintor.desktop","octopi.desktop","dinxpanel.desktop"]'
+defaults='["org.dinx.Deetty.desktop","pcmanfm-qt.desktop","firefox.desktop","org.dinx.Dintor.desktop","octopi.desktop","dinxpanel.desktop"]'
 
 usage() {
     printf '%s\n' \

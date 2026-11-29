@@ -25,7 +25,7 @@ for path in "$pkgbuild" "$frontend" "$optional_packages" "$kernels" "$desktop" "
 done
 
 grep -Fqx 'pkgname=dinxpanel' "$pkgbuild" || fail 'PKGBUILD package name is not dinxpanel'
-grep -Fq 'depends=(gtk4 libadwaita dinitui pacman deetty nano inxi nm-connection-editor blueman pwvucontrol qt6ct firewalld firewall-config firewalld-dinit brightnessctl swaylock wdisplays mission-center pcmanfm pori gparted file-roller networkmanager pipewire usbutils upower elogind)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
+grep -Fq 'depends=(gtk4 libadwaita dinitui pacman deetty nano inxi nm-connection-editor blueman pwvucontrol qt6ct firewalld firewall-config firewalld-dinit brightnessctl swaylock wdisplays tuxmanager pcmanfm-qt pori gparted file-roller networkmanager pipewire usbutils upower elogind)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
 grep -Fq 'zig_target_flags=(-Dcpu=baseline)' "$pkgbuild" \
   || fail 'DINXPanel build target must be generic x86_64 GNU/Linux'
 grep -Fq 'zig build "${zig_target_flags[@]}" -Doptimize=ReleaseSafe' "$pkgbuild" \
@@ -43,9 +43,9 @@ grep -Fq '    - dinxpanel' "$profile" || fail 'DINX profile does not install din
 sh -n "$bluetooth_helper" "$theme_helper" "$desktop_helper" || fail 'DINX desktop helper has invalid shell syntax'
 grep -Fq 'build_package dinxpanel' "$builder" || fail 'ISO builder does not build dinxpanel'
 pori_build_line=$(grep -nF 'build_package pori' "$builder" | head -n1 | cut -d: -f1) || fail 'ISO builder does not build pori'
-mission_center_build_line=$(grep -nF 'build_package mission-center' "$builder" | head -n1 | cut -d: -f1) || fail 'ISO builder does not build mission-center'
+tuxmanager_build_line=$(grep -nF 'build_package tuxmanager' "$builder" | head -n1 | cut -d: -f1) || fail 'ISO builder does not build tuxmanager'
 panel_build_line=$(grep -nF 'build_package dinxpanel' "$builder" | head -n1 | cut -d: -f1) || fail 'ISO builder does not build dinxpanel'
-(( pori_build_line < panel_build_line && mission_center_build_line < panel_build_line )) \
+(( pori_build_line < panel_build_line && tuxmanager_build_line < panel_build_line )) \
   || fail 'ISO builder installs DINXPanel before its system-tool runtime dependencies'
 for button in 'GPU drivers' 'Install GPU plan' 'Network' 'Bluetooth' 'Dinit services' 'Firewall' 'Display' 'Check upgrades' 'Install CUPS' 'Install kernel' 'Brightness down' 'Brightness up' 'Lock screen' 'System monitor' 'File manager' 'PCManFM desktop preferences' 'Disks & mounts' 'Partition editor' 'Archive manager' 'Session diagnostics' 'Hardware qualification report' 'USB devices' 'Network diagnostics' 'Audio diagnostics' 'Power & battery status' 'Suspend' 'Restart' 'Power off' 'DINX tools' 'Open Deetty' 'Open Dintor' 'Refresh DINX Dock' 'Apply dark session theme' 'Apply light session theme' 'Choose wallpaper' 'Show desktop icons' 'Hide desktop icons'; do
   grep -Fq "$button" "$frontend" || fail "DINXPanel button is missing: $button"
@@ -68,13 +68,10 @@ grep -Fq '.config/kwm/config.zon' "$frontend" || fail 'KWM settings path is miss
 grep -Fq 'dinx-set-theme' "$frontend" || fail 'persistent session theme action is missing'
 grep -Fq 'dinx-pcmanfm-desktop' "$frontend" || fail 'persistent PCManFM desktop toggle is missing'
 grep -Fq 'gtk_file_dialog_open' "$frontend" || fail 'wallpaper chooser is missing'
-grep -Fq '"pcmanfm", "-w"' "$frontend" || fail 'wallpaper action does not use PCManFM'
+grep -Fq '"pcmanfm-qt", "-w"' "$frontend" || fail 'wallpaper action does not use PCManFM-Qt'
 grep -Fq 'dinx-sync-session-theme' "$frontend" || fail 'session theme refresh action is missing'
 grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK' "$frontend" || fail 'DINXPanel dark mode is missing'
-grep -Fq '@accent_bg_color' "$frontend" || fail 'DINXPanel semantic theme roles are missing'
-if grep -Eq 'background(-color)?:[[:space:]]*#[0-9A-Fa-f]{6}' "$frontend"; then
-  fail 'DINXPanel uses hard-coded background colors instead of theme roles'
-fi
+grep -Fq 'window.background { background-color: #0b0d12; }' "$frontend" || fail 'DINXPanel DINX dark background is missing'
 if grep -Fq 'YaST-inspired' "$frontend"; then
   fail 'DINXPanel still exposes the retired YaST-inspired subtitle'
 fi
@@ -86,8 +83,8 @@ grep -Fq 'launch(&.{"/usr/local/libexec/dinx-bluetooth-manager"})' "$frontend" |
 grep -Fq 'launch(&.{"firewall-config"})' "$frontend" || fail 'Firewall action does not launch firewall-config'
 grep -Fq 'launch(&.{"/usr/local/libexec/dinx-lock"})' "$frontend" || fail 'lock action does not use the DINX session helper'
 for direct_call in \
-  'launch(&.{"missioncenter"})' \
-  'launch(&.{"pcmanfm"})' \
+  'launch(&.{"tux-manager"})' \
+  'launch(&.{"pcmanfm-qt"})' \
   'launch(&.{"pori"})' \
   'launch(&.{"gparted"})' \
   'launch(&.{"file-roller"})'; do

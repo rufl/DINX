@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+if [ -z "${XDG_CONFIG_HOME:-}" ] && [ -z "${HOME:-}" ]; then
+  printf '%s\n' 'dinx-sync-session-theme: no config directory' >&2
+  exit 0
+fi
+
 config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
 appearance=$config_home/dinx/appearance.json
 theme_family=Orchis

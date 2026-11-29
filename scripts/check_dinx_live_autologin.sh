@@ -14,6 +14,9 @@ root_overlay="$root/distro/iso/iso-profiles/dinx/root-overlay"
 live_overlay="$root/distro/iso/iso-profiles/dinx/live-overlay"
 root_greetd_service="$root_overlay/etc/dinit.d/greetd"
 live_greetd="$live_overlay/etc/dinit.d/greetd"
+live_greetd_config="$live_overlay/etc/greetd/config.toml"
+live_morghulis="$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop"
+live_redbean="$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop"
 live_policy="$live_overlay/etc/polkit-1/rules.d/00-dinx-live-passwordless.rules"
 root_policy="$root_overlay/etc/polkit-1/rules.d/00-dinx-live-passwordless.rules"
 service="$package_dir/dinx-live-autologin.service"
@@ -26,8 +29,8 @@ fail() {
 }
 
 for path in "$profile" "$root_greetd" "$users_conf" "$wrapper" "$service" "$root_ro" "$root_rw" "$pkgbuild" "$workflow" \
-  "$live_overlay/etc/default/grub" "$live_overlay/etc/hostname" "$live_policy" "$live_greetd" \
-  "$live_overlay/etc/dinit.d/seatd" \
+  "$live_overlay/etc/default/grub" "$live_overlay/etc/hostname" "$live_policy" "$live_greetd" "$live_greetd_config" \
+  "$live_morghulis" "$live_redbean" "$live_overlay/etc/dinit.d/seatd" \
   "$root_greetd_service"; do
   [[ -r "$path" ]] || fail "missing $path"
 done
@@ -100,42 +103,42 @@ grep -Fqx 'depends-on = artix-live' "$service" \
 grep -Fqx 'waits-for = firewalld' "$service" \
   || fail 'live autologin does not wait for the Firewalld startup attempt'
 grep -Fq "depends=('dinit' 'seatd' 'firewalld-dinit' 'kbd')" "$pkgbuild" \
-  || fail 'live autologin dependencies must include dinit, seatd, firewalld-dinit and openvt from kbd'
+  || fail 'live autologin dependencies must include dinit, seatd, Firewalld and console keyboard support'
 grep -Fq "'firewalld-dinit'" "$pkgbuild" \
   || fail 'live autologin package does not declare its Firewalld service dependency'
 ! grep -Fqx 'depends-on = local.target artix-live' "$service" \
   || fail 'live hostname service combines dependencies into one unresolved service name'
 grep -Fq 'before = greetd' "$service" || fail 'live autologin service does not precede greetd'
 grep -Fq 'before = login.target' "$service" || fail 'live autologin service does not precede the login target'
-grep -Fqx 'type = scripted' "$live_greetd" \
-  || fail 'live greetd shadow is not a scripted no-op service'
-grep -Fqx 'command = /bin/true' "$live_greetd" \
-  || fail 'live greetd shadow does not disable the display manager'
-session_service="$package_dir/dinx-live-session.service"
-session_launcher="$package_dir/dinx-live-session"
-[[ -r "$session_service" && -r "$session_launcher" ]] || fail 'live session service or launcher is missing'
-[[ -x "$session_launcher" ]] || fail 'live session launcher is not executable'
-sh -n "$session_launcher" || fail 'live session launcher has invalid shell syntax'
-grep -Fqx 'type = process' "$session_service" \
-  || fail 'live session service is not a process service'
-grep -Fqx 'command = /usr/local/libexec/dinx-live-session' "$session_service" \
-  || fail 'live session service command is incorrect'
-grep -Fqx 'depends-on = seatd' "$session_service" \
-  || fail 'live session does not wait for the seatd seat manager'
-grep -Fqx 'depends-on = dinx-live-autologin' "$session_service" \
-  || fail 'live session does not wait for live boot preparation'
-grep -Fq 'exec /usr/bin/openvt -c 7 -s -f -e -- runuser -u dinx' "$session_launcher" \
-  || fail 'live session does not acquire and activate dedicated VT 7'
-grep -Fq 'runuser -u dinx' "$session_launcher" \
-  || fail 'live session does not start as the dinx user'
-grep -Fq 'DINX_LIVE_SESSION=1' "$session_launcher" \
-  || fail 'live session launcher does not mark the session as live'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-river-session' "$session_launcher" \
-  || fail 'live session launcher does not start the River/KWM/Morghulis wrapper'
-grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' "$session_launcher" \
-  || fail 'live session launcher does not select the private runtime dir'
-grep -Fq 'boot.d/dinx-live-session' "$pkgbuild" \
-  || fail 'live session service is not linked into dinit boot'
+grep -Fqx 'type             = process' "$live_greetd" \
+  || fail 'live greetd is not an active process service'
+grep -Fqx 'command          = /usr/bin/greetd' "$live_greetd" \
+  || fail 'live dinit does not launch greetd'
+grep -Fq '[initial_session]' "$live_greetd_config" \
+  || fail 'live greetd does not autostart the River session'
+grep -Fq 'user = "dinx"' "$live_greetd_config" \
+  || fail 'live greetd initial session does not run as dinx'
+grep -Fq 'DINX_LIVE_SESSION=1' "$package_dir/dinx-live-session" \
+  || fail 'live session wrapper does not set the live marker'
+grep -Fq '[default_session]' "$live_greetd_config" \
+  || fail 'live greetd does not return to a default greeter after session exit'
+grep -Fq 'tuigreet --sessions /usr/share/wayland-sessions' "$live_greetd_config" \
+  || fail 'live greetd does not show the session chooser after logout'
+grep -Fq -- '--cmd /usr/local/libexec/dinx-live-session' "$live_greetd_config" \
+  || fail 'live tuigreet fallback does not preserve live session runtime'
+grep -Fq 'user = "greeter"' "$live_greetd_config" \
+  || fail 'live tuigreet does not run as the greeter account'
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' "$live_morghulis" \
+  || fail 'Morghulis chooser entry does not use the live session wrapper'
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session redbean' "$live_redbean" \
+  || fail 'Redbean chooser entry does not select Redbean through the live wrapper'
+bash -n "$package_dir/dinx-live-session" || fail 'live session wrapper has invalid shell syntax'
+grep -Fq 'dinx-live-session' "$pkgbuild" \
+  || fail 'live session wrapper is not packaged'
+grep -Fq 'pkgdir/usr/local/libexec/dinx-live-session' "$pkgbuild" \
+  || fail 'live session wrapper is not installed'
+! grep -Eq 'openvt|boot\.d/dinx-live-session|dinx-live-session\.service' "$pkgbuild" \
+  || fail 'obsolete direct VT session service remains in the live package'
 grep -Fqx 'type = process' "$live_overlay/etc/dinit.d/seatd" \
   || fail 'live seatd service is not a process service'
 grep -Fqx 'command = /usr/bin/seatd -g seat' "$live_overlay/etc/dinit.d/seatd" \
@@ -198,4 +201,4 @@ grep -Fq 'run: ./scripts/check_river_session.sh' "$workflow" \
 ! grep -Fq 'DINX_QEMU_POST_KEYS' "$workflow" \
   || fail 'Linux QEMU smoke still injects manual live credentials'
 
-printf 'dinx_live_autologin_contract live=true direct_session=true seatd=true private_runtime_dir=true greeter_installed_only=true keyring_independent=true render_group=true video_group=true live_root_overrides=true installed_rootfs_clean=true polkit_live_only=true dinit=true\n'
+printf 'dinx_live_autologin_contract live=true greetd_initial_session=true logout_to_tuigreet=true selectable_morghulis_redbean=true seatd=true private_runtime_dir=true greeter_installed_only=true keyring_independent=true render_group=true video_group=true live_root_overrides=true installed_rootfs_clean=true polkit_live_only=true dinit=true\n'

@@ -1,6 +1,7 @@
-# SPDX-License-Identifier: Apache-2.0
-# The live boot starts the River/KWM/Morghulis session through the dedicated
-# autologin service. This unit shadows the inherited greetd service in the
-# livefs overlay so the display manager stays installed-only in the live path.
-type = scripted
-command = /bin/true
+# greetd starts the live initial_session, then returns to tuigreet when the
+# selected River session exits.
+type             = process
+command          = /usr/bin/greetd
+smooth-recovery  = true
+restart-delay    = 7
+depends-on       = login.target

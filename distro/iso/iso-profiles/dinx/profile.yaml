@@ -39,7 +39,6 @@ rootfs:
     - redbean
     - dinx-dock
     - dinx-first-run
-    - greetd-agreety
     - pcmanfm
     - e2fsprogs
     - efibootmgr

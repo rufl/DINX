@@ -1,29 +1,25 @@
 pkgname=dinx-live-autologin
 pkgver=0.1.0
-pkgrel=24
-pkgdesc='DINX live-session autologin, direct session startup and overlay boot dinit configuration'
+pkgrel=25
+pkgdesc='DINX live-account provisioning and overlay boot dinit configuration'
 arch=('any')
 url='https://github.com/rufl/DINX'
 license=('Apache-2.0')
 depends=('dinit' 'seatd' 'firewalld-dinit' 'kbd')
-source=('dinx-live-autologin' 'dinx-live-autologin.service' 'dinx-live-session' 'dinx-live-session.service' 'root-ro' 'early-root-rw.target')
-sha256sums=('3ac932827194212a9414a8d107fc2503afdbb16d931796177c80bec3f82756dd' '0636d2db32b5973f5bfe708a6164e2ba803abf028412b925cbc73b43b6e159bd' '68878d22c00c641c749099f60678210891d4ba1bb2e1f648b136a4f3723c006d' '7ad8d7e1e43deeed00594300e3fd3591d288dd165cde2e34bcdcfac1a5328ea5' '4630703466183f02395a93fbfc56845f8d443f21ce3a0eac9a85280bf077ac00' 'd6984b967ccc73b1736eaf9325429e19ea3f5a72cfb337d5ab7956eae3d6fa9d')
+source=('dinx-live-autologin' 'dinx-live-autologin.service' 'dinx-live-session' 'root-ro' 'early-root-rw.target')
+sha256sums=('3ac932827194212a9414a8d107fc2503afdbb16d931796177c80bec3f82756dd' '0636d2db32b5973f5bfe708a6164e2ba803abf028412b925cbc73b43b6e159bd' '767d9715b2cfe6f4eba3efb3ca0736640f33d2fd5162e896e2e8bdb53453db88' '4630703466183f02395a93fbfc56845f8d443f21ce3a0eac9a85280bf077ac00' 'd6984b967ccc73b1736eaf9325429e19ea3f5a72cfb337d5ab7956eae3d6fa9d')
 
 package() {
   install -Dm755 "$srcdir/dinx-live-autologin" \
     "$pkgdir/usr/local/libexec/dinx-live-autologin"
-  install -Dm644 "$srcdir/dinx-live-autologin.service" \
-    "$pkgdir/etc/dinit.d/dinx-live-autologin"
   install -Dm755 "$srcdir/dinx-live-session" \
     "$pkgdir/usr/local/libexec/dinx-live-session"
-  install -Dm644 "$srcdir/dinx-live-session.service" \
-    "$pkgdir/etc/dinit.d/dinx-live-session"
+  install -Dm644 "$srcdir/dinx-live-autologin.service" \
+    "$pkgdir/etc/dinit.d/dinx-live-autologin"
   install -Dm644 "$srcdir/root-ro" "$pkgdir/etc/dinit.d/root-ro"
   install -Dm644 "$srcdir/early-root-rw.target" \
     "$pkgdir/etc/dinit.d/early-root-rw.target"
   install -d "$pkgdir/etc/dinit.d/boot.d"
   ln -s ../dinx-live-autologin \
     "$pkgdir/etc/dinit.d/boot.d/dinx-live-autologin"
-  ln -s ../dinx-live-session \
-    "$pkgdir/etc/dinit.d/boot.d/dinx-live-session"
 }

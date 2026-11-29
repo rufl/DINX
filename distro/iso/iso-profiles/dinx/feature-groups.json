@@ -27,7 +27,6 @@
         "firewalld",
         "fwupd",
         "greetd",
-        "greetd-agreety",
         "greetd-tuigreet",
         "libva",
         "linux-firmware-amdgpu",

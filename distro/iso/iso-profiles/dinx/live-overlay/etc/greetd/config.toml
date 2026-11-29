@@ -1,0 +1,15 @@
+[terminal]
+vt = 7
+
+[general]
+source_profile = false
+
+# Autologin once into the live desktop. When its River session exits, greetd
+# starts tuigreet so users can select another session or log in again.
+[initial_session]
+command = "/usr/local/libexec/dinx-live-session"
+user = "dinx"
+
+[default_session]
+command = "tuigreet --sessions /usr/share/wayland-sessions --remember --time --cmd /usr/local/libexec/dinx-live-session"
+user = "greeter"

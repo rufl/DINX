@@ -145,16 +145,24 @@ grep -Eq '^AUTOLOGIN=true$' <<<"$live_conf" \
 live_autologin=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/local/libexec/dinx-live-autologin)
 grep -Fq 'install -d -o dinx -g dinx -m 0700 /run/dinx-session' <<<"$live_autologin" \
   || fail 'livefs autologin does not provision the private session runtime dir'
-live_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/local/libexec/dinx-live-session)
-grep -Fq 'exec /usr/bin/openvt -c 7 -s -f -e -- runuser -u dinx' <<<"$live_session" \
-  || fail 'livefs session does not acquire and activate dedicated VT 7'
-grep -Fq 'runuser -u dinx' <<<"$live_session" \
-  || fail 'livefs session does not start as the dinx user'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-river-session' <<<"$live_session" \
-  || fail 'livefs session does not start the River/KWM/Morghulis wrapper'
+live_greetd_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/greetd/config.toml)
+grep -Fq '[initial_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the live desktop automatically'
+grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
+  || fail 'live initial session does not use the packaged live-session wrapper'
+grep -Fq '[default_session]' <<<"$live_greetd_config" || fail 'live greetd has no post-logout greeter'
+grep -Fq 'tuigreet --sessions /usr/share/wayland-sessions' <<<"$live_greetd_config" \
+  || fail 'live logout does not return to the session chooser'
+grep -Fq -- '--cmd /usr/local/libexec/dinx-live-session' <<<"$live_greetd_config" \
+  || fail 'live greeter fallback does not preserve the live-session wrapper'
+live_morghulis=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop)
+live_redbean=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop)
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$live_morghulis" \
+  || fail 'live Morghulis session does not use the live wrapper'
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session redbean' <<<"$live_redbean" \
+  || fail 'live Redbean session does not select Redbean through the live wrapper'
 live_greetd_unit=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/greetd)
-grep -Fq 'command = /bin/true' <<<"$live_greetd_unit" \
-  || fail 'livefs does not shadow greetd with a no-op unit'
+grep -Fqx 'type             = process' <<<"$live_greetd_unit" || fail 'live dinit does not supervise greetd'
+grep -Fqx 'command          = /usr/bin/greetd' <<<"$live_greetd_unit" || fail 'live greetd service is not active'
 ! grep -Fq '/usr/bin/pacman-key' <<<"$live_autologin" \
   || fail 'live greeter setup runs keyring operations before greetd'
 live_autologin_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/dinx-live-autologin)
@@ -170,22 +178,6 @@ grep -Fqx 'waits-for = firewalld' <<<"$live_autologin_service" \
   || fail 'live autologin does not wait for the Firewalld startup attempt'
 ! grep -Fqx 'depends-on = local.target artix-live' <<<"$live_autologin_service" \
   || fail 'livefs autologin service combines dependencies into one unresolved service name'
-live_greetd_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/greetd)
-grep -Fqx 'type = scripted' <<<"$live_greetd_service" \
-  || fail 'live greetd shadow is not a scripted no-op service'
-grep -Fqx 'command = /bin/true' <<<"$live_greetd_service" \
-  || fail 'live greetd shadow does not disable the display manager'
-live_session_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/dinx-live-session)
-grep -Fqx 'type = process' <<<"$live_session_service" \
-  || fail 'live session service is not a process service'
-grep -Fqx 'command = /usr/local/libexec/dinx-live-session' <<<"$live_session_service" \
-  || fail 'live session service command is incorrect'
-grep -Fqx 'depends-on = dinx-live-autologin' <<<"$live_session_service" \
-  || fail 'live session service does not wait for live boot preparation'
-grep -Fqx 'depends-on = seatd' <<<"$live_session_service" \
-  || fail 'live session service does not depend on seatd'
-grep -Fqx 'restart = true' <<<"$live_session_service" \
-  || fail 'live session service does not restart after an unexpected exit'
 root_greetd_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/greetd)
 grep -Eq '^command[[:space:]]*=[[:space:]]*/usr/bin/greetd$' <<<"$root_greetd_service" \
   || fail 'installed greetd service command is incorrect'
@@ -1552,13 +1544,15 @@ livefs_required_paths=(
   etc/dinit.d/boot.d/NetworkManager
   etc/dinit.d/boot.d/artix-live
   etc/dinit.d/boot.d/dinx-live-autologin
-  etc/dinit.d/boot.d/dinx-live-session
-  etc/dinit.d/dinx-live-session
   etc/dinit.d/boot.d/greetd
   etc/dinit.d/boot.d/logind
   etc/dinit.d/boot.d/metalog
   etc/dinit.d/boot.d/pacman-init
   etc/dinit.d/boot.d/userspawn
+  etc/dinit.d/greetd
+  etc/greetd/config.toml
+  usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop
+  usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop
   usr/local/libexec/dinx-live-session
   usr/share/grub/themes/artix/theme.txt
   usr/share/grub/themes/artix/logo.png
@@ -1585,22 +1579,30 @@ grep -Fq "printf '%s\\n' 'dinxlive' > /etc/hostname" <<<"$live_autologin_wrapper
   || fail 'live boot does not persist hostname dinxlive'
 grep -Fq 'hostname dinxlive' <<<"$live_autologin_wrapper" \
   || fail 'live boot does not set the active hostname to dinxlive'
-live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/local/libexec/dinx-live-session)
-grep -Fq 'exec /usr/bin/openvt -c 7 -s -f -e -- runuser -u dinx' <<<"$live_session_launcher" \
-  || fail 'live session launcher does not acquire and activate dedicated VT 7'
-grep -Fq 'runuser -u dinx' <<<"$live_session_launcher" \
-  || fail 'live session launcher does not switch to the dinx user'
-grep -Fq 'DINX_LIVE_SESSION=1' <<<"$live_session_launcher" \
-  || fail 'live session launcher does not mark the session as live'
-grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' <<<"$live_session_launcher" \
-  || fail 'live session launcher does not use the private runtime directory'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-river-session' <<<"$live_session_launcher" \
-  || fail 'live session launcher does not start River/KWM/Morghulis under a session bus'
+live_greetd_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/greetd/config.toml)
+grep -Fq '[initial_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the River session automatically'
+grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
+  || fail 'live greetd initial session does not use the live wrapper'
+grep -Fq '[default_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the greeter after logout'
+grep -Fq 'tuigreet --sessions /usr/share/wayland-sessions' <<<"$live_greetd_config" \
+  || fail 'live session logout does not present tuigreet'
+grep -Fq -- '--cmd /usr/local/libexec/dinx-live-session' <<<"$live_greetd_config" \
+  || fail 'live greeter fallback loses the live-session wrapper'
+for session in dinx-river-kwm-morghulis dinx-river-kwm-redbean; do
+  entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" "usr/share/wayland-sessions/$session.desktop")
+  if [[ "$session" == *redbean ]]; then
+    grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session redbean' <<<"$entry" \
+      || fail "live Redbean session does not select Redbean through wrapper: $session"
+  else
+    grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$entry" \
+      || fail "live Morghulis session does not use wrapper: $session"
+  fi
+done
 live_autologin_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/dinx-live-autologin)
 grep -Fq 'before = login.target' <<<"$live_autologin_service" \
   || fail 'live boot preparation does not precede the login target'
 grep -Fq 'before = greetd' <<<"$live_autologin_service" \
-  || fail 'live boot preparation does not precede the greetd no-op boundary'
+  || fail 'live boot preparation does not precede greetd startup'
 
 live_passwd=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/passwd)
 grep -Eq '^dinx:' <<<"$live_passwd" || fail 'live session user dinx is missing'

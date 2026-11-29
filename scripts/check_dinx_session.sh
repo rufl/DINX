@@ -26,7 +26,10 @@ lock="$overlay/usr/local/libexec/dinx-lock"
 idle="$overlay/usr/local/libexec/dinx-idle"
 desktop="$overlay/usr/share/applications/dinx-lock.desktop"
 desktop_surface="$overlay/usr/local/libexec/dinx-pcmanfm-desktop"
-live_package="$root/distro/packages/dinx-live-autologin"
+live_overlay="$root/distro/iso/iso-profiles/dinx/live-overlay"
+live_greetd_config="$live_overlay/etc/greetd/config.toml"
+live_morghulis_entry="$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop"
+live_redbean_entry="$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop"
 kwm_pkgbuild="$root/distro/packages/kwm/PKGBUILD"
 kwim_pkgbuild="$root/distro/packages/kwim/PKGBUILD"
 morghulis_pkgbuild="$root/distro/packages/morghulis/PKGBUILD"
@@ -68,7 +71,7 @@ for path in \
   "$graphics_helper" "$graphics_environment" \
   "$kwm_pkgbuild" "$root/distro/packages/kwm/source.env" \
   "$kwim_pkgbuild" "$root/distro/packages/kwim/source.env" \
-  "$live_package/dinx-live-session" \
+  "$live_greetd_config" "$live_morghulis_entry" "$live_redbean_entry" \
   "$gtk3_system" "$gtk3_skel" "$gtk4_system" "$gtk4_skel" \
   "$qemu_session_checker" "$iso_smoke" "$install_smoke"; do
   [[ -r "$path" ]] || fail "missing $path"
@@ -221,10 +224,17 @@ grep -Fq 'zig016_version=0.16.0' "$builder" \
   || fail 'builder no longer provides the dedicated Zig 0.16 toolchain for KWM/KWIM'
 grep -Fq '"$package_name" == kwm || "$package_name" == kwim ]]; then' "$builder" \
   || fail 'builder no longer routes KWM/KWIM to the Zig 0.16 toolchain'
-grep -Fq 'exec /usr/bin/openvt -c 7 -s -f -e -- runuser -u dinx' "$live_package/dinx-live-session" \
-  || fail 'the live session does not acquire and activate dedicated VT 7'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-river-session' "$live_package/dinx-live-session" \
-  || fail 'the live session does not launch the River session wrapper under a session bus'
+grep -Fq '[initial_session]' "$live_greetd_config" || fail 'live greetd does not autostart the session before presenting tuigreet'
+grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' "$live_greetd_config" \
+  || fail 'live initial session does not use the live-session wrapper'
+grep -Fq 'tuigreet --sessions /usr/share/wayland-sessions' "$live_greetd_config" \
+  || fail 'live session logout does not return to tuigreet'
+grep -Fq -- '--cmd /usr/local/libexec/dinx-live-session' "$live_greetd_config" \
+  || fail 'live greeter fallback does not preserve the live-session environment'
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' "$live_morghulis_entry" \
+  || fail 'live Morghulis chooser entry does not use the live wrapper'
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session redbean' "$live_redbean_entry" \
+  || fail 'live Redbean chooser entry does not select Redbean through the live wrapper'
 
 # Shell defaults name the River desktop for recovery TTYs and Fish users.
 grep -Fq 'export SHELL=/bin/fish' "$shell_profile" || fail 'POSIX shell default is not Fish'

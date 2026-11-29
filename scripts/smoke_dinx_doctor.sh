@@ -17,7 +17,7 @@ cat > "$tmp/bin/pacman" <<'EOF'
 printf '%s\n' "$*" >> "$DINX_DOCTOR_PACMAN_LOG"
 if [ "$1" = -Q ]; then
   case "$2" in
-    dinit|pcmanfm|pori|wdisplays|shikane|file-roller|gparted|dinitui|dinxpanel|octopi|river|kwm|kwim|morghulis) exit 0 ;;
+    dinit|pcmanfm-qt|pori|wdisplays|shikane|file-roller|gparted|dinitui|dinxpanel|octopi|river|kwm|kwim|redbean|quickshell|zenkai) exit 0 ;;
   esac
 fi
 exit 1
@@ -29,7 +29,7 @@ printf '%s\n' "$*" >> "$DINX_DOCTOR_DINIT_LOG"
 [ "$1" = --user ] && [ "$2" = list ]
 EOF
 
-for command in dinitui dinxpanel agreety river kwm kwim morghulis pcmanfm pori wdisplays shikane shikanectl udisksctl octopi; do
+for command in dinitui dinxpanel agreety river kwm kwim redbean pcmanfm-qt pori wdisplays shikane shikanectl udisksctl octopi; do
   : > "$tmp/bin/$command"
 done
 chmod +x "$tmp/bin/pacman" "$tmp/bin/dinitctl" "$tmp/bin"/*
@@ -47,7 +47,14 @@ report=$(
 for required in \
   'schema=dinx-doctor/v1' \
   'mode=read-only' \
-  'session.default=river+kwm+morghulis' \
+  'session.default=river+kwm+redbean' \
+  'session.selectable=river+kwm+redbean-only' \
+  'session.command.redbean=present' \
+  'storage.command.pcmanfm_qt=present' \
+  'package.pcmanfm-qt=installed' \
+  'package.redbean=installed' \
+  'package.quickshell=installed' \
+  'package.zenkai=installed' \
   'storage.ntfs3_write=kernel-driver' \
   'package.river=installed' \
   'package.kwm=installed' \

@@ -29,16 +29,18 @@ grep -Fq 'install -Dm755 "$srcdir/stage/bin/dinx-first-run" "$pkgdir/usr/bin/din
 grep -Fqx 'Exec=dinx-first-run' "$desktop" || fail 'first-run desktop entry launch command is incorrect'
 grep -Fqx 'NoDisplay=true' "$desktop" || fail 'first-run must not appear in the application menu'
 
-# The wizard writes the two state files the rest of the session reads.
+# The GTK4 wizard persists appearance and installer inputs for the Qt6 shell,
+# without configuring the retired GTK shell or its separate dock.
 grep -Fq 'dinx/appearance.json' "$frontend" || fail 'first-run does not write the shared appearance file'
 grep -Fq 'installer-preferences.json' "$frontend" || fail 'first-run does not persist Calamares installer preferences'
 grep -Fq 'desktop-first-run-complete' "$frontend" || fail 'first-run has no completion marker'
-grep -Fq 'com.arkye.morghulis' "$frontend" || fail 'first-run does not target the Morghulis settings schema'
-grep -Fq 'navbar-anchor' "$frontend" || fail 'first-run does not set the Morghulis bar position'
-grep -Fq 'dinx-dock' "$frontend" || fail 'first-run does not reload the dock after a placement change'
-for placement in '"left"' '"right"' '"bottom"' '"none"'; do
-  grep -Fq "$placement" "$frontend" || fail "first-run does not offer the dock placement: $placement"
-done
+grep -Fq 'const Bar = enum { top, bottom };' "$frontend" \
+  || fail 'first-run does not offer top and bottom Redbean bar placements'
+grep -Fq 'bar: Bar = .bottom' "$frontend" || fail 'first-run default bar placement is not bottom'
+grep -Fq '"bar":"{s}"' "$frontend" || fail 'first-run does not persist Redbean bar placement in appearance.json'
+if grep -Eiq 'com\.arkye\.morghulis|navbar-anchor|dinx-dock' "$frontend"; then
+  fail 'first-run still configures the retired shell or dock'
+fi
 # The interactive wizard must not flash the light Adwaita default before the
 # user's appearance choice is committed.
 grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK' "$frontend" \
@@ -87,4 +89,4 @@ grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the
 grep -Fq 'dinx-desktop-first-run' "$supervisor" || fail 'the supervisor does not run the first-run glue'
 grep -Fq '    - dinx-first-run' "$profile" || fail 'the DINX profile does not install dinx-first-run'
 
-printf 'dinx_first_run_contract package=in-tree appearance=true installer_preferences=true marker=true morghulis_bar=true dock_placement=true theme_variant=true glue=locale+sync supervisor_hook=true systemd=false\n'
+printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=true installer_preferences=true marker=true redbean_bar=appearance_json theme_variant=true glue=locale+sync supervisor_hook=true systemd=false\n'

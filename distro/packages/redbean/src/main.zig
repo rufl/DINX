@@ -170,12 +170,15 @@ fn searchFiles(arena: std.mem.Allocator, results: *std.ArrayList(Result), root: 
         if (results.items.len >= limit) break;
         const name = std.mem.span(name_ptr);
         if (name.len == 0 or name[0] == '.') continue;
-        const path = try std.fmt.allocPrint(arena, "{s}/{s}", .{ root, name });
-        const path_z = try z(arena, path);
+        const path_z = try std.fmt.allocPrintSentinel(std.heap.c_allocator, "{s}/{s}", .{ root, name }, 0);
+        defer std.heap.c_allocator.free(path_z);
+        const path = path_z[0..path_z.len];
         if (g_file_test(path_z.ptr, file_is_symlink) != 0) continue;
         if (matches(query, name) and std.unicode.utf8ValidateSlice(path)) {
+            const result_path = try arena.dupe(u8, path);
             try results.append(arena, .{
-                .id = path, .name = try arena.dupe(u8, name), .description = path,
+                .id = result_path, .name = try arena.dupe(u8, name),
+                .description = result_path,
                 .icon = if (g_file_test(path_z.ptr, file_is_dir) != 0) "folder" else "text-x-generic",
                 .kind = "file", .pinned = false,
             });
@@ -206,9 +209,10 @@ fn searchApps(arena: std.mem.Allocator, results: *std.ArrayList(Result), selecte
         defer g_object_unref(app);
         // g_app_info_get_all returns desktop entries on Linux; ids are checked
         // before either launching or serializing them.
-        const id = text(g_app_info_get_id(app));
+        const id_ptr = g_app_info_get_id(app) orelse continue;
+        const id = std.mem.span(id_ptr);
         if (g_app_info_should_show(app) == 0 or !validDesktopId(id) or results.items.len >= limit) continue;
-        const desktop = g_desktop_app_info_new((try z(arena, id)).ptr) orelse continue;
+        const desktop = g_desktop_app_info_new(id_ptr) orelse continue;
         defer g_object_unref(desktop);
         const categories = text(g_desktop_app_info_get_categories(desktop));
         if (categoryToken(category)) |wanted| {

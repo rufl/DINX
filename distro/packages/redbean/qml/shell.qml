@@ -53,6 +53,7 @@ ShellRoot {
     property var clipboardHistory: []
     property int dockIconSize: 32
     property bool dockMagnify: true
+    property var hoveredDockItem: null
     property string message: "Ready"
     property int selectedIndex: 0
     property var actionQueue: []
@@ -963,6 +964,55 @@ ShellRoot {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    PanelWindow {
+        id: dockPreviewPopup
+        screen: panel.screen
+        anchors { bottom: root.panelTop; top: !root.panelTop }
+        margins { bottom: root.panelTop ? (root.dockIconSize + 36) : 0; top: root.panelTop ? 0 : (root.dockIconSize + 36) }
+        implicitWidth: 220
+        implicitHeight: 150
+        visible: root.dockEnabled && root.hoveredDockItem !== null
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        Rectangle {
+            anchors.fill: parent
+            radius: root.roundedCorners ? 10 : 0
+            color: root.theme.surface
+            border.width: 1
+            border.color: root.theme.border
+            ColumnLayout {
+                anchors { fill: parent; margins: 8 }
+                spacing: 6
+                Text {
+                    Layout.fillWidth: true
+                    text: root.hoveredDockItem ? (root.hoveredDockItem.title || root.hoveredDockItem.id || "") : ""
+                    color: root.theme.textPrimary
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                ScreencopyView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    captureSource: {
+                        if (!root.hoveredDockItem) return null
+                        var targetId = (root.hoveredDockItem.id || "").toLowerCase()
+                        var list = ToplevelManager.toplevels.values
+                        for (var i = 0; i < list.length; i++) {
+                            var appId = (list[i].appId || "").toLowerCase()
+                            if (appId && targetId && (appId.indexOf(targetId) >= 0 || targetId.indexOf(appId) >= 0))
+                                return list[i]
+                        }
+                        return null
+                    }
+                    live: visible && captureSource !== null
                 }
             }
         }

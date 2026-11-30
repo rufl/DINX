@@ -1,0 +1,2193 @@
+--- a/src/os/service.h
++++ b/src/os/service.h
+@@ -19,6 +19,8 @@
+ #ifndef OS_SERVICE_H
+ #define OS_SERVICE_H
+ 
++#include "servicehelper.h"
++
+ #include <QList>
+ #include <QMetaType>
+ #include <QString>
+@@ -28,13 +30,16 @@
+     class Service
+     {
+         public:
+-            QString Unit;         ///< e.g. ssh.service
+-            QString LoadState;    ///< loaded/not-found/...
++            QString Unit;         ///< e.g. ssh.service or greetd
++            QString LoadState;    ///< loaded/not-found/enabled/available/...
+             QString ActiveState;  ///< active/inactive/failed/...
+-            QString SubState;     ///< running/exited/dead/...
++            QString SubState;     ///< running/started/exited/stopped/dead/...
+             QString Description;
+ 
+-            static QList<Service> LoadAll(QString *error = nullptr);
++            static QList<Service> LoadAll(QString                    *error = nullptr,
++                                          ServiceHelper::ServiceScope scope = ServiceHelper::ServiceScope::System,
++                                          bool                        allowPrivilegedQuery = false,
++                                          bool                       *requiresPrivilege = nullptr);
+     };
+ } // namespace Os
+ 
+--- a/src/os/service.cpp
++++ b/src/os/service.cpp
+@@ -23,18 +23,46 @@
+ 
+ using namespace OS;
+ 
+-QList<Service> Service::LoadAll(QString *error)
++QList<Service> Service::LoadAll(QString                    *error,
++                                ServiceHelper::ServiceScope scope,
++                                bool                        allowPrivilegedQuery,
++                                bool                       *requiresPrivilege)
+ {
+     QList<Service> out;
++    if (requiresPrivilege)
++        *requiresPrivilege = false;
+ 
+     QString reason;
+-    if (!ServiceHelper::IsSystemdAvailable(&reason))
++    const ServiceHelper::Backend backend = ServiceHelper::DetectBackend(&reason);
++    if (backend == ServiceHelper::Backend::None)
+     {
+         if (error)
+             *error = reason;
+         return out;
+     }
+ 
++    if (backend == ServiceHelper::Backend::Dinit)
++    {
++        QList<ServiceHelper::ServiceRecord> rows;
++        if (ServiceHelper::ListServicesViaDinit(rows, scope, allowPrivilegedQuery, requiresPrivilege, error))
++        {
++            out.reserve(rows.size());
++            for (const auto &r : rows)
++            {
++                Service s;
++                s.Unit        = r.unit;
++                s.Description = r.description;
++                s.LoadState   = r.loadState;
++                s.ActiveState = r.activeState;
++                s.SubState    = r.subState;
++                out.append(s);
++            }
++            if (error)
++                error->clear();
++        }
++        return out;
++    }
++
+     QList<ServiceHelper::ServiceRecord> rows;
+     if (ServiceHelper::ListServicesViaSystemdDbus(rows, error))
+     {
+--- a/src/os/servicehelper.h
++++ b/src/os/servicehelper.h
+@@ -27,10 +27,25 @@
+ {
+     inline constexpr int kSystemctlQueryTimeoutMs = 8000;
+     inline constexpr int kSystemctlManageTimeoutMs = 120000;
++    inline constexpr int kDinitQueryTimeoutMs = 8000;
++    inline constexpr int kDinitManageTimeoutMs = 120000;
+ 
+     class ServiceHelper
+     {
+         public:
++            enum class Backend
++            {
++                None,
++                Systemd,
++                Dinit
++            };
++
++            enum class ServiceScope
++            {
++                System,
++                User
++            };
++
+             enum class UnitAction
+             {
+                 Start,
+@@ -38,7 +53,14 @@
+                 Restart,
+                 Reload,
+                 TryRestart,
+-                ReloadOrRestart
++                ReloadOrRestart,
++                Enable,
++                Disable,
++                Pause,
++                Resume,
++                Wake,
++                Release,
++                Unload
+             };
+ 
+             struct ServiceRecord
+@@ -50,17 +72,49 @@
+                 QString subState;
+             };
+ 
++            static Backend DetectBackend(QString *reason = nullptr);
+             static bool IsSystemdAvailable(QString *reason = nullptr);
++            static bool IsDinitAvailable(QString *reason = nullptr);
++            static bool IsServiceManagerAvailable(QString *reason = nullptr);
++            static ServiceScope DefaultDinitScope();
++            static bool IsSafeDinitServiceName(const QString &name);
++            static bool ParseDinitListLine(const QString &rawLine,
++                                           QString       &name,
++                                           QString       &activeState,
++                                           QString       &subState,
++                                           QString       &detail);
+             static bool RunSystemctl(const QStringList &args,
+                                      QString          &stdoutText,
+                                      QString          &stderrText,
+                                      int              &exitCode,
+-                                     int               timeoutMs = 8000);
++                                     int               timeoutMs = kSystemctlQueryTimeoutMs);
++            static bool RunDinitctl(const QStringList &args,
++                                    ServiceScope       scope,
++                                    bool               allowPrivilegedRetry,
++                                    QString           &stdoutText,
++                                    QString           &stderrText,
++                                    int               &exitCode,
++                                    bool              *permissionDenied = nullptr,
++                                    int                timeoutMs = kDinitQueryTimeoutMs);
+             static bool ListServicesViaSystemdDbus(QList<ServiceRecord> &records,
+                                                    QString              *error = nullptr);
++            static bool ListServicesViaDinit(QList<ServiceRecord> &records,
++                                             ServiceScope          scope = ServiceScope::System,
++                                             bool                  allowPrivilegedQuery = false,
++                                             bool                 *requiresPrivilege = nullptr,
++                                             QString              *error = nullptr);
+             static bool ManageUnit(const QString &unit,
+                                    UnitAction     action,
+-                                   QString       *error = nullptr);
++                                   QString       *error = nullptr,
++                                   ServiceScope   scope = ServiceScope::System);
++            static bool QueryServiceStatus(const QString &unit,
++                                           QString       &statusText,
++                                           QString       *error = nullptr,
++                                           ServiceScope   scope = ServiceScope::System);
++            static bool QueryServiceLog(const QString &unit,
++                                        QString       &logText,
++                                        QString       *error = nullptr,
++                                        ServiceScope   scope = ServiceScope::System);
+ 
+         private:
+             ServiceHelper() = delete;
+--- a/src/os/servicehelper.cpp
++++ b/src/os/servicehelper.cpp
+@@ -20,9 +20,14 @@
+ #include "../logger.h"
+ 
+ #include <dlfcn.h>
++#include <QDir>
++#include <QFile>
+ #include <QFileInfo>
++#include <QHash>
+ #include <QProcess>
++#include <QSet>
+ #include <QStandardPaths>
++#include <QTextStream>
+ 
+ using namespace OS;
+ 
+@@ -113,6 +118,13 @@
+             case ServiceHelper::UnitAction::Reload:          return "ReloadUnit";
+             case ServiceHelper::UnitAction::TryRestart:      return "TryRestartUnit";
+             case ServiceHelper::UnitAction::ReloadOrRestart: return "ReloadOrRestartUnit";
++            case ServiceHelper::UnitAction::Enable:
++            case ServiceHelper::UnitAction::Disable:
++            case ServiceHelper::UnitAction::Pause:
++            case ServiceHelper::UnitAction::Resume:
++            case ServiceHelper::UnitAction::Wake:
++            case ServiceHelper::UnitAction::Release:
++            case ServiceHelper::UnitAction::Unload:          return nullptr;
+         }
+         return nullptr;
+     }
+@@ -127,11 +139,332 @@
+             case ServiceHelper::UnitAction::Reload:          return "reload";
+             case ServiceHelper::UnitAction::TryRestart:      return "try-restart";
+             case ServiceHelper::UnitAction::ReloadOrRestart: return "reload-or-restart";
++            case ServiceHelper::UnitAction::Enable:          return "enable";
++            case ServiceHelper::UnitAction::Disable:         return "disable";
++            case ServiceHelper::UnitAction::Pause:
++            case ServiceHelper::UnitAction::Resume:
++            case ServiceHelper::UnitAction::Wake:
++            case ServiceHelper::UnitAction::Release:
++            case ServiceHelper::UnitAction::Unload:          return {};
+         }
+         return {};
+     }
++
++    QStringList dinitctlArgsForAction(ServiceHelper::UnitAction action, const QString &unit)
++    {
++        switch (action)
++        {
++            case ServiceHelper::UnitAction::Start:           return { QStringLiteral("start"), unit };
++            case ServiceHelper::UnitAction::Stop:            return { QStringLiteral("stop"), unit };
++            case ServiceHelper::UnitAction::Restart:         return { QStringLiteral("restart"), unit };
++            case ServiceHelper::UnitAction::Reload:          return { QStringLiteral("reload"), unit };
++            case ServiceHelper::UnitAction::TryRestart:      return { QStringLiteral("restart"), unit };
++            case ServiceHelper::UnitAction::ReloadOrRestart: return { QStringLiteral("restart"), unit };
++            case ServiceHelper::UnitAction::Enable:          return { QStringLiteral("enable"), unit };
++            case ServiceHelper::UnitAction::Disable:         return { QStringLiteral("disable"), unit };
++            case ServiceHelper::UnitAction::Pause:           return { QStringLiteral("signal"), QStringLiteral("STOP"), unit };
++            case ServiceHelper::UnitAction::Resume:          return { QStringLiteral("signal"), QStringLiteral("CONT"), unit };
++            case ServiceHelper::UnitAction::Wake:            return { QStringLiteral("wake"), unit };
++            case ServiceHelper::UnitAction::Release:         return { QStringLiteral("release"), unit };
++            case ServiceHelper::UnitAction::Unload:          return { QStringLiteral("unload"), unit };
++        }
++        return {};
++    }
++
++    bool runExecutable(const QString     &exe,
++                       const QStringList &args,
++                       const QString     &label,
++                       QString           &stdoutText,
++                       QString           &stderrText,
++                       int               &exitCode,
++                       int                timeoutMs)
++    {
++        stdoutText.clear();
++        stderrText.clear();
++        exitCode = -1;
++
++        QProcess p;
++        p.start(exe, args);
++        if (!p.waitForStarted(500))
++        {
++            stderrText = QObject::tr("Failed to start %1").arg(label);
++            return false;
++        }
++
++        if (!p.waitForFinished(timeoutMs))
++        {
++            p.kill();
++            p.waitForFinished(200);
++            stderrText = QObject::tr("%1 timed out").arg(label);
++            return false;
++        }
++
++        stdoutText = QString::fromUtf8(p.readAllStandardOutput());
++        stderrText = QString::fromUtf8(p.readAllStandardError());
++        exitCode = p.exitCode();
++        return p.exitStatus() == QProcess::NormalExit;
++    }
++
++    bool isPermissionFailure(const QString &stderrText)
++    {
++        const QString lower = stderrText.toLower();
++        return lower.contains("permission denied")
++            || lower.contains("operation not permitted")
++            || lower.contains("not authorized")
++            || lower.contains("access denied");
++    }
++
++    bool isIgnoredServiceFilename(const QString &name)
++    {
++        return name.endsWith('~')
++            || name.endsWith(".bak")
++            || name.endsWith(".orig")
++            || name.endsWith(".pacnew")
++            || name.endsWith(".pacsave")
++            || name.endsWith(".rpmnew")
++            || name.endsWith(".rpmsave");
++    }
++
++    QString dinitUserConfigDir()
++    {
++        const QString xdgConfig = qEnvironmentVariable("XDG_CONFIG_HOME");
++        if (!xdgConfig.isEmpty())
++            return xdgConfig + QStringLiteral("/dinit.d");
++        const QString home = QDir::homePath();
++        if (home.isEmpty())
++            return {};
++        return home + QStringLiteral("/.config/dinit.d");
++    }
++
++    bool hasDinitSystemRuntime()
++    {
++        return QFileInfo::exists(QStringLiteral("/run/dinitctl"))
++            || QFileInfo::exists(QStringLiteral("/dev/dinitctl"));
++    }
++
++    bool hasDinitUserRuntime()
++    {
++        if (!qEnvironmentVariable("DINIT_SOCKET").isEmpty())
++            return true;
++        const QString xdgRuntime = qEnvironmentVariable("XDG_RUNTIME_DIR");
++        if (!xdgRuntime.isEmpty() && QFileInfo::exists(xdgRuntime + QStringLiteral("/dinitctl")))
++            return true;
++        const QString home = QDir::homePath();
++        return !home.isEmpty() && QFileInfo::exists(home + QStringLiteral("/.dinitctl"));
++    }
++
++    QStringList dinitServiceDirs(ServiceHelper::ServiceScope scope)
++    {
++        QStringList dirs;
++        if (scope == ServiceHelper::ServiceScope::System)
++        {
++            dirs << QStringLiteral("/etc/dinit.d")
++                 << QStringLiteral("/usr/lib/dinit.d");
++        } else
++        {
++            const QString userDir = dinitUserConfigDir();
++            if (!userDir.isEmpty())
++                dirs << userDir;
++            dirs << QStringLiteral("/etc/dinit.d/user")
++                 << QStringLiteral("/usr/lib/dinit.d/user");
++        }
++        return dirs;
++    }
++
++    QString dinitBootDir(ServiceHelper::ServiceScope scope)
++    {
++        if (scope == ServiceHelper::ServiceScope::System)
++            return QStringLiteral("/etc/dinit.d/boot.d");
++        const QString userDir = dinitUserConfigDir();
++        if (userDir.isEmpty())
++            return {};
++        return userDir + QStringLiteral("/boot.d");
++    }
++
++    QSet<QString> scanBootEnabledServices(const QString &bootDirPath)
++    {
++        QSet<QString> enabled;
++        if (bootDirPath.isEmpty())
++            return enabled;
++        const QDir dir(bootDirPath);
++        if (!dir.exists())
++            return enabled;
++        const QFileInfoList entries = dir.entryInfoList(QDir::Files | QDir::NoDotAndDotDot, QDir::Name);
++        for (const QFileInfo &fi : entries)
++        {
++            const QString name = fi.fileName();
++            if (isIgnoredServiceFilename(name) || !ServiceHelper::IsSafeDinitServiceName(name))
++                continue;
++            enabled.insert(name);
++        }
++        return enabled;
++    }
++
++    QString readDinitServiceMetadata(const QStringList &serviceDirs, const QString &name)
++    {
++        constexpr qint64 kMaxServiceFileBytes = 65536;
++        for (const QString &dirPath : serviceDirs)
++        {
++            const QString filePath = dirPath + QLatin1Char('/') + name;
++            const QFileInfo fi(filePath);
++            if (!fi.exists() || fi.isDir() || fi.size() > kMaxServiceFileBytes)
++                continue;
++
++            QFile file(filePath);
++            if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
++                continue;
++
++            QString commentDesc;
++            QString serviceType;
++            QString serviceCommand;
++            QTextStream stream(&file);
++            while (!stream.atEnd())
++            {
++                const QString line = stream.readLine().trimmed();
++                if (line.isEmpty())
++                    continue;
++                if (line.startsWith('#'))
++                {
++                    if (commentDesc.isEmpty())
++                    {
++                        if (line.startsWith(QLatin1String("# Description:"), Qt::CaseInsensitive))
++                            commentDesc = line.mid(14).trimmed();
++                        else if (line.startsWith(QLatin1String("# Pori-Description:"), Qt::CaseInsensitive))
++                            commentDesc = line.mid(19).trimmed();
++                    }
++                    continue;
++                }
++
++                int sep = line.indexOf('=');
++                const int colonSep = line.indexOf(':');
++                if (sep < 0 || (colonSep >= 0 && colonSep < sep))
++                    sep = colonSep;
++                if (sep <= 0)
++                    continue;
++
++                const QString key = line.left(sep).trimmed().toLower();
++                const QString val = line.mid(sep + 1).trimmed();
++                if (val.isEmpty())
++                    continue;
++
++                if (key == QLatin1String("type") && serviceType.isEmpty())
++                    serviceType = val;
++                else if (key == QLatin1String("command") && serviceCommand.isEmpty())
++                    serviceCommand = val;
++            }
++
++            if (!commentDesc.isEmpty())
++                return commentDesc;
++            if (!serviceType.isEmpty() && !serviceCommand.isEmpty())
++                return QStringLiteral("%1: %2").arg(serviceType, serviceCommand);
++            if (!serviceCommand.isEmpty())
++                return serviceCommand;
++            if (!serviceType.isEmpty())
++                return serviceType;
++            return {};
++        }
++        return {};
++    }
++
++    QString readDinitServiceLogfilePath(const QStringList &serviceDirs, const QString &name)
++    {
++        constexpr qint64 kMaxServiceFileBytes = 65536;
++        for (const QString &dirPath : serviceDirs)
++        {
++            const QString filePath = dirPath + QLatin1Char('/') + name;
++            const QFileInfo fi(filePath);
++            if (!fi.exists() || fi.isDir() || fi.size() > kMaxServiceFileBytes)
++                continue;
++
++            QFile file(filePath);
++            if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
++                continue;
++
++            QTextStream stream(&file);
++            while (!stream.atEnd())
++            {
++                const QString line = stream.readLine().trimmed();
++                if (line.isEmpty() || line.startsWith('#'))
++                    continue;
++                int sep = line.indexOf('=');
++                const int colonSep = line.indexOf(':');
++                if (sep < 0 || (colonSep >= 0 && colonSep < sep))
++                    sep = colonSep;
++                if (sep <= 0)
++                    continue;
++                const QString key = line.left(sep).trimmed().toLower();
++                if (key == QLatin1String("logfile"))
++                {
++                    const QString val = line.mid(sep + 1).trimmed();
++                    if (!val.isEmpty())
++                        return val;
++                }
++            }
++            return {};
++        }
++        return {};
++    }
++
++    QString formatDinitDescription(bool isBootEnabled, const QString &meta, const QString &detail)
++    {
++        QStringList parts;
++        if (isBootEnabled)
++            parts << QStringLiteral("[boot]");
++        if (!meta.isEmpty())
++            parts << meta;
++        if (!detail.isEmpty())
++            parts << detail;
++        if (parts.isEmpty())
++            return QObject::tr("Dinit service");
++        return parts.join(QLatin1Char(' '));
++    }
+ } // namespace
+ 
++ServiceHelper::Backend ServiceHelper::DetectBackend(QString *reason)
++{
++    const QString dinitExe = QStandardPaths::findExecutable("dinitctl");
++    const QString systemctlExe = QStandardPaths::findExecutable("systemctl");
++    const bool dinitSocketOverride = !qEnvironmentVariable("DINIT_SOCKET").isEmpty();
++    const bool dinitSysRuntime = hasDinitSystemRuntime();
++    const bool dinitUsrRuntime = hasDinitUserRuntime();
++    const bool systemdRuntime = QFileInfo::exists(QStringLiteral("/run/systemd/system"));
++    const QString userDir = dinitUserConfigDir();
++    const bool dinitConfigExists = QFileInfo::exists(QStringLiteral("/etc/dinit.d"))
++        || (!userDir.isEmpty() && QFileInfo::exists(userDir));
++
++    if ((dinitSocketOverride || dinitSysRuntime) && !dinitExe.isEmpty())
++    {
++        if (reason)
++            reason->clear();
++        return Backend::Dinit;
++    }
++
++    if (systemdRuntime && !systemctlExe.isEmpty())
++    {
++        if (reason)
++            reason->clear();
++        return Backend::Systemd;
++    }
++
++    if (!dinitExe.isEmpty() && (dinitUsrRuntime || dinitConfigExists))
++    {
++        if (reason)
++            reason->clear();
++        return Backend::Dinit;
++    }
++
++    if (reason)
++    {
++        if ((dinitSocketOverride || dinitSysRuntime) && dinitExe.isEmpty())
++            *reason = QObject::tr("dinitctl not found");
++        else if (systemdRuntime && systemctlExe.isEmpty())
++            *reason = QObject::tr("systemctl not found");
++        else
++            *reason = QObject::tr("neither dinit nor systemd is active");
++    }
++    return Backend::None;
++}
++
+ bool ServiceHelper::IsSystemdAvailable(QString *reason)
+ {
+     const QString exe = QStandardPaths::findExecutable("systemctl");
+@@ -154,6 +487,173 @@
+     return true;
+ }
+ 
++bool ServiceHelper::IsDinitAvailable(QString *reason)
++{
++    const QString exe = QStandardPaths::findExecutable("dinitctl");
++    if (exe.isEmpty())
++    {
++        if (reason)
++            *reason = QObject::tr("dinitctl not found");
++        return false;
++    }
++
++    const QString userDir = dinitUserConfigDir();
++    const bool hasAnyDinit = hasDinitSystemRuntime()
++        || hasDinitUserRuntime()
++        || QFileInfo::exists(QStringLiteral("/etc/dinit.d"))
++        || (!userDir.isEmpty() && QFileInfo::exists(userDir));
++    if (!hasAnyDinit)
++    {
++        if (reason)
++            *reason = QObject::tr("dinit runtime or service directory not present");
++        return false;
++    }
++
++    if (reason)
++        reason->clear();
++    return true;
++}
++
++bool ServiceHelper::IsServiceManagerAvailable(QString *reason)
++{
++    return DetectBackend(reason) != Backend::None;
++}
++
++ServiceHelper::ServiceScope ServiceHelper::DefaultDinitScope()
++{
++    if (hasDinitSystemRuntime() || QFileInfo::exists(QStringLiteral("/etc/dinit.d")))
++        return ServiceScope::System;
++    return ServiceScope::User;
++}
++
++bool ServiceHelper::IsSafeDinitServiceName(const QString &name)
++{
++    if (name.isEmpty()
++        || name.startsWith('-')
++        || name == QLatin1String(".")
++        || name == QLatin1String(".."))
++    {
++        return false;
++    }
++
++    for (const QChar ch : name)
++    {
++        const ushort u = ch.unicode();
++        const bool ok = (u >= 'a' && u <= 'z')
++            || (u >= 'A' && u <= 'Z')
++            || (u >= '0' && u <= '9')
++            || u == '_' || u == '-' || u == '.'
++            || u == '@' || u == ':' || u == '+';
++        if (!ok)
++            return false;
++    }
++    return true;
++}
++
++bool ServiceHelper::ParseDinitListLine(const QString &rawLine,
++                                       QString       &name,
++                                       QString       &activeState,
++                                       QString       &subState,
++                                       QString       &detail)
++{
++    const QString line = rawLine.trimmed();
++    if (!line.startsWith('['))
++        return false;
++
++    int closeIdx = -1;
++    int depth = 0;
++    for (int i = 0; i < line.size(); ++i)
++    {
++        const QChar ch = line.at(i);
++        if (ch == '[')
++        {
++            ++depth;
++        } else if (ch == ']')
++        {
++            --depth;
++            if (depth == 0)
++            {
++                closeIdx = i;
++                break;
++            }
++        }
++    }
++
++    if (closeIdx < 0)
++    {
++        // Fallback for compact or unbalanced bracket markers like "[[  <<]  starting"
++        for (int i = 1; i < line.size(); ++i)
++        {
++            if (line.at(i) == ']' && i + 1 < line.size() && line.at(i + 1).isSpace())
++            {
++                closeIdx = i;
++                break;
++            }
++        }
++        if (closeIdx <= 0)
++            return false;
++    }
++
++    const QString marker = line.mid(1, closeIdx - 1);
++    const QString rest = line.mid(closeIdx + 1).trimmed();
++    if (rest.isEmpty())
++        return false;
++
++    int nameEnd = 0;
++    while (nameEnd < rest.size() && !rest.at(nameEnd).isSpace())
++        ++nameEnd;
++
++    const QString parsedName = rest.left(nameEnd);
++    if (!IsSafeDinitServiceName(parsedName))
++        return false;
++
++    name = parsedName;
++    detail = rest.mid(nameEnd).trimmed();
++
++    const bool hasStarting   = marker.contains(QLatin1String("<<"));
++    const bool hasStopping   = marker.contains(QLatin1String(">>"));
++    const bool hasFailed     = marker.contains('X') || marker.contains('x');
++    const bool hasStarted    = marker.contains('+');
++    const bool hasStopped    = marker.contains('-');
++    const bool hasStoppedBox = marker.contains(QLatin1String("[-]"));
++
++    if (hasStarting)
++    {
++        activeState = QStringLiteral("activating");
++        subState    = QStringLiteral("starting");
++    } else if (hasStopping)
++    {
++        activeState = QStringLiteral("deactivating");
++        subState    = QStringLiteral("stopping");
++    } else if (hasFailed)
++    {
++        activeState = QStringLiteral("failed");
++        subState    = QStringLiteral("failed");
++    } else if (hasStarted && hasStoppedBox)
++    {
++        activeState = QStringLiteral("deactivating");
++        subState    = QStringLiteral("stopping");
++    } else if (hasStarted && hasStopped)
++    {
++        activeState = QStringLiteral("activating");
++        subState    = QStringLiteral("waiting");
++    } else if (hasStarted)
++    {
++        activeState = QStringLiteral("active");
++        subState    = QStringLiteral("started");
++    } else if (hasStopped)
++    {
++        activeState = QStringLiteral("inactive");
++        subState    = QStringLiteral("stopped");
++    } else
++    {
++        activeState = QStringLiteral("unknown");
++        subState    = QStringLiteral("unknown");
++    }
++
++    return true;
++}
++
+ bool ServiceHelper::RunSystemctl(const QStringList &args,
+                                  QString          &stdoutText,
+                                  QString          &stderrText,
+@@ -171,26 +671,217 @@
+         return false;
+     }
+ 
+-    QProcess p;
+-    p.start(exe, args);
+-    if (!p.waitForStarted(500))
++    return runExecutable(exe, args, QStringLiteral("systemctl"), stdoutText, stderrText, exitCode, timeoutMs);
++}
++
++bool ServiceHelper::RunDinitctl(const QStringList &args,
++                                ServiceScope       scope,
++                                bool               allowPrivilegedRetry,
++                                QString           &stdoutText,
++                                QString           &stderrText,
++                                int               &exitCode,
++                                bool              *permissionDenied,
++                                int                timeoutMs)
++{
++    stdoutText.clear();
++    stderrText.clear();
++    exitCode = -1;
++    if (permissionDenied)
++        *permissionDenied = false;
++
++    const QString exe = QStandardPaths::findExecutable("dinitctl");
++    if (exe.isEmpty())
+     {
+-        stderrText = QObject::tr("Failed to start systemctl");
++        stderrText = QObject::tr("dinitctl not found");
+         return false;
+     }
+ 
+-    if (!p.waitForFinished(timeoutMs))
++    QStringList fullArgs;
++    fullArgs.reserve(args.size() + 1);
++    fullArgs << (scope == ServiceScope::System ? QStringLiteral("--system") : QStringLiteral("--user"));
++    fullArgs << args;
++
++    const bool directOk = runExecutable(exe, fullArgs, QStringLiteral("dinitctl"), stdoutText, stderrText, exitCode, timeoutMs);
++    if (directOk && exitCode == 0)
++        return true;
++
++    const bool permFailed = isPermissionFailure(stderrText);
++    if (permissionDenied)
++        *permissionDenied = permFailed;
++
++    if (scope == ServiceScope::System && allowPrivilegedRetry && permFailed)
++    {
++        const QString pkexecExe = QStandardPaths::findExecutable("pkexec");
++        if (pkexecExe.isEmpty())
++        {
++            stderrText = QObject::tr("pkexec not found; root privileges are required for system dinit services");
++            return false;
++        }
++
++        QStringList pkexecArgs;
++        pkexecArgs.reserve(fullArgs.size() + 1);
++        pkexecArgs << exe;
++        pkexecArgs << fullArgs;
++
++        LOG_DEBUG(QString("Retrying dinitctl via pkexec: %1").arg(fullArgs.join(' ')));
++        const int privTimeoutMs = qMax(timeoutMs, kDinitManageTimeoutMs);
++        const bool pkexecOk = runExecutable(pkexecExe, pkexecArgs, QStringLiteral("pkexec"), stdoutText, stderrText, exitCode, privTimeoutMs);
++        if (pkexecOk && exitCode == 0)
++        {
++            if (permissionDenied)
++                *permissionDenied = false;
++            return true;
++        }
++
++        if (exitCode == 126 && stderrText.trimmed().isEmpty())
++            stderrText = QObject::tr("Authentication cancelled");
++        if (permissionDenied)
++            *permissionDenied = true;
++        return pkexecOk;
++    }
++
++    return directOk;
++}
++
++bool ServiceHelper::ListServicesViaDinit(QList<ServiceRecord> &records,
++                                         ServiceScope          scope,
++                                         bool                  allowPrivilegedQuery,
++                                         bool                 *requiresPrivilege,
++                                         QString              *error)
++{
++    records.clear();
++    if (requiresPrivilege)
++        *requiresPrivilege = false;
++    if (error)
++        error->clear();
++
++    QString reason;
++    if (!IsDinitAvailable(&reason))
+     {
+-        p.kill();
+-        p.waitForFinished(200);
+-        stderrText = QObject::tr("systemctl timed out");
++        if (error)
++            *error = reason;
+         return false;
+     }
+ 
+-    stdoutText = QString::fromUtf8(p.readAllStandardOutput());
+-    stderrText = QString::fromUtf8(p.readAllStandardError());
+-    exitCode = p.exitCode();
+-    return p.exitStatus() == QProcess::NormalExit;
++    const QStringList serviceDirs = dinitServiceDirs(scope);
++    const QString bootDir = dinitBootDir(scope);
++    const QSet<QString> bootEnabled = scanBootEnabledServices(bootDir);
++
++    QString stdoutText;
++    QString stderrText;
++    int exitCode = -1;
++    bool permDenied = false;
++    const int queryTimeout = allowPrivilegedQuery ? kDinitManageTimeoutMs : kDinitQueryTimeoutMs;
++    const bool runOk = RunDinitctl({ QStringLiteral("list") },
++                                   scope,
++                                   allowPrivilegedQuery,
++                                   stdoutText,
++                                   stderrText,
++                                   exitCode,
++                                   &permDenied,
++                                   queryTimeout);
++    const bool listOk = runOk && exitCode == 0;
++
++    QHash<QString, int> seen;
++    if (listOk)
++    {
++        const QStringList lines = stdoutText.split('\n', Qt::SkipEmptyParts);
++        for (const QString &rawLine : lines)
++        {
++            QString name;
++            QString activeState;
++            QString subState;
++            QString detail;
++            if (!ParseDinitListLine(rawLine, name, activeState, subState, detail))
++                continue;
++            if (seen.contains(name))
++                continue;
++
++            const bool isBoot = bootEnabled.contains(name);
++            const QString meta = readDinitServiceMetadata(serviceDirs, name);
++
++            ServiceRecord rec;
++            rec.unit        = name;
++            rec.loadState   = QStringLiteral("loaded");
++            rec.activeState = activeState;
++            rec.subState    = subState;
++            rec.description = formatDinitDescription(isBoot, meta, detail);
++
++            seen.insert(name, records.size());
++            records.append(rec);
++        }
++    }
++
++    // Also discover unloaded services from dinit service directories and boot.d.
++    QStringList discoveryDirs = serviceDirs;
++    if (!bootDir.isEmpty())
++        discoveryDirs << bootDir;
++
++    for (const QString &dirPath : discoveryDirs)
++    {
++        const QDir dir(dirPath);
++        if (!dir.exists())
++            continue;
++
++        const QFileInfoList entries = dir.entryInfoList(QDir::Files | QDir::NoDotAndDotDot, QDir::Name);
++        for (const QFileInfo &fi : entries)
++        {
++            const QString name = fi.fileName();
++            if (isIgnoredServiceFilename(name) || !IsSafeDinitServiceName(name))
++                continue;
++            if (seen.contains(name))
++                continue;
++
++            const bool isBoot = bootEnabled.contains(name);
++            const QString meta = readDinitServiceMetadata(serviceDirs, name);
++
++            ServiceRecord rec;
++            rec.unit      = name;
++            rec.loadState = isBoot ? QStringLiteral("enabled") : QStringLiteral("available");
++            if (listOk)
++            {
++                rec.activeState = QStringLiteral("inactive");
++                rec.subState    = QStringLiteral("stopped");
++            } else if (permDenied)
++            {
++                rec.activeState = QStringLiteral("unknown");
++                rec.subState    = QStringLiteral("root required");
++            } else
++            {
++                rec.activeState = QStringLiteral("unknown");
++                rec.subState    = QStringLiteral("unavailable");
++            }
++            rec.description = formatDinitDescription(isBoot, meta, QString());
++
++            seen.insert(name, records.size());
++            records.append(rec);
++        }
++    }
++
++    if (requiresPrivilege)
++        *requiresPrivilege = permDenied;
++
++    if (listOk)
++    {
++        if (error)
++            error->clear();
++        return true;
++    }
++
++    if (!records.isEmpty())
++    {
++        if (error)
++            error->clear();
++        return true;
++    }
++
++    if (error)
++    {
++        *error = stderrText.trimmed();
++        if (error->isEmpty())
++            *error = QObject::tr("Unable to query services via dinitctl");
++    }
++    return false;
+ }
+ 
+ bool ServiceHelper::ListServicesViaSystemdDbus(QList<ServiceRecord> &records, QString *error)
+@@ -314,97 +1005,142 @@
+     return true;
+ }
+ 
+-bool ServiceHelper::ManageUnit(const QString &unit, UnitAction action, QString *error)
++bool ServiceHelper::ManageUnit(const QString &unit, UnitAction action, QString *error, ServiceScope scope)
+ {
+     if (error)
+         error->clear();
+ 
+     QString reason;
+-    if (!IsSystemdAvailable(&reason))
++    const Backend backend = DetectBackend(&reason);
++    if (backend == Backend::None)
+     {
+         if (error)
+             *error = reason;
+         return false;
+     }
+ 
+-    const char *method = managerMethodForAction(action);
+-    if (!method || unit.isEmpty())
++    if (backend == Backend::Dinit)
++    {
++        if (!IsSafeDinitServiceName(unit))
++        {
++            if (error)
++                *error = QObject::tr("Invalid service action");
++            return false;
++        }
++        const QStringList args = dinitctlArgsForAction(action, unit);
++        if (args.isEmpty())
++        {
++            if (error)
++                *error = QObject::tr("Invalid service action");
++            return false;
++        }
++
++        QString stdoutText;
++        QString stderrText;
++        int exitCode = -1;
++        const bool allowPriv = (scope == ServiceScope::System);
++        LOG_DEBUG(QString("Managing dinit service %1 (%2): %3")
++                  .arg(unit, scope == ServiceScope::System ? QStringLiteral("system") : QStringLiteral("user"), args.join(' ')));
++        if (!RunDinitctl(args, scope, allowPriv, stdoutText, stderrText, exitCode, nullptr, kDinitManageTimeoutMs) || exitCode != 0)
++        {
++            if (error)
++            {
++                *error = stderrText.trimmed();
++                if (error->isEmpty())
++                    *error = stdoutText.trimmed();
++                if (error->isEmpty())
++                    *error = QObject::tr("dinitctl %1 failed").arg(args.join(' '));
++            }
++            LOG_DEBUG(QString("dinitctl failed for %1: exit=%2 stderr=%3")
++                      .arg(unit, QString::number(exitCode), stderrText.trimmed()));
++            return false;
++        }
++
++        LOG_DEBUG(QString("Managed dinit service %1 via dinitctl %2").arg(unit, args.join(' ')));
++        return true;
++    }
++
++    const QString verb = systemctlVerbForAction(action);
++    if (verb.isEmpty() || unit.isEmpty())
+     {
+         if (error)
+             *error = QObject::tr("Invalid service action");
+         return false;
+     }
+ 
+-    LOG_DEBUG(QString("Managing service %1 via preferred sd-bus method %2").arg(unit, QString::fromLatin1(method)));
+-
+-    QString loadErr;
+-    if (ensureSdBusLoaded(&loadErr))
++    const char *method = managerMethodForAction(action);
++    if (method)
+     {
+-        sd_bus *bus = nullptr;
+-        sd_bus_message *message = nullptr;
+-        sd_bus_message *reply = nullptr;
+-        const int openResult = pSdBusOpenSystem(&bus);
+-        if (openResult >= 0 && bus)
+-        {
+-            int callResult = -1;
+-            if (pSdBusMessageNewMethodCall && pSdBusMessageAppend && pSdBusMessageSetAllowInteractiveAuthorization && pSdBusCall)
+-            {
+-                const QByteArray unitUtf8 = unit.toUtf8();
+-                const int newMsgResult = pSdBusMessageNewMethodCall(bus,
+-                                                                    &message,
+-                                                                    "org.freedesktop.systemd1",
+-                                                                    "/org/freedesktop/systemd1",
+-                                                                    "org.freedesktop.systemd1.Manager",
+-                                                                    method);
+-                if (newMsgResult >= 0 && message)
++        LOG_DEBUG(QString("Managing service %1 via preferred sd-bus method %2").arg(unit, QString::fromLatin1(method)));
++
++        QString loadErr;
++        if (ensureSdBusLoaded(&loadErr))
++        {
++            sd_bus *bus = nullptr;
++            sd_bus_message *message = nullptr;
++            sd_bus_message *reply = nullptr;
++            const int openResult = pSdBusOpenSystem(&bus);
++            if (openResult >= 0 && bus)
++            {
++                int callResult = -1;
++                if (pSdBusMessageNewMethodCall && pSdBusMessageAppend && pSdBusMessageSetAllowInteractiveAuthorization && pSdBusCall)
+                 {
+-                    const int appendResult = pSdBusMessageAppend(message, "ss", unitUtf8.constData(), "replace");
+-                    const int authResult = (appendResult >= 0)
+-                                           ? pSdBusMessageSetAllowInteractiveAuthorization(message, 1)
+-                                           : appendResult;
+-                    callResult = (authResult >= 0)
+-                                 ? pSdBusCall(bus, message, 0, nullptr, &reply)
+-                                 : authResult;
++                    const QByteArray unitUtf8 = unit.toUtf8();
++                    const int newMsgResult = pSdBusMessageNewMethodCall(bus,
++                                                                        &message,
++                                                                        "org.freedesktop.systemd1",
++                                                                        "/org/freedesktop/systemd1",
++                                                                        "org.freedesktop.systemd1.Manager",
++                                                                        method);
++                    if (newMsgResult >= 0 && message)
++                    {
++                        const int appendResult = pSdBusMessageAppend(message, "ss", unitUtf8.constData(), "replace");
++                        const int authResult = (appendResult >= 0)
++                                               ? pSdBusMessageSetAllowInteractiveAuthorization(message, 1)
++                                               : appendResult;
++                        callResult = (authResult >= 0)
++                                     ? pSdBusCall(bus, message, 0, nullptr, &reply)
++                                     : authResult;
++                    } else
++                    {
++                        callResult = newMsgResult;
++                    }
+                 } else
+                 {
+-                    callResult = newMsgResult;
++                    if (error)
++                        *error = QObject::tr("libsystemd missing interactive sd-bus symbols");
++                    LOG_DEBUG(QString("Interactive sd-bus symbols unavailable for %1, falling back to systemctl").arg(unit));
+                 }
+-            } else
+-            {
+-                if (error)
+-                    *error = QObject::tr("libsystemd missing interactive sd-bus symbols");
+-                LOG_DEBUG(QString("Interactive sd-bus symbols unavailable for %1, falling back to systemctl").arg(unit));
+-            }
+ 
+-            if (message)
+-                pSdBusMessageUnref(message);
+-            if (reply)
+-                pSdBusMessageUnref(reply);
+-            pSdBusUnref(bus);
++                if (message)
++                    pSdBusMessageUnref(message);
++                if (reply)
++                    pSdBusMessageUnref(reply);
++                pSdBusUnref(bus);
++
++                if (callResult >= 0)
++                {
++                    LOG_DEBUG(QString("Managed service %1 via sd-bus method %2").arg(unit, QString::fromLatin1(method)));
++                    return true;
++                }
+ 
+-            if (callResult >= 0)
++                if (error)
++                    *error = QObject::tr("systemd D-Bus call %1 for %2 failed (%3)").arg(QString::fromLatin1(method), unit, QString::number(callResult));
++                LOG_DEBUG(QString("sd-bus management for %1 failed, falling back to systemctl: %2").arg(unit, error ? *error : QString()));
++            } else if (error)
+             {
+-                LOG_DEBUG(QString("Managed service %1 via sd-bus method %2").arg(unit, QString::fromLatin1(method)));
+-                return true;
++                *error = QObject::tr("sd-bus open system failed (%1)").arg(openResult);
++                LOG_DEBUG(QString("sd-bus open for managing %1 failed, falling back to systemctl: %2").arg(unit, *error));
+             }
+-
+-            if (error)
+-                *error = QObject::tr("systemd D-Bus call %1 for %2 failed (%3)").arg(QString::fromLatin1(method), unit, QString::number(callResult));
+-            LOG_DEBUG(QString("sd-bus management for %1 failed, falling back to systemctl: %2").arg(unit, error ? *error : QString()));
+-        } else if (error)
++        } else
+         {
+-            *error = QObject::tr("sd-bus open system failed (%1)").arg(openResult);
+-            LOG_DEBUG(QString("sd-bus open for managing %1 failed, falling back to systemctl: %2").arg(unit, *error));
++            LOG_DEBUG(QString("sd-bus unavailable for managing %1, falling back to systemctl: %2").arg(unit, loadErr));
+         }
+-    } else
+-    {
+-        LOG_DEBUG(QString("sd-bus unavailable for managing %1, falling back to systemctl: %2").arg(unit, loadErr));
+     }
+ 
+     QString stdoutText;
+     QString stderrText;
+     int exitCode = -1;
+-    const QString verb = systemctlVerbForAction(action);
+     const QStringList args { verb, unit, "--no-pager" };
+     LOG_DEBUG(QString("Managing service %1 via systemctl fallback: %2").arg(unit, args.join(' ')));
+     if (!RunSystemctl(args, stdoutText, stderrText, exitCode, kSystemctlManageTimeoutMs) || exitCode != 0)
+@@ -422,3 +1158,208 @@
+     LOG_DEBUG(QString("Managed service %1 via systemctl fallback").arg(unit));
+     return true;
+ }
++
++bool ServiceHelper::QueryServiceStatus(const QString &unit,
++                                       QString       &statusText,
++                                       QString       *error,
++                                       ServiceScope   scope)
++{
++    statusText.clear();
++    if (error)
++        error->clear();
++
++    QString reason;
++    const Backend backend = DetectBackend(&reason);
++    if (backend == Backend::None)
++    {
++        if (error)
++            *error = reason;
++        return false;
++    }
++
++    if (backend == Backend::Dinit)
++    {
++        if (!IsSafeDinitServiceName(unit))
++        {
++            if (error)
++                *error = QObject::tr("Invalid service name");
++            return false;
++        }
++
++        QString stdoutText;
++        QString stderrText;
++        int exitCode = -1;
++        bool permDenied = false;
++        const bool allowPriv = (scope == ServiceScope::System);
++        const bool ok = RunDinitctl({ QStringLiteral("status"), unit },
++                                    scope,
++                                    allowPriv,
++                                    stdoutText,
++                                    stderrText,
++                                    exitCode,
++                                    &permDenied,
++                                    kDinitManageTimeoutMs);
++        if (ok && !permDenied && (exitCode == 0 || !stdoutText.trimmed().isEmpty()))
++        {
++            statusText = stdoutText.trimmed();
++            if (statusText.isEmpty())
++                statusText = stderrText.trimmed();
++            return true;
++        }
++
++        if (error)
++        {
++            *error = stderrText.trimmed();
++            if (error->isEmpty())
++                *error = stdoutText.trimmed();
++            if (error->isEmpty())
++                *error = QObject::tr("dinitctl status %1 failed").arg(unit);
++        }
++        return false;
++    }
++
++    if (unit.isEmpty())
++    {
++        if (error)
++            *error = QObject::tr("Invalid service name");
++        return false;
++    }
++
++    QString stdoutText;
++    QString stderrText;
++    int exitCode = -1;
++    const bool ok = RunSystemctl({ QStringLiteral("status"), unit, QStringLiteral("--no-pager") },
++                                 stdoutText,
++                                 stderrText,
++                                 exitCode,
++                                 kSystemctlQueryTimeoutMs);
++    if (ok && (exitCode == 0 || !stdoutText.trimmed().isEmpty()))
++    {
++        statusText = stdoutText.trimmed();
++        return true;
++    }
++
++    if (error)
++    {
++        *error = stderrText.trimmed();
++        if (error->isEmpty())
++            *error = QObject::tr("systemctl status %1 failed").arg(unit);
++    }
++    return false;
++}
++
++bool ServiceHelper::QueryServiceLog(const QString &unit,
++                                    QString       &logText,
++                                    QString       *error,
++                                    ServiceScope   scope)
++{
++    logText.clear();
++    if (error)
++        error->clear();
++
++    QString reason;
++    const Backend backend = DetectBackend(&reason);
++    if (backend == Backend::None)
++    {
++        if (error)
++            *error = reason;
++        return false;
++    }
++
++    if (backend == Backend::Dinit)
++    {
++        if (!IsSafeDinitServiceName(unit))
++        {
++            if (error)
++                *error = QObject::tr("Invalid service name");
++            return false;
++        }
++
++        QString stdoutText;
++        QString stderrText;
++        int exitCode = -1;
++        bool permDenied = false;
++        const bool allowPriv = (scope == ServiceScope::System);
++        const bool ok = RunDinitctl({ QStringLiteral("catlog"), unit },
++                                    scope,
++                                    allowPriv,
++                                    stdoutText,
++                                    stderrText,
++                                    exitCode,
++                                    &permDenied,
++                                    kDinitManageTimeoutMs);
++        if (ok && exitCode == 0 && !stdoutText.isEmpty())
++        {
++            logText = stdoutText;
++            return true;
++        }
++
++        // Fall back to reading the configured logfile= path when catlog has no buffer.
++        const QString logfilePath = readDinitServiceLogfilePath(dinitServiceDirs(scope), unit);
++        if (!logfilePath.isEmpty())
++        {
++            QFile logFile(logfilePath);
++            if (logFile.open(QIODevice::ReadOnly))
++            {
++                constexpr qint64 kMaxTailBytes = 65536;
++                if (logFile.size() > kMaxTailBytes)
++                    logFile.seek(logFile.size() - kMaxTailBytes);
++                logText = QString::fromUtf8(logFile.readAll());
++                return true;
++            }
++        }
++
++        if (ok && exitCode == 0)
++        {
++            logText = QObject::tr("(No log output)");
++            return true;
++        }
++
++        if (error)
++        {
++            *error = stderrText.trimmed();
++            if (error->isEmpty())
++                *error = QObject::tr("dinitctl catlog %1 failed").arg(unit);
++        }
++        return false;
++    }
++
++    if (unit.isEmpty())
++    {
++        if (error)
++            *error = QObject::tr("Invalid service name");
++        return false;
++    }
++
++    const QString journalExe = QStandardPaths::findExecutable(QStringLiteral("journalctl"));
++    if (journalExe.isEmpty())
++    {
++        if (error)
++            *error = QObject::tr("journalctl not found");
++        return false;
++    }
++
++    QString stdoutText;
++    QString stderrText;
++    int exitCode = -1;
++    const bool ok = runExecutable(journalExe,
++                                  { QStringLiteral("-u"), unit, QStringLiteral("-n"), QStringLiteral("200"), QStringLiteral("--no-pager") },
++                                  QStringLiteral("journalctl"),
++                                  stdoutText,
++                                  stderrText,
++                                  exitCode,
++                                  kSystemctlQueryTimeoutMs);
++    if (ok && exitCode == 0)
++    {
++        logText = stdoutText.isEmpty() ? QObject::tr("(No log output)") : stdoutText;
++        return true;
++    }
++
++    if (error)
++    {
++        *error = stderrText.trimmed();
++        if (error->isEmpty())
++            *error = QObject::tr("journalctl failed for %1").arg(unit);
++    }
++    return false;
++}
+--- a/src/serviceswidget.h
++++ b/src/serviceswidget.h
+@@ -24,8 +24,11 @@
+ #include "os/servicemodel.h"
+ #include "os/servicefilterproxy.h"
+ 
++#include <QComboBox>
+ #include <QHeaderView>
++#include <QLabel>
+ #include <QObject>
++#include <QPushButton>
+ #include <QThread>
+ #include <QTimer>
+ #include <QWidget>
+@@ -44,10 +47,16 @@
+     Q_OBJECT
+ 
+     public slots:
+-        void fetch(quint64 token);
++        void fetch(quint64 token, int scope, bool allowPrivilegedQuery);
+ 
+     signals:
+-        void fetched(quint64 token, bool systemdAvailable, const QString &reason, const QList<OS::Service> &services, const QString &error);
++        void fetched(quint64 token,
++                     int backend,
++                     const QString &reason,
++                     const QList<OS::Service> &services,
++                     const QString &error,
++                     bool requiresPrivilege,
++                     bool wasPrivilegedQuery);
+ };
+ 
+ class ServicesWidget : public QWidget
+@@ -63,11 +72,17 @@
+     private slots:
+         void onTimerTick();
+         void onHeaderContextMenu(const QPoint &pos);
+-        void onRefreshFinished(quint64 token, bool systemdAvailable, const QString &reason, const QList<OS::Service> &services, const QString &error);
++        void onRefreshFinished(quint64 token,
++                               int backend,
++                               const QString &reason,
++                               const QList<OS::Service> &services,
++                               const QString &error,
++                               bool requiresPrivilege,
++                               bool wasPrivilegedQuery);
+         void onTableContextMenu(const QPoint &pos);
+ 
+     signals:
+-        void requestRefresh(quint64 token);
++        void requestRefresh(quint64 token, int scope, bool allowPrivilegedQuery);
+ 
+     private:
+         Ui::ServicesWidget *ui;
+@@ -76,17 +91,25 @@
+         QTimer             *m_refreshTimer { nullptr };
+         QThread            *m_workerThread { nullptr };
+         ServiceRefreshWorker *m_worker { nullptr };
++        QLabel             *m_scopeLabel { nullptr };
++        QComboBox          *m_scopeCombo { nullptr };
++        QPushButton        *m_queryLiveButton { nullptr };
++        OS::ServiceHelper::Backend      m_backend { OS::ServiceHelper::Backend::None };
++        OS::ServiceHelper::ServiceScope m_scope { OS::ServiceHelper::ServiceScope::System };
+         bool                m_active { false };
+         bool                m_tableContextMenuOpen { false };
+         bool                m_refreshInFlight { false };
+         bool                m_refreshPending { false };
++        bool                m_pendingPrivilegedQuery { false };
++        bool                m_hasPrivilegedSnapshot { false };
+         bool                m_headerPersistenceEnabled { false };
+         quint64             m_refreshToken { 0 };
+ 
+-        void startRefresh();
++        void startRefresh(bool allowPrivilegedQuery = false);
+         QModelIndex sourceIndexFromProxy(const QModelIndex &proxyIndex) const;
+         QString serviceUnitFromSourceIndex(const QModelIndex &sourceIndex) const;
+         void manageServiceUnit(const QString &unit, OS::ServiceHelper::UnitAction action, const QString &actionLabel);
++        void showServiceDetails(const QString &unit);
+         void showHeaderContextMenu(QHeaderView *header, int columnCount, const std::function<QString(int)> &titleForColumn, const QPoint &pos);
+         void saveHeaderState() const;
+ };
+--- a/src/serviceswidget.cpp
++++ b/src/serviceswidget.cpp
+@@ -24,24 +24,38 @@
+ #include "ui/uihelper.h"
+ 
+ #include <QClipboard>
++#include <QDialog>
++#include <QDialogButtonBox>
++#include <QFontDatabase>
+ #include <QHeaderView>
+ #include <QGuiApplication>
+ #include <QMenu>
+ #include <QMetaObject>
+ #include <QMessageBox>
++#include <QPlainTextEdit>
++#include <QTabWidget>
++#include <QVBoxLayout>
+ 
+ #include <algorithm>
+ 
+-void ServiceRefreshWorker::fetch(quint64 token)
++void ServiceRefreshWorker::fetch(quint64 token, int scopeInt, bool allowPrivilegedQuery)
+ {
+     QString reason;
+-    const bool systemdAvailable = OS::ServiceHelper::IsSystemdAvailable(&reason);
++    const OS::ServiceHelper::Backend backend = OS::ServiceHelper::DetectBackend(&reason);
++    const auto scope = static_cast<OS::ServiceHelper::ServiceScope>(scopeInt);
+     QString error;
+     QList<OS::Service> services;
+-    if (systemdAvailable)
+-        services = OS::Service::LoadAll(&error);
+-
+-    emit fetched(token, systemdAvailable, reason, services, error);
++    bool requiresPrivilege = false;
++    if (backend != OS::ServiceHelper::Backend::None)
++        services = OS::Service::LoadAll(&error, scope, allowPrivilegedQuery, &requiresPrivilege);
++
++    emit fetched(token,
++                 static_cast<int>(backend),
++                 reason,
++                 services,
++                 error,
++                 requiresPrivilege,
++                 allowPrivilegedQuery);
+ }
+ 
+ ServicesWidget::ServicesWidget(QWidget *parent)
+@@ -52,11 +66,44 @@
+     , m_refreshTimer(new QTimer(this))
+     , m_workerThread(new QThread(this))
+     , m_worker(new ServiceRefreshWorker())
++    , m_scope(OS::ServiceHelper::DefaultDinitScope())
+ {
+     this->ui->setupUi(this);
+     qRegisterMetaType<OS::Service>("Os::Service");
+     qRegisterMetaType<QList<OS::Service>>("QList<Os::Service>");
+ 
++    this->m_scopeLabel = new QLabel(tr("Scope:"), this);
++    this->m_scopeCombo = new QComboBox(this);
++    this->m_scopeCombo->addItem(tr("System"), static_cast<int>(OS::ServiceHelper::ServiceScope::System));
++    this->m_scopeCombo->addItem(tr("User"), static_cast<int>(OS::ServiceHelper::ServiceScope::User));
++    this->m_scopeCombo->setCurrentIndex(this->m_scope == OS::ServiceHelper::ServiceScope::User ? 1 : 0);
++    this->m_queryLiveButton = new QPushButton(tr("Query Live Status"), this);
++    this->m_scopeLabel->setVisible(false);
++    this->m_scopeCombo->setVisible(false);
++    this->m_queryLiveButton->setVisible(false);
++
++    this->ui->toolbarLayout->addWidget(this->m_scopeLabel);
++    this->ui->toolbarLayout->addWidget(this->m_scopeCombo);
++    this->ui->toolbarLayout->addWidget(this->m_queryLiveButton);
++
++    connect(this->m_scopeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx)
++    {
++        if (idx < 0)
++            return;
++        const auto newScope = static_cast<OS::ServiceHelper::ServiceScope>(this->m_scopeCombo->itemData(idx).toInt());
++        if (newScope == this->m_scope)
++            return;
++        this->m_scope = newScope;
++        this->m_hasPrivilegedSnapshot = false;
++        this->m_queryLiveButton->setVisible(false);
++        if (this->m_active)
++            this->startRefresh(false);
++    });
++    connect(this->m_queryLiveButton, &QPushButton::clicked, this, [this]()
++    {
++        this->startRefresh(true);
++    });
++
+     this->m_proxy->setSourceModel(this->m_model);
+     connect(this->ui->searchEdit, &QLineEdit::textChanged, this->m_proxy, &OS::ServiceFilterProxy::setFilterFixedString);
+ 
+@@ -91,6 +138,12 @@
+ 
+     connect(hv, &QHeaderView::customContextMenuRequested, this, &ServicesWidget::onHeaderContextMenu);
+     connect(this->ui->tableView, &QTableView::customContextMenuRequested, this, &ServicesWidget::onTableContextMenu);
++    connect(this->ui->tableView, &QTableView::doubleClicked, this, [this](const QModelIndex &proxyIndex)
++    {
++        const QString unit = this->serviceUnitFromSourceIndex(this->sourceIndexFromProxy(proxyIndex));
++        if (!unit.isEmpty())
++            this->showServiceDetails(unit);
++    });
+     connect(this->m_refreshTimer, &QTimer::timeout, this, &ServicesWidget::onTimerTick);
+ 
+     this->m_worker->moveToThread(this->m_workerThread);
+@@ -132,9 +185,9 @@
+     this->startRefresh();
+ }
+ 
+-void ServicesWidget::startRefresh()
++void ServicesWidget::startRefresh(bool allowPrivilegedQuery)
+ {
+-    if (CFG->RefreshPaused)
++    if (CFG->RefreshPaused && !allowPrivilegedQuery)
+     {
+         this->m_refreshPending = false;
+         return;
+@@ -143,27 +196,40 @@
+     if (this->m_tableContextMenuOpen)
+     {
+         this->m_refreshPending = true;
++        this->m_pendingPrivilegedQuery = this->m_pendingPrivilegedQuery || allowPrivilegedQuery;
+         return;
+     }
+ 
+     if (this->m_refreshInFlight)
+     {
+         this->m_refreshPending = true;
++        this->m_pendingPrivilegedQuery = this->m_pendingPrivilegedQuery || allowPrivilegedQuery;
+         return;
+     }
+ 
+     this->m_refreshInFlight = true;
+     this->m_refreshPending = false;
++    this->m_pendingPrivilegedQuery = false;
++    if (allowPrivilegedQuery && this->m_queryLiveButton)
++        this->m_queryLiveButton->setEnabled(false);
+     ++this->m_refreshToken;
+-    emit requestRefresh(this->m_refreshToken);
++    emit requestRefresh(this->m_refreshToken, static_cast<int>(this->m_scope), allowPrivilegedQuery);
+ }
+ 
+-void ServicesWidget::onRefreshFinished(quint64 token, bool systemdAvailable, const QString &reason, const QList<OS::Service> &services, const QString &error)
++void ServicesWidget::onRefreshFinished(quint64 token,
++                                       int backendInt,
++                                       const QString &reason,
++                                       const QList<OS::Service> &services,
++                                       const QString &error,
++                                       bool requiresPrivilege,
++                                       bool wasPrivilegedQuery)
+ {
+     if (token != this->m_refreshToken)
+         return;
+ 
+     this->m_refreshInFlight = false;
++    if (this->m_queryLiveButton)
++        this->m_queryLiveButton->setEnabled(true);
+ 
+     if (!this->m_active)
+         return;
+@@ -174,50 +240,103 @@
+         return;
+     }
+ 
+-    if (!systemdAvailable)
++    this->m_backend = static_cast<OS::ServiceHelper::Backend>(backendInt);
++    const bool isDinit = (this->m_backend == OS::ServiceHelper::Backend::Dinit);
++    this->m_scopeLabel->setVisible(isDinit);
++    this->m_scopeCombo->setVisible(isDinit);
++
++    if (this->m_backend == OS::ServiceHelper::Backend::None)
+     {
+         this->ui->tableView->setVisible(false);
++        this->m_queryLiveButton->setVisible(false);
+         this->ui->unavailableLabel->setVisible(true);
+-        this->ui->unavailableLabel->setText(tr("systemd required (%1)").arg(reason));
++        this->ui->unavailableLabel->setText(tr("No supported service manager available (%1)").arg(reason));
+         this->ui->statusLabel->setText(tr("Services unavailable"));
+     } else if (!error.isEmpty())
+     {
+         this->ui->tableView->setVisible(false);
++        this->m_queryLiveButton->setVisible(isDinit && this->m_scope == OS::ServiceHelper::ServiceScope::System && requiresPrivilege);
+         this->ui->unavailableLabel->setVisible(true);
+         this->ui->unavailableLabel->setText(tr("Failed to query services: %1").arg(error));
+         this->ui->statusLabel->setText(tr("Services unavailable"));
+     } else
+     {
+-        const UIHelper::TableSelectionSnapshot snapshot = UIHelper::CaptureTableSelection(
+-            this->ui->tableView,
+-            OS::ServiceModel::ColService,
+-            [this](const QModelIndex &proxyKeyIndex) -> QVariant
+-            {
+-                const QModelIndex srcIdx = this->m_proxy->mapToSource(proxyKeyIndex);
+-                if (!srcIdx.isValid())
+-                    return {};
+-                return this->m_model->data(srcIdx, Qt::UserRole);
+-            });
++        if (wasPrivilegedQuery && !requiresPrivilege)
++            this->m_hasPrivilegedSnapshot = true;
++        else if (!requiresPrivilege)
++            this->m_hasPrivilegedSnapshot = false;
++
++        const bool keepPrivilegedSnapshot = isDinit
++            && this->m_scope == OS::ServiceHelper::ServiceScope::System
++            && !wasPrivilegedQuery
++            && requiresPrivilege
++            && this->m_hasPrivilegedSnapshot;
+ 
+         this->ui->unavailableLabel->setVisible(false);
+         this->ui->tableView->setVisible(true);
+-        this->m_model->SetServices(services);
+-        this->ui->statusLabel->setText(tr("Services: %1").arg(services.size()));
+ 
+-        UIHelper::RestoreTableSelection(
+-            this->ui->tableView,
+-            OS::ServiceModel::ColService,
+-            this->m_model->rowCount(),
+-            [this](int row) -> QModelIndex { return this->m_model->index(row, OS::ServiceModel::ColService); },
+-            [this](const QModelIndex &sourceIndex) -> QModelIndex { return this->m_proxy->mapFromSource(sourceIndex); },
+-            [this](const QModelIndex &sourceKeyIndex) -> QVariant { return this->m_model->data(sourceKeyIndex, Qt::UserRole); },
+-            snapshot);
++        if (!keepPrivilegedSnapshot)
++        {
++            const UIHelper::TableSelectionSnapshot snapshot = UIHelper::CaptureTableSelection(
++                this->ui->tableView,
++                OS::ServiceModel::ColService,
++                [this](const QModelIndex &proxyKeyIndex) -> QVariant
++                {
++                    const QModelIndex srcIdx = this->m_proxy->mapToSource(proxyKeyIndex);
++                    if (!srcIdx.isValid())
++                        return {};
++                    return this->m_model->data(srcIdx, Qt::UserRole);
++                });
++
++            this->m_model->SetServices(services);
++
++            UIHelper::RestoreTableSelection(
++                this->ui->tableView,
++                OS::ServiceModel::ColService,
++                this->m_model->rowCount(),
++                [this](int row) -> QModelIndex { return this->m_model->index(row, OS::ServiceModel::ColService); },
++                [this](const QModelIndex &sourceIndex) -> QModelIndex { return this->m_proxy->mapFromSource(sourceIndex); },
++                [this](const QModelIndex &sourceKeyIndex) -> QVariant { return this->m_model->data(sourceKeyIndex, Qt::UserRole); },
++                snapshot);
++        }
++
++        const bool showLiveBtn = isDinit
++            && this->m_scope == OS::ServiceHelper::ServiceScope::System
++            && (requiresPrivilege || this->m_hasPrivilegedSnapshot);
++        this->m_queryLiveButton->setVisible(showLiveBtn);
++        this->m_queryLiveButton->setText(this->m_hasPrivilegedSnapshot
++                                         ? tr("Refresh Live Status")
++                                         : tr("Query Live Status"));
++
++        if (isDinit)
++        {
++            const QString scopeLabel = (this->m_scope == OS::ServiceHelper::ServiceScope::System)
++                                       ? tr("system")
++                                       : tr("user");
++            const int count = this->m_model->rowCount();
++            if (requiresPrivilege && !this->m_hasPrivilegedSnapshot)
++            {
++                this->ui->statusLabel->setText(
++                    tr("Services: %1 (dinit %2 · live status requires privileges)").arg(count).arg(scopeLabel));
++            } else
++            {
++                this->ui->statusLabel->setText(tr("Services: %1 (dinit %2)").arg(count).arg(scopeLabel));
++            }
++        } else
++        {
++            this->ui->statusLabel->setText(tr("Services: %1").arg(services.size()));
++        }
+     }
+ 
+-    if (this->m_active && this->m_refreshPending && !CFG->RefreshPaused)
++    if (this->m_active && this->m_refreshPending && (!CFG->RefreshPaused || this->m_pendingPrivilegedQuery))
+     {
++        const bool nextPriv = this->m_pendingPrivilegedQuery;
+         this->m_refreshPending = false;
+-        QMetaObject::invokeMethod(this, &ServicesWidget::startRefresh, Qt::QueuedConnection);
++        this->m_pendingPrivilegedQuery = false;
++        QMetaObject::invokeMethod(this, [this, nextPriv]()
++        {
++            this->startRefresh(nextPriv);
++        }, Qt::QueuedConnection);
+     }
+ }
+ 
+@@ -275,6 +394,15 @@
+ 
+     menu.addSeparator();
+ 
++    QAction *inspectAct = menu.addAction(tr("View Status & Logs…"));
++    inspectAct->setEnabled(hasSingleTargetService);
++    connect(inspectAct, &QAction::triggered, this, [this, targetUnit]()
++    {
++        this->showServiceDetails(targetUnit);
++    });
++
++    menu.addSeparator();
++
+     QAction *startAct = menu.addAction(tr("Start"));
+     startAct->setEnabled(hasSingleTargetService);
+     connect(startAct, &QAction::triggered, this, [this, targetUnit]()
+@@ -296,6 +424,23 @@
+         this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::Restart, tr("restart"));
+     });
+ 
++    if (this->m_backend == OS::ServiceHelper::Backend::Dinit)
++    {
++        QAction *pauseAct = menu.addAction(tr("Pause (SIGSTOP)"));
++        pauseAct->setEnabled(hasSingleTargetService);
++        connect(pauseAct, &QAction::triggered, this, [this, targetUnit]()
++        {
++            this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::Pause, tr("pause"));
++        });
++
++        QAction *resumeAct = menu.addAction(tr("Resume (SIGCONT)"));
++        resumeAct->setEnabled(hasSingleTargetService);
++        connect(resumeAct, &QAction::triggered, this, [this, targetUnit]()
++        {
++            this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::Resume, tr("resume"));
++        });
++    }
++
+     QAction *reloadAct = menu.addAction(tr("Reload"));
+     reloadAct->setEnabled(hasSingleTargetService);
+     connect(reloadAct, &QAction::triggered, this, [this, targetUnit]()
+@@ -303,19 +448,63 @@
+         this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::Reload, tr("reload"));
+     });
+ 
+-    QAction *tryRestartAct = menu.addAction(tr("Try Restart"));
+-    tryRestartAct->setEnabled(hasSingleTargetService);
+-    connect(tryRestartAct, &QAction::triggered, this, [this, targetUnit]()
++    if (this->m_backend == OS::ServiceHelper::Backend::Dinit)
+     {
+-        this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::TryRestart, tr("try restart"));
+-    });
++        menu.addSeparator();
++
++        QAction *enableAct = menu.addAction(tr("Enable"));
++        enableAct->setEnabled(hasSingleTargetService);
++        connect(enableAct, &QAction::triggered, this, [this, targetUnit]()
++        {
++            this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::Enable, tr("enable"));
++        });
++
++        QAction *disableAct = menu.addAction(tr("Disable"));
++        disableAct->setEnabled(hasSingleTargetService);
++        connect(disableAct, &QAction::triggered, this, [this, targetUnit]()
++        {
++            this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::Disable, tr("disable"));
++        });
++
++        QMenu *advancedMenu = menu.addMenu(tr("Advanced"));
++        advancedMenu->setEnabled(hasSingleTargetService);
++
++        QAction *wakeAct = advancedMenu->addAction(tr("Wake"));
++        wakeAct->setEnabled(hasSingleTargetService);
++        connect(wakeAct, &QAction::triggered, this, [this, targetUnit]()
++        {
++            this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::Wake, tr("wake"));
++        });
++
++        QAction *releaseAct = advancedMenu->addAction(tr("Release"));
++        releaseAct->setEnabled(hasSingleTargetService);
++        connect(releaseAct, &QAction::triggered, this, [this, targetUnit]()
++        {
++            this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::Release, tr("release"));
++        });
+ 
+-    QAction *reloadOrRestartAct = menu.addAction(tr("Reload Or Restart"));
+-    reloadOrRestartAct->setEnabled(hasSingleTargetService);
+-    connect(reloadOrRestartAct, &QAction::triggered, this, [this, targetUnit]()
++        QAction *unloadAct = advancedMenu->addAction(tr("Unload"));
++        unloadAct->setEnabled(hasSingleTargetService);
++        connect(unloadAct, &QAction::triggered, this, [this, targetUnit]()
++        {
++            this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::Unload, tr("unload"));
++        });
++    } else
+     {
+-        this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::ReloadOrRestart, tr("reload or restart"));
+-    });
++        QAction *tryRestartAct = menu.addAction(tr("Try Restart"));
++        tryRestartAct->setEnabled(hasSingleTargetService);
++        connect(tryRestartAct, &QAction::triggered, this, [this, targetUnit]()
++        {
++            this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::TryRestart, tr("try restart"));
++        });
++
++        QAction *reloadOrRestartAct = menu.addAction(tr("Reload Or Restart"));
++        reloadOrRestartAct->setEnabled(hasSingleTargetService);
++        connect(reloadOrRestartAct, &QAction::triggered, this, [this, targetUnit]()
++        {
++            this->manageServiceUnit(targetUnit, OS::ServiceHelper::UnitAction::ReloadOrRestart, tr("reload or restart"));
++        });
++    }
+ 
+     menu.addSeparator();
+     UIHelper::AddRefreshIntervalContextMenu(&menu, this->m_refreshTimer, this->m_active);
+@@ -324,6 +513,13 @@
+     menu.exec(this->ui->tableView->viewport()->mapToGlobal(pos));
+ 
+     this->m_tableContextMenuOpen = false;
++    if (this->m_active && this->m_refreshPending && !CFG->RefreshPaused)
++    {
++        const bool nextPriv = this->m_pendingPrivilegedQuery;
++        this->m_refreshPending = false;
++        this->m_pendingPrivilegedQuery = false;
++        this->startRefresh(nextPriv);
++    }
+ }
+ 
+ QModelIndex ServicesWidget::sourceIndexFromProxy(const QModelIndex &proxyIndex) const
+@@ -349,13 +545,86 @@
+         return;
+ 
+     QString error;
+-    if (!OS::ServiceHelper::ManageUnit(unit, action, &error))
++    if (!OS::ServiceHelper::ManageUnit(unit, action, &error, this->m_scope))
+     {
+         QMessageBox::warning(this, tr("Service action failed"), tr("Failed to %1 service %2.\n\n%3").arg(actionLabel, unit, error));
++    } else if (this->m_hasPrivilegedSnapshot)
++    {
++        this->m_hasPrivilegedSnapshot = false;
+     }
+ 
+     if (this->m_active && !CFG->RefreshPaused)
+-        this->startRefresh();
++        this->startRefresh(false);
++}
++
++void ServicesWidget::showServiceDetails(const QString &unit)
++{
++    if (unit.isEmpty())
++        return;
++
++    QDialog dialog(this);
++    dialog.setWindowTitle(tr("Service Details — %1").arg(unit));
++    dialog.resize(700, 440);
++
++    auto *layout = new QVBoxLayout(&dialog);
++    auto *tabs = new QTabWidget(&dialog);
++    auto *statusEdit = new QPlainTextEdit(&dialog);
++    auto *logEdit = new QPlainTextEdit(&dialog);
++    const QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
++    statusEdit->setReadOnly(true);
++    statusEdit->setFont(mono);
++    logEdit->setReadOnly(true);
++    logEdit->setFont(mono);
++
++    tabs->addTab(statusEdit, tr("Status"));
++    tabs->addTab(logEdit, tr("Logs"));
++    layout->addWidget(tabs);
++
++    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
++    QPushButton *refreshBtn = buttons->addButton(tr("Refresh"), QDialogButtonBox::ActionRole);
++    layout->addWidget(buttons);
++    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
++
++    const OS::ServiceHelper::ServiceScope scope = this->m_scope;
++    bool logsLoaded = false;
++
++    auto loadStatus = [&]()
++    {
++        QString statusText;
++        QString error;
++        if (OS::ServiceHelper::QueryServiceStatus(unit, statusText, &error, scope))
++            statusEdit->setPlainText(statusText.isEmpty() ? tr("(No status output)") : statusText);
++        else
++            statusEdit->setPlainText(tr("Failed to query status for %1:\n\n%2").arg(unit, error));
++    };
++
++    auto loadLogs = [&]()
++    {
++        logsLoaded = true;
++        QString logText;
++        QString error;
++        if (OS::ServiceHelper::QueryServiceLog(unit, logText, &error, scope))
++            logEdit->setPlainText(logText.isEmpty() ? tr("(No log output)") : logText);
++        else
++            logEdit->setPlainText(tr("Failed to query logs for %1:\n\n%2").arg(unit, error));
++    };
++
++    connect(tabs, &QTabWidget::currentChanged, &dialog, [&](int index)
++    {
++        if (index == 1 && !logsLoaded)
++            loadLogs();
++    });
++
++    connect(refreshBtn, &QPushButton::clicked, &dialog, [&]()
++    {
++        if (tabs->currentIndex() == 1)
++            loadLogs();
++        else
++            loadStatus();
++    });
++
++    loadStatus();
++    dialog.exec();
+ }
+ 
+ void ServicesWidget::showHeaderContextMenu(QHeaderView *header, int columnCount, const std::function<QString(int)> &titleForColumn, const QPoint &pos)
+--- a/src/serviceswidget.ui
++++ b/src/serviceswidget.ui
+@@ -69,7 +69,7 @@
+       <bool>false</bool>
+      </property>
+      <property name="text">
+-      <string>systemd required</string>
++      <string>Service manager required</string>
+      </property>
+      <property name="alignment">
+       <set>Qt::AlignmentFlag::AlignCenter</set>
+--- a/src/translations/tux-manager_pt_BR.ts
++++ b/src/translations/tux-manager_pt_BR.ts
+@@ -1719,6 +1719,74 @@
+         <translation>Tempo limite do systemctl esgotado</translation>
+     </message>
+     <message>
++        <source>dinitctl not found</source>
++        <translation>dinitctl não encontrado</translation>
++    </message>
++    <message>
++        <source>dinit runtime or service directory not present</source>
++        <translation>Diretório de runtime ou de serviços do dinit ausente</translation>
++    </message>
++    <message>
++        <source>neither dinit nor systemd is active</source>
++        <translation>nem dinit nem systemd está ativo</translation>
++    </message>
++    <message>
++        <source>Failed to start %1</source>
++        <translation>Falha ao iniciar %1</translation>
++    </message>
++    <message>
++        <source>%1 timed out</source>
++        <translation>Tempo limite de %1 esgotado</translation>
++    </message>
++    <message>
++        <source>Dinit service</source>
++        <translation>Serviço Dinit</translation>
++    </message>
++    <message>
++        <source>pkexec not found; root privileges are required for system dinit services</source>
++        <translation>pkexec não encontrado; privilégios de root são necessários para serviços de sistema do dinit</translation>
++    </message>
++    <message>
++        <source>Authentication cancelled</source>
++        <translation>Autenticação cancelada</translation>
++    </message>
++    <message>
++        <source>Unable to query services via dinitctl</source>
++        <translation>Não foi possível consultar os serviços via dinitctl</translation>
++    </message>
++    <message>
++        <source>dinitctl %1 failed</source>
++        <translation>Falha em dinitctl %1</translation>
++    </message>
++    <message>
++        <source>Invalid service name</source>
++        <translation>Nome de serviço inválido</translation>
++    </message>
++    <message>
++        <source>dinitctl status %1 failed</source>
++        <translation>Falha em dinitctl status %1</translation>
++    </message>
++    <message>
++        <source>systemctl status %1 failed</source>
++        <translation>Falha em systemctl status %1</translation>
++    </message>
++    <message>
++        <source>dinitctl catlog %1 failed</source>
++        <translation>Falha em dinitctl catlog %1</translation>
++    </message>
++    <message>
++        <source>(No log output)</source>
++        <translation>(Sem saída de log)</translation>
++    </message>
++    <message>
++        <source>journalctl not found</source>
++        <translation>journalctl não encontrado</translation>
++    </message>
++    <message>
++        <source>journalctl failed for %1</source>
++        <translation>Falha no journalctl para %1</translation>
++    </message>
++    <message>
+         <location filename="../os/servicehelper.cpp" line="215"/>
+         <location filename="../os/servicehelper.cpp" line="396"/>
+         <source>sd-bus open system failed (%1)</source>
+@@ -1938,8 +2006,8 @@
+     </message>
+     <message>
+         <location filename="../serviceswidget.ui" line="72"/>
+-        <source>systemd required</source>
+-        <translation>systemd necessário</translation>
++        <source>Service manager required</source>
++        <translation>Gerenciador de serviços necessário</translation>
+     </message>
+     <message>
+         <location filename="../serviceswidget.ui" line="95"/>
+@@ -1947,9 +2015,148 @@
+         <translation>Serviços: 0</translation>
+     </message>
+     <message>
+-        <location filename="../serviceswidget.cpp" line="181"/>
+-        <source>systemd required (%1)</source>
+-        <translation>systemd necessário (%1)</translation>
++        <source>No supported service manager available (%1)</source>
++        <translation>Nenhum gerenciador de serviços compatível disponível (%1)</translation>
++    </message>
++    <message>
++        <source>Scope:</source>
++        <translation>Escopo:</translation>
++    </message>
++    <message>
++        <source>System</source>
++        <translation>Sistema</translation>
++    </message>
++    <message>
++        <source>User</source>
++        <translation>Usuário</translation>
++    </message>
++    <message>
++        <source>Query Live Status</source>
++        <translation>Consultar estado ao vivo</translation>
++    </message>
++    <message>
++        <source>Refresh Live Status</source>
++        <translation>Atualizar estado ao vivo</translation>
++    </message>
++    <message>
++        <source>system</source>
++        <translation>sistema</translation>
++    </message>
++    <message>
++        <source>user</source>
++        <translation>usuário</translation>
++    </message>
++    <message>
++        <source>Services: %1 (dinit %2)</source>
++        <translation>Serviços: %1 (dinit %2)</translation>
++    </message>
++    <message>
++        <source>Services: %1 (dinit %2 · live status requires privileges)</source>
++        <translation>Serviços: %1 (dinit %2 · estado ao vivo requer privilégios)</translation>
++    </message>
++    <message>
++        <source>Enable</source>
++        <translation>Habilitar</translation>
++    </message>
++    <message>
++        <source>enable</source>
++        <translation>habilitar</translation>
++    </message>
++    <message>
++        <source>Disable</source>
++        <translation>Desabilitar</translation>
++    </message>
++    <message>
++        <source>disable</source>
++        <translation>desabilitar</translation>
++    </message>
++    <message>
++        <source>View Status &amp; Logs…</source>
++        <translation>Ver status e logs…</translation>
++    </message>
++    <message>
++        <source>Pause (SIGSTOP)</source>
++        <translation>Pausar (SIGSTOP)</translation>
++    </message>
++    <message>
++        <source>pause</source>
++        <translation>pausar</translation>
++    </message>
++    <message>
++        <source>Resume (SIGCONT)</source>
++        <translation>Retomar (SIGCONT)</translation>
++    </message>
++    <message>
++        <source>resume</source>
++        <translation>retomar</translation>
++    </message>
++    <message>
++        <source>Advanced</source>
++        <translation>Avançado</translation>
++    </message>
++    <message>
++        <source>Wake</source>
++        <translation>Acordar (wake)</translation>
++    </message>
++    <message>
++        <source>wake</source>
++        <translation>acordar</translation>
++    </message>
++    <message>
++        <source>Release</source>
++        <translation>Liberar (release)</translation>
++    </message>
++    <message>
++        <source>release</source>
++        <translation>liberar</translation>
++    </message>
++    <message>
++        <source>Unload</source>
++        <translation>Descarregar (unload)</translation>
++    </message>
++    <message>
++        <source>unload</source>
++        <translation>descarregar</translation>
++    </message>
++    <message>
++        <source>Service Details — %1</source>
++        <translation>Detalhes do serviço — %1</translation>
++    </message>
++    <message>
++        <source>Status</source>
++        <translation>Status</translation>
++    </message>
++    <message>
++        <source>Logs</source>
++        <translation>Logs</translation>
++    </message>
++    <message>
++        <source>Refresh</source>
++        <translation>Atualizar</translation>
++    </message>
++    <message>
++        <source>(No status output)</source>
++        <translation>(Sem saída de status)</translation>
++    </message>
++    <message>
++        <source>(No log output)</source>
++        <translation>(Sem saída de log)</translation>
++    </message>
++    <message>
++        <source>Failed to query status for %1:
++
++%2</source>
++        <translation>Falha ao consultar o status de %1:
++
++%2</translation>
++    </message>
++    <message>
++        <source>Failed to query logs for %1:
++
++%2</source>
++        <translation>Falha ao consultar os logs de %1:
++
++%2</translation>
+     </message>
+     <message>
+         <location filename="../serviceswidget.cpp" line="182"/>

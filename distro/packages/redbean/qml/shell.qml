@@ -51,6 +51,8 @@ ShellRoot {
     property bool micMuted: false
     property bool clipboardMode: false
     property var clipboardHistory: []
+    property int dockIconSize: 32
+    property bool dockMagnify: true
     property string message: "Ready"
     property int selectedIndex: 0
     property var actionQueue: []
@@ -754,7 +756,7 @@ ShellRoot {
         anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
         margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
         implicitWidth: 320
-        implicitHeight: 370
+        implicitHeight: 410
         visible: root.quickSettingsOpen
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -856,6 +858,15 @@ ShellRoot {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
                     RedbeanButton { Layout.fillWidth: true; label: "Themes & Settings"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/dinxpanel"]) } }
+                }
+                // Bar & Dock adjustments
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    RedbeanButton { label: root.panelTop ? "Bar: Top" : "Bar: Bot"; compact: true; dark: root.darkTheme; onTriggered: root.panelTop = !root.panelTop }
+                    RedbeanButton { label: "-"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.max(24, root.dockIconSize - 4) }
+                    Text { text: "Dock " + root.dockIconSize + "px"; color: root.theme.textSecondary; font.pixelSize: 11 }
+                    RedbeanButton { label: "+"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.min(48, root.dockIconSize + 4) }
+                    RedbeanButton { label: root.dockMagnify ? "Mag: On" : "Mag: Off"; compact: true; dark: root.darkTheme; onTriggered: root.dockMagnify = !root.dockMagnify }
                 }
                 // Power / Session actions
                 RowLayout {
@@ -963,7 +974,7 @@ ShellRoot {
         anchors { bottom: root.panelTop; top: !root.panelTop }
         margins { bottom: root.panelTop ? 8 : 0; top: root.panelTop ? 0 : 8 }
         implicitWidth: dockRow.implicitWidth + 24
-        implicitHeight: 54
+        implicitHeight: root.dockIconSize + 22
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "redbean-dock"

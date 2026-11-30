@@ -339,9 +339,27 @@ ShellRoot {
             RedbeanButton {
                 label: root.volume < 0 ? "Audio" : (root.muted ? "Muted " : "Vol ") + root.volume + "%"
                 compact: true
+                dark: root.darkTheme
+                rounded: root.roundedCorners
                 onTriggered: root.runAction("audio.toggle_mute")
+                WheelHandler {
+                    onWheel: event => {
+                        if (event.angleDelta.y > 0) root.runAction("audio.volume_up")
+                        else if (event.angleDelta.y < 0) root.runAction("audio.volume_down")
+                    }
+                }
             }
-            Text { text: root.clock; color: "#f1f7f5"; font.pixelSize: 14; font.weight: Font.DemiBold }
+            Text {
+                text: root.clock
+                color: root.theme.text
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggleMenu(true)
+                }
+            }
             RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; onTriggered: root.changeMode() }
         }
     }

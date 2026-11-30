@@ -26,6 +26,7 @@ ShellRoot {
     })
     property bool menuOpen: false
     property bool alertsOpen: false
+    property bool desktopReady: false
     property string mode: "windows"
     property string category: "All apps"
     property string query: ""
@@ -247,6 +248,40 @@ ShellRoot {
                 var parsed = JSON.parse(text())
                 if (parsed && typeof parsed === "object") root.customTheme = parsed
             } catch (e) {}
+        }
+    }
+
+    Timer {
+        id: readyTimeout
+        interval: 8000
+        running: !root.desktopReady
+        onTriggered: root.desktopReady = true
+    }
+    Timer {
+        interval: 300
+        running: !root.desktopReady
+        repeat: true
+        onTriggered: if (!readyCheck.running) readyCheck.exec(["/bin/sh", "-c", "pgrep -x dinx-dock >/dev/null && pgrep -x pcmanfm-qt >/dev/null"])
+    }
+    Process {
+        id: readyCheck
+        onExited: (code, status) => { if (code === 0) root.desktopReady = true }
+    }
+
+    PanelWindow {
+        id: busyCursorOverlay
+        screen: panel.screen
+        anchors { left: true; right: true; top: true; bottom: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "redbean-busy-cursor"
+        focusable: false
+        visible: !root.desktopReady
+        color: "transparent"
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.NoButton
+            cursorShape: Qt.BusyCursor
         }
     }
 

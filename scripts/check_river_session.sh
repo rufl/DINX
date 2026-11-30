@@ -19,7 +19,7 @@ kwim_env="$root/distro/packages/kwim/source.env"
 builder="$root/scripts/build-iso-container.sh"
 
 fail() { printf 'river_session_contract: FAIL: %s\n' "$1" >&2; exit 1; }
-for package in river kwm kwim redbean quickshell zenkai dinx-dock pcmanfm-qt pori tuxmanager; do
+for package in river kwm kwim redbean quickshell zenkai pcmanfm-qt pori tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   grep -Fq "        \"$package\"," "$groups" || fail "desktop group is missing $package"
 done

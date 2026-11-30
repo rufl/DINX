@@ -173,7 +173,7 @@ grep -Eq "^sha256sums=\('[[:xdigit:]]{64}'\)" "$zenkai_pkgbuild" \
 
 # Roster: the River/Redbean/dock stack and native Zig/Qt6 dinx-greeter are shipped.
 for package in \
-  river kwm kwim redbean quickshell dinx-dock pcmanfm-qt tuxmanager greetd dinx-greeter seatd elogind dinit shikane \
+  river kwm kwim redbean quickshell pcmanfm-qt tuxmanager greetd dinx-greeter seatd elogind dinit shikane \
   brightnessctl swayidle swaylock wlopm fish vulkan-swrast dconf \
   gsettings-desktop-schemas xorg-xwayland qt6ct qt6-wayland lxqt-policykit; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"

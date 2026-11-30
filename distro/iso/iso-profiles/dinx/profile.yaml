@@ -77,7 +77,6 @@ rootfs:
     - qt6ct
     - shikane
     - wdisplays
-    - paintfe
     - krita
     - adw-gtk-theme
     - dinx-gtk-themes

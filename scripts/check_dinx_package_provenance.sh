@@ -251,7 +251,7 @@ for required in \
   '^[[:space:]]*DownloadUser[[:space:]]*=' \
   'printf "snapshot=%s\n" "$package_repository_snapshot"' \
   'local -a makepkg_options=(--nodeps --nocheck --noconfirm)' \
-  'dinitui|dinxpanel|redbean|dinx-first-run' \
+  'dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run' \
   'makepkg_options+=(--clean)' \
   'source /workspace/scripts/lib/pacman-local-install.sh' \
   'source /workspace/scripts/lib/dinx-package-artifact-cache.sh' \

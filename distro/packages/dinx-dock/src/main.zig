@@ -190,7 +190,13 @@ fn onDockContextMenu(window: QWidget, position: qt6.QPoint) callconv(.c) void {
     pos_action.onTriggered(onTogglePosition);
     const size_action = menu.addAction2("Cycle icon size (24 / 32 / 40px)");
     size_action.onTriggered(onCycleIconSize);
+    const quit_action = menu.addAction2("Quit dock");
+    quit_action.onTriggered(onQuitDock);
     menu.popup(window.mapToGlobal2(position));
+}
+
+fn onQuitDock(_: qt6.QAction) callconv(.c) void {
+    QApplication.quit();
 }
 
 fn onCycleIconSize(_: qt6.QAction) callconv(.c) void {

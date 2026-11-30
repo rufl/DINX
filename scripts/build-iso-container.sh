@@ -527,6 +527,7 @@ trap finish EXIT
               build_package dinx-first-run
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori
+              pacman_install_local "$package_repo"/pori-*.pkg.tar.zst
               build_package dinxpanel
               pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good

@@ -107,6 +107,7 @@ fn addLauncherButtons(window: QWidget, layout: QHBoxLayout) void {
 
     for (buttons, 0..) |button, index| {
         launcher_buttons[index] = button;
+        button.setIconSize(qt6.QSize.new4(32, 32));
         button.setToolTip(labels[index]);
         if (index < desktop_icons.len) {
             if (desktop_icons[index]) |icon_name| {
@@ -160,6 +161,7 @@ fn onHideTimer(_: QTimer) callconv(.c) void {
 fn addWindowButtons(window: QWidget, layout: QHBoxLayout) void {
     for (0..max_window_buttons) |index| {
         const button = QPushButton.new5("", window);
+        button.setIconSize(qt6.QSize.new4(28, 28));
         button.setMinimumSize2(72, 38);
         button.setVisible(false);
         button.onClicked(onWindowClicked);

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications
 import Quickshell.Services.SystemTray
 import Quickshell.Wayland
@@ -344,6 +345,24 @@ ShellRoot {
                 }
             }
             RedbeanButton {
+                readonly property var activePlayer: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
+                visible: activePlayer !== null
+                label: activePlayer ? ((activePlayer.isPlaying ? "▶ " : "⏸ ") + (activePlayer.trackTitle || activePlayer.identity || "Media")) : ""
+                compact: true
+                dark: root.darkTheme
+                rounded: root.roundedCorners
+                onTriggered: if (activePlayer) activePlayer.togglePlaying()
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.RightButton | Qt.MiddleButton
+                    onClicked: mouse => {
+                        if (!parent.activePlayer) return
+                        if (mouse.button === Qt.RightButton) parent.activePlayer.next()
+                        else if (mouse.button === Qt.MiddleButton) parent.activePlayer.previous()
+                    }
+                }
+            }
+            RedbeanButton {
                 label: "Alerts " + notifications.trackedNotifications.values.length
                 compact: true
                 dark: root.darkTheme
@@ -365,6 +384,9 @@ ShellRoot {
                 dark: root.darkTheme
                 rounded: root.roundedCorners
                 onTriggered: root.runAction("audio.toggle_mute")
+                onSecondaryTriggered: root.runAction("system.audio")
+                onWheelUp: root.runAction("audio.volume_up")
+                onWheelDown: root.runAction("audio.volume_down")
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.MiddleButton

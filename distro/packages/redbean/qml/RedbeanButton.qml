@@ -15,6 +15,8 @@ Rectangle {
     property bool rounded: true
     signal triggered()
     signal secondaryTriggered()
+    signal wheelUp()
+    signal wheelDown()
 
     implicitWidth: content.implicitWidth + (compact ? 16 : 24)
     implicitHeight: compact ? 32 : 38
@@ -73,6 +75,10 @@ Rectangle {
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) button.secondaryTriggered()
             else button.triggered()
+        }
+        onWheel: wheel => {
+            if (wheel.angleDelta.y > 0) button.wheelUp()
+            else if (wheel.angleDelta.y < 0) button.wheelDown()
         }
     }
 }

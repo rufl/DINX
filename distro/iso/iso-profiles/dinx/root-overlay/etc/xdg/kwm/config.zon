@@ -87,6 +87,7 @@
     // No app_id filter: this rule applies to every managed client, including
     // GTK, Qt, XWayland and clients that report a non-null app_id.
     .window_rules = .{
+        .{ .app_id = .{ .str = "audionaut" }, .floating = true, .decoration = .ssd },
         .{ .floating = true, .decoration = .csd },
     },
 

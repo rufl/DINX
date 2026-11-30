@@ -82,9 +82,8 @@ pub fn main(init: std.process.Init) !void {
 
     const poll_timer_val = QTimer.new2(window);
     poll_timer = poll_timer_val;
-    const poll_timer = poll_timer_val;
-    poll_timer.onTimeout(onKwmPoll);
-    poll_timer.start(2000);
+    poll_timer_val.onTimeout(onKwmPoll);
+    poll_timer_val.start(2000);
 
     const collapse_timer = QTimer.new2(window);
     collapse_timer.setSingleShot(true);

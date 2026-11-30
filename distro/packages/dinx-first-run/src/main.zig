@@ -27,63 +27,257 @@ const Language = enum {
     zh_cn,
     zh_tw,
 };
-const Location = enum {
-    us_new_york,
-    us_chicago,
-    us_denver,
-    us_los_angeles,
-    us_anchorage,
-    us_honolulu,
-    brazil_sao_paulo,
-    brazil_manaus,
-    brazil_rio_branco,
-    brazil_noronha,
-    france_paris,
-    germany_berlin,
-    netherlands_amsterdam,
-    denmark_copenhagen,
-    portugal_lisbon,
-    portugal_madeira,
-    portugal_azores,
-    spain_madrid,
-    spain_canary,
-    italy_rome,
-    united_kingdom_london,
-    ukraine_kyiv,
-    japan_tokyo,
-    china_shanghai,
-    china_urumqi,
-    taiwan_taipei,
+// Country, time zone and locale choices come from the same system databases
+// Calamares reads (tzdata's iso3166.tab/zone.tab and glibc's SUPPORTED list).
+// Languages stay restricted to the EuroOffice lean set above, so locales are
+// only offered for those languages. A built-in table keeps the wizard usable
+// when the databases are missing from a stripped image.
+const Country = struct { code: [2]u8, name: [:0]const u8 };
+const Zone = struct { code: [2]u8, tz: [:0]const u8 };
+
+var countries: []Country = &.{};
+var zones: []Zone = &.{};
+var supported_locales: []const [:0]const u8 = &.{};
+var data_loaded = false;
+
+const fallback_zones = [_]Zone{
+    .{ .code = "US".*, .tz = "America/New_York" },
+    .{ .code = "US".*, .tz = "America/Chicago" },
+    .{ .code = "US".*, .tz = "America/Denver" },
+    .{ .code = "US".*, .tz = "America/Los_Angeles" },
+    .{ .code = "US".*, .tz = "America/Anchorage" },
+    .{ .code = "US".*, .tz = "Pacific/Honolulu" },
+    .{ .code = "BR".*, .tz = "America/Sao_Paulo" },
+    .{ .code = "BR".*, .tz = "America/Manaus" },
+    .{ .code = "BR".*, .tz = "America/Rio_Branco" },
+    .{ .code = "BR".*, .tz = "America/Noronha" },
+    .{ .code = "FR".*, .tz = "Europe/Paris" },
+    .{ .code = "DE".*, .tz = "Europe/Berlin" },
+    .{ .code = "NL".*, .tz = "Europe/Amsterdam" },
+    .{ .code = "DK".*, .tz = "Europe/Copenhagen" },
+    .{ .code = "PT".*, .tz = "Europe/Lisbon" },
+    .{ .code = "PT".*, .tz = "Atlantic/Madeira" },
+    .{ .code = "PT".*, .tz = "Atlantic/Azores" },
+    .{ .code = "ES".*, .tz = "Europe/Madrid" },
+    .{ .code = "ES".*, .tz = "Atlantic/Canary" },
+    .{ .code = "IT".*, .tz = "Europe/Rome" },
+    .{ .code = "GB".*, .tz = "Europe/London" },
+    .{ .code = "UA".*, .tz = "Europe/Kyiv" },
+    .{ .code = "JP".*, .tz = "Asia/Tokyo" },
+    .{ .code = "CN".*, .tz = "Asia/Shanghai" },
+    .{ .code = "CN".*, .tz = "Asia/Urumqi" },
+    .{ .code = "TW".*, .tz = "Asia/Taipei" },
 };
 
-const location_timezones = [_][]const u8{
-    "America/New_York",
-    "America/Chicago",
-    "America/Denver",
-    "America/Los_Angeles",
-    "America/Anchorage",
-    "Pacific/Honolulu",
-    "America/Sao_Paulo",
-    "America/Manaus",
-    "America/Rio_Branco",
-    "America/Noronha",
-    "Europe/Paris",
-    "Europe/Berlin",
-    "Europe/Amsterdam",
-    "Europe/Copenhagen",
-    "Europe/Lisbon",
-    "Atlantic/Madeira",
-    "Atlantic/Azores",
-    "Europe/Madrid",
-    "Atlantic/Canary",
-    "Europe/Rome",
-    "Europe/London",
-    "Europe/Kyiv",
-    "Asia/Tokyo",
-    "Asia/Shanghai",
-    "Asia/Urumqi",
-    "Asia/Taipei",
-};
+fn readWholeFile(path: [*:0]const u8) ?[]const u8 {
+    var contents: [*c]u8 = null;
+    var length: c.gsize = 0;
+    var failure: ?*c.GError = null;
+    if (c.g_file_get_contents(path, &contents, &length, &failure) == 0) {
+        if (failure) |value| c.g_error_free(value);
+        return null;
+    }
+    return contents[0..length];
+}
+
+fn freeFile(data: []const u8) void {
+    c.g_free(@ptrCast(@constCast(data.ptr)));
+}
+
+fn validCode(code: []const u8) bool {
+    return code.len == 2 and std.ascii.isUpper(code[0]) and std.ascii.isUpper(code[1]);
+}
+
+/// Values reach TZ, Calamares and jq-validated JSON, so only the tzdata
+/// character set is accepted.
+fn validZoneName(name: []const u8) bool {
+    if (name.len == 0 or name.len > 64 or name[0] == '/') return false;
+    for (name) |ch| {
+        if (!(std.ascii.isAlphanumeric(ch) or ch == '_' or ch == '-' or ch == '+' or ch == '/')) return false;
+    }
+    return true;
+}
+
+fn validLocaleName(name: []const u8) bool {
+    if (name.len < 8 or name.len > 32 or !std.mem.endsWith(u8, name, ".UTF-8")) return false;
+    for (name) |ch| {
+        if (!(std.ascii.isAlphanumeric(ch) or ch == '_' or ch == '.' or ch == '-' or ch == '@')) return false;
+    }
+    return true;
+}
+
+fn countryLess(_: void, a: Country, b: Country) bool {
+    return std.ascii.lessThanIgnoreCase(a.name, b.name);
+}
+
+fn zoneLess(_: void, a: Zone, b: Zone) bool {
+    const by_code = std.mem.order(u8, &a.code, &b.code);
+    if (by_code != .eq) return by_code == .lt;
+    return std.mem.order(u8, a.tz, b.tz) == .lt;
+}
+
+fn hasZone(list: []const Zone, code: [2]u8) bool {
+    for (list) |zone| {
+        if (std.mem.eql(u8, &zone.code, &code)) return true;
+    }
+    return false;
+}
+
+fn loadData() void {
+    if (data_loaded) return;
+    data_loaded = true;
+
+    var zone_list: std.ArrayList(Zone) = .empty;
+    if (readWholeFile("/usr/share/zoneinfo/zone.tab")) |data| {
+        defer freeFile(data);
+        var lines = std.mem.splitScalar(u8, data, '\n');
+        while (lines.next()) |line| {
+            if (line.len == 0 or line[0] == '#') continue;
+            var fields = std.mem.splitScalar(u8, line, '\t');
+            const code = fields.next() orelse continue;
+            _ = fields.next() orelse continue;
+            const name = fields.next() orelse continue;
+            if (!validCode(code) or !validZoneName(name)) continue;
+            const owned = std.fmt.allocPrintSentinel(allocator, "{s}", .{name}, 0) catch continue;
+            zone_list.append(allocator, .{ .code = .{ code[0], code[1] }, .tz = owned }) catch continue;
+        }
+    }
+    if (zone_list.items.len == 0) zone_list.appendSlice(allocator, &fallback_zones) catch {};
+    std.mem.sort(Zone, zone_list.items, {}, zoneLess);
+    zones = zone_list.items;
+
+    var country_list: std.ArrayList(Country) = .empty;
+    if (readWholeFile("/usr/share/zoneinfo/iso3166.tab")) |data| {
+        defer freeFile(data);
+        var lines = std.mem.splitScalar(u8, data, '\n');
+        while (lines.next()) |line| {
+            if (line.len == 0 or line[0] == '#') continue;
+            var fields = std.mem.splitScalar(u8, line, '\t');
+            const code = fields.next() orelse continue;
+            const name = fields.next() orelse continue;
+            if (!validCode(code) or name.len == 0) continue;
+            const pair: [2]u8 = .{ code[0], code[1] };
+            if (!hasZone(zones, pair)) continue;
+            const owned = std.fmt.allocPrintSentinel(allocator, "{s}", .{name}, 0) catch continue;
+            country_list.append(allocator, .{ .code = pair, .name = owned }) catch continue;
+        }
+    }
+    // Zones whose country has no name entry still need a country row.
+    for (zones) |zone| {
+        var known = false;
+        for (country_list.items) |country| {
+            if (std.mem.eql(u8, &country.code, &zone.code)) {
+                known = true;
+                break;
+            }
+        }
+        if (known) continue;
+        const owned = std.fmt.allocPrintSentinel(allocator, "{s}", .{&zone.code}, 0) catch continue;
+        country_list.append(allocator, .{ .code = zone.code, .name = owned }) catch continue;
+    }
+    std.mem.sort(Country, country_list.items, {}, countryLess);
+    countries = country_list.items;
+
+    var locale_list: std.ArrayList([:0]const u8) = .empty;
+    if (readWholeFile("/usr/share/i18n/SUPPORTED")) |data| {
+        defer freeFile(data);
+        var lines = std.mem.splitScalar(u8, data, '\n');
+        while (lines.next()) |line| {
+            if (line.len == 0 or line[0] == '#') continue;
+            var fields = std.mem.splitScalar(u8, line, ' ');
+            const name = fields.next() orelse continue;
+            const charset = fields.next() orelse continue;
+            if (!std.mem.eql(u8, std.mem.trim(u8, charset, " \r"), "UTF-8")) continue;
+            if (!validLocaleName(name)) continue;
+            const owned = std.fmt.allocPrintSentinel(allocator, "{s}", .{name}, 0) catch continue;
+            locale_list.append(allocator, owned) catch continue;
+        }
+    }
+    supported_locales = locale_list.items;
+}
+
+fn zoneKnown(name: []const u8) ?[:0]const u8 {
+    loadData();
+    for (zones) |zone| {
+        if (std.mem.eql(u8, zone.tz, name)) return zone.tz;
+    }
+    return null;
+}
+
+fn languageLocalePrefix(language: Language) []const u8 {
+    return switch (language) {
+        .en_us, .en_gb => "en_",
+        .pt_br, .pt_pt => "pt_",
+        .fr => "fr_",
+        .de => "de_",
+        .nl => "nl_",
+        .da => "da_",
+        .es => "es_",
+        .it => "it_",
+        .uk => "uk_",
+        .ja => "ja_",
+        .zh_cn, .zh_tw => "zh_",
+    };
+}
+
+fn defaultLocale(language: Language) [:0]const u8 {
+    return (Selections{ .language = language }).defaultLocale();
+}
+
+/// Locales offered for a language: its default first, then every other
+/// supported UTF-8 locale of the same language family.
+fn localesFor(language: Language) ![]const [:0]const u8 {
+    loadData();
+    var list: std.ArrayList([:0]const u8) = .empty;
+    errdefer list.deinit(allocator);
+    const default_locale = defaultLocale(language);
+    try list.append(allocator, default_locale);
+    const prefix = languageLocalePrefix(language);
+    for (supported_locales) |name| {
+        if (!std.mem.startsWith(u8, name, prefix)) continue;
+        if (std.mem.eql(u8, name, default_locale)) continue;
+        try list.append(allocator, name);
+    }
+    return list.toOwnedSlice(allocator);
+}
+
+fn localeKnown(name: []const u8, language: Language) ?[:0]const u8 {
+    const list = localesFor(language) catch return null;
+    defer allocator.free(list);
+    for (list) |candidate| {
+        if (std.mem.eql(u8, candidate, name)) return candidate;
+    }
+    return null;
+}
+
+fn defaultTimezone(language: Language) []const u8 {
+    return switch (language) {
+        .en_us => "America/New_York",
+        .pt_br => "America/Sao_Paulo",
+        .fr => "Europe/Paris",
+        .de => "Europe/Berlin",
+        .nl => "Europe/Amsterdam",
+        .da => "Europe/Copenhagen",
+        .pt_pt => "Europe/Lisbon",
+        .es => "Europe/Madrid",
+        .it => "Europe/Rome",
+        .en_gb => "Europe/London",
+        .uk => "Europe/Kyiv",
+        .ja => "Asia/Tokyo",
+        .zh_cn => "Asia/Shanghai",
+        .zh_tw => "Asia/Taipei",
+    };
+}
+
+fn zoneAt(code: [2]u8, position: usize) ?[:0]const u8 {
+    var seen: usize = 0;
+    for (zones) |zone| {
+        if (!std.mem.eql(u8, &zone.code, &code)) continue;
+        if (seen == position) return zone.tz;
+        seen += 1;
+    }
+    return null;
+}
 const Theme = enum { skeuos, orchis, fluent, jasper };
 const Variant = enum { dark, light };
 const Corners = enum { rounded, square };
@@ -91,7 +285,8 @@ const Bar = enum { top, bottom };
 
 const Selections = struct {
     language: Language = .pt_br,
-    location: Location = .brazil_sao_paulo,
+    tz: []const u8 = "America/Sao_Paulo",
+    locale_override: ?[]const u8 = null,
     theme: Theme = .orchis,
     variant: Variant = .dark,
     corners: Corners = .rounded,
@@ -117,6 +312,10 @@ const Selections = struct {
     }
 
     fn locale(self: Selections) []const u8 {
+        return self.locale_override orelse self.defaultLocale();
+    }
+
+    fn defaultLocale(self: Selections) [:0]const u8 {
         return switch (self.language) {
             .en_us => "en_US.UTF-8",
             .pt_br => "pt_BR.UTF-8",
@@ -136,7 +335,7 @@ const Selections = struct {
     }
 
     fn timezone(self: Selections) []const u8 {
-        return location_timezones[@intFromEnum(self.location)];
+        return self.tz;
     }
 
     fn keyboard(self: Selections) []const u8 {
@@ -239,13 +438,6 @@ fn parseLanguage(value: []const u8) ?Language {
     return null;
 }
 
-fn parseLocation(value: []const u8) ?Location {
-    for (location_timezones, 0..) |timezone, index| {
-        if (std.mem.eql(u8, value, timezone)) return @enumFromInt(index);
-    }
-    return null;
-}
-
 fn parseTheme(value: []const u8) ?Theme {
     if (std.mem.eql(u8, value, "Skeuos")) return .skeuos;
     if (std.mem.eql(u8, value, "Orchis")) return .orchis;
@@ -284,8 +476,11 @@ fn applyPreset(root: std.json.Value, selections: *Selections) void {
     if (presetString(root, "language")) |value| {
         if (parseLanguage(value)) |parsed| selections.language = parsed;
     }
+    if (presetString(root, "locale")) |value| {
+        if (localeKnown(value, selections.language)) |parsed| selections.locale_override = parsed;
+    }
     if (presetString(root, "timezone")) |value| {
-        if (parseLocation(value)) |parsed| selections.location = parsed;
+        if (zoneKnown(value)) |parsed| selections.tz = parsed;
     }
     if (presetString(root, "theme")) |value| {
         if (parseTheme(value)) |parsed| selections.theme = parsed;
@@ -454,19 +649,10 @@ fn languageFromIndex(index: c.guint) Language {
     };
 }
 
-fn locationFromIndex(index: c.guint) Location {
-    const numeric: usize = @intCast(index);
-    if (numeric < location_timezones.len) return @enumFromInt(numeric);
-    return .brazil_sao_paulo;
-}
-
 fn languageIndex(language: Language) c.guint {
     return @intCast(@intFromEnum(language));
 }
 
-fn locationIndex(location: Location) c.guint {
-    return @intCast(@intFromEnum(location));
-}
 const App = struct {
     application: *c.AdwApplication,
     io: std.Io,
@@ -476,7 +662,11 @@ const App = struct {
     window_ready: bool = false,
     stack: ?*c.GtkStack = null,
     language_dropdown: ?*c.GtkDropDown = null,
-    location_dropdown: ?*c.GtkDropDown = null,
+    locale_dropdown: ?*c.GtkDropDown = null,
+    country_dropdown: ?*c.GtkDropDown = null,
+    tz_dropdown: ?*c.GtkDropDown = null,
+    programmatic: bool = false,
+    tz_touched: bool = false,
     theme_dropdown: ?*c.GtkDropDown = null,
     dark_button: ?*c.GtkCheckButton = null,
     corners_button: ?*c.GtkCheckButton = null,
@@ -486,10 +676,25 @@ const App = struct {
     /// Reads the live widget state into the selection record.
     fn collect(self: *App) void {
         if (self.language_dropdown) |dropdown| {
-            self.selections.language = languageFromIndex(c.gtk_drop_down_get_selected(dropdown));
+            const chosen = languageFromIndex(c.gtk_drop_down_get_selected(dropdown));
+            if (chosen != self.selections.language) self.selections.locale_override = null;
+            self.selections.language = chosen;
         }
-        if (self.location_dropdown) |dropdown| {
-            self.selections.location = locationFromIndex(c.gtk_drop_down_get_selected(dropdown));
+        if (self.locale_dropdown) |dropdown| {
+            if (localesFor(self.selections.language)) |list| {
+                defer allocator.free(list);
+                const index: usize = @intCast(c.gtk_drop_down_get_selected(dropdown));
+                if (index < list.len) self.selections.locale_override = list[index];
+            } else |_| {}
+        }
+        if (self.country_dropdown) |country_dd| {
+            if (self.tz_dropdown) |zone_dd| {
+                const country_index: usize = @intCast(c.gtk_drop_down_get_selected(country_dd));
+                const zone_index: usize = @intCast(c.gtk_drop_down_get_selected(zone_dd));
+                if (country_index < countries.len) {
+                    if (zoneAt(countries[country_index].code, zone_index)) |zone| self.selections.tz = zone;
+                }
+            }
         }
         if (self.theme_dropdown) |dropdown| {
             self.selections.theme = switch (c.gtk_drop_down_get_selected(dropdown)) {
@@ -583,6 +788,73 @@ const App = struct {
         c.gtk_box_append(@ptrCast(page), button);
     }
 
+    fn setStrings(dropdown: *c.GtkDropDown, items: []const [:0]const u8) void {
+        const model = c.gtk_drop_down_get_model(dropdown) orelse return;
+        const list: *c.GtkStringList = @ptrCast(model);
+        const array = allocator.alloc(?[*:0]const u8, items.len + 1) catch return;
+        defer allocator.free(array);
+        for (items, 0..) |item, index| array[index] = item.ptr;
+        array[items.len] = null;
+        c.gtk_string_list_splice(list, 0, c.g_list_model_get_n_items(model), @ptrCast(array.ptr));
+    }
+
+    fn enableSearch(dropdown: *c.GtkDropDown) void {
+        const expression = c.gtk_property_expression_new(c.gtk_string_object_get_type(), null, "string");
+        c.gtk_drop_down_set_expression(dropdown, expression);
+        c.gtk_drop_down_set_enable_search(dropdown, 1);
+    }
+
+    /// Locales follow the chosen language (default first, then the family).
+    fn refreshLocales(self: *App) void {
+        const locale_dd = self.locale_dropdown orelse return;
+        const language_dd = self.language_dropdown orelse return;
+        const language = languageFromIndex(c.gtk_drop_down_get_selected(language_dd));
+        const list = localesFor(language) catch return;
+        defer allocator.free(list);
+        self.programmatic = true;
+        setStrings(locale_dd, list);
+        c.gtk_drop_down_set_selected(locale_dd, 0);
+        self.programmatic = false;
+    }
+
+    /// Time zones follow the chosen country.
+    fn refreshZones(self: *App, preferred: ?[]const u8) void {
+        const country_dd = self.country_dropdown orelse return;
+        const zone_dd = self.tz_dropdown orelse return;
+        const country_index: usize = @intCast(c.gtk_drop_down_get_selected(country_dd));
+        if (country_index >= countries.len) return;
+        const code = countries[country_index].code;
+        var list: std.ArrayList([:0]const u8) = .empty;
+        defer list.deinit(allocator);
+        var selected: c.guint = 0;
+        for (zones) |zone| {
+            if (!std.mem.eql(u8, &zone.code, &code)) continue;
+            if (preferred) |name| {
+                if (std.mem.eql(u8, name, zone.tz)) selected = @intCast(list.items.len);
+            }
+            list.append(allocator, zone.tz) catch return;
+        }
+        self.programmatic = true;
+        setStrings(zone_dd, list.items);
+        c.gtk_drop_down_set_selected(zone_dd, selected);
+        self.programmatic = false;
+    }
+
+    fn selectTimezone(self: *App, name: []const u8) void {
+        const country_dd = self.country_dropdown orelse return;
+        for (zones) |zone| {
+            if (!std.mem.eql(u8, zone.tz, name)) continue;
+            for (countries, 0..) |country, index| {
+                if (!std.mem.eql(u8, &country.code, &zone.code)) continue;
+                self.programmatic = true;
+                c.gtk_drop_down_set_selected(country_dd, @intCast(index));
+                self.programmatic = false;
+                self.refreshZones(name);
+                return;
+            }
+        }
+    }
+
     fn buildWindow(self: *App) void {
         applyFirstRunTheme();
         if (self.window_ready) return;
@@ -616,13 +888,38 @@ const App = struct {
         self.addLabel(language_page, "Idioma do sistema / System language");
         self.language_dropdown = self.addDropdown(language_page, &language_strings);
         if (self.language_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, languageIndex(self.selections.language));
+        self.addLabel(language_page, "Região e formatos / Locale");
+        self.locale_dropdown = self.addDropdown(language_page, &empty_strings);
+        if (self.locale_dropdown) |dropdown| enableSearch(dropdown);
+        self.refreshLocales();
+        if (self.language_dropdown) |dropdown| connect(dropdown, "notify::selected", &onLanguageChanged, self);
         self.addButton(language_page, "Continuar / Continue", &onLanguageContinue);
 
         // P2 location.
         const location_page = self.makePage("location", "Localização / Location") orelse return;
+        loadData();
+        self.addLabel(location_page, "País / Country");
+        self.country_dropdown = self.addDropdown(location_page, &empty_strings);
         self.addLabel(location_page, "Fuso horário / Time zone");
-        self.location_dropdown = self.addDropdown(location_page, &location_strings);
-        if (self.location_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, locationIndex(self.selections.location));
+        self.tz_dropdown = self.addDropdown(location_page, &empty_strings);
+        if (self.country_dropdown) |dropdown| {
+            enableSearch(dropdown);
+            var labels: std.ArrayList([:0]const u8) = .empty;
+            defer labels.deinit(allocator);
+            for (countries) |country| {
+                const label = std.fmt.allocPrintSentinel(allocator, "{s} ({s})", .{ country.name, country.code }, 0) catch continue;
+                labels.append(allocator, label) catch continue;
+            }
+            self.programmatic = true;
+            setStrings(dropdown, labels.items);
+            self.programmatic = false;
+            connect(dropdown, "notify::selected", &onCountryChanged, self);
+        }
+        if (self.tz_dropdown) |dropdown| {
+            enableSearch(dropdown);
+            connect(dropdown, "notify::selected", &onZoneChanged, self);
+        }
+        self.selectTimezone(self.selections.tz);
         self.addButton(location_page, "Continuar / Continue", &onLocationContinue);
 
         // P3 appearance.
@@ -666,33 +963,7 @@ const language_strings = [_:null]?[*:0]const u8{
     null,
 };
 
-const location_strings = [_:null]?[*:0]const u8{
-    "United States — New York (America/New_York)",
-    "United States — Chicago (America/Chicago)",
-    "United States — Denver (America/Denver)",
-    "United States — Los Angeles (America/Los_Angeles)",
-    "United States — Anchorage (America/Anchorage)",
-    "United States — Honolulu (Pacific/Honolulu)",
-    "Brasil — São Paulo (America/Sao_Paulo)",
-    "Brasil — Manaus (America/Manaus)",
-    "Brasil — Rio Branco (America/Rio_Branco)",
-    "Brasil — Fernando de Noronha (America/Noronha)",
-    "France — Paris (Europe/Paris)",
-    "Deutschland — Berlin (Europe/Berlin)",
-    "Nederland — Amsterdam (Europe/Amsterdam)",
-    "Danmark — Copenhagen (Europe/Copenhagen)",
-    "Portugal — Lisboa (Europe/Lisbon)",
-    "Portugal — Madeira (Atlantic/Madeira)",
-    "Portugal — Açores (Atlantic/Azores)",
-    "España — Madrid (Europe/Madrid)",
-    "España — Canarias (Atlantic/Canary)",
-    "Italia — Roma (Europe/Rome)",
-    "United Kingdom — London (Europe/London)",
-    "Україна — Kyiv (Europe/Kyiv)",
-    "日本 — Tokyo (Asia/Tokyo)",
-    "中国 — Shanghai (Asia/Shanghai)",
-    "中国 — Ürümqi (Asia/Urumqi)",
-    "台灣 — Taipei (Asia/Taipei)",
+const empty_strings = [_:null]?[*:0]const u8{
     null,
 };
 
@@ -723,8 +994,28 @@ fn onCloseRequest(_: *c.GtkWindow, data: ?*anyopaque) callconv(.c) c.gboolean {
     return 0;
 }
 
+fn onLanguageChanged(_: *c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).refreshLocales();
+}
+
+fn onCountryChanged(_: *c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    if (app.programmatic) return;
+    app.tz_touched = true;
+    app.refreshZones(null);
+}
+
+fn onZoneChanged(_: *c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    if (!app.programmatic) app.tz_touched = true;
+}
+
 fn onLanguageContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).gotoPage("location");
+    const app = asApp(data);
+    app.collect();
+    // Until the user picks a place themselves, follow the language's home zone.
+    if (!app.tz_touched) app.selectTimezone(defaultTimezone(app.selections.language));
+    app.gotoPage("location");
 }
 
 fn onLocationContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {

@@ -8,6 +8,7 @@
 
     // startup commands
     .startup_cmds = .{
+        .{ .argv = .{ "deetty", "--hidden" } },
     },
 
     // Windows/macOS-style desktop: every managed client is placed in the
@@ -35,6 +36,15 @@
                 .modifiers = .{ .mod4 = true },
                 .event = .{ .click = .{ .pressed = .{
                     .spawn = .{ .argv = .{ "pcmanfm-qt" } },
+                } } },
+            },
+            // Super+` toggles the Deetty terminal (dropdown/window/zen are plain
+            // xdg-toplevels here; kwm floats them and honours fullscreen requests).
+            .{
+                .keysym = "grave",
+                .modifiers = .{ .mod4 = true },
+                .event = .{ .click = .{ .pressed = .{
+                    .spawn = .{ .argv = .{ "deetty", "--toggle" } },
                 } } },
             },
             // Alt+Tab  — cycle focus forward (window switcher)

@@ -1477,7 +1477,7 @@ for forbidden_path in \
   usr/share/applications/org.kde.partitionmanager.desktop \
   usr/lib/gvfs \
   usr/lib/tumbler; do
-  if forbidden_matches=$(grep -F "/$forbidden_path" <<<"$manifest" | grep -v '^d'); then
+  if forbidden_matches=$(grep -E "/${forbidden_path}(/| ->|$)" <<<"$manifest" | grep -v '^d'); then
     printf '%s\n' "$forbidden_matches" >&2
     fail "forbidden desktop/runtime payload is present: $forbidden_path"
   fi
@@ -1576,7 +1576,7 @@ for forbidden_path in \
   etc/uwsm \
   usr/share/uwsm \
   usr/bin/uwsm; do
-  if forbidden_matches=$(grep -F "/$forbidden_path" <<<"$livefs_manifest" | grep -v '^d'); then
+  if forbidden_matches=$(grep -E "/${forbidden_path}(/| ->|$)" <<<"$livefs_manifest" | grep -v '^d'); then
     printf '%s\n' "$forbidden_matches" >&2
     fail "forbidden livefs init payload is present: $forbidden_path"
   fi

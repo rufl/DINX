@@ -228,14 +228,7 @@ required_paths=(
   etc/calamares/settings.conf
   etc/default/grub.d/40-dinx-windows.cfg
   etc/dinit.d/greetd
-  etc/dinit.d/turnstiled
-  etc/dinit.d/boot.d/turnstiled
   etc/pam.d/greetd
-  etc/pam.d/turnstiled
-  usr/bin/turnstiled
-  usr/lib/security/pam_turnstile.so
-  usr/share/licenses/turnstile/COPYING.md
-  etc/turnstile/turnstiled.conf
   etc/dinit.d/dinx-plymouth-quit
   etc/dinit.d/boot.d/dinx-plymouth-quit
   etc/dinit.d/dinx-keyring-bootstrap

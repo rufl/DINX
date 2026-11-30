@@ -191,7 +191,6 @@ if [ -r "$session_env" ]; then
     . "$session_env"
 fi
 start_required shell redbean
-start_optional dock dinx-dock
 # PCManFM-Qt owns the desktop surface and its context menu.
 start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"
 start_optional bc250 bc250-control-centerd

@@ -93,7 +93,7 @@ pub fn main(init: std.process.Init) !void {
     const layer_window = LayerWindow.get(window.windowHandle());
     dock_layer = layer_window;
     layer_window.setAnchors(layer_enums.Anchor.AnchorBottom);
-    layer_window.setMargins(0, 0, 0, 8);
+    layer_window.setMargins(qt6.QMargins.new4(0, 0, 0, 8));
     layer_window.setLayer(layer_enums.Layer.LayerTop);
     layer_window.setExclusiveZone(70);
     layer_window.setScope("dinx-dock");
@@ -242,10 +242,10 @@ fn onTogglePosition(_: qt6.QAction) callconv(.c) void {
     if (dock_layer) |layer| {
         if (dock_top) {
             layer.setAnchors(layer_enums.Anchor.AnchorTop);
-            layer.setMargins(8, 0, 0, 0);
+            layer.setMargins(qt6.QMargins.new4(0, 8, 0, 0));
         } else {
             layer.setAnchors(layer_enums.Anchor.AnchorBottom);
-            layer.setMargins(0, 0, 0, 8);
+            layer.setMargins(qt6.QMargins.new4(0, 0, 0, 8));
         }
     }
 }
@@ -334,7 +334,7 @@ fn onKwmPoll(_: QTimer) callconv(.c) void {
         var focused = false;
         for (0..window_count) |w_idx| {
             const app_id = snapshot.windows[w_idx].appId();
-            if (std.ascii.indexOfIgnoreCase(app_id, target_id) != null) {
+            if (std.ascii.eqlIgnoreCase(app_id, target_id)) {
                 running = true;
                 if (snapshot.windows[w_idx].focused) focused = true;
             }

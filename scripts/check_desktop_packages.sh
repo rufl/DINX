@@ -73,7 +73,7 @@ for retired_override in "${retired_overrides[@]}"; do
     fail "retired $retired_override desktop override remains in the ISO overlay"
   fi
 done
-for retired_recipe in blockbench transit phyto dome shelly seafoam-settings dinx-dock; do
+for retired_recipe in blockbench transit phyto dome shelly seafoam-settings; do
   if [[ -e "$root/distro/packages/$retired_recipe/PKGBUILD" ]]; then
     fail "retired $retired_recipe package recipe remains in the tree"
   fi

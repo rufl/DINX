@@ -378,7 +378,7 @@ jobs:
             find dist/.cache/dinx -maxdepth 2 -type f \
               \( -name '.dinx-package-cache-updated-*' -o -name '.dinx-build-data-updated-*' \
                 -o -name '.dinx-toolchain-cache-updated-*' \) \
-              -delete
+              -delete || true
           fi
       - name: Save verified DINX package artifacts
         if: always() && steps.iso-build.outcome != 'skipped' && steps.cache-dirty.outputs.package_artifacts == 'true'

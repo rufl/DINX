@@ -363,10 +363,12 @@ fn onKwmPoll(_: QTimer) callconv(.c) void {
             if (item.focused) "● " else "",
             if (item.titleText().len != 0) item.titleText() else if (item.appId().len != 0) item.appId() else "Window",
         }) catch "Window";
-        button.setText(text);
-        button.setToolTip(if (item.appId().len != 0) item.appId() else text);
+        button.setToolTip(text);
         if (item.appId().len != 0) {
+            button.setText("");
             button.setIcon(QIcon.fromTheme(item.appId()));
+        } else {
+            button.setText(text);
         }
         button.setStyleSheet(if (item.focused)
             "QPushButton { border: 2px solid #69cfc1; background: rgba(23, 105, 100, 210); }"

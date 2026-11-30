@@ -14,6 +14,7 @@ Rectangle {
     property bool dark: true
     property bool rounded: true
     signal triggered()
+    signal secondaryTriggered()
 
     implicitWidth: content.implicitWidth + (compact ? 16 : 24)
     implicitHeight: compact ? 32 : 38
@@ -66,8 +67,12 @@ Rectangle {
     MouseArea {
         id: mouse
         anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: button.triggered()
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) button.secondaryTriggered()
+            else button.triggered()
+        }
     }
 }

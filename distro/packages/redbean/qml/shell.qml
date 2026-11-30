@@ -258,7 +258,19 @@ ShellRoot {
             anchors.fill: parent
             anchors.leftMargin: 10
             anchors.rightMargin: 10
-            RedbeanButton { iconName: "view-app-grid-symbolic"; accessibleName: "Start"; emphasized: true; onTriggered: root.toggleMenu(false) }
+            RedbeanButton {
+                iconName: "view-app-grid-symbolic"
+                accessibleName: "Start"
+                emphasized: true
+                dark: root.darkTheme
+                rounded: root.roundedCorners
+                onTriggered: root.toggleMenu(false)
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.RightButton
+                    onClicked: root.changeMode()
+                }
+            }
             RedbeanButton { iconName: "view-app-grid"; accessibleName: "Zenkai"; onTriggered: root.runAction("launcher.zenkai") }
             RedbeanButton { iconName: "system-file-manager"; accessibleName: "Files"; onTriggered: root.runAction("launcher.files") }
             Flickable {
@@ -285,6 +297,7 @@ ShellRoot {
                             compact: true
                             iconName: modelData === "pcmanfm-qt.desktop" ? "system-file-manager" : appIcon
                             onTriggered: root.runAction("app.launch", modelData)
+                            onSecondaryTriggered: root.togglePin(modelData)
                         }
                     }
                 }

@@ -30,6 +30,8 @@ ShellRoot {
     property bool desktopReady: false
     property bool osdVisible: false
     property bool caffeineActive: false
+    property bool dockVisible: true
+    property bool dockHovered: false
     property int battery: -1
     property string netName: ""
     property var toastNotification: null
@@ -741,6 +743,56 @@ ShellRoot {
                                 font.weight: isToday ? Font.Bold : Font.Normal
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    PanelWindow {
+        id: redbeanDock
+        screen: panel.screen
+        anchors { bottom: root.panelTop; top: !root.panelTop }
+        margins { bottom: root.panelTop ? 8 : 0; top: root.panelTop ? 0 : 8 }
+        implicitWidth: dockRow.implicitWidth + 24
+        implicitHeight: 54
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "redbean-dock"
+        visible: root.dockVisible
+        color: "transparent"
+
+        HoverHandler { onHoveredChanged: root.dockHovered = hovered }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 16
+            color: root.theme.barBg
+            border.width: 1
+            border.color: root.dockHovered ? "#69cfc1" : (root.darkTheme ? "#37525a" : "#b7cdc9")
+            Behavior on border.color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+            Row {
+                id: dockRow
+                anchors.centerIn: parent
+                spacing: 6
+                RedbeanButton { iconName: "view-app-grid-symbolic"; accessibleName: "Apps"; compact: true; dark: root.darkTheme; rounded: root.roundedCorners; onTriggered: root.toggleMenu(false) }
+                RedbeanButton { iconName: "system-file-manager"; accessibleName: "Files"; compact: true; dark: root.darkTheme; rounded: root.roundedCorners; onTriggered: root.runAction("launcher.files") }
+                Rectangle { width: 1; height: 28; anchors.verticalCenter: parent.verticalCenter; color: "#37525a" }
+                Repeater {
+                    model: root.pins
+                    delegate: RedbeanButton {
+                        required property string modelData
+                        readonly property var entry: DesktopEntries.byId(modelData.replace(/\.desktop$/, ""))
+                        readonly property string appIcon: entry && entry.icon ? entry.icon : ""
+                        accessibleName: root.pinLabel(modelData)
+                        label: appIcon === "" && modelData !== "pcmanfm-qt.desktop" ? root.pinLabel(modelData) : ""
+                        compact: true
+                        dark: root.darkTheme
+                        rounded: root.roundedCorners
+                        iconName: modelData === "pcmanfm-qt.desktop" ? "system-file-manager" : appIcon
+                        onTriggered: root.runAction("app.launch", modelData)
+                        onSecondaryTriggered: root.togglePin(modelData)
                     }
                 }
             }

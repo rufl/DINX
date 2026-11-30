@@ -419,10 +419,19 @@ ShellRoot {
     PanelWindow {
         id: panel
         anchors { left: true; right: true; top: root.panelTop; bottom: !root.panelTop }
+        margins { left: 10; right: 10; top: root.panelTop ? 6 : 0; bottom: root.panelTop ? 0 : 6 }
         implicitHeight: root.panelHeight
-        exclusiveZone: root.panelHeight
-        color: root.theme.barBg
-        Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        exclusiveZone: root.panelHeight + 6
+        color: "transparent"
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 14
+            color: root.theme.barBg
+            border.width: 1
+            border.color: root.darkTheme ? "#37525a" : "#b7cdc9"
+            Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        }
 
         MouseArea {
             anchors.fill: parent

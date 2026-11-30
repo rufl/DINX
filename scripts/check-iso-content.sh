@@ -283,10 +283,6 @@ required_paths=(
   usr/bin/quickshell
   usr/share/redbean/shell.qml
   usr/share/redbean/RedbeanButton.qml
-  usr/bin/zenkai
-  usr/share/applications/zenkai.desktop
-  usr/share/icons/hicolor/256x256/apps/zenkai.png
-  usr/share/licenses/zenkai/LICENCE.md
   usr/bin/dinx-first-run
   usr/share/applications/dinx-first-run.desktop
   usr/local/libexec/dinx-desktop-first-run
@@ -539,7 +535,7 @@ grep -Eq '/var/lib/pacman/local/dinx-gtk-themes-[^/]*/' <<<"$manifest" \
   || fail 'DINX GTK themes package metadata is missing from the installed rootfs'
 iso_profile_roster="$script_dir/../distro/iso/iso-profiles/dinx/profile.yaml"
 [[ -r "$iso_profile_roster" ]] || fail 'DINX ISO profile roster is not readable'
-for roster_package in river kwm kwim redbean quickshell zenkai pcmanfm-qt tuxmanager dinx-first-run dinx-greeter greetd; do
+for roster_package in river kwm kwim redbean quickshell pcmanfm-qt tuxmanager dinx-first-run dinx-greeter greetd; do
   grep -Eq "^[[:space:]]+- ${roster_package}([[:space:]]|$)" "$iso_profile_roster" \
     || fail "the River/KWM/Redbean session roster entry is missing from the ISO profile: $roster_package"
 done
@@ -565,7 +561,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in haruna pcmanfm-qt octopi redbean quickshell zenkai dinx-first-run tuxmanager obs-studio; do
+for package in haruna pcmanfm-qt octopi redbean quickshell dinx-first-run tuxmanager obs-studio; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -587,18 +583,6 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fi
   done
 done
-zenkai_pkgver=$(awk -F= '$1 == "pkgver" { print $2; exit }' "$script_dir/../distro/packages/zenkai/PKGBUILD")
-zenkai_pkgrel=$(awk -F= '$1 == "pkgrel" { print $2; exit }' "$script_dir/../distro/packages/zenkai/PKGBUILD")
-[[ "$zenkai_pkgver" =~ ^[0-9]+([.][0-9]+)+$ && "$zenkai_pkgrel" =~ ^[1-9][0-9]*$ ]] \
-  || fail 'DINX Zenkai package pin is invalid'
-zenkai_version="$zenkai_pkgver-$zenkai_pkgrel"
-zenkai_db_dir="var/lib/pacman/local/zenkai-$zenkai_version"
-iso_manifest_contains_path "$zenkai_db_dir/desc" <<<"$manifest" \
-  || fail "Pinned Zenkai package is missing from the ISO rootfs: $zenkai_version"
-zenkai_db_version=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$zenkai_db_dir/desc" \
-  | awk 'previous == "%VERSION%" { print; exit } { previous = $0 }')
-[[ "$zenkai_db_version" == "$zenkai_version" ]] \
-  || fail "Zenkai package version mismatch: $zenkai_db_version"
 grep -Eq '/var/lib/pacman/local/papirus-icon-theme-[^/]*/' <<<"$manifest" \
   || fail 'Papirus icon theme package metadata is missing from the ISO rootfs'
 for package in kparts kio kiconthemes breeze-icons; do

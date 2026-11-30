@@ -295,7 +295,7 @@ trap finish EXIT
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
                 case "$package_name" in
-                  dinitui|dinxpanel|redbean|dinx-first-run)
+                  dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run)
                     # These packages build directly from checked-in source trees.
                     ;;
                   *)

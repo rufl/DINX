@@ -252,7 +252,11 @@ ShellRoot {
 
     NotificationServer {
         id: notifications
-        onNotification: (notification) => { notification.tracked = true }
+        onNotification: (notification) => {
+            notification.tracked = true
+            var list = notifications.trackedNotifications.values
+            if (list.length > 20) list[0].dismiss()
+        }
     }
 
     PanelWindow {

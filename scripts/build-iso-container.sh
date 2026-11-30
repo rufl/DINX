@@ -553,7 +553,6 @@ trap finish EXIT
               firewalld_boot_package_manifest=$(bsdtar -tvf "$firewalld_boot_package")
               grep -Fq 'etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld' <<<"$firewalld_boot_package_manifest"
               build_package patchy
-              build_package paintfe
               build_package audionaut
               build_package paint-software
               build_package pixelorama

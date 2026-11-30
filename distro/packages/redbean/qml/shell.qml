@@ -730,7 +730,6 @@ ShellRoot {
                     root.calendarOpen = !root.calendarOpen
                 }
             }
-            }
             RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; onTriggered: root.changeMode() }
         }
     }

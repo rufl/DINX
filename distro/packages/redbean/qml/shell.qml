@@ -26,6 +26,7 @@ ShellRoot {
     })
     property bool menuOpen: false
     property bool alertsOpen: false
+    property bool calendarOpen: false
     property bool desktopReady: false
     property string mode: "windows"
     property string category: "All apps"
@@ -479,21 +480,111 @@ ShellRoot {
                     }
                 }
             }
-            Text {
-                text: root.clock
-                color: root.theme.text
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.toggleMenu(true)
+            RedbeanButton {
+                label: root.clock
+                compact: true
+                flat: true
+                dark: root.darkTheme
+                rounded: root.roundedCorners
+                accessibleName: "Calendar"
+                onTriggered: {
+                    root.menuOpen = false
+                    root.calendarOpen = !root.calendarOpen
                 }
+            }
             }
             RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; onTriggered: root.changeMode() }
         }
     }
     // Click-outside catcher: a real layer-shell surface below the menu (the bar stays clickable).
+    PanelWindow {
+        id: calendarPopup
+        screen: panel.screen
+        anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
+        margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
+        implicitWidth: 280
+        implicitHeight: 270
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        focusable: true
+        visible: root.calendarOpen
+        color: "transparent"
+        Shortcut { sequence: "Escape"; enabled: root.calendarOpen; onActivated: root.calendarOpen = false }
+
+        readonly property date today: new Date()
+        readonly property int currentYear: today.getFullYear()
+        readonly property int currentMonth: today.getMonth()
+        readonly property int currentDay: today.getDate()
+        readonly property int firstWeekday: new Date(currentYear, currentMonth, 1).getDay()
+        readonly property int daysInMonth: new Date(currentYear, currentMonth + 1, 0).getDate()
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 12
+            color: "#18262c"
+            border.width: 1
+            border.color: "#37525a"
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+
+                Text {
+                    text: Qt.formatDate(calendarPopup.today, "MMMM yyyy")
+                    color: "#f5faf8"
+                    font.pixelSize: 15
+                    font.weight: Font.Bold
+                    Layout.alignment: Qt.AlignHCenter
+                }
+
+                Grid {
+                    columns: 7
+                    columnSpacing: 4
+                    rowSpacing: 4
+                    Layout.alignment: Qt.AlignHCenter
+
+                    Repeater {
+                        model: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+                        delegate: Text {
+                            required property string modelData
+                            width: 32; height: 22
+                            text: modelData
+                            color: "#78c7bd"
+                            font.pixelSize: 11
+                            font.weight: Font.Bold
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+
+                    Repeater {
+                        model: calendarPopup.firstWeekday + calendarPopup.daysInMonth
+                        delegate: Rectangle {
+                            required property int index
+                            readonly property int dayNum: index - calendarPopup.firstWeekday + 1
+                            readonly property bool isToday: dayNum === calendarPopup.currentDay
+                            width: 32; height: 28
+                            radius: 6
+                            color: isToday ? "#176964" : "transparent"
+                            border.width: isToday ? 1 : 0
+                            border.color: "#69cfc1"
+                            Text {
+                                anchors.centerIn: parent
+                                visible: dayNum > 0
+                                text: dayNum > 0 ? String(dayNum) : ""
+                                color: isToday ? "#ffffff" : "#e5f0ed"
+                                font.pixelSize: 12
+                                font.weight: isToday ? Font.Bold : Font.Normal
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     PanelWindow {
         id: menu
         screen: panel.screen

@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 
 mode=${1:-}
 [ "$mode" = river ] || {

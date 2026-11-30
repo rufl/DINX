@@ -94,6 +94,7 @@ const css =
     \\#redbean-search {
     \\ qproperty-icon: edit-find;
     \\}
+    ;
 
 const panel_width: c_int = 420;
 const quick_menu_width: c_int = 520;

@@ -143,7 +143,10 @@ fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
     if (dock_window) |window| window.setFixedHeight(62);
     if (dock_layer) |layer| layer.setExclusiveZone(70);
     for (launcher_buttons) |maybe_button| {
-        if (maybe_button) |button| button.setVisible(true);
+        if (maybe_button) |button| {
+            button.setIconSize(qt6.QSize.new4(icon_size_px + 6, icon_size_px + 6));
+            button.setVisible(true);
+        }
     }
     for (0..window_count) |index| {
         if (window_buttons[index]) |button| button.setVisible(true);
@@ -151,6 +154,9 @@ fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
 }
 
 fn onDockLeave(_: QWidget, _: qt6.QEvent) callconv(.c) void {
+    for (launcher_buttons) |maybe_button| {
+        if (maybe_button) |button| button.setIconSize(qt6.QSize.new4(icon_size_px, icon_size_px));
+    }
     if (!auto_hide) return;
     if (hide_timer) |timer| timer.start(500);
 }

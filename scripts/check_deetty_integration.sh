@@ -45,8 +45,10 @@ grep -Fqx 'exec /usr/local/bin/deetty -e btop "$@"' "$btop_launcher" \
   || fail 'btop does not launch through the Deetty command wrapper'
 grep -Fqx 'exec /usr/local/bin/deetty -e nvtop "$@"' "$nvtop_launcher" \
   || fail 'nvtop does not launch through the Deetty command wrapper'
-jq -e '.groups.desktop.packages | index("deetty") != null and index("ghostty-vt-runtime") != null' "$groups" >/dev/null \
-  || fail 'desktop feature group does not include Deetty or its VT runtime'
+grep -Fqx '    - deetty' "$profile" || fail 'profile does not install Deetty'
+grep -Fqx '    - ghostty-vt-runtime' "$profile" || fail 'profile does not install the VT-only runtime'
+jq -e '.groups.desktop.packages | index("deetty") != null and index("ghostty-vt-runtime") != null and index("zls") == null' "$groups" >/dev/null \
+  || fail 'desktop feature group must exclude optional ZLS'
 if jq -e 'any(.groups[].packages[]; . == "foot" or . == "ghostty")' "$groups" >/dev/null; then
   fail 'feature groups include an alternative terminal application'
 fi
@@ -74,6 +76,14 @@ if grep -Eq '^[[:space:]]+- (man-db|man-pages|texinfo)([[:space:]]|$)' "$profile
 fi
 if jq -e 'any(.groups[].packages[]; . == "man-db" or . == "man-pages" or . == "texinfo")' "$groups" >/dev/null; then
   fail 'feature groups include removed documentation packages'
+fi
+if grep -Fqx '    - zls' "$profile"; then
+  fail 'profile installs optional ZLS'
+fi
+jq -e '.groups.optional.packages | index("zls") != null' "$groups" >/dev/null \
+  || fail 'optional feature group does not include ZLS'
+if grep -Eq '^[[:space:]]+- (clang|vim)([[:space:]]|$)' "$profile"; then
+  fail 'profile installs build-only clang or Vim'
 fi
 grep -Fq 'set -gx TERMINAL deetty' "$fish_profile" || fail 'Fish TERMINAL default is missing'
 if jq -e 'any(.groups[].packages[]; . == "clang" or . == "vim")' "$groups" >/dev/null; then

@@ -7,9 +7,10 @@ pkgdesc='Zig and Qt6 keyboard-first app launcher for DINX'
 arch=(x86_64)
 url='https://github.com/dayvster/zenkai'
 license=(GPL-3.0-only)
-depends=(qt6-base qt6-svg qt6-wayland)
+depends=(qt6-base qt6-svg qt6-wayland glibc gcc-libs hicolor-icon-theme)
 optdepends=('wl-clipboard: Wayland clipboard history'
             'xdg-utils: open URLs and files')
+options=('!debug')
 source=("zenkai-v${pkgver}-linux-x64.tar.gz::https://github.com/dayvster/zenkai/releases/download/v${pkgver}/zenkai-v${pkgver}-linux-x64.tar.gz")
 sha256sums=('307c8abd7cfebaa6b8e45363f58c36a6c03abc247ffb5553b2b61d15ae88d5b8')
 

@@ -51,24 +51,24 @@
 DINX is an Artix distribution for a small, legible and controllable desktop session:
 
 - **Artix Linux + dinit** as the base, without replacing the init system with systemd;
-- **River + KWM** as the only user session, started directly over dinit; **agreety** under greetd is the login UI, and kwim manages the input devices;
-- **DinitUI** and **DINXPanel** (system control center) for service, hardware, driver and kernel profiles;
+- **River + KWM + Morghulis** as the base Wayland session, started directly over dinit; `greetd` uses `agreety` for login;
+- **DinitUI** and **DINXPanel** for service, hardware, driver and kernel profiles;
 - **Calamares** for experimental installation, **GParted** for separate partition editing and **Pori** for persistent disks and mounts through dinit;
-- **PCManFM** (Artix package) as the default file manager and **File Roller** for archives;
-- **Firefox** (Artix package) as the browser and default HTML/HTTP/HTTPS handler;
-- **EuroOffice** as the office and PDF suite (documents, spreadsheets, presentations; default `application/pdf` and OOXML handler), consumed from the `office` branch's lean `eurooffice/v*` releases;
-- **PaintFE** (Rust raster editor), **Krita**, **Inkscape**, **Godot**, **Pixelorama**, **Patchy** and **Blender** (3D suite) for creation; **Audionaut** (multitrack audio studio) for advanced audio;
-- **Haruna** (video) and **Gapless** (music) with GStreamer codecs; **Swayimg** as the image viewer;
+- **PCManFM** as the default file manager and desktop, with **File Roller** for opening, creating and extracting archives;
 - **wdisplays + Shikane** for configuring Wayland displays and reapplying the layout across sessions;
 - the kernel **ntfs3** module for NTFS read/write support in the live ISO and installed system;
 - **Mesa/RADV and VM graphics:** qualification on default VGA and Virtio-VGA in QEMU; direct VirtualBox boot still needs qualification. See the [install guide](docs/install.md);
 - **DINX Gaming** keeps its manual launcher hidden; the gaming stack (Gamescope, Steam, GameMode, MangoHud, 32-bit) is opt-in after installation.
 
-Upstream binary apps (**PaintFE, Patchy**) are **repacked as pre-extracted `/opt/<package>/` trees** at build time (`scripts/lib/repack-appimage.sh`): ELF stripped where safe, locales trimmed to en/pt, and launchers exec `AppRun` directly — no FUSE and no per-launch tmpfs extraction. The final SquashFS uses **xz + x86 BCJ, 1 MiB blocks/dictionary (the builder's squashfs-tools maximum) and 4 compression threads** to keep the direct ISO below GitHub's 2 GiB per-asset limit.
+`dinx-doctor` produces a read-only report of the session, dinit, storage/display paths and DINX packages. It does not start services, mount devices, perform package transactions or access the network. Set `DINX_DOCTOR_QUERY_DINIT=1` only when you also want it to query the user dinit socket. The `scripts/check_dinx_doctor.sh` and `scripts/smoke_dinx_doctor.sh` contracts enforce this boundary.
 
 `dinx-doctor` produces a read-only report of the session, dinit, storage/display paths and DINX packages. It does not start services, mount devices, perform package transactions or access the network.
 
-BC-250 software is not installed in the generic ISO; its packages are in the signed DINX repository and should only be installed after confirming PCI ID `1002:13fe`.
+## Seafoam and the sole session in the base ISO
+
+**Mission Center 1.2.0**, **Seafoam Settings**, **Audionaut** and **ZLS 0.16.0** are part of the base ISO and the signed DINX repository. Mission Center provides GTK4 resource/process monitoring without a systemd dependency; Seafoam Settings groups display, session and Mission Center entry points; Audionaut provides audio.
+
+**River**, **KWM**, **Morghulis** and **PCManFM** ship in the base ISO. `River + KWM + Morghulis (DINX)` is the live and installed graphical session; Morghulis first use saves the light/dark variant in `~/.config/morghulis/preferences.json`, synchronizes GTK/Qt and starts the PCManFM desktop. Login uses `agreety` through greetd, without systemd, systemctl or UWSM.
 
 ## Current state
 
@@ -96,7 +96,7 @@ The [GitHub release-asset limit](https://docs.github.com/en/repositories/releasi
    ```
 
 3. Write the verified ISO to the whole USB device — not a partition — and boot in UEFI mode.
-4. The live image opens directly in `River + KWM (DINX)`; it does not request a username or password. Installed login and Calamares autologin remain disabled.
+4. The published Alpha 12 image opens directly in `River + KWM + Morghulis (DINX)`; it does not request a username or password. Installed login and Calamares autologin remain disabled.
 
 Read the [installation guide](docs/install.md) before touching a disk. Windows Fast Startup and hibernation must be disabled before mounting a shared NTFS volume.
 

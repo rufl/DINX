@@ -16,13 +16,13 @@
 
 ```text
 Aplicativos DINX
-  Deetty · Dintor · DinitUI · DINXPanel · ZLS
+  Deetty · Dintor · DinitUI · DINXPanel · Seafoam Settings · Mission Center · ZLS
 
 Contratos compartilhados
   Tema DINX estático · XDG · .desktop · $TERMINAL · D-Bus padrão
 
 Sessão do desktop
-  Wayland · River · KWM · agreety sob greetd
+  Wayland · River · KWM · Morghulis · PCManFM
 
 Fundação
   Artix Linux · dinit · kernel · Mesa/Vulkan · PipeWire · D-Bus · portais · polkit
@@ -39,7 +39,7 @@ O alvo é Artix Linux com dinit em x86_64. A imagem base fornece:
 - login gráfico com TTY de recuperação;
 - rede, PipeWire, D-Bus, portais, polkit e gráficos acelerados;
 - Pori para discos/montagens sobre UDisks2, com serviços persistentes dinit em `/etc/dinit.d`;
-- PCManFM como gerenciador de arquivos, handler padrão de diretórios e renderizador dos ícones de `~/Desktop` via `pcmanfm --desktop`;
+- PCManFM como gerenciador de arquivos nativo, handler padrão de diretórios e desktop;
 - File Roller para abrir/criar/extrair arquivos compactados e GParted para particionamento independente;
 - `wdisplays` e `shikane` para configuração Wayland e reaplicação de layouts;
 - manifestos que identificam cada entrada específica da DINX;
@@ -53,7 +53,7 @@ Pacotes upstream são preferidos. Pacotes e patches específicos da DINX permane
 
 Deetty é responsável pela janela, preferências, atalhos, abas/painéis e sessões de terminal. Seu núcleo Zig possui parsing VT, células Unicode, cursor/modos, scrollback limitado, seleção, paste e ciclo de vida PTY. O pacote `ghostty-vt-runtime` fornece somente o adaptador VT público do Ghostty; o aplicativo de terminal Ghostty não faz parte do payload da DINX.
 
-Dintor é um editor leve, não um IDE completo. Seus limites são estado/UI Zig, motor de edição, parser de sintaxe, cliente LSP, status/diff Git limitado e abertura XDG. O ISO inclui o ZLS para projetos Zig; C/C++ pode usar `clangd` quando o pacote opcional `clang` estiver instalado. O editor escolhe o esquema por `DINX_COLOR_SCHEME` ou `DINTOR_THEME` e usa o esquema escuro DINX por default. Ele continua funcional sem serviço de shell ou IPC privado.
+Dintor é um editor leve, não um IDE completo. Seus limites são estado/UI Zig, motor de edição, parser de sintaxe, cliente LSP, status/diff Git limitado e abertura XDG. O ZLS é um pacote opcional para projetos Zig; C/C++ pode usar `clangd` quando o pacote opcional `clang` estiver instalado. O editor escolhe o esquema por `DINX_COLOR_SCHEME` ou `DINTOR_THEME` e usa o esquema escuro DINX por default. Ele continua funcional sem serviço de shell ou IPC privado.
 
 ### DinitUI
 
@@ -67,23 +67,23 @@ A DINXPanel é o centro de controle. Ela agrupa entradas fixas para rede, Blueto
 
 CUPS é uma opção pós-instalação: a DINXPanel baixa `cups-dinit` e o usuário habilita o serviço pelo DinitUI quando necessário.
 
-### Ferramentas de display
+### Mission Center, Seafoam Settings e ZLS
 
-A configuração de display da DINX passa pelo wrapper `dinx-wdisplays`: ele executa o `wdisplays` e depois o `dinx-save-shikane-profile` exporta o resultado como o perfil `DINX wdisplays` em `~/.config/shikane/config.toml`; o botão `Display` da DINXPanel abre esse mesmo wrapper. Deetty é o único emulador de terminal da ISO; Nano continua como editor de recuperação.
+`Mission Center` é o monitor base GTK4 de recursos e processos, incluído na ISO e no repositório DINX assinado. Sua receita não introduz dependência de systemd.
 
-### River, KWM e o limite dinit
+`Seafoam Settings` é um launcher base nativo em Zig/GTK4 para as superfícies DINX de display/sessão: `dinx-wdisplays`, `dinx-save-shikane-profile`, Shikane, DinitUI, DINXPanel, Qt6ct e Mission Center. Usa vetores de argumentos fixos e abre diretamente no Dintor os caminhos de configuração River/KWM/Morghulis e Shikane. Deetty é o único emulador de terminal da ISO; Nano continua como editor de recuperação.
 
 `River + KWM + Redbean (DINX)`, em `/usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop`, é a sessão selecionável (`DesktopNames=river;kwm;redbean`). O KWM fornece `river-window-management-v1` sem barra própria, o KWIM gerencia entrada, e o Redbean fornece painel e menu em Qt6/Quickshell com backend Zig. O PCManFM-Qt gerencia a área de trabalho e diretórios; o Zenkai é um lançador adicional.
 
-Antes de iniciar o compositor, o wrapper executa `xdg-user-dirs-update`, então contas novas da live e do sistema instalado recebem os diretórios XDG padrão, incluindo `~/Desktop`, antes do desktop aparecer. Ele semeia `~/.config/qt6ct/qt6ct.conf` e a paleta qt6ct DINX pelo `dinx-qt6ct-palette-seed` quando estão ausentes e copia o `/etc/xdg/kwm/config.zon` empacotado para `~/.config/kwm/config.zon` somente quando o arquivo não existe, para que edições do usuário sobrevivam a todos os boots. Por fim executa `river -c /usr/local/libexec/dinx-river-init`.
+### River, KWM, Morghulis e o limite dinit
 
-`/usr/local/libexec/dinx-river-init` é a própria configuração do river. O River 0.5 não fornece `riverctl` e não inicia um gerenciador de janelas, então o init executa `dinx-session-supervisor river`; depois da prontidão de Wayland e do D-Bus da sessão, o supervisor inicia o KWM como implementação obrigatória de `river-window-management-v1`. O build padrão do KWM inicia o KWIM para gerenciar entrada.
+River/KWM/Morghulis é a única sessão de usuário base. Na imagem live, o serviço Dinit reiniciável `dinx-live-session` inicia a sessão diretamente: `runuser` entra na conta descartável `dinx`, `dbus-run-session` fornece o barramento, `/run/dinx-session` fornece runtime e o seatd controla o seat. `dinx-river-session` prepara diretórios XDG e política gráfica; `dinx-river-init` inicia KWM, Morghulis, PCManFM, Shikane, PolicyKit e idle. O daemon BC-250 opcional inicia somente quando seu pacote assinado separado está instalado.
 
 O supervisor espera Wayland e o D-Bus da sessão, aplica a aparência da primeira execução e inicia obrigatoriamente KWM, Shikane, agente PolicyKit, idle, Redbean e PCManFM-Qt. `bc250-control-centerd` é opcional no hardware compatível. Status e logs ficam em `$XDG_STATE_HOME/dinx/`; os processos filhos são encerrados quando o compositor termina.
 
 A imagem live inicia o wrapper pelo serviço dinit reiniciável `dinx-live-session` em vez de um display manager: a livefs sombreia `/etc/dinit.d/greetd` com uma unidade no-op roteirizada, então nenhum display manager entra no boot live. O `openvt` cria e ativa o VT 7 dedicado, o `runuser` entra na conta descartável `dinx` e o `dbus-run-session` fornece o barramento. O pacote exclusivo da live `dinx-live-autologin` define o hostname `dinxlive`, provisiona `/run/dinx-session` em modo 0700 para `dinx`, adiciona `dinx` aos grupos `render` e `seat` e espera `/run/seatd.sock` por até cinco segundos.
 
-O login instalado usa greetd e agreety. A sessão selecionável é `River + KWM + Redbean (DINX)`; nenhum outro shell inicia automaticamente.
+O login instalado usa greetd e `dinx-greeter` (greeter Wayland nativo em Zig + Qt6/LayerShellQt rodando em River + KWM). A sessão selecionável é `River + KWM + Redbean (DINX)`; nenhum outro shell inicia automaticamente.
 
 Os usuários live e recém-instalados recebem acesso ao grupo `render`: o `dinx-live-autologin` adiciona `dinx` ao grupo na preparação do boot e o `users.conf` do Calamares concede o grupo ao usuário instalado. O helper de gráficos se vincula ao driver por trás de cada render node DRM acessível, não à ordem das placas DRM, e o `dinx-graphics-environment.sh` aplica o perfil resultante: QEMU `virtio_gpu`/virgl seleciona `virtual-gl` com `WLR_RENDERER=gles2`; VirtualBox VMSVGA (`vmwgfx`) e `vboxvideo` legado selecionam `cpu` com `WLR_RENDERER=pixman`, pois o dispositivo Vulkan llvmpipe do VirtualBox não pode ser associado ao seu render node DRM; ausência de render node acessível, `qxl`, `bochs`, `simpledrm` e `cirrus` selecionam `cpu` com `WLR_RENDERER=pixman`; qualquer outro driver seleciona `hardware` sem override. `GSK_RENDERER` fica…
 
@@ -120,4 +120,4 @@ O PCManFM é o único gerenciador de arquivos base e renderiza os ícones de `~/
 
 `feature-groups.json` inventaria rootfs, init dinit, boot e livefs. `scripts/check_dinx_feature_groups.sh` compara inventários com as fontes YAML, rejeita ownership duplicado e impede pacotes opcionais no perfil base. `contracts.yml` executa checks não privilegiados; o workflow P0 permanece o gate privilegiado de build, QEMU, instalação, recuperação, atestação e release.
 
-`scripts/check_dinx_budget.sh` mantém os tetos de pacotes rootfs, entradas dinit, binários e ISO. `scripts/check_dinx_session.sh`, `check_dinx_theme.sh`, `check_dinx_display_persistence.sh`, `check_pori_storage.sh` e `check-iso-content.sh` verificam a integração observável antes da montagem final.
+`scripts/check_dinx_budget.sh` mantém os tetos de pacotes rootfs, entradas dinit, binários e ISO. `scripts/check_river_session.sh`, `scripts/check_morghulis_theme.sh`, `scripts/check_mission_center.sh`, `scripts/check_dinx_display_persistence.sh` e `scripts/check-iso-content.sh` verificam a integração observável antes da montagem final.

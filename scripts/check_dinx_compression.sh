@@ -22,6 +22,10 @@ for required in \
   "'var/log/*'" \
   'strip_documentation()' \
   'strip_build_metadata()' \
+  'usr/bin/msgfmt' \
+  'usr/lib/gettext' \
+  'usr/share/gettext' \
+  'usr/share/gtk-4.0/valgrind' \
   'compile_dconf_database()' \
   'strip_python_bytecode()' \
   'trim_i18n_locales()' \

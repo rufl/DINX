@@ -8,6 +8,7 @@ greetd_config="$overlay/etc/greetd/config.toml"
 kwm_config="$overlay/etc/xdg/kwm/config.zon"
 tmpfiles="$overlay/etc/tmpfiles.d/dinx-dinit.conf"
 river_session="$overlay/usr/local/libexec/dinx-river-session"
+redbean_wrapper="$overlay/usr/local/libexec/dinx-redbean-session"
 river_init="$overlay/usr/local/libexec/dinx-river-init"
 supervisor="$overlay/usr/local/libexec/dinx-session-supervisor"
 logout="$overlay/usr/local/libexec/dinx-logout"
@@ -27,7 +28,9 @@ idle="$overlay/usr/local/libexec/dinx-idle"
 desktop="$overlay/usr/share/applications/dinx-lock.desktop"
 directory_defaults="$overlay/etc/xdg/mimeapps.list"
 desktop_surface="$overlay/usr/local/libexec/dinx-pcmanfm-desktop"
-live_package="$root/distro/packages/dinx-live-autologin"
+live_overlay="$root/distro/iso/iso-profiles/dinx/live-overlay"
+live_greetd_config="$live_overlay/etc/greetd/config.toml"
+live_redbean_entry="$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop"
 kwm_pkgbuild="$root/distro/packages/kwm/PKGBUILD"
 kwim_pkgbuild="$root/distro/packages/kwim/PKGBUILD"
 redbean_pkgbuild="$root/distro/packages/redbean/PKGBUILD"
@@ -72,8 +75,8 @@ for path in \
   [[ -r "$path" ]] || fail "missing $path"
 done
 
-# The installed session set is closed: only the River/KWM entry and the hidden
-# gaming launcher may be selectable by the greeter.
+# The installed session set is closed: only the Morghulis and Redbean River/KWM
+# entries and the hidden gaming launcher may be selectable by the greeter.
 for session_path in "$session_dir"/*.desktop; do
   [[ -e "$session_path" ]] || continue
   case "${session_path##*/}" in
@@ -102,7 +105,7 @@ if grep -Eq '^    - [a-z0-9._-]*(aq|pea)[a-z0-9._-]*$' "$profile"; then
 fi
 while IFS= read -r helper_path; do
   case "${helper_path##*/}" in
-    dinx-river-session|dinx-river-init|dinx-session-supervisor|dinx-logout|dinx-pcmanfm-desktop|dinx-desktop-first-run|dinx-approve-desktop-launcher|dinx-qt6ct-palette-seed|dinx-sync-session-theme|dinx-set-theme|dinx-graphics-profile|dinx-graphics-environment.sh|dinx-idle|dinx-lock|dinx-installer|dinx-gaming|dinx-bluetooth-manager|dinx-gparted) ;;
+    dinx-river-session|dinx-redbean-session|dinx-river-init|dinx-greeter-session|dinx-greeter-init|dinx-session-supervisor|dinx-logout|dinx-pcmanfm-desktop|dinx-desktop-first-run|dinx-approve-desktop-launcher|dinx-qt6ct-palette-seed|dinx-sync-session-theme|dinx-set-theme|dinx-graphics-profile|dinx-graphics-environment.sh|dinx-idle|dinx-lock|dinx-installer|dinx-gaming|dinx-bluetooth-manager|dinx-gparted) ;;
     *) fail "unexpected session helper: ${helper_path#$root/}" ;;
   esac
 done < <(find "$overlay/usr/local/libexec" -maxdepth 1 -type f)
@@ -123,6 +126,8 @@ done < <(find "$session_dir" "$overlay/usr/share/applications" -name '*.desktop'
 
 [[ -x "$river_session" ]] || fail 'River session wrapper is not executable'
 sh -n "$river_session" || fail 'River session wrapper has invalid shell syntax'
+[[ -x "$redbean_wrapper" ]] || fail 'Redbean session wrapper is not executable'
+sh -n "$redbean_wrapper" || fail 'Redbean session wrapper has invalid shell syntax'
 [[ -x "$river_init" ]] || fail 'River session init is not executable'
 sh -n "$river_init" || fail 'River session init has invalid shell syntax'
 [[ -x "$supervisor" ]] || fail 'session supervisor is not executable'
@@ -135,8 +140,8 @@ grep -Fq 'exec pcmanfm-qt --desktop --profile=dinx' "$desktop_surface" \
   || fail 'PCManFM-Qt desktop surface does not use the DINX profile'
 grep -Fq 'export XDG_CURRENT_DESKTOP=river' "$desktop_surface" \
   || fail 'PCManFM-Qt desktop surface does not preserve River desktop identity'
-grep -Fq 'start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$supervisor" \
-  || fail 'PCManFM-Qt desktop surface is not required in the main session'
+grep -Fq 'start_optional desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$supervisor" \
+  || fail 'PCManFM-Qt desktop surface is not started by the session supervisor'
 grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$directory_defaults" \
   || fail 'directory MIME default does not point to PCManFM-Qt'
 [[ -x "$desktop_installer" ]] || fail 'live installer desktop shortcut is not executable'
@@ -166,15 +171,14 @@ grep -Fqx 'pkgname=zenkai' "$zenkai_pkgbuild" \
 grep -Eq "^sha256sums=\('[[:xdigit:]]{64}'\)" "$zenkai_pkgbuild" \
   || fail 'Zenkai package is not pinned to a verified release archive'
 
-# Roster: the River/Redbean stack and greetd/agreety greeter are shipped;
-# retired session launchers and the GTK shell/dock are not.
+# Roster: the River/Redbean/dock stack and native Zig/Qt6 dinx-greeter are shipped.
 for package in \
-  river kwm kwim redbean quickshell zenkai pcmanfm-qt greetd greetd-agreety seatd elogind dinit shikane \
+  river kwm kwim redbean quickshell zenkai dinx-dock pcmanfm-qt tuxmanager greetd dinx-greeter seatd elogind dinit shikane \
   brightnessctl swayidle swaylock wlopm fish vulkan-swrast dconf \
   gsettings-desktop-schemas xorg-xwayland qt6ct qt6-wayland lxqt-policykit; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in morghulis dinx-dock pcmanfm labwc noctalia uwsm greetd-regreet matugen; do
+for package in morghulis pcmanfm mission-center labwc noctalia uwsm greetd-regreet matugen; do
   if grep -Fqx "    - $package" "$profile"; then
     fail "retired session or greeter package remains in the profile: $package"
   fi
@@ -207,10 +211,15 @@ grep -Fq 'zig016_version=0.16.0' "$builder" \
   || fail 'builder no longer provides the dedicated Zig 0.16 toolchain for KWM/KWIM'
 grep -Fq '"$package_name" == kwm || "$package_name" == kwim ]]; then' "$builder" \
   || fail 'builder no longer routes KWM/KWIM to the Zig 0.16 toolchain'
-grep -Fq 'exec /usr/bin/openvt -c 7 -s -f -e -- runuser -u dinx' "$live_package/dinx-live-session" \
-  || fail 'the live session does not acquire and activate dedicated VT 7'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-river-session' "$live_package/dinx-live-session" \
-  || fail 'the live session does not launch the River session wrapper under a session bus'
+grep -Fq '[initial_session]' "$live_greetd_config" || fail 'live greetd does not autostart the session before presenting dinx-greeter'
+grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' "$live_greetd_config" \
+  || fail 'live initial session does not use the live-session wrapper'
+grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' "$live_greetd_config" \
+  || fail 'live session logout does not return to dinx-greeter'
+[[ ! -e "$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop" ]] \
+  || fail 'retired live Morghulis session entry remains'
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session redbean' "$live_redbean_entry" \
+  || fail 'live Redbean chooser entry does not select Redbean through the live wrapper'
 
 # Shell defaults name the River desktop for recovery TTYs and Fish users.
 grep -Fq 'export SHELL=/bin/fish' "$shell_profile" || fail 'POSIX shell default is not Fish'
@@ -229,12 +238,12 @@ grep -Fq 'SHELL=/bin/fish' "$useradd_defaults" || fail 'new-user shell default i
 grep -Fq 'shell: /bin/fish' "$users_conf" || fail 'Calamares user shell is not Fish'
 grep -Fq '    - render' "$users_conf" || fail 'Calamares users are missing render-node access'
 
-# Installed greetd hands the seat to agreety, which launches the River wrapper.
+# Installed greetd hands the seat to dinx-greeter (Zig/Qt6 under River).
 grep -Fq '[general]' "$greetd_config" || fail 'greetd general section is missing'
 grep -Fq 'source_profile = false' "$greetd_config" \
   || fail 'greetd must not source the greeter account profile'
-grep -Fq 'command = "env XDG_CACHE_HOME=/var/cache/agreety agreety --cmd /usr/local/libexec/dinx-river-session"' "$greetd_config" \
-  || fail 'greetd does not launch the River session through agreety'
+grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session"' "$greetd_config" \
+  || fail 'greetd does not launch the DINX Qt6 greeter'
 grep -Fq 'user = "greeter"' "$greetd_config" \
   || fail 'greetd does not use the greetd-provided greeter account'
 if grep -Fq '[initial_session]' "$greetd_config"; then
@@ -243,8 +252,6 @@ fi
 if grep -Eiq 'systemd|systemctl' "$greetd_config"; then
   fail 'greetd config contains a systemd integration'
 fi
-grep -Fq 'd /var/cache/agreety 0700 greeter greeter -' "$tmpfiles" \
-  || fail 'agreety private cache directory is not provisioned by tmpfiles'
 
 # The session wrapper owns desktop identity, seat backend probing, the graphics
 # profile, single-instance locking and the live-session shortcuts. The identity
@@ -352,7 +359,25 @@ kwm_seed_block=$(awk '
 grep -Fq '[ ! -e "$config_home/kwm/config.zon" ]' <<<"$kwm_seed_block" \
   || fail 'River session may overwrite an existing user kwm configuration'
 grep -Fq '[ -r /etc/xdg/kwm/config.zon ]' <<<"$kwm_seed_block" \
-  || fail 'River session seeds kwm config without a readable system default'
+  || fail 'River session does not check the system kwm configuration seed'
+grep -Fq '.default_layout = .float,' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM default layout is not floating'
+grep -Fq '.background = null,' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM does not disable solid background over the desktop surface'
+grep -Fq '.sloppy_focus = false,' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM does not use click-to-focus stacking behavior'
+grep -Fq '.{ .floating = true, .decoration = .csd },' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM does not float every managed window with CSD'
+grep -Fq '.pointer_move' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM is missing floating window pointer move binding'
+grep -Fq '.pointer_resize' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM is missing floating window pointer resize binding'
+! grep -Fq '.str = \"\"' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM floating rule contains invalid escaped ZON quotes'
+grep -Fq 'Earlier DINX images shipped this app-id rule with escaped ZON quotes.' "$river_session" \
+  || fail 'River session does not repair the previously shipped invalid KWM rule'
+grep -Fq '.str = ".*", .regex = true,' "$river_session" \
+  || fail 'River session does not migrate old floating rules to match every app id'
 grep -Fq '/usr/local/libexec/dinx-qt6ct-palette-seed' "$river_session" \
   || fail 'River session does not seed the DINX Qt6ct palette'
 grep -Fq 'target_bytes != trusted_bytes' "$desktop_approval" \
@@ -390,8 +415,8 @@ grep -Fq 'failure=non-fatal optional=true' "$supervisor" \
 grep -Fq 'stop_parent' "$supervisor" || fail 'session supervisor does not clean up the tracked compositor parent'
 grep -Fq 'start_required shell redbean' "$supervisor" \
   || fail 'session supervisor does not start the required Redbean desktop shell'
-if grep -Eq 'start_(required|optional) (shell morghulis|dock dinx-dock)' "$supervisor"; then
-  fail 'session supervisor still launches the retired GTK shell or dock'
+if grep -Fq 'start_required shell morghulis' "$supervisor"; then
+  fail 'session supervisor still launches the retired Morghulis shell'
 fi
 if grep -Eq 'start_(required|optional|background)[[:space:]]+[[:alnum:]_-]+[[:space:]]+river([[:space:]]|$)' "$supervisor"; then
   fail 'session supervisor starts a second compositor'
@@ -438,7 +463,7 @@ grep -Fq '"$script_dir/check_dinx_qemu_session.sh" "$session_screenshot_path" "$
 grep -Fq 'session_check_mode=session' "$iso_smoke" \
   || fail 'QEMU post-first-run smoke does not require the River/KWM session surface'
 grep -Fq '"$script_dir/check_dinx_qemu_session.sh" "$screen_path" greeter' "$install_smoke" \
-  || fail 'installed QEMU smoke does not check the agreety greeter screen'
+  || fail 'installed QEMU smoke does not check the tuigreet greeter screen'
 
 bash -n "$qemu_session_checker" || fail 'QEMU session checker has invalid shell syntax'
 
@@ -515,8 +540,22 @@ env "${ocr_env[@]}" DINX_TEST_OCR='River + KWM + Redbean (DINX) - Wayland' \
   "$qemu_session_checker" "$qemu_screen" session >/dev/null
 env "${ocr_env[@]}" DINX_TEST_OCR='DINX desktop' \
   "$qemu_session_checker" "$qemu_screen" session >/dev/null
-env "${ocr_env[@]}" DINX_TEST_OCR=$'DINX Linux dinx-install-smoke tty7\ndinx-install-smoke login:' \
+# Recorded greeter OCR: dinx-greeter displays DINX Linux, Username, Password, Session, Sign in.
+env "${ocr_env[@]}" DINX_TEST_OCR=$'DINX Linux\nUsername:\nPassword:\nSession: River + KWM + Redbean (DINX)\nSign in' \
   "$qemu_session_checker" "$qemu_screen" greeter >/dev/null
+env "${ocr_env[@]}" DINX_TEST_OCR=$'Password:\nChange command\nChoose session' \
+  "$qemu_session_checker" "$qemu_screen" greeter >/dev/null
+for rejected_greeter in \
+  $'DINX Linux dinx-install-smoke tty7\ndinx-install-smoke login:' \
+  $'DINX Linux tty7\nlogin: dinx\nPassword:' \
+  $'Username:' \
+  $'Change command\nChoose session' \
+  $'agreety\nPassword\nSign in'; do
+  if env "${ocr_env[@]}" DINX_TEST_OCR="$rejected_greeter" \
+    "$qemu_session_checker" "$qemu_screen" greeter >/dev/null 2>&1; then
+    fail 'the greeter screen check accepted a screen without tuigreet authentication and session controls'
+  fi
+done
 sparse_greeter_screen="$fixture/sparse-greeter.ppm"
 python3 - "$sparse_greeter_screen" <<'PY'
 import sys
@@ -529,7 +568,7 @@ for pixel in range(1470):
     pixels[offset:offset + 3] = b"\xff\xff\xff"
 Path(sys.argv[1]).write_bytes(f"P6\n{width} {height}\n255\n".encode() + pixels)
 PY
-env "${ocr_env[@]}" DINX_TEST_OCR=$'DINX Linux dinx-install-smoke tty7\ndinx-install-smoke login:' \
+env "${ocr_env[@]}" DINX_TEST_OCR=$'Username:\nChange command\nChoose session' \
   "$qemu_session_checker" "$sparse_greeter_screen" greeter >/dev/null
 env "${ocr_env[@]}" DINX_TEST_OCR='Install DINX' \
   "$qemu_session_checker" "$qemu_screen" first-run >/dev/null
@@ -560,11 +599,11 @@ printf 'qemu_screen_smoke river_title=true dinx_marker=true agreety_login=true s
 bash "$root/scripts/smoke_dinx_session.sh"
 bash "$root/scripts/smoke_dinx_session_supervisor.sh"
 
-# The River/agreety session boundary must be documented in every language.
+# The River/dinx-greeter session boundary must be documented in every language.
 for doc in "$architecture" "$compatibility" "$pt_architecture" "$pt_compatibility"; do
   grep -Eiq '(^|[^[:alnum:]])river([^[:alnum:]]|$)|(^|[^[:alnum:]])kwm([^[:alnum:]]|$)' "$doc" \
     || fail "River session boundary is undocumented: ${doc#$root/}"
-  grep -Fiq 'agreety' "$doc" || fail "agreety greeter boundary is undocumented: ${doc#$root/}"
+  grep -Eiq 'dinx-greeter|tuigreet' "$doc" || fail "greeter boundary is undocumented: ${doc#$root/}"
   grep -Fq 'dinit' "$doc" || fail "dinit boundary is undocumented: ${doc#$root/}"
 done
 

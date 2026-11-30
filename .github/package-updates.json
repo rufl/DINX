@@ -2,6 +2,40 @@
   "schema": "dinx-upstream-package-updates/v1",
   "packages": [
     {
+      "name": "audionaut",
+      "provider": "github",
+      "repository": "kvoltmer/Audionaut",
+      "source_file": "distro/packages/audionaut/source.env",
+      "version_key": "AUDIONAUT_VERSION",
+      "package_version_key": "AUDIONAUT_VERSION",
+      "source_url_key": "AUDIONAUT_SOURCE_URL",
+      "checksum_key": "AUDIONAUT_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/kvoltmer/Audionaut/releases/download/v{version}/Audionaut-{version}-x86_64.AppImage",
+      "bump_pkgrel_path": "distro/packages/audionaut/PKGBUILD",
+      "additional_sources": [
+        {
+          "source_url_key": "AUDIONAUT_LICENSE_URL",
+          "checksum_key": "AUDIONAUT_LICENSE_SHA256",
+          "url_template": "https://raw.githubusercontent.com/kvoltmer/Audionaut/{tag}/LICENSE.md"
+        }
+      ]
+    },
+    {
+      "name": "turnstile",
+      "provider": "github",
+      "repository": "chimera-linux/turnstile",
+      "source_file": "distro/packages/turnstile/source.env",
+      "version_key": "TURNSTILE_VERSION",
+      "package_version_key": "TURNSTILE_VERSION",
+      "source_url_key": "TURNSTILE_SOURCE_URL",
+      "checksum_key": "TURNSTILE_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/chimera-linux/turnstile/archive/refs/tags/v{version}.tar.gz"
+    },
+    {
       "name": "calamares",
       "provider": "codeberg",
       "repository": "Calamares/calamares",
@@ -25,6 +59,27 @@
       "checksum_key": "PORI_SOURCE_SHA256",
       "checksum": "sha256",
       "url_template": "https://github.com/Seafoam-Labs/Pori/archive/refs/tags/{tag}.tar.gz"
+    },
+    {
+      "name": "eurooffice",
+      "provider": "github",
+      "repository": "delmarguillen/euro-office-lite",
+      "source_file": "distro/packages/eurooffice/source.env",
+      "version_key": "EUROOFFICE_VERSION",
+      "package_version_key": "EUROOFFICE_VERSION",
+      "source_url_key": "EUROOFFICE_SOURCE_URL",
+      "checksum_key": "EUROOFFICE_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/delmarguillen/euro-office-lite/releases/download/v{version}/Euro-Office-Lite_{version}_amd64.deb",
+      "bump_pkgrel_path": "distro/packages/eurooffice/PKGBUILD",
+      "additional_sources": [
+        {
+          "source_url_key": "EUROOFFICE_LICENSE_URL",
+          "checksum_key": "EUROOFFICE_LICENSE_SHA256",
+          "url_template": "https://raw.githubusercontent.com/delmarguillen/euro-office-lite/{tag}/LICENSE"
+        }
+      ]
     },
     {
       "name": "swayimg",
@@ -211,20 +266,6 @@
       ]
     },
     {
-      "name": "kwm",
-      "provider": "github",
-      "repository": "kewuaa/kwm",
-      "source_file": "distro/packages/kwm/source.env",
-      "version_key": "KWM_VERSION",
-      "package_version_key": "KWM_VERSION",
-      "source_url_key": "KWM_SOURCE_URL",
-      "checksum_key": "KWM_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/kewuaa/kwm/archive/refs/tags/{tag}.tar.gz",
-      "bump_pkgrel_path": "distro/packages/kwm/PKGBUILD"
-    },
-    {
       "name": "kwim",
       "provider": "github",
       "repository": "kewuaa/kwim",
@@ -239,18 +280,18 @@
       "bump_pkgrel_path": "distro/packages/kwim/PKGBUILD"
     },
     {
-      "name": "morghulis",
+      "name": "kwm",
       "provider": "github",
-      "repository": "ARKye03/morghulis",
-      "source_file": "distro/packages/morghulis/source.env",
-      "version_key": "MORGHULIS_VERSION",
-      "package_version_key": "MORGHULIS_VERSION",
-      "source_url_key": "MORGHULIS_SOURCE_URL",
-      "checksum_key": "MORGHULIS_SOURCE_SHA256",
+      "repository": "kewuaa/kwm",
+      "source_file": "distro/packages/kwm/source.env",
+      "version_key": "KWM_VERSION",
+      "package_version_key": "KWM_VERSION",
+      "source_url_key": "KWM_SOURCE_URL",
+      "checksum_key": "KWM_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
-      "url_template": "https://github.com/ARKye03/morghulis/archive/refs/tags/{tag}.tar.gz",
-      "bump_pkgrel_path": "distro/packages/morghulis/PKGBUILD"
+      "url_template": "https://github.com/kewuaa/kwm/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/kwm/PKGBUILD"
     },
     {
       "name": "tuxmanager",
@@ -265,27 +306,6 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/benapetr/TuxManager/archive/refs/tags/{tag}.tar.gz",
       "bump_pkgrel_path": "distro/packages/tuxmanager/PKGBUILD"
-    },
-    {
-      "name": "audionaut",
-      "provider": "github",
-      "repository": "kvoltmer/Audionaut",
-      "source_file": "distro/packages/audionaut/source.env",
-      "version_key": "AUDIONAUT_VERSION",
-      "package_version_key": "AUDIONAUT_VERSION",
-      "source_url_key": "AUDIONAUT_SOURCE_URL",
-      "checksum_key": "AUDIONAUT_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/kvoltmer/Audionaut/releases/download/v{version}/Audionaut-{version}-x86_64.AppImage",
-      "bump_pkgrel_path": "distro/packages/audionaut/PKGBUILD",
-      "additional_sources": [
-        {
-          "source_url_key": "AUDIONAUT_LICENSE_URL",
-          "checksum_key": "AUDIONAUT_LICENSE_SHA256",
-          "url_template": "https://raw.githubusercontent.com/kvoltmer/Audionaut/{tag}/LICENSE.md"
-        }
-      ]
     }
   ]
 }

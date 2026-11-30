@@ -6,28 +6,25 @@ source_env="$startdir/source.env"
 : "${TUXMANAGER_SOURCE_URL:?missing TUXMANAGER_SOURCE_URL}"
 : "${TUXMANAGER_SOURCE_SHA256:?missing TUXMANAGER_SOURCE_SHA256}"
 pkgver="$TUXMANAGER_VERSION"
-pkgrel=3
+pkgrel=2
 pkgdesc='A Linux Task Manager alternative built with Qt6'
 arch=('x86_64')
 url='https://github.com/benapetr/TuxManager'
 license=('GPL-3.0-or-later')
-depends=('dinit' 'glibc' 'hicolor-icon-theme' 'libgcc' 'libstdc++' 'polkit' 'qt6-base' 'xcb-util-cursor')
+depends=('dinit' 'glibc' 'hicolor-icon-theme' 'libgcc' 'libstdc++' 'polkit' 'qt6-base')
 makedepends=('qt6-tools')
 source=(
   "$pkgname-$pkgver.tar.gz::$TUXMANAGER_SOURCE_URL"
   'tuxmanager-dinit.patch'
-  'tuxmanager-vboxvideo.patch'
 )
 sha256sums=(
   "$TUXMANAGER_SOURCE_SHA256"
   '1bcbf44dcb1e8507223e78f33f4001621c20cfb896b5a4f91b8623a590b4a720'
-  '87a6f605072e76f6a39e8d2f28dbd5ff2d8a23a1001e18ac747b09f2b0b7d62c'
 )
 
 prepare() {
   cd "$srcdir/TuxManager-$pkgver"
   patch --fuzz=0 --forward --strip=1 < "$srcdir/tuxmanager-dinit.patch"
-  patch --fuzz=0 --forward --strip=1 < "$srcdir/tuxmanager-vboxvideo.patch"
 }
 
 build() {

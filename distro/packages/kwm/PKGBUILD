@@ -21,14 +21,8 @@ license=('GPL-3.0-only')
 depends=('glibc' 'wayland' 'libxkbcommon')
 makedepends=('wayland-protocols' 'wayland-utils' 'zig>=0.16')
 optdepends=('kwim: river input-management helper, invoked automatically by kwm')
-source=(
-  "kwm-$pkgver.tar.gz::$KWM_SOURCE_URL"
-  'kwm-edge-snap.patch'
-)
-sha256sums=(
-  "$KWM_SOURCE_SHA256"
-  'a1cc39b9ebdc83f63f7ee98ce0eac4fec9d0dc3e18dc200935da8d456ee2f92b'
-)
+source=("kwm-$pkgver.tar.gz::$KWM_SOURCE_URL" 'dinx-kwm-dock-ipc.patch')
+sha256sums=("$KWM_SOURCE_SHA256" 'cbc33d57d7fa505f65e79c63da13afa8141b56a43c820a0825dcb4e5ab7faa35')
 
 
 # CI runners cannot resolve codeberg.org (DNS: NoAddressReturned), and kwm's
@@ -38,7 +32,7 @@ sha256sums=(
 prepare() {
   cd "$srcdir/kwm-$pkgver"
   sed -i 's#https://codeberg\.org/ifreund/#https://github.com/ifreund/#g' build.zig.zon
-  patch --fuzz=0 --forward --strip=1 < "$srcdir/kwm-edge-snap.patch"
+  patch --fuzz=0 --forward --strip=1 < "$srcdir/dinx-kwm-dock-ipc.patch"
 }
 build() {
   cd "$srcdir/kwm-$pkgver"

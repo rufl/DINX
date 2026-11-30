@@ -126,7 +126,6 @@ pub const Store = struct {
         try store.loadFile(store.config_path);
         return store;
     }
-
     pub fn deinit(self: *Store) void {
         for (self.profiles.items) |*profile| profile.deinit(self.allocator);
         self.profiles.deinit(self.allocator);
@@ -183,8 +182,9 @@ pub const Store = struct {
             const key = std.mem.trim(u8, line[0..equals], " \t");
             const value = std.mem.trim(u8, line[equals + 1 ..], " \t");
             if (std.mem.eql(u8, key, "description")) {
+                const description = try self.allocator.dupe(u8, value);
                 self.allocator.free(self.profiles.items[index].description);
-                self.profiles.items[index].description = try self.allocator.dupe(u8, value);
+                self.profiles.items[index].description = description;
             } else if (std.mem.eql(u8, key, "enable")) {
                 try self.parseServices(&self.profiles.items[index].enable, value);
             } else if (std.mem.eql(u8, key, "disable")) {
@@ -256,7 +256,11 @@ pub const Store = struct {
     pub fn ensureProfile(self: *Store, name: []const u8) !void {
         if (!isSafeProfileName(name)) return error.InvalidProfileName;
         if (self.findProfile(name) != null) return;
-        try self.profiles.append(self.allocator, try Profile.init(self.allocator, name));
+        var profile = try Profile.init(self.allocator, name);
+        self.profiles.append(self.allocator, profile) catch |err| {
+            profile.deinit(self.allocator);
+            return err;
+        };
     }
 
     pub fn setServiceEnabled(self: *Store, profile_name: []const u8, service: []const u8, enabled: bool) !void {

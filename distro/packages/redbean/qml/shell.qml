@@ -333,8 +333,18 @@ ShellRoot {
             RedbeanButton {
                 label: "Alerts " + notifications.trackedNotifications.values.length
                 compact: true
+                dark: root.darkTheme
+                rounded: root.roundedCorners
                 iconName: "dialog-information"
                 onTriggered: root.toggleMenu(true)
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.MiddleButton
+                    onClicked: {
+                        var list = notifications.trackedNotifications.values.slice()
+                        for (var i = 0; i < list.length; i++) list[i].dismiss()
+                    }
+                }
             }
             RedbeanButton {
                 label: root.volume < 0 ? "Audio" : (root.muted ? "Muted " : "Vol ") + root.volume + "%"

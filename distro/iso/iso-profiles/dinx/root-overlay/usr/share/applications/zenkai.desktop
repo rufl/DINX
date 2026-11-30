@@ -1,9 +1,0 @@
-[Desktop Entry]
-Name=Zenkai
-Comment=Fast app launcher
-Exec=zenkai
-Icon=view-app-grid
-Type=Application
-Categories=Utility;
-Terminal=false
-X-KDE-Trusted=true

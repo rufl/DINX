@@ -119,7 +119,7 @@ print_value display.actions not-run
 
 for package in \
   dinit pcmanfm-qt pori wdisplays shikane file-roller gparted \
-  dinitui dinxpanel octopi river kwm kwim redbean quickshell zenkai; do
+  dinitui dinxpanel octopi river kwm kwim redbean quickshell; do
   package_state "$package"
 done
 

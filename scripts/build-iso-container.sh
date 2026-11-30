@@ -472,8 +472,6 @@ trap finish EXIT
                 pacman -Rns --noconfirm plasma-integration
               fi
               scripts/smoke_calamares_startup.sh
-              build_package dinxpanel
-              pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
               build_package shikane
               pacman_install_local "$package_repo"/shikane-*.pkg.tar.zst
               pacman_sync_install wdisplays qt6ct
@@ -531,6 +529,8 @@ trap finish EXIT
               build_package dinx-first-run
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori
+              build_package dinxpanel
+              pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good
               build_package dinx-noto-latin
               build_package dinx-gtk-themes

@@ -69,6 +69,10 @@ pub fn main(init: std.process.Init) !void {
         "QPushButton:pressed { background: #176964; }",
     );
     addLauncherButtons(window, layout);
+    const separator = QWidget.new(window);
+    separator.setFixedSize2(2, 32);
+    separator.setStyleSheet("background: rgba(105, 207, 193, 90); border-radius: 1px;");
+    layout.addWidget(separator);
     addWindowButtons(window, layout);
 
     const poll_timer = QTimer.new2(window);
@@ -247,10 +251,19 @@ fn onWindowContextMenu(button: QPushButton, position: qt6.QPoint) callconv(.c) v
         if (candidate.ptr != button.ptr) continue;
         context_window_index = index;
         const menu = QMenu.new(button);
+        const focus_action = menu.addAction2("Focus window");
+        focus_action.onTriggered(onFocusWindowAction);
         const close_action = menu.addAction2("Close window");
         close_action.onTriggered(onCloseWindowAction);
         menu.popup(button.mapToGlobal2(position));
         return;
+    }
+}
+
+fn onFocusWindowAction(_: qt6.QAction) callconv(.c) void {
+    const path = kwm_socket_path orelse return;
+    if (context_window_index < window_count) {
+        KwmIpc.focus(path, session_id, window_ids[context_window_index]) catch {};
     }
 }
 

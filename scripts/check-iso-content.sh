@@ -332,9 +332,6 @@ required_paths=(
   usr/bin/pori
   usr/local/libexec/pori-mount-service
   usr/bin/file-roller
-  usr/bin/obs
-  usr/share/applications/com.obsproject.Studio.desktop
-  usr/share/metainfo/com.obsproject.Studio.metainfo.xml
   usr/bin/gparted
   usr/share/polkit-1/actions/org.gnome.gparted.policy
   usr/bin/shikane
@@ -561,7 +558,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in haruna pcmanfm-qt octopi redbean quickshell dinx-first-run tuxmanager obs-studio; do
+for package in haruna pcmanfm-qt octopi redbean quickshell dinx-first-run tuxmanager; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done

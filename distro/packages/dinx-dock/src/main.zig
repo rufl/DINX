@@ -152,10 +152,6 @@ fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
 }
 
 fn onDockLeave(_: QWidget, _: qt6.QEvent) callconv(.c) void {
-    for (launcher_buttons) |maybe_button| {
-    }
-    for (0..window_count) |index| {
-    }
     if (!auto_hide) return;
     if (hide_timer) |timer| timer.start(500);
 }
@@ -218,10 +214,6 @@ fn onQuitDock(_: qt6.QAction) callconv(.c) void {
 fn onCycleIconSize(_: qt6.QAction) callconv(.c) void {
     icon_size_px = if (icon_size_px == 32) 40 else if (icon_size_px == 40) 24 else 32;
     const dock_h: c_int = icon_size_px + 30;
-    for (launcher_buttons) |maybe_btn| {
-    }
-    for (0..window_count) |index| {
-    }
     if (dock_expanded) {
         if (dock_window) |window| window.setFixedHeight(dock_h);
         if (dock_layer) |layer| layer.setExclusiveZone(dock_h + 8);

@@ -95,6 +95,14 @@ if [ "${DINX_LIVE_SESSION:-}" = 1 ] && [ -d /run/dinx-session ]; then
   # mid-boot and kill the compositor's Wayland socket.
   XDG_RUNTIME_DIR=/run/dinx-session
   export XDG_RUNTIME_DIR
+  if [ -z "${PIPEWIRE_RUNTIME_DIR:-}" ] && [ -d "/run/user/$(id -u)" ]; then
+    PIPEWIRE_RUNTIME_DIR="/run/user/$(id -u)"
+    export PIPEWIRE_RUNTIME_DIR
+  fi
+  if [ -z "${PULSE_SERVER:-}" ] && [ -S "/run/user/$(id -u)/pulse/native" ]; then
+    PULSE_SERVER="unix:/run/user/$(id -u)/pulse/native"
+    export PULSE_SERVER
+  fi
 elif [ -z "${XDG_RUNTIME_DIR:-}" ]; then
   XDG_RUNTIME_DIR="/run/user/$(id -u)"
   export XDG_RUNTIME_DIR

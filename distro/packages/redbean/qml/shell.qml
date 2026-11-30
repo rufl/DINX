@@ -45,6 +45,8 @@ ShellRoot {
     property int volume: -1
     property bool muted: false
     property int memPercent: -1
+    property bool quickSettingsOpen: false
+    property int brightnessPercent: 100
     property string message: "Ready"
     property int selectedIndex: 0
     property var actionQueue: []
@@ -644,6 +646,39 @@ ShellRoot {
                     Quickshell.execDetached(["/bin/sh", "-c", root.caffeineActive ? "pkill -STOP swayidle || true" : "pkill -CONT swayidle || true"])
                 }
             }
+            Repeater {
+                model: SystemTray.items
+                delegate: MouseArea {
+                    required property var modelData
+                    width: 24; height: 24
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton) modelData.display(panel, width / 2, height / 2)
+                        else modelData.activate()
+                    }
+                    Image {
+                        anchors.centerIn: parent
+                        width: 16; height: 16
+                        source: modelData.icon || ""
+                        sourceSize: Qt.size(16, 16)
+                        smooth: true
+                    }
+                }
+            }
+            RedbeanButton {
+                label: "Controls"
+                compact: true
+                flat: !root.quickSettingsOpen
+                emphasized: root.quickSettingsOpen
+                dark: root.darkTheme
+                rounded: root.roundedCorners
+                accessibleName: "Quick Settings"
+                onTriggered: {
+                    root.menuOpen = false
+                    root.calendarOpen = false
+                    root.quickSettingsOpen = !root.quickSettingsOpen
+                }
+            }
             RedbeanButton {
                 label: root.clock
                 compact: true
@@ -658,6 +693,93 @@ ShellRoot {
             }
             }
             RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; onTriggered: root.changeMode() }
+        }
+    }
+    // Quick Settings / Control Center popup
+    PanelWindow {
+        id: quickSettingsPopup
+        screen: panel.screen
+        anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
+        margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
+        implicitWidth: 320
+        implicitHeight: 330
+        visible: root.quickSettingsOpen
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: root.quickSettingsOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        Shortcut { sequence: "Escape"; enabled: root.quickSettingsOpen; onActivated: root.quickSettingsOpen = false }
+        Rectangle {
+            anchors.fill: parent
+            radius: root.roundedCorners ? 12 : 0
+            color: root.theme.surface
+            border.width: 1
+            border.color: root.theme.border
+            ColumnLayout {
+                anchors { fill: parent; margins: 14 }
+                spacing: 10
+                Text { text: "Quick Settings"; color: root.theme.textPrimary; font.pixelSize: 14; font.weight: Font.DemiBold }
+                // Volume slider
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    RedbeanButton { label: root.muted ? "Muted" : "Vol"; compact: true; dark: root.darkTheme; onTriggered: root.runAction("audio.toggle_mute") }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 10; radius: 5; color: root.theme.surfaceElevated
+                        Rectangle {
+                            width: parent.width * Math.max(0, Math.min(1, (root.volume >= 0 ? root.volume : 50) / 100))
+                            height: parent.height; radius: 5; color: root.theme.accent
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: mouse => {
+                                var pct = Math.round(Math.max(0, Math.min(1, mouse.x / width)) * 100)
+                                root.volume = pct
+                                Quickshell.execDetached(["/usr/bin/wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", (pct / 100.0).toFixed(2)])
+                            }
+                        }
+                    }
+                    Text { text: (root.volume >= 0 ? root.volume : 0) + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }
+                }
+                // Brightness slider
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    Text { text: "Bright"; color: root.theme.textPrimary; font.pixelSize: 12; Layout.minimumWidth: 46 }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 10; radius: 5; color: root.theme.surfaceElevated
+                        Rectangle {
+                            width: parent.width * Math.max(0.05, Math.min(1, root.brightnessPercent / 100))
+                            height: parent.height; radius: 5; color: root.theme.accent
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: mouse => {
+                                var pct = Math.max(5, Math.round(Math.max(0, Math.min(1, mouse.x / width)) * 100))
+                                root.brightnessPercent = pct
+                                Quickshell.execDetached(["/usr/bin/brightnessctl", "set", pct + "%"])
+                            }
+                        }
+                    }
+                    Text { text: root.brightnessPercent + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }
+                }
+                // Quick app launchers
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    RedbeanButton { Layout.fillWidth: true; label: "Audio"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/pwvucontrol"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: "Wi-Fi"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/nm-connection-editor"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: "Bluetooth"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/blueman-manager"]) } }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    RedbeanButton { Layout.fillWidth: true; label: "Themes & Settings"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/dinxpanel"]) } }
+                }
+                // Power / Session actions
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    RedbeanButton { Layout.fillWidth: true; label: "Lock"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/swaylock"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: "Logoff"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/pkill", "-TERM", "river"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: "Reboot"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "reboot"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: "Poweroff"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "poweroff"]) } }
+                }
+            }
         }
     }
     // Click-outside catcher: a real layer-shell surface below the menu (the bar stays clickable).

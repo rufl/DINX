@@ -174,10 +174,7 @@
     // No app_id filter: this rule applies to every managed client, including
     // GTK, Qt, XWayland and clients that report a non-null app_id.
     .window_rules = .{
-        .{ .app_id = .{ .str = "audionaut" }, .floating = true, .decoration = .ssd },
-        .{ .app_id = .{ .str = "pixelorama" }, .floating = true, .decoration = .ssd },
-        .{ .app_id = .{ .str = "paint-application" }, .floating = true, .decoration = .ssd },
-        .{ .floating = true, .decoration = .csd },
+        .{ .floating = true, .decoration = .ssd },
     },
 
     // output rules (empty - inherit upstream)
@@ -198,7 +195,7 @@
         .centered_master = .top,
         .float = .top,
     },
-    .default_window_decoration = .csd,
+    .default_window_decoration = .ssd,
     // GTK draws the DINX rounded client-side border. KWM has no radius-aware
     // border primitive, so a compositor border would remain square outside it.
     .border = .{

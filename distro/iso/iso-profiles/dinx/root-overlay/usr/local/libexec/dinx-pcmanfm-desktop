@@ -2,104 +2,49 @@
 set -eu
 
 export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
-export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt6ct}"
-export QT_STYLE_OVERRIDE="${QT_STYLE_OVERRIDE:-fusion}"
 export XDG_CURRENT_DESKTOP=river
 export XDG_SESSION_DESKTOP=river
 
-state_home=${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}
-state="$state_home/dinx/desktop-icons"
-
-read_state() {
-  if [ -r "$state" ]; then
-    IFS= read -r value <"$state" || true
-    case "$value" in
-      on|off) printf '%s\n' "$value"; return 0 ;;
-    esac
-  fi
-  printf '%s\n' on
-}
-
-write_state() {
-  value=$1
-  mkdir -p "${state%/*}"
-  umask 077
-  state_tmp="$state.tmp.$$"
-  trap 'rm -f -- "$state_tmp"' EXIT HUP INT TERM
-  printf '%s\n' "$value" >"$state_tmp"
-  mv -f -- "$state_tmp" "$state"
-  trap - EXIT HUP INT TERM
-}
-
-seed_profile() {
-  if command -v xdg-user-dirs-update >/dev/null 2>&1; then
-    xdg-user-dirs-update || true
-  fi
-  desktop_dir=$(xdg-user-dir DESKTOP 2>/dev/null || printf '%s/Desktop' "${HOME:-/tmp}")
-  case "$desktop_dir" in
-    /*) mkdir -p -- "$desktop_dir" ;;
-    *) desktop_dir=${HOME:-/tmp}/Desktop; mkdir -p -- "$desktop_dir" ;;
-  esac
-
-  # PCManFM-Qt renders the River desktop surface via Wayland layer-shell.
-  # A dedicated profile preserves the user's file-manager settings separately.
-  profile_dir=${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/pcmanfm-qt/dinx
-  mkdir -p -- "$profile_dir"
-  if [ ! -e "$profile_dir/settings.conf" ]; then
-    umask 077
-    cat >"$profile_dir/settings.conf" <<'EOF'
-[Behavior]
-UseTrash=false
-
-[Desktop]
-DesktopShortcuts=Home
-OpenWithDefaultFileManager=true
-
-[Volume]
-MountOnStartup=false
-MountRemovable=false
-AutoRun=false
-EOF
-  fi
-}
-
-if [ "$#" -eq 0 ]; then
-  if [ "$(read_state)" = off ]; then
-    exit 0
-  fi
-  seed_profile
-  exec pcmanfm-qt --desktop --profile=dinx
+if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+  xdg-user-dirs-update
 fi
-
-if [ "$#" -eq 1 ] && [ "$1" = --enabled ]; then
-  [ "$(read_state)" = on ]
-  exit $?
-fi
-
-[ "$#" -eq 1 ] || {
-  printf '%s\n' 'usage: dinx-pcmanfm-desktop [on|off|toggle|--enabled]' >&2
-  exit 64
-}
-
-case "$1" in
-  on) value=on ;;
-  off) value=off ;;
-  toggle)
-    if [ "$(read_state)" = on ]; then value=off; else value=on; fi
-    ;;
-  *)
-    printf 'dinx-pcmanfm-desktop: unsupported action: %s\n' "$1" >&2
-    exit 64
-    ;;
+desktop_dir=$(xdg-user-dir DESKTOP 2>/dev/null || printf '%s/Desktop' "${HOME:-/tmp}")
+case "$desktop_dir" in
+  /*) mkdir -p -- "$desktop_dir" ;;
+  *) desktop_dir=${HOME:-/tmp}/Desktop; mkdir -p -- "$desktop_dir" ;;
 esac
 
-write_state "$value"
-if [ "$value" = off ]; then
-  pkill -u "$(id -u)" -f 'pcmanfm-qt --desktop' 2>/dev/null || true
-  exit 0
+# Desktop launchers (e.g. Install DINX) run on double-click instead of asking
+# "open or execute?", and icons never sit under the Redbean bar.
+config_home=${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}
+settings_dir=$config_home/pcmanfm-qt/dinx
+settings_file=$settings_dir/settings.conf
+mkdir -p -- "$settings_dir"
+[ -f "$settings_file" ] || : >"$settings_file"
+
+ini_set() {
+  # ini_set SECTION KEY VALUE: replace or add KEY inside [SECTION].
+  awk -v sec="$1" -v key="$2" -v val="$3" '
+    function flush() { if (insec && !done) { print key "=" val; done = 1 } }
+    /^\[/ { flush(); insec = ($0 == "[" sec "]"); seen = seen || insec }
+    insec && index($0, key "=") == 1 { if (!done) print key "=" val; done = 1; next }
+    { print }
+    END { flush(); if (!seen) { print "[" sec "]"; print key "=" val } }
+  ' "$settings_file" >"$settings_file.tmp" && mv -- "$settings_file.tmp" "$settings_file"
+}
+
+panel_height=52
+base_margin=12
+top_margin=$base_margin
+bottom_margin=$base_margin
+if command -v redbeanctl >/dev/null 2>&1 &&
+   redbeanctl snapshot "" "All apps" 1 2>/dev/null | grep -Eq '"panelTop"[[:space:]]*:[[:space:]]*true'; then
+  top_margin=$((base_margin + panel_height))
+else
+  bottom_margin=$((base_margin + panel_height))
 fi
 
-if ! pgrep -u "$(id -u)" -f 'pcmanfm-qt --desktop' >/dev/null 2>&1; then
-  seed_profile
-  pcmanfm-qt --desktop --profile=dinx </dev/null >/dev/null 2>&1 &
-fi
+ini_set Behavior QuickExec true
+ini_set Desktop WorkAreaMargins "$base_margin, $top_margin, $base_margin, $bottom_margin"
+
+exec pcmanfm-qt --desktop --profile=dinx

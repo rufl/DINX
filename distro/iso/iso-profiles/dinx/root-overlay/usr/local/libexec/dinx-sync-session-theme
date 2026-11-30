@@ -136,6 +136,7 @@ color_scheme_key=/org/gnome/desktop/interface/color-scheme
 if command -v dconf >/dev/null 2>&1; then
   dconf write "$color_scheme_key" "$dconf_value" >/dev/null 2>&1 || \
     printf 'dinx-sync-session-theme: could not set dconf color-scheme=%s\n' "$dconf_value" >&2
+  dconf write /org/gnome/desktop/wm/preferences/button-layout "'menu:minimize,maximize,close'" >/dev/null 2>&1 || true
 else
   printf '%s\n' 'dinx-sync-session-theme: dconf is unavailable; GTK color preference was not synchronized' >&2
 fi
@@ -144,6 +145,7 @@ for gtk_version in 3.0 4.0; do
   gtk_settings=$config_home/gtk-$gtk_version/settings.ini
   set_ini_value "$gtk_settings" Settings gtk-theme-name "$gtk_theme" || true
   set_ini_value "$gtk_settings" Settings gtk-application-prefer-dark-theme "$gtk_prefer_dark" || true
+  set_ini_value "$gtk_settings" Settings gtk-decoration-layout "menu:minimize,maximize,close" || true
 done
 
 # Qt only follows the DINX palette when the dark variant is selected; the light

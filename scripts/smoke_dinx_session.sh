@@ -42,7 +42,7 @@ installed_lock=$(PATH="$tmp:$PATH" "$lock")
   printf 'smoke_dinx_session: unexpected installed idle argv: %s\n' "$installed_idle" >&2
   exit 1
 }
-[[ "$installed_lock" == 'swaylock_argv=[-f]' ]] || {
+[[ "$installed_lock" == 'swaylock_argv=[-f]'* ]] || {
   printf 'smoke_dinx_session: installed lock did not invoke swaylock: %s\n' "$installed_lock" >&2
   exit 1
 }

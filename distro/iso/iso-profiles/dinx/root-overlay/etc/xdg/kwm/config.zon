@@ -8,6 +8,7 @@
 
     // startup commands
     .startup_cmds = .{
+        .{ .argv = .{ "deetty", "--hidden" } },
     },
 
     // Let PCManFM-Qt render the Wayland desktop wallpaper and icons cleanly.
@@ -41,6 +42,15 @@
                 .modifiers = .{ .mod4 = true },
                 .event = .{ .click = .{ .pressed = .{
                     .spawn = .{ .argv = .{ "pcmanfm-qt" } },
+                } } },
+            },
+            // Super+` toggles the Deetty terminal (dropdown/window/zen are plain
+            // xdg-toplevels here; kwm floats them and honours fullscreen requests).
+            .{
+                .keysym = "grave",
+                .modifiers = .{ .mod4 = true },
+                .event = .{ .click = .{ .pressed = .{
+                    .spawn = .{ .argv = .{ "deetty", "--toggle" } },
                 } } },
             },
             // Alt+Tab  — cycle focus forward (window switcher)
@@ -164,6 +174,9 @@
     // No app_id filter: this rule applies to every managed client, including
     // GTK, Qt, XWayland and clients that report a non-null app_id.
     .window_rules = .{
+        .{ .app_id = .{ .str = "audionaut" }, .floating = true, .decoration = .ssd },
+        .{ .app_id = .{ .str = "pixelorama" }, .floating = true, .decoration = .ssd },
+        .{ .app_id = .{ .str = "paint-application" }, .floating = true, .decoration = .ssd },
         .{ .floating = true, .decoration = .csd },
     },
 

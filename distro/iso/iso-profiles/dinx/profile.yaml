@@ -10,6 +10,8 @@ live-session:
     - NetworkManager
     - greetd
     - bluetoothd
+    - dinx-live-autologin
+    - dinx-live-session
   user-services:
     - dbus
     - pipewire
@@ -25,7 +27,6 @@ rootfs:
     - calamares-extensions
     - squashfs-tools
     - dinit
-    - turnstile
     - dinit-rc
     - dinitui
     - dinxpanel
@@ -36,10 +37,11 @@ rootfs:
     - kwm
     - kwim
     - redbean
+    - dinx-dock
     - quickshell
     - zenkai
-    - dinx-dock
     - dinx-first-run
+    - greetd-agreety
     - pcmanfm-qt
     - e2fsprogs
     - efibootmgr
@@ -52,10 +54,11 @@ rootfs:
     - fuse2
     - galculator
     - gparted
+    - pixelorama
+    - libdecor
     - libva
     - pori
     - greetd
-    - dinx-greeter
     - fwupd
     - linux-firmware-amdgpu
     - linux-firmware-intel
@@ -76,10 +79,11 @@ rootfs:
     - adw-gtk-theme
     - dinx-gtk-themes
     - papirus-icon-theme
+    - firefox
+    - paint-software
     - dconf
     - gsettings-desktop-schemas
     - dinx-noto-latin
-    - firefox
     - pipewire
     - pipewire-pulse
     - zenity
@@ -88,7 +92,6 @@ rootfs:
     - seatd
     - udisks2
     - udisks2-btrfs
-    - ntfs-3g
     - wayland
     - wireplumber
     - xdg-desktop-portal
@@ -104,6 +107,7 @@ rootfs:
     - libnewt
     - openssh
     - sudo
+    - patchy
     - procps-ng
     - sqlite
     - tmux
@@ -126,12 +130,12 @@ rootfs:
     - pwvucontrol
     - rsync
     - gapless
+    - audionaut
     - swayimg
     - swayidle
     - swaylock
     - wlopm
     - haruna
-    - obs-studio
     - upower
     - usbutils
     - wl-clipboard

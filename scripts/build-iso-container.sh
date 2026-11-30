@@ -155,22 +155,8 @@ trap finish EXIT
               export PATH="$bun_root:$PATH"
               printf "bun_version=%s\n" "$(bun --version)"
 
-              # KWM and KWIM build.zig still read the Build.build_root field that
-              # Zig 0.17 removed, so they compile against a verified 0.16 toolchain.
-              kwm_zig_version=0.16.0
-              kwm_zig_archive="zig-x86_64-linux-${kwm_zig_version}.tar.xz"
-              kwm_zig_sha256=70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00
-              kwm_zig_archive_path="$toolchain_cache/$kwm_zig_archive"
-              DINX_CACHE_DIRTY_MARKER="$toolchain_dirty_marker" \
-                scripts/cache-verified-download.sh \
-                  "$kwm_zig_archive_path" \
-                  "https://ziglang.org/download/${kwm_zig_version}/${kwm_zig_archive}" \
-                  "$kwm_zig_sha256"
-              kwm_zig_root="$toolchain_extraction_cache/zig-${kwm_zig_version}-${kwm_zig_sha256}"
-              DINX_CACHE_DIRTY_MARKER="$toolchain_dirty_marker" \
-                scripts/cache-verified-extract.sh \
-                  "$kwm_zig_archive_path" "$kwm_zig_sha256" "$kwm_zig_version" zig "$kwm_zig_root"
-
+              # Run before makepkg --clean removes source trees used by the static theme contract.
+              scripts/check_dinx_theme.sh
               package_repo=${DINX_PACKAGE_OUTPUT:-/workspace/dist/packages}
               rm -rf "$package_repo"
               mkdir -p "$package_repo"
@@ -298,14 +284,9 @@ trap finish EXIT
                 local package_dir="/workspace/distro/packages/$package_name"
                 local package_started=$SECONDS
                 local package_output="/tmp/dinx-package-output/$package_name"
-                # Scope downloaded sources by the builder recipe. Broad cache restores can contain a same-named AppImage from an older package pin; makepkg validates it but does not redownload checksum failures.
-                local package_source_cache="$makepkg_source_cache/${package_name}-${package_cache_recipe_sha256}"
+                local package_source_cache="$makepkg_source_cache/$package_name"
                 local package_makepkg_conf="/tmp/dinx-makepkg-$package_name.conf"
                 local status archive archive_name installed_packages_sha256 cache_key force_source_build
-                local precompiled_only=false
-                case ",${DINX_PRECOMPILED_ONLY:-}," in
-                  *,"$package_name",*) precompiled_only=true ;;
-                esac
                 local -a extra_env=(
                   "CARGO_HOME=/var/cache/dinx/cargo"
                   "CARGO_TARGET_DIR=/var/cache/dinx/cargo-target/$package_name"
@@ -314,7 +295,7 @@ trap finish EXIT
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
                 case "$package_name" in
-                  dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run)
+                  dinitui|dinxpanel|redbean|dinx-first-run)
                     # These packages build directly from checked-in source trees.
                     ;;
                   *)
@@ -336,8 +317,6 @@ trap finish EXIT
                   extra_env+=("ZIG=$zig016_root/zig")
                 elif [[ "$package_name" == pori ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
-                elif [[ "$package_name" == redbean || "$package_name" == dinx-dock || "$package_name" == dinx-greeter || "$package_name" == dinx-first-run || "$package_name" == dinxpanel || "$package_name" == dinitui ]]; then
-                  extra_env+=("PATH=$zig_root:$PATH")
                 elif [[ "$package_name" == wizp-lean ]]; then
                   extra_env+=("WIZP_PACKAGE_DIR=/tmp/dinx-wizp-lean-package")
                 fi
@@ -348,40 +327,33 @@ trap finish EXIT
                   "$package_name" "$package_dir" "$makepkg_base_conf_sha256" \
                   "$package_cache_recipe_sha256" "$installed_packages_sha256" /workspace \
                   "${makepkg_options[@]}" -- "${extra_env[@]}")
-                if [[ "$precompiled_only" != true ]]; then
-                  if package_cache_as_build_user dinx_package_cache_restore \
-                    "$package_artifact_cache" "$package_name" "$cache_key" "$package_repo" "$signing_home"; then
-                    printf 'dinx-build-timing package=%s elapsed_seconds=%s exit_status=0 cache=hit\n' \
-                      "$package_name" "$((SECONDS - package_started))"
-                    return 0
-                  else
-                    status=$?
-                    if [[ "$status" -ne 1 ]]; then
-                      printf 'dinx-build-timing package=%s elapsed_seconds=%s exit_status=%s cache=error\n' \
-                        "$package_name" "$((SECONDS - package_started))" "$status"
-                      return "$status"
-                    fi
+                if package_cache_as_build_user dinx_package_cache_restore \
+                  "$package_artifact_cache" "$package_name" "$cache_key" "$package_repo" "$signing_home"; then
+                  printf 'dinx-build-timing package=%s elapsed_seconds=%s exit_status=0 cache=hit\n' \
+                    "$package_name" "$((SECONDS - package_started))"
+                  return 0
+                else
+                  status=$?
+                  if [[ "$status" -ne 1 ]]; then
+                    printf 'dinx-build-timing package=%s elapsed_seconds=%s exit_status=%s cache=error\n' \
+                      "$package_name" "$((SECONDS - package_started))" "$status"
+                    return "$status"
                   fi
                 fi
                 if [[ "$force_source_build" != true ]]; then
                   local -a precompiled_candidates=()
                   local all_candidates_found=true
                   local candidate_archive expected_path
-                  if [[ "$precompiled_only" == true ]]; then
-                    mapfile -t precompiled_candidates < <(find /var/cache/pacman/pkg -maxdepth 1 -type f -name "$package_name-*.pkg.tar.zst" -print)
-                    [[ "${#precompiled_candidates[@]}" -eq 1 ]] || all_candidates_found=false
-                  else
-                    while IFS= read -r expected_path; do
-                      [[ -n "$expected_path" ]] || continue
-                      candidate_archive="/var/cache/pacman/pkg/$(basename -- "$expected_path")"
-                      if [[ -f "$candidate_archive" && ! -L "$candidate_archive" ]]; then
-                        precompiled_candidates+=("$candidate_archive")
-                      else
-                        all_candidates_found=false
-                        break
-                      fi
-                    done < <(cd "$package_dir" && runuser -u dinxbuild -- makepkg --packagelist 2>/dev/null || true)
-                  fi
+                  while IFS= read -r expected_path; do
+                    [[ -n "$expected_path" ]] || continue
+                    candidate_archive="/var/cache/pacman/pkg/$(basename -- "$expected_path")"
+                    if [[ -f "$candidate_archive" && ! -L "$candidate_archive" ]]; then
+                      precompiled_candidates+=("$candidate_archive")
+                    else
+                      all_candidates_found=false
+                      break
+                    fi
+                  done < <(cd "$package_dir" && runuser -u dinxbuild -- makepkg --packagelist 2>/dev/null || true)
 
                   if [[ "$all_candidates_found" == true && ${#precompiled_candidates[@]} -gt 0 ]]; then
                     if package_cache_as_build_user dinx_package_cache_store \
@@ -393,10 +365,6 @@ trap finish EXIT
                       return 0
                     fi
                   fi
-                fi
-                if [[ "$precompiled_only" == true ]]; then
-                  printf 'build-iso-container: required precompiled package unavailable: %s\n' "$package_name" >&2
-                  return 1
                 fi
                 if [[ -n ${DINX_CACHE_DIRTY_MARKER:-} ]]; then
                   touch -- "$DINX_CACHE_DIRTY_MARKER"
@@ -463,7 +431,6 @@ trap finish EXIT
                   declare -f build_package; } | sha256sum
               )
               package_cache_recipe_sha256=${package_cache_recipe_sha256%% *}
-              repository_seed_started=$SECONDS
               build_package ghostty-vt-runtime
               ghostty_vt_package=$(find "$package_repo" -maxdepth 1 -type f -name 'ghostty-vt-runtime-*.pkg.tar.zst' -print -quit)
               [[ -n "$ghostty_vt_package" ]]
@@ -493,19 +460,6 @@ trap finish EXIT
                 printf 'build-iso-container: could not clear builder btop file capabilities: %s\n' "$btop_path" >&2
                 exit 1
               }
-              build_package turnstile
-              build_package dinx-plymouth-theme
-              pacman_install_local "$package_repo"/dinx-plymouth-theme-*.pkg.tar.zst
-              build_package dinx-live-autologin
-              pacman_install_local "$package_repo"/dinx-live-autologin-*.pkg.tar.zst
-              live_autologin_package=$(find "$package_repo" -maxdepth 1 -type f \
-                -name 'dinx-live-autologin-*.pkg.tar.zst' -print -quit)
-              [[ -n "$live_autologin_package" ]]
-              live_autologin_service=$(bsdtar -xOf "$live_autologin_package" \
-                etc/dinit.d/dinx-live-autologin)
-              ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
-              build_package dinx-firewalld-dinit
-              pacman_install_local "$package_repo"/dinx-firewalld-dinit-*.pkg.tar.zst
               build_package deetty
               pacman_install_local "$package_repo"/deetty-*.pkg.tar.zst
               build_package paru
@@ -518,8 +472,8 @@ trap finish EXIT
                 pacman -Rns --noconfirm plasma-integration
               fi
               scripts/smoke_calamares_startup.sh
-              build_package pori
-              pacman_install_local "$package_repo"/pori-*.pkg.tar.zst
+              build_package dinxpanel
+              pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
               build_package shikane
               pacman_install_local "$package_repo"/shikane-*.pkg.tar.zst
               pacman_sync_install wdisplays qt6ct
@@ -529,15 +483,11 @@ trap finish EXIT
                 "$package_repo"/kwm-*.pkg.tar.zst \
                 "$package_repo"/kwim-*.pkg.tar.zst
               # Redbean is a Zig backend plus a Quickshell Qt6 layer-shell UI.
-              # The Qt6 dock is a complementary KWM task surface.
               # Explicit dependencies are required because makepkg runs --nodeps.
-              pacman_sync_install quickshell layer-shell-qt pcmanfm-qt qt6-declarative qt6-wayland
+              pacman_sync_install quickshell pcmanfm-qt qt6-declarative qt6-wayland
               build_package redbean
-              pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
               build_package dinx-dock
-              pacman_install_local "$package_repo"/dinx-dock-*.pkg.tar.zst
-              build_package dinx-greeter
-              pacman_install_local "$package_repo"/dinx-greeter-*.pkg.tar.zst
+              pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
               build_package zenkai
               pacman_install_local "$package_repo"/zenkai-*.pkg.tar.zst
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
@@ -549,26 +499,82 @@ trap finish EXIT
               pacman_install_local "$package_repo"/octopi-*.pkg.tar.zst
               build_package tuxmanager
               pacman_install_local "$package_repo"/tuxmanager-*.pkg.tar.zst
-              build_package dinxpanel
-              pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
+              # Blender packages are generated on the blender branch and pinned on main.
+              # Bootstrap builds keep the old source recipe until the first generated
+              # release has been published and pinned.
+              blender_stage_dir=$(scripts/lib/stage-blender.sh)
+              if [[ -n "$blender_stage_dir" ]]; then
+                blender_package=$(awk -F= '$1 == "package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
+                blender_full_package=$(awk -F= '$1 == "full_package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
+                cp -- "$blender_stage_dir/$blender_package" "$blender_stage_dir/$blender_full_package" "$package_repo/"
+                GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_package"
+                GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_full_package"
+                pacman_install_local "$package_repo/$blender_package"
+                printf 'dinx-build-timing phase=blender-staged lean=%s full=%s\n' \
+                  "$blender_package" "$blender_full_package"
+              else
+                pacman_sync_install \
+                  alembic boost boost-libs bullet bzip2 ceres-solver cmake cython draco \
+                  eigen fftw fmt freetype2 fribidi gmp git harfbuzz hip-runtime-amd \
+                  libdecor libgl libpng libtiff libwebp libxcursor \
+                  libxml2 libx11 libxi libxrandr llvm ninja manifold ncurses openal \
+                  opencolorio openexr openimageio openjpeg2 openpgl \
+                  patch pkgconf potrace pugixml python python-numpy rubberband \
+                  sdl2 speexdsp tbb wayland wayland-protocols xxd zlib zstd
+                build_package blender
+                blender_package=$(basename -- "$(find "$package_repo" -maxdepth 1 -type f -name 'blender-*.pkg.tar.zst' -print -quit)")
+                blender_full_package=
+                pacman_install_local "$package_repo/$blender_package"
+                printf 'dinx-build-timing phase=blender-source-bootstrap package=%s\n' "$blender_package"
+              fi
               # The first-run wizard is built from checked-in sources.
               build_package dinx-first-run
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
+              build_package pori
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good
               build_package dinx-noto-latin
               build_package dinx-gtk-themes
+              build_package dinx-plymouth-theme
+              build_package dinx-live-autologin
+              live_autologin_package=$(find "$package_repo" -maxdepth 1 -type f \
+                -name 'dinx-live-autologin-*.pkg.tar.zst' -print -quit)
+              [[ -n "$live_autologin_package" ]]
+              live_autologin_service=$(bsdtar -xOf "$live_autologin_package" \
+                etc/dinit.d/dinx-live-autologin)
+              live_session_service=$(bsdtar -xOf "$live_autologin_package" \
+                etc/dinit.d/dinx-live-session)
+              ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
+              ! grep -Fq 'waits-for = firewalld' <<<"$live_session_service"
               build_package swayimg
-              pacman_install_local "$package_repo"/swayimg-*.pkg.tar.zst
-              # Build Haruna against its Artix runtime/build dependencies.
+              build_package gapless
+              build_package dinx-keyring
+              build_package dinx-firewalld-dinit
+              firewalld_boot_package=$(find "$package_repo" -maxdepth 1 -type f -name 'dinx-firewalld-dinit-*.pkg.tar.zst' -print -quit)
+              [[ -n "$firewalld_boot_package" ]]
+              firewalld_boot_package_manifest=$(bsdtar -tvf "$firewalld_boot_package")
+              grep -Fq 'etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld' <<<"$firewalld_boot_package_manifest"
+              build_package patchy
+              build_package audionaut
+              build_package paint-software
+              build_package pixelorama
+              # Build Haruna against its Artix runtime/build dependencies. Artix does not package it.
               pacman_sync_install \
                 extra-cmake-modules ffmpeg kcolorscheme kconfig kcoreaddons kcrash \
                 kdeclarative kdsingleapplication kfilemetadata ki18n kio kirigami \
                 kitemmodels kservice kwindowsystem mpvqt qqc2-desktop-style \
                 qt6-5compat qt6-declarative
-              # Custom packages referenced directly by the ISO profile.
-              build_package dinx-keyring
-              build_package gapless
               build_package haruna
+              eurooffice_stage_dir=$(scripts/lib/stage-eurooffice.sh)
+              [[ -n "$eurooffice_stage_dir" ]] || {
+                printf 'build-iso-container: EuroOffice staging is required by the DINX profile\n' >&2
+                exit 1
+              }
+              eurooffice_package=$(awk -F= '$1 == "package" { print $2; exit }' /workspace/distro/office/eurooffice.pin)
+              eurooffice_squashfs=$(awk -F= '$1 == "squashfs" { print $2; exit }' /workspace/distro/office/eurooffice.pin)
+              cp -- "$eurooffice_stage_dir/$eurooffice_package" "$package_repo/"
+              GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$eurooffice_package"
+              export DINX_EUROOFFICE_SQUASHFS="$eurooffice_stage_dir/$eurooffice_squashfs"
+              printf 'dinx-build-timing phase=eurooffice-staged package=%s\n' "$eurooffice_package"
               if [[ "${DINX_ENABLE_WIZP_LEAN:-false}" == true ]]; then
                 build_package wizp-lean
               fi
@@ -815,7 +821,12 @@ trap finish EXIT
                 printf "profile_sha256=%s\n" "$(sha256sum /workspace/distro/iso/iso-profiles/dinx/profile.yaml | cut -d " " -f 1)"
                 printf "common_profile_sha256=%s\n" "$(sha256sum /workspace/distro/iso/iso-profiles/common/common.yaml | cut -d " " -f 1)"
                 printf "feature_groups_sha256=%s\n" "$(sha256sum /workspace/distro/iso/iso-profiles/dinx/feature-groups.json | cut -d " " -f 1)"
-                if [[ -f /workspace/distro/office/eurooffice.pin && -n "${eurooffice_package:-}" && -n "${DINX_EUROOFFICE_SQUASHFS:-}" ]]; then
+                if [[ -n "$blender_stage_dir" ]]; then
+                  printf "blender_tag=%s\n" "$(awk -F= '$1 == "tag" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)"
+                  printf "blender_package_sha256=%s\n" "$(sha256sum "$package_repo/$blender_package" | cut -d " " -f 1)"
+                  printf "blender_full_package_sha256=%s\n" "$(sha256sum "$package_repo/$blender_full_package" | cut -d " " -f 1)"
+                fi
+                if [[ -f /workspace/distro/office/eurooffice.pin ]]; then
                   printf "eurooffice_tag=%s\n" "$(awk -F= '$1 == "tag" { print $2; exit }' /workspace/distro/office/eurooffice.pin)"
                   printf "eurooffice_package_sha256=%s\n" "$(sha256sum "$package_repo/$eurooffice_package" | cut -d " " -f 1)"
                   printf "eurooffice_squashfs_sha256=%s\n" "$(sha256sum "$DINX_EUROOFFICE_SQUASHFS" | cut -d " " -f 1)"

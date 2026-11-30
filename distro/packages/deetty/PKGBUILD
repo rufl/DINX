@@ -5,7 +5,7 @@ source_env="$startdir/source.env"
 : "${DEETTY_VERSION:?missing DEETTY_VERSION}"
 : "${DEETTY_SOURCE_SHA256:?missing DEETTY_SOURCE_SHA256}"
 pkgver="$DEETTY_VERSION"
-pkgrel=12
+pkgrel=13
 pkgdesc='Native Zig terminal workspace and Dintor editor for DINX'
 arch=('x86_64')
 url='https://github.com/rufl/DEETTY'
@@ -13,8 +13,13 @@ license=('MIT' 'Unicode-3.0' 'Unicode-DFS-2016' 'ICU')
 depends=('bubblewrap' 'ghostty-vt-runtime' 'gtk3' 'libepoxy' 'gtk-layer-shell' 'gtksourceview4' 'glib2' 'cairo' 'pango' 'gdk-pixbuf2' 'dbus' 'git' 'zlib')
 makedepends=('ghostty-vt-runtime' 'vte3' 'zig>=0.17' 'btop' 'clang' 'dialog' 'fzf' 'git' 'glances' 'less' 'libnewt' 'librsvg' 'man-db' 'nano' 'openssh' 'procps-ng' 'sqlite' 'texinfo' 'tmux' 'vim' 'xorg-server-xvfb')
 provides=('dintor' 'terminal-emulator')
-source=("deetty-$pkgver.tar.gz")
-sha256sums=("$DEETTY_SOURCE_SHA256")
+source=("deetty-$pkgver.tar.gz" "deetty-generic-wayland-toplevel.patch")
+sha256sums=("$DEETTY_SOURCE_SHA256" "e72616062fa1a131bebf63040059175c583ba528f2f38c39dfdd39c8cba5231f")
+
+prepare() {
+  cd "$srcdir/deetty-$pkgver"
+  patch -Np1 -i "$srcdir/deetty-generic-wayland-toplevel.patch"
+}
 
 build() {
   cd "$srcdir/deetty-$pkgver"

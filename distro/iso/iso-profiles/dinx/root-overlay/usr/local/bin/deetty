@@ -21,7 +21,7 @@ case "${1:-}" in
     ;;
   -e|--execute)
     shift
-    exec /usr/bin/deetty --new-window --execute "$@"
+    exec /usr/bin/deetty --execute "$@"
     ;;
   *)
   # Morghulis launches `$TERMINAL` without arguments; use a toplevel window so
@@ -29,7 +29,7 @@ case "${1:-}" in
   if [ $# -eq 0 ]; then
       exec /usr/bin/deetty --new-window
   else
-      exec /usr/bin/deetty --new-window --execute "$@"
+      exec /usr/bin/deetty --execute "$@"
   fi
     ;;
 esac

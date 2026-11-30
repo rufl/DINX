@@ -18,7 +18,7 @@ license=('GPL3')
 depends=('glibc' 'gcc-libs')
 options=('!strip')
 source=(
-  "Audionaut.AppImage::${AUDIONAUT_SOURCE_URL}"
+  "Audionaut-${pkgver}.AppImage::${AUDIONAUT_SOURCE_URL}"
   "LICENSE.md::${AUDIONAUT_LICENSE_URL}"
   'audionaut'
   'audionaut.desktop'
@@ -31,7 +31,7 @@ sha256sums=(
 )
 
 package() {
-  install -Dm755 "$srcdir/Audionaut.AppImage" \
+  install -Dm755 "$srcdir/Audionaut-${pkgver}.AppImage" \
     "$pkgdir/opt/audionaut/Audionaut.AppImage"
   install -Dm755 "$srcdir/audionaut" "$pkgdir/usr/bin/audionaut"
   install -Dm644 "$srcdir/audionaut.desktop" \

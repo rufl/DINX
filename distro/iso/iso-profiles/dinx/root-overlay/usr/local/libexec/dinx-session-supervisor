@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 
 mode=${1:-}
 [ "$mode" = river ] || {
@@ -164,19 +165,6 @@ set_status starting
 wait_for_wayland || fail_session wayland-not-ready
 wait_for_dbus || fail_session dbus-not-ready
 
-if command -v dbus-update-activation-environment >/dev/null 2>&1; then
-    dbus-update-activation-environment \
-        WAYLAND_DISPLAY \
-        XDG_CURRENT_DESKTOP \
-        XDG_SESSION_DESKTOP \
-        XDG_SESSION_TYPE \
-        QT_QPA_PLATFORM \
-        QT_QPA_PLATFORMTHEME \
-        QT_STYLE_OVERRIDE >/dev/null 2>&1 || true
-fi
-
-shell=redbean
-
 # River 0.5 does not ship riverctl or start a window manager itself. KWM is
 # the required river-window-management-v1 implementation and starts KWIM.
 start_required wm kwm
@@ -202,11 +190,9 @@ if [ -r "$session_env" ]; then
     . "$session_env"
 fi
 start_required shell redbean
-# Redbean owns the main panel; the Qt6 dock complements it with KWM task buttons.
 start_optional dock dinx-dock
-# PCManFM-Qt owns the Wayland desktop surface and its context menu; keep it
-# optional so a desktop-helper crash never terminates the graphical session.
-start_optional desktop "$libexec_dir/dinx-pcmanfm-desktop"
+# PCManFM-Qt owns the desktop surface and its context menu.
+start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"
 start_optional bc250 bc250-control-centerd
 # KWM is supervised above as a required session component. Its default build
 # starts KWIM for river-input-management-v1.

@@ -140,7 +140,7 @@ grep -Fq 'exec pcmanfm-qt --desktop --profile=dinx' "$desktop_surface" \
   || fail 'PCManFM-Qt desktop surface does not use the DINX profile'
 grep -Fq 'export XDG_CURRENT_DESKTOP=river' "$desktop_surface" \
   || fail 'PCManFM-Qt desktop surface does not preserve River desktop identity'
-grep -Fq 'start_optional desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$supervisor" \
+grep -Fq 'start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$supervisor" \
   || fail 'PCManFM-Qt desktop surface is not started by the session supervisor'
 grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$directory_defaults" \
   || fail 'directory MIME default does not point to PCManFM-Qt'

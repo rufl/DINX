@@ -149,13 +149,19 @@ fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
         }
     }
     for (0..window_count) |index| {
-        if (window_buttons[index]) |button| button.setVisible(true);
+        if (window_buttons[index]) |button| {
+            button.setIconSize(qt6.QSize.new4(icon_size_px + 2, icon_size_px + 2));
+            button.setVisible(true);
+        }
     }
 }
 
 fn onDockLeave(_: QWidget, _: qt6.QEvent) callconv(.c) void {
     for (launcher_buttons) |maybe_button| {
         if (maybe_button) |button| button.setIconSize(qt6.QSize.new4(icon_size_px, icon_size_px));
+    }
+    for (0..window_count) |index| {
+        if (window_buttons[index]) |button| button.setIconSize(qt6.QSize.new4(icon_size_px - 4, icon_size_px - 4));
     }
     if (!auto_hide) return;
     if (hide_timer) |timer| timer.start(500);
@@ -196,9 +202,20 @@ fn onDockContextMenu(window: QWidget, position: qt6.QPoint) callconv(.c) void {
     pos_action.onTriggered(onTogglePosition);
     const size_action = menu.addAction2("Cycle icon size (24 / 32 / 40px)");
     size_action.onTriggered(onCycleIconSize);
+    if (window_count > 0) {
+        const close_all_action = menu.addAction2("Close all windows");
+        close_all_action.onTriggered(onCloseAllWindows);
+    }
     const quit_action = menu.addAction2("Quit dock");
     quit_action.onTriggered(onQuitDock);
     menu.popup(window.mapToGlobal2(position));
+}
+
+fn onCloseAllWindows(_: qt6.QAction) callconv(.c) void {
+    const path = kwm_socket_path orelse return;
+    for (0..window_count) |index| {
+        KwmIpc.closeWindow(path, session_id, window_ids[index]) catch {};
+    }
 }
 
 fn onQuitDock(_: qt6.QAction) callconv(.c) void {

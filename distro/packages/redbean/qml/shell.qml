@@ -31,6 +31,7 @@ ShellRoot {
     property bool osdVisible: false
     property bool caffeineActive: false
     property int battery: -1
+    property string netName: ""
     property var toastNotification: null
     property string mode: "windows"
     property string category: "All apps"
@@ -306,6 +307,12 @@ ShellRoot {
         id: batteryProcess
         stdout: StdioCollector { id: batteryOutput }
         onExited: (code, status) => { var n = parseInt(batteryOutput.text.trim()); root.battery = isNaN(n) ? -1 : n }
+    }
+    Timer { interval: 15000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!netProcess.running) netProcess.exec(["/bin/sh", "-c", "nmcli -t -f NAME connection show --active 2>/dev/null | head -n1"]) }
+    Process {
+        id: netProcess
+        stdout: StdioCollector { id: netOutput }
+        onExited: (code, status) => { root.netName = netOutput.text.trim() }
     }
     Timer { id: osdTimer; interval: 1500; onTriggered: root.osdVisible = false }
     Timer { id: toastTimer; interval: 4000; onTriggered: root.toastNotification = null }
@@ -593,6 +600,16 @@ ShellRoot {
                         else if (event.angleDelta.y < 0) root.runAction("audio.volume_down")
                     }
                 }
+            }
+            RedbeanButton {
+                label: root.netName !== "" ? root.netName : "Offline"
+                compact: true
+                flat: true
+                iconName: root.netName !== "" ? "network-wireless" : "network-offline"
+                dark: root.darkTheme
+                rounded: root.roundedCorners
+                accessibleName: "Network"
+                onTriggered: root.runAction("system.network")
             }
             RedbeanButton {
                 visible: root.battery >= 0

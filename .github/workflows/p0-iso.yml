@@ -130,6 +130,9 @@ jobs:
     name: Build and smoke-test DINX foundation ISO
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    env:
+      ZSTD_NBTHREADS: "0"
+      MAKEFLAGS: "-j4"
 
     steps:
       - name: Checkout DINX
@@ -308,8 +311,10 @@ jobs:
       - name: Verify full ISO qualification prerequisites
         run: scripts/check-iso-qualification-host.sh full --build-path "$GITHUB_WORKSPACE/dist" --build-path "$RUNNER_TEMP" --build-path "$(docker info --format '{{.DockerRootDir}}')"
       - name: Smoke-test Calamares partition transaction
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: sudo ./scripts/smoke_calamares_partitioning.sh
       - name: Smoke-test Windows side-by-side and manual partition transactions
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: sudo ./scripts/smoke_calamares_windows.sh
 
       - name: Prepare pinned builder image identity

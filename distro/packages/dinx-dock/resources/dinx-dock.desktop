@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=DINX Dock
+Exec=dinx-dock
+TryExec=dinx-dock
+NoDisplay=true
+X-DINX-Component=optional-dock

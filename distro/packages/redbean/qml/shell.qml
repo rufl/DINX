@@ -999,6 +999,7 @@ ShellRoot {
                     RowLayout {
                         Layout.fillWidth: true
                         Text { text: "DINX"; color: "#f5faf8"; font.pixelSize: 18; font.weight: Font.Bold; Layout.leftMargin: 6; Layout.fillWidth: true }
+                        RedbeanButton { compact: true; flat: true; label: root.dockVisible ? "Dock ✓" : "Dock"; accessibleName: "Toggle dock"; onTriggered: root.dockVisible = !root.dockVisible }
                         RedbeanButton { visible: menu.windowsMode; compact: true; flat: true; label: "Flow"; accessibleName: "Switch to Flow mode"; onTriggered: root.changeMode() }
                     }
                     Text { text: root.workspace + "  ·  " + root.clock; color: "#9fb6b2"; font.pixelSize: 11; Layout.leftMargin: 6; Layout.bottomMargin: 6 }

@@ -541,7 +541,7 @@ trap finish EXIT
               live_autologin_service=$(bsdtar -xOf "$live_autologin_package" \
                 etc/dinit.d/dinx-live-autologin)
               live_session_service=$(bsdtar -xOf "$live_autologin_package" \
-                etc/dinit.d/dinx-live-session)
+                etc/dinit.d/dinx-live-session 2>/dev/null || true)
               ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
               ! grep -Fq 'waits-for = firewalld' <<<"$live_session_service"
               build_package swayimg

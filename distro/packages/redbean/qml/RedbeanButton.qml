@@ -11,14 +11,22 @@ Rectangle {
     property bool compact: false
     property bool alignLeft: false
     property bool flat: false
+    property bool dark: true
+    property bool rounded: true
     signal triggered()
 
-    implicitWidth: content.implicitWidth + (compact ? 18 : 26)
-    implicitHeight: compact ? 34 : 40
-    radius: 10
-    color: flat && !mouse.containsMouse && !selected && !activeFocus && !emphasized ? "transparent" : mouse.pressed ? "#315e60" : (emphasized || selected ? (mouse.containsMouse ? "#247b78" : "#176964") : (mouse.containsMouse || activeFocus ? "#29383e" : "#1d2a30"))
+    implicitWidth: content.implicitWidth + (compact ? 16 : 24)
+    implicitHeight: compact ? 32 : 38
+    radius: rounded ? 8 : 0
+    color: flat && !mouse.containsMouse && !selected && !activeFocus && !emphasized
+        ? "transparent"
+        : mouse.pressed
+            ? (emphasized || selected ? (dark ? "#4a76d8" : "#224bb5") : (dark ? "#383844" : "#d4d4de"))
+            : (emphasized || selected
+                ? (mouse.containsMouse ? (dark ? "#6e98f8" : "#2c5cd4") : (dark ? "#5b8af5" : "#3b6ee8"))
+                : (mouse.containsMouse || activeFocus ? (dark ? "#2e2e38" : "#e0e0e8") : (dark ? "#22222a" : "#ebebf0")))
     border.width: activeFocus ? 2 : (emphasized || selected ? 1 : 0)
-    border.color: activeFocus ? "#d3fff5" : "#398f89"
+    border.color: activeFocus ? (dark ? "#8ab4f8" : "#224bb5") : (dark ? "#7aa2f7" : "#3b6ee8")
     focus: false
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -36,13 +44,15 @@ Rectangle {
             visible: button.iconName !== ""
             width: visible ? 18 : 0
             height: 18
+            sourceSize.width: 18
+            sourceSize.height: 18
             source: visible ? Quickshell.iconPath(button.iconName, "application-x-executable") : ""
             fillMode: Image.PreserveAspectFit
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {
             text: button.label
-            color: "#f1f7f5"
+            color: (button.emphasized || button.selected) ? "#ffffff" : (button.dark ? "#f2f2f5" : "#18181c")
             font.pixelSize: button.compact ? 12 : 13
             font.weight: button.emphasized ? Font.DemiBold : Font.Medium
             anchors.verticalCenter: parent.verticalCenter

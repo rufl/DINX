@@ -10,6 +10,8 @@ ShellRoot {
     id: root
 
     property bool panelTop: false
+    property bool darkTheme: true
+    property bool roundedCorners: true
     property bool menuOpen: false
     property bool alertsOpen: false
     property string mode: "windows"
@@ -158,6 +160,8 @@ ShellRoot {
                     var state = JSON.parse(snapshotOutput.text)
                     if (state.mode === "windows" || state.mode === "flow") root.mode = state.mode
                     root.panelTop = state.panelTop === true
+                    if (state.darkTheme !== undefined) root.darkTheme = state.darkTheme === true
+                    if (state.roundedCorners !== undefined) root.roundedCorners = state.roundedCorners === true
                     root.pins = Array.isArray(state.pins) ? state.pins : []
                     if (root.snapshotQuery === root.query &&
                         root.snapshotCategory === (root.mode === "flow" ? "All apps" : root.category)) {
@@ -215,7 +219,7 @@ ShellRoot {
         anchors { left: true; right: true; top: root.panelTop; bottom: !root.panelTop }
         implicitHeight: root.panelHeight
         exclusiveZone: root.panelHeight
-        color: "#142228"
+        color: root.darkTheme ? "#e6141418" : "#e6f4f4f7"
 
         MouseArea {
             anchors.fill: parent
@@ -280,6 +284,8 @@ ShellRoot {
                     Image {
                         anchors.centerIn: parent
                         width: 20; height: 20
+                        sourceSize.width: 20
+                        sourceSize.height: 20
                         source: modelData.icon
                         fillMode: Image.PreserveAspectFit
                     }
@@ -467,6 +473,8 @@ ShellRoot {
                             Image {
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 28
+                                sourceSize.width: 28
+                                sourceSize.height: 28
                                 source: Quickshell.iconPath(entry.icon || (entry.kind === "file" ? "text-x-generic" : "application-x-executable"), "application-x-executable")
                                 fillMode: Image.PreserveAspectFit
                             }

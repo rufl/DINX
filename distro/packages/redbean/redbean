@@ -2,4 +2,5 @@
 # SPDX-FileCopyrightText: 2026 DINX Contributors
 # SPDX-License-Identifier: Apache-2.0
 set -eu
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 exec quickshell -p /usr/share/redbean/shell.qml "$@"

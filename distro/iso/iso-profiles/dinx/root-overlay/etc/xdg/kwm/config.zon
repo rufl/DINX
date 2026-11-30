@@ -88,6 +88,8 @@
     // GTK, Qt, XWayland and clients that report a non-null app_id.
     .window_rules = .{
         .{ .app_id = .{ .str = "audionaut" }, .floating = true, .decoration = .ssd },
+        .{ .app_id = .{ .str = "pixelorama" }, .floating = true, .decoration = .ssd },
+        .{ .app_id = .{ .str = "paint-application" }, .floating = true, .decoration = .ssd },
         .{ .floating = true, .decoration = .csd },
     },
 

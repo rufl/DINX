@@ -8,7 +8,6 @@
 
     // startup commands
     .startup_cmds = .{
-        .{ .argv = .{ "deetty", "--hidden" } },
     },
 
     // Let PCManFM-Qt render the Wayland desktop wallpaper and icons cleanly.

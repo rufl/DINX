@@ -305,7 +305,9 @@ ShellRoot {
                     Repeater {
                         model: root.pins
                         delegate: RedbeanButton {
+                            id: pinBtn
                             required property string modelData
+                            required property int index
                             // Launchers show only their app icon; the name stays as the accessible name.
                             readonly property var entry: DesktopEntries.byId(modelData.replace(/\.desktop$/, ""))
                             readonly property string appIcon: entry && entry.icon ? entry.icon : ""
@@ -313,6 +315,21 @@ ShellRoot {
                             label: appIcon === "" && modelData !== "pcmanfm-qt.desktop" ? root.pinLabel(modelData) : ""
                             compact: true
                             iconName: modelData === "pcmanfm-qt.desktop" ? "system-file-manager" : appIcon
+                            Drag.active: pinDrag.active
+                            Drag.hotSpot.x: width / 2
+                            Drag.hotSpot.y: height / 2
+                            DragHandler { id: pinDrag }
+                            DropArea {
+                                anchors.fill: parent
+                                onDropped: drop => {
+                                    var src = drop.source
+                                    if (!src || src === pinBtn || src.index === undefined) return
+                                    var next = root.pins.slice()
+                                    var moved = next.splice(src.index, 1)[0]
+                                    next.splice(pinBtn.index, 0, moved)
+                                    root.pins = next
+                                }
+                            }
                             onTriggered: root.runAction("app.launch", modelData)
                             onSecondaryTriggered: root.togglePin(modelData)
                         }

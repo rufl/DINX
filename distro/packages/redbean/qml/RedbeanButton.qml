@@ -15,6 +15,7 @@ Rectangle {
     property bool rounded: true
     signal triggered()
     signal secondaryTriggered()
+    signal middleTriggered()
     signal wheelUp()
     signal wheelDown()
 
@@ -69,11 +70,12 @@ Rectangle {
     MouseArea {
         id: mouse
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) button.secondaryTriggered()
+            else if (mouse.button === Qt.MiddleButton) button.middleTriggered()
             else button.triggered()
         }
         onWheel: wheel => {

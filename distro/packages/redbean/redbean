@@ -3,4 +3,5 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
 exec quickshell -p /usr/share/redbean/shell.qml "$@"

@@ -9,7 +9,7 @@ fail() {
   exit 1
 }
 
-local_packages=(dinitui dinxpanel redbean dinx-dock dinx-first-run dinx-firewalld-dinit ghostty-vt-runtime wizp wizp-lean)
+local_packages=(dinitui dinxpanel redbean dinx-dock dinx-greeter dinx-first-run dinx-firewalld-dinit ghostty-vt-runtime wizp wizp-lean)
 contains_local_package() {
   local candidate=$1
   local package

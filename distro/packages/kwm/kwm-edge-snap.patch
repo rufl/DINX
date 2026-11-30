@@ -1,0 +1,44 @@
+--- a/src/kwm/seat.zig	2026-11-30 00:30:08.598577321 +0000
++++ a/src/kwm/seat.zig	2026-11-30 00:30:09.612658049 +0000
+@@ -960,6 +960,41 @@
+                     .none => {},
+                     .move => |data| {
+                         if (data.seat == seat) {
++                            if (window.output) |output| {
++                                const area = output.non_exclusive_area;
++                                const snap_margin: i32 = 24;
++                                const near_left = window.x <= area.x + snap_margin;
++                                const near_right = window.x + window.width >= area.x + area.width - snap_margin;
++                                const near_top = window.y <= area.y + snap_margin;
++                                const near_bottom = window.y + window.height >= area.y + area.height - snap_margin;
++                                const half_w = @divFloor(area.width, 2);
++                                const half_h = @divFloor(area.height, 2);
++                                if (near_left and near_top) {
++                                    window.move(area.x, area.y);
++                                    window.resize(half_w, half_h);
++                                } else if (near_right and near_top) {
++                                    window.move(area.x + half_w, area.y);
++                                    window.resize(area.width - half_w, half_h);
++                                } else if (near_left and near_bottom) {
++                                    window.move(area.x, area.y + half_h);
++                                    window.resize(half_w, area.height - half_h);
++                                } else if (near_right and near_bottom) {
++                                    window.move(area.x + half_w, area.y + half_h);
++                                    window.resize(area.width - half_w, area.height - half_h);
++                                } else if (near_left) {
++                                    window.move(area.x, area.y);
++                                    window.resize(half_w, area.height);
++                                } else if (near_right) {
++                                    window.move(area.x + half_w, area.y);
++                                    window.resize(area.width - half_w, area.height);
++                                } else if (near_top) {
++                                    window.move(area.x, area.y);
++                                    window.resize(area.width, half_h);
++                                } else if (near_bottom) {
++                                    window.move(area.x, area.y + half_h);
++                                    window.resize(area.width, area.height - half_h);
++                                }
++                            }
+                             window.prepare_move(.stop);
+                         }
+                     },

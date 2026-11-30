@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Services.SystemTray
+import Quickshell.Wayland
 
 ShellRoot {
     id: root
@@ -27,6 +28,11 @@ ShellRoot {
     property string snapshotQuery: ""
     property string snapshotCategory: ""
     property bool snapshotPending: false
+    property bool initialSnapshotLoaded: false
+    property bool initialStatusLoaded: false
+    readonly property bool desktopReady: initialSnapshotLoaded && initialStatusLoaded
+    property bool launchingApp: false
+    readonly property bool showBusyCursor: !desktopReady || launchingApp
     readonly property int panelHeight: 52
     readonly property var categories: ["All apps", "Internet", "Office", "Graphics", "System", "Utilities"]
     readonly property var commands: ({
@@ -57,6 +63,12 @@ ShellRoot {
         actionProcess.exec(["/usr/bin/redbeanctl"].concat(activeAction.argv))
     }
     function runAction(id, argument, closeMenu, refresh) {
+        if (id.indexOf("app.") === 0 || id.indexOf("file.") === 0 ||
+            id.indexOf("settings.") === 0 || id.indexOf("launcher.") === 0 ||
+            id.indexOf("system.") === 0) {
+            launchingApp = true
+            launchCursorTimer.restart()
+        }
         actionQueue.push({ argv: argument === undefined ? ["action", id] : ["action", id, String(argument)],
                            close: closeMenu === true, refresh: refresh === true })
         runNextAction()
@@ -127,6 +139,11 @@ ShellRoot {
         }
     }
     Timer {
+        id: launchCursorTimer
+        interval: 1500
+        onTriggered: root.launchingApp = false
+    }
+    Timer {
         interval: 5000
         running: true
         repeat: true
@@ -149,6 +166,7 @@ ShellRoot {
                     }
                 } catch (error) { root.message = "Unable to read launcher data" }
             } else root.message = "Launcher data unavailable"
+            root.initialSnapshotLoaded = true
             if (root.snapshotPending || root.snapshotQuery !== root.query ||
                 root.snapshotCategory !== (root.mode === "flow" ? "All apps" : root.category))
                 Qt.callLater(root.requestSnapshot)
@@ -158,6 +176,7 @@ ShellRoot {
         id: statusProcess
         stdout: StdioCollector { id: statusOutput }
         onExited: (code, status) => {
+            root.initialStatusLoaded = true
             if (code !== 0) return
             try {
                 var state = JSON.parse(statusOutput.text)
@@ -198,14 +217,21 @@ ShellRoot {
         exclusiveZone: root.panelHeight
         color: "#142228"
 
+        MouseArea {
+            anchors.fill: parent
+            z: 9999
+            visible: root.showBusyCursor
+            acceptedButtons: Qt.NoButton
+            cursorShape: Qt.BusyCursor
+        }
+
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 10
             anchors.rightMargin: 10
-            spacing: 7
-            RedbeanButton { label: "Zenkai"; emphasized: true; iconName: "system-search"; onTriggered: root.runAction("launcher.zenkai") }
-            RedbeanButton { label: "Start"; iconName: "view-app-grid-symbolic"; onTriggered: root.toggleMenu(false) }
-            RedbeanButton { label: "Files"; iconName: "system-file-manager"; onTriggered: root.runAction("launcher.files") }
+            RedbeanButton { iconName: "view-app-grid-symbolic"; accessibleName: "Start"; emphasized: true; onTriggered: root.toggleMenu(false) }
+            RedbeanButton { iconName: "system-search"; accessibleName: "Zenkai"; onTriggered: root.runAction("launcher.zenkai") }
+            RedbeanButton { iconName: "system-file-manager"; accessibleName: "Files"; onTriggered: root.runAction("launcher.files") }
             Flickable {
                 Layout.fillWidth: true
                 Layout.maximumWidth: 420
@@ -222,9 +248,13 @@ ShellRoot {
                         model: root.pins
                         delegate: RedbeanButton {
                             required property string modelData
-                            label: root.pinLabel(modelData)
+                            // Launchers show only their app icon; the name stays as the accessible name.
+                            readonly property var entry: DesktopEntries.byId(modelData.replace(/\.desktop$/, ""))
+                            readonly property string appIcon: entry && entry.icon ? entry.icon : ""
+                            accessibleName: root.pinLabel(modelData)
+                            label: appIcon === "" && modelData !== "pcmanfm-qt.desktop" ? root.pinLabel(modelData) : ""
                             compact: true
-                            iconName: modelData === "pcmanfm-qt.desktop" ? "system-file-manager" : "application-x-executable"
+                            iconName: modelData === "pcmanfm-qt.desktop" ? "system-file-manager" : appIcon
                             onTriggered: root.runAction("app.launch", modelData)
                         }
                     }
@@ -284,260 +314,338 @@ ShellRoot {
             RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; onTriggered: root.changeMode() }
         }
     }
-
+    // Click-outside catcher: a real layer-shell surface below the menu (the bar stays clickable).
     PanelWindow {
         id: menu
         screen: panel.screen
         anchors { left: true; top: root.panelTop; bottom: !root.panelTop }
-        margins { top: root.panelTop ? root.panelHeight : 0; bottom: root.panelTop ? 0 : root.panelHeight; left: 10 }
-        implicitWidth: Math.min(920, screen ? screen.width - 20 : 920)
-        implicitHeight: Math.min(710, screen ? screen.height - root.panelHeight - 20 : 710)
+        margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; left: 8 }
+        readonly property bool windowsMode: root.mode === "windows"
+        readonly property bool showSide: windowsMode || root.alertsOpen
+        implicitWidth: Math.min(showSide ? 700 : 500, screen ? screen.width - 16 : 700)
+        implicitHeight: Math.min(windowsMode ? 580 : 520, screen ? screen.height - root.panelHeight - 24 : 580)
+
+        MouseArea {
+            anchors.fill: parent
+            z: 9999
+            visible: root.showBusyCursor
+            acceptedButtons: Qt.NoButton
+            cursorShape: Qt.BusyCursor
+        }
         exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         focusable: true
         visible: root.menuOpen
-        color: "#19282e"
+        color: "transparent"
         Shortcut { sequence: "Escape"; enabled: root.menuOpen; onActivated: root.menuOpen = false }
 
-        ColumnLayout {
+        Rectangle {
             anchors.fill: parent
-            anchors.margins: 16
-            spacing: 12
-            RowLayout {
-                Layout.fillWidth: true
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-                    Text { text: root.mode === "windows" ? "Start here" : "Quick launch"; color: "#f5faf8"; font.pixelSize: 24; font.weight: Font.Bold }
-                    Text { text: "Apps, settings, files and system controls"; color: "#abc3be"; font.pixelSize: 12 }
-                }
-                RedbeanButton { label: root.mode === "windows" ? "Switch to Flow" : "Switch to Windows"; onTriggered: root.changeMode() }
-                RedbeanButton {
-                    visible: root.mode === "windows" && menu.height < 550
-                    label: root.category + " ›"
-                    compact: true
-                    onTriggered: root.category = root.categories[(root.categories.indexOf(root.category) + 1) % root.categories.length]
-                }
-                RedbeanButton { label: "Close"; onTriggered: root.menuOpen = false }
-            }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 46
-                color: "#23353b"
-                radius: 10
-                border.width: searchInput.activeFocus ? 2 : 1
-                border.color: searchInput.activeFocus ? "#69cfc1" : "#3a5357"
-                TextInput {
-                    id: searchInput
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 14
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: "#f5faf8"
-                    selectionColor: "#2f938a"
-                    font.pixelSize: 15
-                    text: root.query
-                    onTextChanged: root.query = text
-                    Keys.onEscapePressed: root.menuOpen = false
-                    Keys.onReturnPressed: root.launchFirst()
-                    Keys.onEnterPressed: root.launchFirst()
-                    Keys.onDownPressed: root.selectedIndex = Math.min(root.selectedIndex + 1, root.results.length - 1)
-                    Keys.onUpPressed: root.selectedIndex = Math.max(0, root.selectedIndex - 1)
-                    Text {
+            radius: 12
+            color: "#18262c"
+            border.width: 1
+            border.color: "#37525a"
+
+            // ---- Left: programs ----
+            Item {
+                id: leftPane
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 10 }
+                width: menu.showSide ? parent.width - sidePane.width - 30 : parent.width - 20
+
+                Rectangle {
+                    id: searchBox
+                    height: 40
+                    radius: 20
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: menu.windowsMode ? undefined : parent.top
+                    anchors.bottom: menu.windowsMode ? parent.bottom : undefined
+                    color: "#23353b"
+                    border.width: searchInput.activeFocus ? 2 : 1
+                    border.color: searchInput.activeFocus ? "#69cfc1" : "#3a5357"
+                    Image {
+                        id: searchIcon
+                        anchors.left: parent.left
+                        anchors.leftMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.mode === "flow" ? "Type to launch…" : "Search apps, settings, file:…"
-                        color: "#aec2be"
-                        font.pixelSize: 15
-                        visible: !searchInput.text.length
+                        width: 16; height: 16
+                        source: Quickshell.iconPath("system-search", "application-x-executable")
+                        fillMode: Image.PreserveAspectFit
                     }
-                }
-            }
-            Text {
-                text: "Enter opens selection  ·  ↑↓ choose  ·  Escape closes  ·  file: and settings: search directly"
-                color: "#a8c2bd"
-                font.pixelSize: 11
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 12
-                ColumnLayout {
-                    visible: root.mode === "windows" && menu.height >= 550
-                    Layout.preferredWidth: visible ? 128 : 0
-                    Layout.fillHeight: true
-                    spacing: 4
-                    Repeater {
-                        model: root.categories
-                        delegate: RedbeanButton {
-                            required property string modelData
-                            label: modelData
-                            selected: root.category === modelData
-                            Layout.fillWidth: true
-                            onTriggered: root.category = modelData
-                        }
-                    }
-                    Item { Layout.fillHeight: true }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 8
-                    Text {
-                        text: root.query.startsWith("file:") ? "FILES" : (root.query.startsWith("settings:") ? "SETTINGS" : root.mode === "flow" ? "QUICK LAUNCH" : root.category.toUpperCase())
-                        color: "#78c7bd"
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
-                    }
-                    ListView {
-                        id: resultList
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
+                    TextInput {
+                        id: searchInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 38
+                        anchors.rightMargin: 14
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: "#f5faf8"
+                        selectionColor: "#2f938a"
+                        font.pixelSize: 14
                         clip: true
-                        spacing: 6
-                        model: root.results
-                        currentIndex: root.selectedIndex
-                        onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
-                        delegate: Rectangle {
-                            required property var modelData
-                            required property int index
-                            readonly property var entry: modelData
-                            width: ListView.view.width - 6
-                            height: 66
-                            radius: 10
-                            color: index === root.selectedIndex ? "#294641" : "#22333a"
-                            border.color: index === root.selectedIndex ? "#55ada1" : "#30464b"
-                            border.width: 1
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.openResult(entry)
-                            }
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 8
-                                spacing: 8
-                                Image {
-                                    Layout.preferredWidth: 34
-                                    Layout.preferredHeight: 34
-                                    source: Quickshell.iconPath(entry.icon || (entry.kind === "file" ? "text-x-generic" : "application-x-executable"), "application-x-executable")
-                                    fillMode: Image.PreserveAspectFit
-                                }
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 2
-                                    Text { text: entry.name || entry.id; color: "#f2f8f5"; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
-                                    Text { text: entry.description || ""; color: "#b2c6c2"; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
-                                }
-                                RedbeanButton {
-                                    visible: entry.kind === "app"
-                                    compact: true
-                                    label: entry.pinned ? "Unpin" : "Pin"
-                                    onTriggered: root.togglePin(entry.id)
-                                }
-                            }
-                        }
+                        text: root.query
+                        onTextChanged: root.query = text
+                        Keys.onEscapePressed: root.menuOpen = false
+                        Keys.onReturnPressed: root.launchFirst()
+                        Keys.onEnterPressed: root.launchFirst()
+                        Keys.onDownPressed: root.selectedIndex = Math.min(root.selectedIndex + 1, root.results.length - 1)
+                        Keys.onUpPressed: root.selectedIndex = Math.max(0, root.selectedIndex - 1)
                         Text {
-                            anchors.centerIn: parent
-                            visible: resultList.count === 0
-                            text: root.query.startsWith("file:") ? "No matching files" : root.query.startsWith("settings:") ? "No matching settings" : "No matching applications or settings"
-                            color: "#b2c6c2"
-                            font.pixelSize: 13
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: menu.windowsMode ? "Search programs, settings, file:…" : "Type to launch…"
+                            color: "#9fb6b2"
+                            font.pixelSize: 14
+                            visible: !searchInput.text.length
                         }
                     }
                 }
+
+                // Category pills
+                Flickable {
+                    id: categoryBar
+                    visible: menu.windowsMode
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: visible ? 32 : 0
+                    clip: true
+                    contentWidth: categoryRow.implicitWidth
+                    flickableDirection: Flickable.HorizontalFlick
+                    Row {
+                        id: categoryRow
+                        spacing: 4
+                        Repeater {
+                            model: root.categories
+                            delegate: RedbeanButton {
+                                required property string modelData
+                                label: modelData
+                                compact: true
+                                flat: true
+                                selected: root.category === modelData
+                                onTriggered: root.category = modelData
+                            }
+                        }
+                    }
+                }
+
+                ListView {
+                    id: resultList
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: menu.windowsMode ? categoryBar.bottom : searchBox.bottom
+                    anchors.bottom: menu.windowsMode ? searchBox.top : parent.bottom
+                    anchors.topMargin: 8
+                    anchors.bottomMargin: menu.windowsMode ? 8 : 44
+                    clip: true
+                    spacing: 2
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: root.results
+                    currentIndex: root.selectedIndex
+                    onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        readonly property var entry: modelData
+                        width: ListView.view.width
+                        height: 46
+                        radius: 8
+                        color: index === root.selectedIndex ? "#294641" : (rowMouse.containsMouse ? "#22343a" : "transparent")
+                        border.width: index === root.selectedIndex ? 1 : 0
+                        border.color: "#55ada1"
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openResult(entry)
+                        }
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 6
+                            spacing: 10
+                            Image {
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                source: Quickshell.iconPath(entry.icon || (entry.kind === "file" ? "text-x-generic" : "application-x-executable"), "application-x-executable")
+                                fillMode: Image.PreserveAspectFit
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+                                Text { text: entry.name || entry.id; color: "#f2f8f5"; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Text { text: entry.description || ""; color: "#a9bfbb"; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true; visible: text.length > 0 }
+                            }
+                            RedbeanButton {
+                                visible: entry.kind === "app" && (rowMouse.containsMouse || entry.pinned)
+                                compact: true
+                                flat: true
+                                iconName: entry.pinned ? "starred-symbolic" : "non-starred-symbolic"
+                                accessibleName: entry.pinned ? "Unpin" : "Pin"
+                                onTriggered: root.togglePin(entry.id)
+                            }
+                        }
+                    }
+                    Text {
+                        anchors.centerIn: parent
+                        visible: resultList.count === 0
+                        text: root.query.startsWith("file:") ? "No matching files" : root.query.startsWith("settings:") ? "No matching settings" : "No matching applications or settings"
+                        color: "#a9bfbb"
+                        font.pixelSize: 13
+                    }
+                }
+            }
+
+            // ---- Right: places, alerts, power ----
+            Rectangle {
+                id: sidePane
+                visible: menu.showSide
+                width: visible ? 210 : 0
+                anchors { right: parent.right; top: parent.top; bottom: parent.bottom; margins: 8 }
+                radius: 10
+                color: "#1f323a"
+
                 ColumnLayout {
-                    visible: root.alertsOpen
-                    Layout.preferredWidth: visible ? 240 : 0
-                    Layout.fillHeight: true
-                    spacing: 8
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    spacing: 3
+
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "ALERTS"; color: "#78c7bd"; font.pixelSize: 11; font.weight: Font.Bold; Layout.fillWidth: true }
-                        RedbeanButton { label: "Hide"; compact: true; onTriggered: root.alertsOpen = false }
+                        Text { text: "DINX"; color: "#f5faf8"; font.pixelSize: 18; font.weight: Font.Bold; Layout.leftMargin: 6; Layout.fillWidth: true }
+                        RedbeanButton { visible: menu.windowsMode; compact: true; flat: true; label: "Flow"; accessibleName: "Switch to Flow mode"; onTriggered: root.changeMode() }
                     }
-                    Flickable {
+                    Text { text: root.workspace + "  ·  " + root.clock; color: "#9fb6b2"; font.pixelSize: 11; Layout.leftMargin: 6; Layout.bottomMargin: 6 }
+
+                    // Places (hidden while alerts are shown)
+                    ColumnLayout {
+                        visible: !root.alertsOpen
+                        Layout.fillWidth: true
+                        spacing: 2
+                        RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Files"; iconName: "system-file-manager"; onTriggered: root.runAction("launcher.files", undefined, true) }
+                        RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Zenkai launcher"; iconName: "system-search"; onTriggered: root.runAction("launcher.zenkai", undefined, true) }
+                        RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Control center"; iconName: "preferences-system"; onTriggered: root.runAction("system.controls", undefined, true) }
+                        RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Packages"; iconName: "system-software-install"; onTriggered: root.runAction("system.packages", undefined, true) }
+                        RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Network"; iconName: "network-wireless"; onTriggered: root.runAction("system.network", undefined, true) }
+                        RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Bluetooth"; iconName: "bluetooth"; onTriggered: root.runAction("system.bluetooth", undefined, true) }
+                        RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Audio"; iconName: "audio-card"; onTriggered: root.runAction("system.audio", undefined, true) }
+                        RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Notifications"; iconName: "dialog-information"; onTriggered: root.alertsOpen = true }
+                        Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; height: 1; color: "#37525a" }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 3
+                            RedbeanButton { compact: true; label: "−"; accessibleName: "Volume down"; onTriggered: root.runAction("audio.volume_down") }
+                            RedbeanButton { compact: true; Layout.fillWidth: true; label: root.volume < 0 ? "Volume" : (root.muted ? "Muted" : root.volume + "%"); onTriggered: root.runAction("audio.toggle_mute") }
+                            RedbeanButton { compact: true; label: "+"; accessibleName: "Volume up"; onTriggered: root.runAction("audio.volume_up") }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 3
+                            RedbeanButton { compact: true; label: "−"; accessibleName: "Brightness down"; onTriggered: root.runAction("display.brightness_down") }
+                            Text { text: "Brightness"; color: "#cfe0dc"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true }
+                            RedbeanButton { compact: true; label: "+"; accessibleName: "Brightness up"; onTriggered: root.runAction("display.brightness_up") }
+                        }
+                    }
+
+                    // Alerts (replace places while open)
+                    ColumnLayout {
+                        visible: root.alertsOpen
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        clip: true
-                        contentHeight: noticeColumn.implicitHeight
-                        Column {
-                            id: noticeColumn
-                            width: parent.width
-                            spacing: 6
-                            Text {
-                                visible: notifications.trackedNotifications.values.length === 0
-                                text: "No unread notifications"
-                                color: "#b2c6c2"
-                                font.pixelSize: 12
-                            }
-                            Repeater {
-                                model: notifications.trackedNotifications
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    readonly property var notice: modelData
-                                    width: noticeColumn.width
-                                    height: noticeBody.implicitHeight + 44
-                                    radius: 9
-                                    color: "#273941"
-                                    Column {
-                                        id: noticeBody
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        anchors.margins: 10
-                                        spacing: 5
-                                        Text { width: parent.width - 20; text: notice.appName + ": " + notice.summary; textFormat: Text.PlainText; color: "#f2f8f5"; font.pixelSize: 12; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                                        Text { width: parent.width - 20; text: notice.body; textFormat: Text.PlainText; color: "#b2c6c2"; font.pixelSize: 11; wrapMode: Text.Wrap; visible: text.length > 0 }
-                                    }
-                                    RedbeanButton {
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        anchors.margins: 5
-                                        label: "Dismiss"
-                                        compact: true
-                                        onTriggered: notice.dismiss()
+                        spacing: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text { text: "Notifications"; color: "#78c7bd"; font.pixelSize: 12; font.weight: Font.Bold; Layout.fillWidth: true; Layout.leftMargin: 6 }
+                            RedbeanButton { label: "Back"; compact: true; onTriggered: root.alertsOpen = false }
+                        }
+                        Flickable {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            contentHeight: noticeColumn.implicitHeight
+                            Column {
+                                id: noticeColumn
+                                width: parent.width
+                                spacing: 6
+                                Text {
+                                    visible: notifications.trackedNotifications.values.length === 0
+                                    text: "No unread notifications"
+                                    color: "#b2c6c2"
+                                    font.pixelSize: 12
+                                }
+                                Repeater {
+                                    model: notifications.trackedNotifications
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property var notice: modelData
+                                        width: noticeColumn.width
+                                        height: noticeBody.implicitHeight + 44
+                                        radius: 9
+                                        color: "#273941"
+                                        Column {
+                                            id: noticeBody
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.top: parent.top
+                                            anchors.margins: 10
+                                            spacing: 5
+                                            Text { width: parent.width - 20; text: notice.appName + ": " + notice.summary; textFormat: Text.PlainText; color: "#f2f8f5"; font.pixelSize: 12; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                                            Text { width: parent.width - 20; text: notice.body; textFormat: Text.PlainText; color: "#b2c6c2"; font.pixelSize: 11; wrapMode: Text.Wrap; visible: text.length > 0 }
+                                        }
+                                        RedbeanButton {
+                                            anchors.right: parent.right
+                                            anchors.bottom: parent.bottom
+                                            anchors.margins: 5
+                                            label: "Dismiss"
+                                            compact: true
+                                            onTriggered: notice.dismiss()
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
-            }
-            Rectangle { Layout.fillWidth: true; height: 1; color: "#3a5052" }
-            Flickable {
-                Layout.fillWidth: true
-                implicitHeight: 42
-                clip: true
-                contentWidth: quickRow.implicitWidth
-                contentHeight: height
-                flickableDirection: Flickable.HorizontalFlick
-                Row {
-                    id: quickRow
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 5
-                    Repeater {
-                        model: root.quickActions
-                        delegate: RedbeanButton {
-                            required property var modelData
-                            label: modelData.label
-                            compact: true
-                            onTriggered: root.runAction(modelData.id)
+
+                    Item { Layout.fillHeight: !root.alertsOpen }
+
+                    // Power: Win7-style Shut down + options
+                    ColumnLayout {
+                        id: powerBox
+                        property bool open: false
+                        Layout.fillWidth: true
+                        spacing: 3
+                        visible: menu.windowsMode
+                        Connections { target: root; function onMenuOpenChanged() { powerBox.open = false } }
+                        ColumnLayout {
+                            visible: powerBox.open
+                            Layout.fillWidth: true
+                            spacing: 2
+                            RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Lock"; onTriggered: root.runAction("session.lock", undefined, true) }
+                            RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Log out"; onTriggered: root.runAction("session.logout", undefined, true) }
+                            RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Restart"; onTriggered: root.runAction("session.restart", undefined, true) }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            RedbeanButton { Layout.fillWidth: true; label: "Shut down"; emphasized: true; onTriggered: root.runAction("session.shutdown", undefined, true) }
+                            RedbeanButton { label: powerBox.open ? "▾" : "▸"; accessibleName: "Power options"; onTriggered: powerBox.open = !powerBox.open }
                         }
                     }
                 }
             }
+
+            // Flow mode keeps power + mode controls in a slim footer
             RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                RedbeanButton { label: "Files"; iconName: "system-file-manager"; onTriggered: root.runAction("launcher.files", undefined, true) }
-                RedbeanButton { label: "Zenkai"; emphasized: true; iconName: "system-search"; onTriggered: root.runAction("launcher.zenkai", undefined, true) }
+                visible: !menu.windowsMode && !root.alertsOpen
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 }
+                spacing: 4
+                RedbeanButton { compact: true; label: "Windows mode"; onTriggered: root.changeMode() }
+                RedbeanButton { compact: true; label: "Alerts " + notifications.trackedNotifications.values.length; onTriggered: root.alertsOpen = true }
                 Item { Layout.fillWidth: true }
-                RedbeanButton { label: "Lock"; onTriggered: root.runAction("session.lock", undefined, true) }
-                RedbeanButton { label: "Log out"; onTriggered: root.runAction("session.logout", undefined, true) }
-                RedbeanButton { label: "Restart"; onTriggered: root.runAction("session.restart", undefined, true) }
-                RedbeanButton { label: "Shutdown"; onTriggered: root.runAction("session.shutdown", undefined, true) }
+                RedbeanButton { compact: true; label: "Lock"; onTriggered: root.runAction("session.lock", undefined, true) }
+                RedbeanButton { compact: true; label: "Log out"; onTriggered: root.runAction("session.logout", undefined, true) }
+                RedbeanButton { compact: true; label: "Restart"; onTriggered: root.runAction("session.restart", undefined, true) }
+                RedbeanButton { compact: true; label: "Shut down"; emphasized: true; onTriggered: root.runAction("session.shutdown", undefined, true) }
             }
         }
     }

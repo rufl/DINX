@@ -352,6 +352,11 @@ ShellRoot {
                 dark: root.darkTheme
                 rounded: root.roundedCorners
                 onTriggered: root.runAction("audio.toggle_mute")
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.MiddleButton
+                    onClicked: root.runAction("system.audio")
+                }
                 WheelHandler {
                     onWheel: event => {
                         if (event.angleDelta.y > 0) root.runAction("audio.volume_up")

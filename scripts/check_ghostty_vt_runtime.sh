@@ -21,6 +21,7 @@ done
 grep -Fqx 'pkgname=ghostty-vt-runtime' "$pkgbuild" || fail 'package name is not ghostty-vt-runtime'
 grep -Fq "makedepends=('zig>=0.17'" "$pkgbuild" || fail 'zig is not declared as a build dependency for source extraction'
 grep -Fq "conflicts=('ghostty')" "$pkgbuild" || fail 'runtime package does not prevent coexistence with the full terminal'
+grep -Fq 'zig build -Doptimize=ReleaseSafe -Demit-lib-vt' "$pkgbuild" || fail 'VT runtime is not built from the Ghostty source'
 grep -Fq 'cp -a "$library" "$pkgdir/usr/lib/"' "$pkgbuild" || fail 'VT shared library is not staged into the runtime package'
 grep -Fq 'zig-out/include/ghostty' "$pkgbuild" || fail 'VT headers are not staged from zig build output'
 grep -Fq 'usr/share/licenses/ghostty-vt-runtime/LICENSE' "$pkgbuild" || fail 'upstream license is not staged'

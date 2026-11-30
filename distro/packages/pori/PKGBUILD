@@ -6,7 +6,7 @@ source_env="$startdir/source.env"
 : "${PORI_REPOSITORY:?missing PORI_REPOSITORY}"
 : "${PORI_SOURCE_SHA256:?missing PORI_SOURCE_SHA256}"
 pkgver="$PORI_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='Pori dinit mount and disk manager'
 arch=('x86_64')
 url="$PORI_REPOSITORY"

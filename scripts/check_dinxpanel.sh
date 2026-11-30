@@ -13,17 +13,19 @@ profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 workflow="$root/.github/workflows/p0-iso.yml"
 builder="$root/scripts/build-iso-container.sh"
 bluetooth_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-bluetooth-manager"
+theme_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-set-theme"
+desktop_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-pcmanfm-desktop"
 fail() {
   printf 'check_dinxpanel: %s\n' "$*" >&2
   exit 1
 }
 
-for path in "$pkgbuild" "$frontend" "$optional_packages" "$kernels" "$desktop" "$readme" "$profile" "$workflow"; do
+for path in "$pkgbuild" "$frontend" "$optional_packages" "$kernels" "$desktop" "$readme" "$profile" "$workflow" "$theme_helper" "$desktop_helper"; do
   [[ -r "$path" ]] || fail "missing $path"
 done
 
 grep -Fqx 'pkgname=dinxpanel' "$pkgbuild" || fail 'PKGBUILD package name is not dinxpanel'
-grep -Fq 'depends=(gtk4 libadwaita dinitui pacman deetty nano inxi nm-connection-editor blueman pwvucontrol qt6ct firewalld firewall-config firewalld-dinit octopi brightnessctl swaylock wdisplays)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
+grep -Fq 'depends=(gtk4 libadwaita dinitui pacman deetty nano inxi nm-connection-editor blueman pwvucontrol qt6ct firewalld firewall-config firewalld-dinit brightnessctl swaylock wdisplays tuxmanager pcmanfm-qt pori gparted file-roller networkmanager pipewire usbutils upower elogind)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
 grep -Fq 'zig_target_flags=(-Dcpu=baseline)' "$pkgbuild" \
   || fail 'DINXPanel build target must be generic x86_64 GNU/Linux'
 grep -Fq 'zig build "${zig_target_flags[@]}" -Doptimize=ReleaseSafe' "$pkgbuild" \
@@ -37,12 +39,39 @@ grep -Fqx 'Name[pt_BR]=Central de Controle' "$desktop" || fail 'localized deskto
 grep -Fq 'Icon=org.dinx.DinxPanel' "$desktop" || fail 'desktop icon is missing'
 grep -Fq '    - dinxpanel' "$profile" || fail 'DINX profile does not install dinxpanel'
 [[ -x "$bluetooth_helper" ]] || fail "desktop helper is missing or not executable: $bluetooth_helper"
-sh -n "$bluetooth_helper" || fail "desktop helper has invalid shell syntax: $bluetooth_helper"
+[[ -x "$theme_helper" && -x "$desktop_helper" ]] || fail 'appearance helpers are missing or not executable'
+sh -n "$bluetooth_helper" "$theme_helper" "$desktop_helper" || fail 'DINX desktop helper has invalid shell syntax'
 grep -Fq 'build_package dinxpanel' "$builder" || fail 'ISO builder does not build dinxpanel'
-for button in 'GPU drivers' 'Install GPU plan' 'Network' 'Bluetooth' 'Dinit services' 'Firewall' 'Display' 'Check upgrades' 'PaintFE' 'Package manager' 'Install CUPS' 'Kernel installer' 'Brightness down' 'Brightness up' 'Lock screen'; do
+pori_build_line=$(grep -nF 'build_package pori' "$builder" | head -n1 | cut -d: -f1) || fail 'ISO builder does not build pori'
+tuxmanager_build_line=$(grep -nF 'build_package tuxmanager' "$builder" | head -n1 | cut -d: -f1) || fail 'ISO builder does not build tuxmanager'
+panel_build_line=$(grep -nF 'build_package dinxpanel' "$builder" | head -n1 | cut -d: -f1) || fail 'ISO builder does not build dinxpanel'
+(( pori_build_line < panel_build_line && tuxmanager_build_line < panel_build_line )) \
+  || fail 'ISO builder installs DINXPanel before its system-tool runtime dependencies'
+for button in 'GPU drivers' 'Install GPU plan' 'Network' 'Bluetooth' 'Dinit services' 'Firewall' 'Display' 'Check upgrades' 'Install CUPS' 'Install kernel' 'Brightness down' 'Brightness up' 'Lock screen' 'System monitor' 'File manager' 'PCManFM desktop preferences' 'Disks & mounts' 'Partition editor' 'Archive manager' 'Session diagnostics' 'Hardware qualification report' 'USB devices' 'Network diagnostics' 'Audio diagnostics' 'Power & battery status' 'Suspend' 'Restart' 'Power off' 'DINX tools' 'Open Deetty' 'Open Dintor' 'Refresh DINX Dock' 'Apply dark session theme' 'Apply light session theme' 'Choose wallpaper' 'Show desktop icons' 'Hide desktop icons'; do
   grep -Fq "$button" "$frontend" || fail "DINXPanel button is missing: $button"
 done
-grep -Fq 'gtk_label_new("System control center")' "$frontend" || fail 'DINXPanel cleaned heading is missing'
+grep -Fq 'gtk_label_new("Control Panel")' "$frontend" || fail 'DINXPanel cleaned heading is missing'
+grep -Fq 'gtk_list_box_new' "$frontend" || fail 'DINXPanel left navigation is missing'
+grep -Fq 'gtk_stack_new' "$frontend" || fail 'DINXPanel right content stack is missing'
+grep -Fq 'gtk_stack_add_titled' "$frontend" || fail 'DINXPanel content pages are missing'
+grep -Fq 'dinx-sidebar' "$frontend" || fail 'DINXPanel sidebar styling is missing'
+grep -Fq 'dinx-page' "$frontend" || fail 'DINXPanel page styling is missing'
+grep -Fq 'gtk_search_entry_new' "$frontend" || fail 'DINXPanel settings search is missing'
+grep -Fq 'onNavigationSearchChanged' "$frontend" || fail 'DINXPanel settings search callback is missing'
+grep -Fq 'No matching settings' "$frontend" || fail 'DINXPanel empty search state is missing'
+grep -Fq 'onRedbeanSettingsClicked' "$frontend" || fail 'Redbean persistence action is missing'
+grep -Fq '.config/dinx/redbean.json' "$frontend" || fail 'Redbean settings path is missing'
+grep -Fq 'onDockRefreshClicked' "$frontend" || fail 'DINX Dock refresh action is missing'
+grep -Fq 'pkill", "-HUP", "dinx-dock' "$frontend" || fail 'DINX Dock refresh does not use the fixed signal argv'
+grep -Fq 'onKwmConfigClicked' "$frontend" || fail 'KWM persistence action is missing'
+grep -Fq '.config/kwm/config.zon' "$frontend" || fail 'KWM settings path is missing'
+grep -Fq 'dinx-set-theme' "$frontend" || fail 'persistent session theme action is missing'
+grep -Fq 'dinx-pcmanfm-desktop' "$frontend" || fail 'persistent PCManFM desktop toggle is missing'
+grep -Fq 'gtk_file_dialog_open' "$frontend" || fail 'wallpaper chooser is missing'
+grep -Fq '"pcmanfm-qt", "-w"' "$frontend" || fail 'wallpaper action does not use PCManFM-Qt'
+grep -Fq 'dinx-sync-session-theme' "$frontend" || fail 'session theme refresh action is missing'
+grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK' "$frontend" || fail 'DINXPanel dark mode is missing'
+grep -Fq 'window.background { background-color: #0b0d12; }' "$frontend" || fail 'DINXPanel DINX dark background is missing'
 if grep -Fq 'YaST-inspired' "$frontend"; then
   fail 'DINXPanel still exposes the retired YaST-inspired subtitle'
 fi
@@ -52,6 +81,24 @@ if grep -Fq 'launch(&.{"wdisplays"})' "$frontend"; then
 fi
 grep -Fq 'launch(&.{"/usr/local/libexec/dinx-bluetooth-manager"})' "$frontend" || fail 'Bluetooth action does not use the DINX adapter-aware launcher'
 grep -Fq 'launch(&.{"firewall-config"})' "$frontend" || fail 'Firewall action does not launch firewall-config'
+grep -Fq 'launch(&.{"/usr/local/libexec/dinx-lock"})' "$frontend" || fail 'lock action does not use the DINX session helper'
+for direct_call in \
+  'launch(&.{"tux-manager"})' \
+  'launch(&.{"pcmanfm-qt"})' \
+  'launch(&.{"pori"})' \
+  'launch(&.{"gparted"})' \
+  'launch(&.{"file-roller"})'; do
+  grep -Fq "$direct_call" "$frontend" || fail "system tool action is missing: $direct_call"
+done
+grep -Fq 'requestPowerAction' "$frontend" || fail 'power actions do not use the confirmation flow'
+grep -Fq 'adw_alert_dialog_new' "$frontend" || fail 'power actions lack an Adwaita confirmation dialog'
+grep -Fq 'ADW_RESPONSE_DESTRUCTIVE' "$frontend" || fail 'destructive power response is not marked'
+for power_call in \
+  'launch(&.{ "loginctl", "suspend" })' \
+  'launch(&.{ "loginctl", "reboot" })' \
+  'launch(&.{ "loginctl", "poweroff" })'; do
+  grep -Fq "$power_call" "$frontend" || fail "power action is missing: $power_call"
+done
 grep -Fq 'dinitui_command = command' "$frontend" || fail 'GPU command is not retained for the asynchronous task'
 grep -Fq 'const argv = [_][]const u8{ "dinitui", task.dinitui_command }' "$frontend" || fail 'GPU workflow is not delegated through fixed dinitui argv'
 grep -Fq -- '--gpu-status' "$frontend" || fail 'GPU detection action is missing'
@@ -67,9 +114,13 @@ fi
 grep -Fq '"fwupdmgr", "refresh"' "$frontend" || fail 'fwupd metadata refresh is missing'
 grep -Fq '"fwupdmgr", "get-updates"' "$frontend" || fail 'firmware update discovery is missing'
 for terminal_call in \
-  '"paintfe"' \
-  '"octopi"' \
-  '"deetty", "-e", "inxi", "-GSC"'; do
+  '"deetty", "-e", "inxi", "-GSC"' \
+  '"deetty", "-e", "dinx-doctor"' \
+  '"deetty", "-e", "lsusb"' \
+  '"deetty", "-e", "nmcli", "device", "status"' \
+  '"deetty", "-e", "wpctl", "status"' \
+  '"deetty", "-e", "upower", "-d"' \
+  '"deetty", "-e", "dinx-alpha7-hardware-report"'; do
   grep -Fq "$terminal_call" "$frontend" || fail "terminal action does not use Deetty with fixed argv: $terminal_call"
 done
 if grep -Eq '"(foot|ghostty)"' "$frontend"; then
@@ -96,4 +147,4 @@ if grep -Eq '/bin/sh|systemctl|g_spawn_command_line' "$frontend" "$kernels"; the
   fail 'DINXPanel contains shell/systemd or command-line-string execution'
 fi
 
-printf 'dinxpanel_contract package=true shortcuts=true upgrades=true firmware=true optional_cups=true privilege_fallback=true gpu_bridge=true kernels=true argv_safe=true no_removal=true\n'
+printf 'dinxpanel_contract package=true shortcuts=true upgrades=true firmware=true search=true qualification_report=true system_tools=true diagnostics=true power=true confirmations=true privilege_fallback=true gpu_bridge=true kernels=true argv_safe=true shell_integrations=true appearance_controls=true wallpaper=true no_removal=true\n'

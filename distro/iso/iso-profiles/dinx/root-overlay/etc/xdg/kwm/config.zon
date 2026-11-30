@@ -11,6 +11,12 @@
         .{ .argv = .{ "deetty", "--hidden" } },
     },
 
+    // Let PCManFM-Qt render the Wayland desktop wallpaper and icons cleanly.
+    .background = null,
+
+    // Windows 11 / macOS click-to-focus stacking behavior.
+    .sloppy_focus = false,
+
     // Windows/macOS-style desktop: every managed client is placed in the
     // floating layout and stacked by focus order instead of being tiled.
     .default_layout = .float,
@@ -80,6 +86,87 @@
                         .pressed = .close,
                     },
                 },
+            },
+            // Super+Up / Alt+F10 — maximize/restore floating window (Windows 11 style)
+            .{
+                .keysym = "Up",
+                .modifiers = .{ .mod4 = true },
+                .event = .{
+                    .click = .{
+                        .pressed = .toggle_maximize,
+                    },
+                },
+            },
+            .{
+                .keysym = "F10",
+                .modifiers = .{ .mod1 = true },
+                .event = .{
+                    .click = .{
+                        .pressed = .toggle_maximize,
+                    },
+                },
+            },
+            // Super+Left / Super+Right — snap floating window to screen edges
+            .{
+                .keysym = "Left",
+                .modifiers = .{ .mod4 = true },
+                .event = .{
+                    .click = .{
+                        .pressed = .{
+                            .snap = .{ .edge = .left },
+                        },
+                    },
+                },
+            },
+            .{
+                .keysym = "Right",
+                .modifiers = .{ .mod4 = true },
+                .event = .{
+                    .click = .{
+                        .pressed = .{
+                            .snap = .{ .edge = .right },
+                        },
+                    },
+                },
+            },
+            // Super+Shift+F — toggle fullscreen
+            .{
+                .keysym = "f",
+                .modifiers = .{ .mod4 = true, .shift = true },
+                .event = .{
+                    .click = .{
+                        .pressed = .{
+                            .toggle_fullscreen = .{ .in_window = false },
+                        },
+                    },
+                },
+            },
+        },
+        // Pointer drag/resize for any floating window (in addition to CSD titlebars)
+        .pointer = .{
+            .{
+                .mode = "default",
+                .button = .left,
+                .modifiers = .{ .mod4 = true },
+                .event = .{ .pressed = .pointer_move },
+            },
+            .{
+                .mode = "default",
+                .button = .right,
+                .modifiers = .{ .mod4 = true },
+                .event = .{ .pressed = .pointer_resize },
+            },
+            .{
+                .mode = "default",
+                .button = .left,
+                .modifiers = .{ .mod1 = true },
+                .event = .{ .pressed = .pointer_move },
+            },
+            .{
+                .mode = "default",
+                .button = .right,
+                .modifiers = .{ .mod1 = true },
+                .event = .{ .pressed = .pointer_resize },
             },
         },
     },

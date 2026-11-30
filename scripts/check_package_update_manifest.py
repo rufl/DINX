@@ -10,19 +10,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / ".github/package-updates.json"
-# These pins are intentionally coupled to DINX's private source revision or toolchain,
-# or to an upstream that publishes no release tags / sits outside the polled hosts:
-# astal (Aylur/astal has zero git tags; frozen to the revision Morghulis pins in its
-# flake.lock) and appmenu-glib-translator (gitlab.com; the refresher's gitlab provider
-# targets gitlab.gnome.org only). octopi carries a 117-hunk DINX patch that rewrites its
-# qt-sudo elevation to pkexec/polkit (DINX ships no sudo) and a second source pinned to a
-# tagless alpm_octopi_utils commit; an automated version bump would orphan both, so it is
-# bumped deliberately like deetty, regenerating the patch in the same change.
+# These pins are intentionally coupled to DINX's private source revision or toolchain.
+# Octopi carries a reviewed DINX patch and a tagless alpm_octopi_utils source; automated
+# version bumps would orphan those changes, so it is bumped deliberately.
 # WIZP lean is pinned to a reviewed source commit because its Electrobun/CEF
 # ABI must remain aligned with the EuroOffice runtime.
 MANUAL_SOURCE_PINS = {
-    "appmenu-glib-translator",
-    "astal",
     "blender",
     "deetty",
     "dinx-gtk-themes",
@@ -132,7 +125,7 @@ def main() -> None:
                     fail(f"{name}: additional source {index} has invalid manifest refresh settings")
             elif not valid_release_template(additional_template):
                 fail(f"{name}: additional source {index} URL is not pinned to an HTTPS release")
-        if entry.get("provider") not in {"github", "codeberg", "gitlab", "zrythm", "kde"}:
+        if entry.get("provider") not in {"github", "codeberg", "gitlab", "kde"}:
             fail(f"{name}: unsupported provider")
         if entry.get("checksum") not in {"sha256", "blake2b"}:
             fail(f"{name}: unsupported checksum algorithm")

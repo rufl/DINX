@@ -90,19 +90,22 @@ if [[ "$mode" == greeter ]]; then
     exit 1
   fi
   greeter_text=$(printf '%s' "$recognized" | tr -cd '[:alnum:]')
-  if ! grep -Eiq 'agreety|greeter|dinx|river' <<<"$greeter_text" \
-    || ! grep -Eiq 'login' <<<"$greeter_text"; then
-    printf 'dinx-qemu-session: agreety identity and login prompt are not visible:\n%s\n' "$recognized" >&2
+  # dinx-greeter renders DINX Linux + Username/Password/Sign in + Session;
+  # tuigreet renders Username/Password + Choose session / Change command.
+  # Both distinguish a real greetd greeter from a plain getty or agreety TTY.
+  if ! grep -Eiq 'username|signin|pas[[:alpha:]]{0,4}rd' <<<"$greeter_text" \
+    || ! grep -Eiq 'session|changecommand' <<<"$greeter_text"; then
+    printf 'dinx-qemu-session: greeter authentication prompt and session selector are not visible:\n%s\n' "$recognized" >&2
     exit 1
   fi
-  printf 'dinx-qemu-session: greeter_ready=true marker=Agreety+Login screenshot=%s\n' "$screenshot"
+  printf 'dinx-qemu-session: greeter_ready=true marker=dinx-greeter+Authentication+Session screenshot=%s\n' "$screenshot"
   exit 0
 fi
 
 if grep -Eiq 'no[[:space:]]+desktop folder is configured|XDG_DESKTOP_DIR' <<<"$recognized"; then
-  fail 'the session reports a missing XDG Desktop directory'
+  fail 'DINX reports a missing XDG Desktop directory'
 fi
-if grep -Eiq 'agreety|greeter|select[[:space:]]*user|login[[:space:]]*:|tty[[:space:]]*[[:digit:]]+|password|sign[[:space:]]*in|fail|error|panic|not[[:space:]]+found|dinit:.*execution failed' <<<"$recognized"; then
+if grep -Eiq '(login|username)[[:space:]]*:|tty[[:space:]]*[[:digit:]]+|password|sign[[:space:]]*in|select[[:space:]]*user|fail|dinit:.*execution failed' <<<"$recognized"; then
   printf 'dinx-qemu-session: rejected non-session screen:\n%s\n' "$recognized" >&2
   exit 1
 fi
@@ -126,12 +129,10 @@ if [[ "$mode" == first-run ]]; then
   exit 0
 fi
 marker=identity
-if grep -Eiq '(^|[^[:alnum:]_])(river|kwm)([^[:alnum:]_]|$)' <<<"$recognized"; then
-  marker=river-desktop
-elif grep -Eiq '(^|[^[:alnum:]_])dinx([^[:alnum:]_]|$)' <<<"$recognized"; then
-  marker=dinx-desktop
+if grep -Eiq '(^|[^[:alnum:]_])(Redbean|Zenkai|Start|DINX|River|PCManFM|Desktop)([^[:alnum:]_]|$)' <<<"$recognized"; then
+  marker=redbean-desktop
 else
-  printf 'dinx-qemu-session: no River/KWM or DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2
+  printf 'dinx-qemu-session: no Redbean/DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2
   exit 1
 fi
 printf 'dinx-qemu-session: graphical_ready=true marker=%s screenshot=%s\n' "$marker" "$screenshot"

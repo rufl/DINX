@@ -5,8 +5,15 @@ const optional_packages = @import("optional_packages.zig");
 
 const allocator = std.heap.c_allocator;
 
+const PowerAction = enum {
+    sleep,
+    reboot,
+    poweroff,
+};
+
 const App = struct {
     application: *c.AdwApplication,
+    window: *c.AdwApplicationWindow = undefined,
     io: std.Io,
     home: []const u8,
     live_session: bool,
@@ -15,17 +22,21 @@ const App = struct {
     output_view: *c.GtkTextView = undefined,
     status_label: *c.GtkLabel = undefined,
     spinner: *c.GtkSpinner = undefined,
+    navigation: *c.GtkListBox = undefined,
+    navigation_count: usize = 0,
+    navigation_empty: *c.GtkLabel = undefined,
+    stack: *c.GtkStack = undefined,
     window_ready: bool = false,
     kernel_status_loaded: bool = false,
     kernel_status_completed: bool = false,
     smoke: bool = false,
     busy: bool = false,
     active_tasks: usize = 0,
+    pending_power_action: PowerAction = .sleep,
 
     fn init(application: *c.AdwApplication, io: std.Io, home: []const u8, smoke: bool, live_session: bool) App {
         return .{ .application = application, .io = io, .home = home, .smoke = smoke, .live_session = live_session };
     }
-
 
     fn buildWindow(self: *App) void {
         if (self.window_ready) return;
@@ -33,108 +44,227 @@ const App = struct {
 
         const window_widget = c.adw_application_window_new(@ptrCast(self.application)) orelse return;
         const window: *c.AdwApplicationWindow = @ptrCast(window_widget);
-        c.gtk_window_set_title(@ptrCast(window), "DINXPanel");
-        c.gtk_window_set_default_size(@ptrCast(window), 1080, 760);
+        self.window = window;
+        c.gtk_window_set_title(@ptrCast(window), "DINX Control Panel");
+        c.gtk_window_set_default_size(@ptrCast(window), 1180, 780);
         c.gtk_window_set_resizable(@ptrCast(window), 1);
 
         const toolbar = c.adw_toolbar_view_new() orelse return;
         const header = c.adw_header_bar_new() orelse return;
         c.adw_header_bar_set_show_title(@ptrCast(header), 1);
         c.adw_toolbar_view_add_top_bar(@ptrCast(toolbar), @ptrCast(header));
-        const title = c.gtk_label_new("DINXPanel") orelse return;
+        const title = c.gtk_label_new("Control Panel") orelse return;
         c.gtk_widget_add_css_class(title, "title-2");
         c.adw_header_bar_set_title_widget(@ptrCast(header), title);
-
         const refresh = c.gtk_button_new_with_label("Refresh") orelse return;
-        c.gtk_widget_set_tooltip_text(refresh, "Refresh kernel status");
+        c.gtk_widget_set_tooltip_text(refresh, "Refresh kernel and device status");
         connect(refresh, "clicked", &onRefreshClicked, self);
         c.adw_header_bar_pack_end(@ptrCast(header), refresh);
 
-        const scroll = c.gtk_scrolled_window_new() orelse return;
-        c.gtk_scrolled_window_set_policy(@ptrCast(scroll), c.GTK_POLICY_NEVER, c.GTK_POLICY_AUTOMATIC);
-        const content = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 0) orelse return;
-        c.gtk_widget_set_margin_start(content, 24);
-        c.gtk_widget_set_margin_end(content, 24);
-        c.gtk_widget_set_margin_top(content, 20);
-        c.gtk_widget_set_margin_bottom(content, 24);
+        const shell = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 0) orelse return;
+        c.gtk_widget_add_css_class(shell, "dinx-shell");
 
-        const heading = c.gtk_label_new("System control center") orelse return;
-        c.gtk_label_set_xalign(@ptrCast(heading), 0.0);
-        c.gtk_widget_add_css_class(heading, "title-1");
-        c.gtk_widget_set_margin_bottom(heading, 18);
-        c.gtk_box_append(@ptrCast(content), heading);
+        const sidebar = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 0) orelse return;
+        c.gtk_widget_set_size_request(sidebar, 236, -1);
+        c.gtk_widget_add_css_class(sidebar, "dinx-sidebar");
+        const brand = c.gtk_label_new("DINX") orelse return;
+        c.gtk_label_set_xalign(@ptrCast(brand), 0.0);
+        c.gtk_widget_add_css_class(brand, "dinx-brand");
+        c.gtk_widget_set_margin_start(brand, 20);
+        c.gtk_widget_set_margin_top(brand, 20);
+        c.gtk_widget_set_margin_bottom(brand, 4);
+        c.gtk_box_append(@ptrCast(sidebar), brand);
+        const sidebar_hint = c.gtk_label_new("System settings") orelse return;
+        c.gtk_label_set_xalign(@ptrCast(sidebar_hint), 0.0);
+        c.gtk_widget_add_css_class(sidebar_hint, "dim-label");
+        c.gtk_widget_set_margin_start(sidebar_hint, 20);
+        c.gtk_widget_set_margin_bottom(sidebar_hint, 16);
+        c.gtk_box_append(@ptrCast(sidebar), sidebar_hint);
 
-        appendSectionTitle(content, "Hardware");
-        const hardware = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8) orelse return;
-        c.gtk_box_append(@ptrCast(hardware), makeButton("GPU drivers", "Detect and install fixed AMD, Intel, or NVIDIA Artix driver plans", &onGpuDetectClicked, self));
-        c.gtk_box_append(@ptrCast(hardware), makeButton("Install GPU plan", "Install the detected fixed GPU driver plan", &onGpuInstallClicked, self));
-        c.gtk_box_append(@ptrCast(hardware), makeButton("Display", "Open DINX display setup; closing it saves the Shikane profile", &onDisplayClicked, self));
-        c.gtk_box_append(@ptrCast(hardware), makeButton("Hardware info", "Open the read-only inxi hardware report", &onHardwareClicked, self));
-        c.gtk_box_append(@ptrCast(content), hardware);
+        const navigation_search = c.gtk_search_entry_new() orelse return;
+        c.gtk_widget_set_margin_start(navigation_search, 12);
+        c.gtk_widget_set_margin_end(navigation_search, 12);
+        c.gtk_widget_set_margin_bottom(navigation_search, 12);
+        c.gtk_search_entry_set_placeholder_text(@ptrCast(navigation_search), "Search settings");
+        c.gtk_widget_set_tooltip_text(navigation_search, "Filter DINXPanel settings pages");
+        connect(navigation_search, "search-changed", &onNavigationSearchChanged, self);
+        c.gtk_box_append(@ptrCast(sidebar), navigation_search);
 
-        appendSectionTitle(content, "Desktop and devices");
-        const desktop = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8) orelse return;
-        c.gtk_box_append(@ptrCast(desktop), makeButton("Network", "Open NetworkManager connection editor", &onNetworkClicked, self));
-        c.gtk_box_append(@ptrCast(desktop), makeButton("Bluetooth", "Open Blueman device manager", &onBluetoothClicked, self));
-        c.gtk_box_append(@ptrCast(desktop), makeButton("Audio", "Open PipeWire volume controls", &onAudioClicked, self));
-        c.gtk_box_append(@ptrCast(desktop), makeButton("Brightness down", "Lower display brightness by 5 percent", &onBrightnessDownClicked, self));
-        c.gtk_box_append(@ptrCast(desktop), makeButton("Brightness up", "Raise display brightness by 5 percent", &onBrightnessUpClicked, self));
-        if (!self.live_session) {
-            c.gtk_box_append(@ptrCast(desktop), makeButton("Lock screen", "Lock the DINX session immediately", &onLockClicked, self));
-        }
-        c.gtk_box_append(@ptrCast(desktop), makeButton("Qt appearance", "Open Qt6 appearance settings", &onQtClicked, self));
-        c.gtk_box_append(@ptrCast(content), desktop);
+        const navigation = c.gtk_list_box_new() orelse return;
+        self.navigation = @ptrCast(navigation);
+        c.gtk_list_box_set_selection_mode(@ptrCast(navigation), c.GTK_SELECTION_SINGLE);
+        c.gtk_widget_add_css_class(navigation, "dinx-navigation");
+        connect(navigation, "row-selected", &onNavigationRowSelected, self);
+        const nav_items = [_]struct { name: [*:0]const u8, label: [*:0]const u8 }{
+            .{ .name = "overview", .label = "Overview" },
+            .{ .name = "redbean", .label = "Redbean shell" },
+            .{ .name = "appearance", .label = "Appearance" },
+            .{ .name = "compositor", .label = "Compositor & windows" },
+            .{ .name = "displays", .label = "Displays" },
+            .{ .name = "devices", .label = "Devices" },
+            .{ .name = "network", .label = "Network" },
+            .{ .name = "audio", .label = "Audio" },
+            .{ .name = "hardware", .label = "Hardware" },
+            .{ .name = "system", .label = "System tools" },
+            .{ .name = "tools", .label = "DINX tools" },
+            .{ .name = "session", .label = "Session" },
+            .{ .name = "power", .label = "Power" },
+        };
+        self.navigation_count = nav_items.len;
+        for (nav_items) |item| appendNavigationRow(navigation, item.name, item.label);
+        c.gtk_box_append(@ptrCast(sidebar), navigation);
+        const navigation_empty = c.gtk_label_new("No matching settings") orelse return;
+        self.navigation_empty = @ptrCast(navigation_empty);
+        c.gtk_label_set_xalign(@ptrCast(navigation_empty), 0.0);
+        c.gtk_widget_add_css_class(navigation_empty, "dim-label");
+        c.gtk_widget_set_margin_start(navigation_empty, 20);
+        c.gtk_widget_set_margin_top(navigation_empty, 8);
+        c.gtk_widget_set_visible(navigation_empty, 0);
+        c.gtk_box_append(@ptrCast(sidebar), navigation_empty);
+        c.gtk_box_append(@ptrCast(shell), sidebar);
 
-        appendSectionTitle(content, "DINX services and compositor");
-        const services = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8) orelse return;
-        c.gtk_box_append(@ptrCast(services), makeButton("Dinit services", "Open DinitUI service and profile manager", &onServicesClicked, self));
-        c.gtk_box_append(@ptrCast(services), makeButton("Firewall", "Manage network access with Firewalld", &onFirewallClicked, self));
-        c.gtk_box_append(@ptrCast(content), services);
+        const right = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 0) orelse return;
+        c.gtk_widget_set_hexpand(right, 1);
+        const page_scroll = c.gtk_scrolled_window_new() orelse return;
+        c.gtk_scrolled_window_set_policy(@ptrCast(page_scroll), c.GTK_POLICY_NEVER, c.GTK_POLICY_AUTOMATIC);
+        c.gtk_widget_set_vexpand(page_scroll, 1);
+        const stack = c.gtk_stack_new() orelse return;
+        self.stack = @ptrCast(stack);
+        c.gtk_widget_set_hexpand(stack, 1);
+        c.gtk_widget_set_vexpand(stack, 1);
 
-        appendSectionTitle(content, "Updates and firmware");
-        const updates = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8) orelse return;
-        c.gtk_box_append(@ptrCast(updates), makeButton("Check upgrades", "Refresh package and firmware metadata, then show available upgrades without installing them", &onUpgradeCheckClicked, self));
-        c.gtk_box_append(@ptrCast(updates), makeButton("PaintFE", "Open PaintFE raster image editor", &onPaintfeClicked, self));
-        c.gtk_box_append(@ptrCast(updates), makeButton("Package manager", "Open Octopi, the graphical pacman/AUR package manager", &onOctopiClicked, self));
-        c.gtk_box_append(@ptrCast(content), updates);
+        const overview = makePage("Overview", "Quiet, fixed-argv controls for the DINX session.");
+        appendAction(overview, "Open Redbean", "Open the Redbean shell surface", &onRedbeanClicked, self);
+        appendAction(overview, "Display setup", "Open display layout and persist the DINX Shikane profile", &onDisplayClicked, self);
+        appendAction(overview, "Network connections", "Manage NetworkManager connections", &onNetworkClicked, self);
+        appendAction(overview, "Audio controls", "Open PipeWire volume controls", &onAudioClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), overview, "overview", "Overview");
 
-        appendSectionTitle(content, "Optional packages");
-        const optional = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8) orelse return;
-        c.gtk_box_append(@ptrCast(optional), makeButton("Install CUPS", "Download and install optional CUPS printing support from the configured Artix repository", &onCupsInstallClicked, self));
-        c.gtk_box_append(@ptrCast(content), optional);
+        const redbean = makePage("Redbean shell", "Launcher, workspace, notification and application actions live in the Redbean surface.");
+        appendAction(redbean, "Open Redbean", "Open the Redbean shell surface", &onRedbeanClicked, self);
+        appendAction(redbean, "Edit Redbean settings", "Open the persisted Redbean mode and pin configuration", &onRedbeanSettingsClicked, self);
+        appendAction(redbean, "Open display layout", "Configure display placement used by the shell", &onDisplayClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), redbean, "redbean", "Redbean shell");
 
-        appendSectionTitle(content, "Kernel installer");
+        const appearance = makePage("Appearance", "DINX stays dark while preserving the active theme family's semantic accent and surfaces.");
+        appendAction(appearance, "Apply dark session theme", "Persist and apply the dark GTK and Qt session theme", &onDarkThemeClicked, self);
+        appendAction(appearance, "Apply light session theme", "Persist and apply the light GTK and Qt session theme", &onLightThemeClicked, self);
+        appendAction(appearance, "Choose wallpaper", "Choose an image and apply it through the PCManFM desktop manager", &onWallpaperClicked, self);
+        appendAction(appearance, "Show desktop icons", "Start the PCManFM desktop manager and persist desktop icons enabled", &onDesktopIconsOnClicked, self);
+        appendAction(appearance, "Hide desktop icons", "Stop the PCManFM desktop manager and persist desktop icons disabled", &onDesktopIconsOffClicked, self);
+        appendAction(appearance, "Qt appearance", "Open Qt6ct with the DINX palette", &onQtClicked, self);
+        appendAction(appearance, "Refresh session theme", "Reapply the saved DINX appearance to GTK and Qt", &onThemeRefreshClicked, self);
+
+        const compositor = makePage("Compositor & windows", "River owns the compositor; KWM owns tiling and KWIM owns input. Changes stay in the user's config.");
+        appendAction(compositor, "Edit KWM config", "Open the persistent KWM configuration", &onKwmConfigClicked, self);
+        appendAction(compositor, "DinitUI profiles", "Manage session service and performance profiles", &onServicesClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), compositor, "compositor", "Compositor & windows");
+
+        const displays = makePage("Displays", "Edit layouts with wdisplays and save them back into Shikane atomically.");
+        appendAction(displays, "Open display setup", "Configure and save the DINX display profile", &onDisplayClicked, self);
+        appendAction(displays, "Hardware report", "Inspect graphics devices and active drivers", &onHardwareClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), displays, "displays", "Displays");
+
+        const devices = makePage("Devices", "Common hardware controls without a resident daemon.");
+        appendAction(devices, "Bluetooth", "Open the adapter-aware Blueman launcher", &onBluetoothClicked, self);
+        appendAction(devices, "Brightness down", "Lower display brightness by five percent", &onBrightnessDownClicked, self);
+        appendAction(devices, "Brightness up", "Raise display brightness by five percent", &onBrightnessUpClicked, self);
+        appendAction(devices, "USB devices", "Inspect connected USB hardware", &onUsbClicked, self);
+        appendAction(devices, "Hardware report", "Open the read-only inxi hardware report", &onHardwareClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), devices, "devices", "Devices");
+
+        const network = makePage("Network", "NetworkManager and the DINX firewall remain separate, visible controls.");
+        appendAction(network, "Network connections", "Open NetworkManager connection editor", &onNetworkClicked, self);
+        appendAction(network, "Firewall", "Manage network access with Firewalld", &onFirewallClicked, self);
+        appendAction(network, "Network diagnostics", "Show NetworkManager device status in Deetty", &onNetworkDiagnosticsClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), network, "network", "Network");
+
+        const audio = makePage("Audio", "PipeWire volume and mute controls through the native DINX-friendly mixer.");
+        appendAction(audio, "Audio controls", "Open pwvucontrol", &onAudioClicked, self);
+        appendAction(audio, "Audio diagnostics", "Show PipeWire device and stream status in Deetty", &onAudioDiagnosticsClicked, self);
+        appendAction(audio, "Brightness down", "Lower display brightness by five percent", &onBrightnessDownClicked, self);
+        appendAction(audio, "Brightness up", "Raise display brightness by five percent", &onBrightnessUpClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), audio, "audio", "Audio");
+
+        const hardware = makePage("Hardware", "Driver plans are delegated to DinitUI; kernel installation never removes the running kernel.");
+        appendAction(hardware, "Detect GPU drivers", "Read the fixed AMD, Intel or NVIDIA driver plan", &onGpuDetectClicked, self);
+        appendAction(hardware, "Install GPU plan", "Install the detected fixed GPU driver plan", &onGpuInstallClicked, self);
         const kernel_row = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8) orelse return;
         const kernel_label = c.gtk_label_new("Kernel") orelse return;
         c.gtk_label_set_xalign(@ptrCast(kernel_label), 0.0);
-        c.gtk_widget_set_size_request(kernel_label, 120, -1);
+        c.gtk_widget_set_size_request(kernel_label, 110, -1);
         self.kernel_dropdown = @ptrCast(c.gtk_drop_down_new_from_strings(&kernel_strings) orelse return);
         c.gtk_widget_set_hexpand(@ptrCast(@alignCast(self.kernel_dropdown)), 1);
-        c.gtk_widget_set_tooltip_text(@ptrCast(@alignCast(self.kernel_dropdown)), "Install an additional fixed Artix kernel plus headers; DINX never removes the running kernel");
-        const kernel_install = makeButton("Install kernel", "Install the selected kernel and headers; reboot after installation", &onKernelInstallClicked, self);
+        c.gtk_widget_set_tooltip_text(@ptrCast(@alignCast(self.kernel_dropdown)), "Install a supported kernel and headers; DINX never removes the running kernel");
         c.gtk_box_append(@ptrCast(kernel_row), kernel_label);
         c.gtk_box_append(@ptrCast(kernel_row), @ptrCast(@alignCast(self.kernel_dropdown)));
-        c.gtk_box_append(@ptrCast(kernel_row), kernel_install);
-        c.gtk_box_append(@ptrCast(content), kernel_row);
+        c.gtk_box_append(@ptrCast(kernel_row), makeButton("Install kernel", "Install the selected kernel and headers; reboot after installation", &onKernelInstallClicked, self));
+        c.gtk_box_append(@ptrCast(hardware), kernel_row);
         self.kernel_status = @ptrCast(c.gtk_label_new("Kernel status unavailable") orelse return);
         c.gtk_label_set_xalign(self.kernel_status, 0.0);
         c.gtk_widget_add_css_class(@ptrCast(@alignCast(self.kernel_status)), "dim-label");
-        c.gtk_widget_set_margin_top(@ptrCast(@alignCast(self.kernel_status)), 6);
-        c.gtk_box_append(@ptrCast(content), @ptrCast(@alignCast(self.kernel_status)));
+        c.gtk_box_append(@ptrCast(hardware), @ptrCast(@alignCast(self.kernel_status)));
+        appendAction(hardware, "Hardware qualification report", "Open the read-only DINX hardware qualification report", &onHardwareQualificationClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), hardware, "hardware", "Hardware");
 
-        appendSectionTitle(content, "Operation output");
+        const system = makePage("System tools", "Common desktop utilities are one click away; privileged changes stay inside their native authorization flows.");
+        appendAction(system, "System monitor", "Open TuxManager for CPU, memory, disk, network and dinit service monitoring", &onMissionCenterClicked, self);
+        appendAction(system, "File manager", "Open the DINX PCManFM-Qt desktop and file manager", &onFileManagerClicked, self);
+        appendAction(system, "PCManFM desktop preferences", "Open PCManFM-Qt's desktop and wallpaper preferences", &onPcmanfmPreferencesClicked, self);
+        appendAction(system, "Disks & mounts", "Open Pori for removable media and mount management", &onPoriClicked, self);
+        appendAction(system, "Partition editor", "Open GParted for explicit disk partitioning", &onGpartedClicked, self);
+        appendAction(system, "Archive manager", "Open File Roller for archive operations", &onFileRollerClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), system, "system", "System tools");
+
+        const tools = makePage("DINX tools", "Native terminal, editor and shell integration without hidden command strings.");
+        appendAction(tools, "Open Deetty", "Open the DINX terminal emulator", &onDeettyClicked, self);
+        appendAction(tools, "Open Dintor", "Open the DINX text editor", &onDintorClicked, self);
+        appendAction(tools, "Edit Redbean settings", "Open the persisted Redbean mode and pin configuration", &onRedbeanSettingsClicked, self);
+        appendAction(tools, "Edit KWM config", "Open the persistent KWM configuration", &onKwmConfigClicked, self);
+        appendAction(tools, "Refresh DINX Dock", "Reload dock launchers after Redbean pin changes", &onDockRefreshClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), tools, "tools", "DINX tools");
+
+        const session = makePage("Session", "Read-only diagnostics and safe session actions for the running River/KWM desktop.");
+        if (!self.live_session) {
+            appendAction(session, "Lock screen", "Lock the installed DINX session", &onLockClicked, self);
+        }
+        appendAction(session, "Session diagnostics", "Open the read-only DINX doctor report in Deetty", &onDoctorClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), session, "session", "Session");
+
+        const power = makePage("Power", "Battery status and explicit session power actions. Destructive actions always require confirmation.");
+        appendAction(power, "Power & battery status", "Open the read-only UPower report in Deetty", &onPowerStatusClicked, self);
+        if (!self.live_session) {
+            appendAction(power, "Suspend", "Suspend the installed DINX session after confirmation", &onSuspendClicked, self);
+            appendAction(power, "Restart", "Restart the installed DINX session after confirmation", &onRebootClicked, self);
+            appendAction(power, "Power off", "Power off the installed DINX session after confirmation", &onPoweroffClicked, self);
+        }
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), power, "power", "Power");
+
+        const services = makePage("Services & updates", "Review first, then choose the explicit action. Missing optional tools stay visible in the output.");
+        appendAction(services, "Dinit services", "Open DinitUI service and profile manager", &onServicesClicked, self);
+        appendAction(services, "Check upgrades", "Refresh package and firmware metadata without installing", &onUpgradeCheckClicked, self);
+        appendAction(services, "Install CUPS", "Install optional printing support", &onCupsInstallClicked, self);
+        _ = c.gtk_stack_add_titled(@ptrCast(stack), services, "services", "Services & updates");
+
+        c.gtk_stack_set_visible_child_name(@ptrCast(stack), "overview");
+        c.gtk_scrolled_window_set_child(@ptrCast(page_scroll), stack);
+        c.gtk_box_append(@ptrCast(right), page_scroll);
+
         const output_scroll = c.gtk_scrolled_window_new() orelse return;
-        c.gtk_widget_set_size_request(output_scroll, -1, 240);
+        c.gtk_widget_set_size_request(output_scroll, -1, 150);
         self.output_view = @ptrCast(c.gtk_text_view_new() orelse return);
         c.gtk_text_view_set_editable(self.output_view, 0);
         c.gtk_text_view_set_cursor_visible(self.output_view, 0);
         c.gtk_text_view_set_monospace(self.output_view, 1);
         c.gtk_widget_add_css_class(@ptrCast(@alignCast(self.output_view)), "dinx-output");
         c.gtk_scrolled_window_set_child(@ptrCast(output_scroll), @ptrCast(@alignCast(self.output_view)));
-        c.gtk_box_append(@ptrCast(content), output_scroll);
+        c.gtk_box_append(@ptrCast(right), output_scroll);
 
         const footer = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 8) orelse return;
-        c.gtk_widget_set_margin_top(footer, 12);
+        c.gtk_widget_set_margin_start(footer, 18);
+        c.gtk_widget_set_margin_end(footer, 18);
+        c.gtk_widget_set_margin_top(footer, 8);
+        c.gtk_widget_set_margin_bottom(footer, 10);
         self.spinner = @ptrCast(c.gtk_spinner_new() orelse return);
         c.gtk_widget_set_size_request(@ptrCast(@alignCast(self.spinner)), 24, 24);
         self.status_label = @ptrCast(c.gtk_label_new("Ready") orelse return);
@@ -143,10 +273,10 @@ const App = struct {
         c.gtk_widget_add_css_class(@ptrCast(@alignCast(self.status_label)), "dim-label");
         c.gtk_box_append(@ptrCast(footer), @ptrCast(@alignCast(self.spinner)));
         c.gtk_box_append(@ptrCast(footer), @ptrCast(@alignCast(self.status_label)));
-        c.gtk_box_append(@ptrCast(content), footer);
+        c.gtk_box_append(@ptrCast(right), footer);
 
-        c.gtk_scrolled_window_set_child(@ptrCast(scroll), content);
-        c.adw_toolbar_view_set_content(@ptrCast(toolbar), scroll);
+        c.gtk_box_append(@ptrCast(shell), right);
+        c.adw_toolbar_view_set_content(@ptrCast(toolbar), shell);
         c.adw_application_window_set_content(window, toolbar);
         applyTheme();
         c.gtk_window_present(@ptrCast(window));
@@ -236,6 +366,33 @@ const App = struct {
         task.* = .{ .app = self, .kind = .upgrade_check };
         self.startAsync(task);
     }
+    fn requestPowerAction(self: *App, action: PowerAction) void {
+        self.pending_power_action = action;
+        const heading = switch (action) {
+            .sleep => "Suspend DINX?",
+            .reboot => "Restart DINX?",
+            .poweroff => "Power off DINX?",
+        };
+        const body = switch (action) {
+            .sleep => "The current session will be suspended.",
+            .reboot => "All applications will be closed and the session will restart.",
+            .poweroff => "All applications will be closed and the machine will power off.",
+        };
+        const confirm_label = switch (action) {
+            .sleep => "Suspend",
+            .reboot => "Restart",
+            .poweroff => "Power off",
+        };
+        const dialog = c.adw_alert_dialog_new(heading, body) orelse return;
+        const alert: *c.AdwAlertDialog = @ptrCast(dialog);
+        c.adw_alert_dialog_add_response(alert, "cancel", "Cancel");
+        c.adw_alert_dialog_add_response(alert, "confirm", confirm_label);
+        c.adw_alert_dialog_set_response_appearance(alert, "confirm", c.ADW_RESPONSE_DESTRUCTIVE);
+        c.adw_alert_dialog_set_default_response(alert, "cancel");
+        c.adw_alert_dialog_set_close_response(alert, "cancel");
+        connect(alert, "response", &onPowerResponse, self);
+        c.adw_dialog_present(dialog, @ptrCast(self.window));
+    }
 
     fn launch(self: *App, argv: []const []const u8) void {
         var child_argv: [16]?[*:0]u8 = undefined;
@@ -266,7 +423,6 @@ const App = struct {
         }
         self.setStatus("Control panel launched");
     }
-
 
     fn detectGpu(self: *App) void {
         self.runDinitUi("--gpu-status");
@@ -415,7 +571,7 @@ fn collectUpgradeReport(task: *AsyncTask) ![]u8 {
         // prints pending official-repo upgrades; it exits 0 whether or not
         // updates are pending. paru -Qu adds the AUR side. Both are read-only,
         // so the report never installs anything.
-        .{ .argv = &.{ "checkupdates" }, .label = "checkupdates", .no_action_ok = false },
+        .{ .argv = &.{"checkupdates"}, .label = "checkupdates", .no_action_ok = false },
         .{ .argv = &.{ "paru", "-Qu" }, .label = "paru -Qu", .no_action_ok = true },
         .{ .argv = &.{ "fwupdmgr", "refresh" }, .label = "fwupdmgr refresh", .no_action_ok = false },
         .{ .argv = &.{ "fwupdmgr", "get-updates" }, .label = "fwupdmgr get-updates", .no_action_ok = true },
@@ -553,13 +709,48 @@ const kernel_strings = [_:null]?[*:0]const u8{
     null,
 };
 
-fn appendSectionTitle(parent: *c.GtkWidget, text: [*:0]const u8) void {
-    const label = c.gtk_label_new(text) orelse return;
-    c.gtk_label_set_xalign(@ptrCast(label), 0.0);
-    c.gtk_widget_add_css_class(label, "heading");
-    c.gtk_widget_set_margin_top(label, 18);
-    c.gtk_widget_set_margin_bottom(label, 6);
-    c.gtk_box_append(@ptrCast(parent), label);
+fn makePage(title_text: [*:0]const u8, subtitle_text: [*:0]const u8) *c.GtkWidget {
+    const page = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 12) orelse return c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 0).?;
+    c.gtk_widget_add_css_class(page, "dinx-page");
+    c.gtk_widget_set_margin_start(page, 28);
+    c.gtk_widget_set_margin_end(page, 28);
+    c.gtk_widget_set_margin_top(page, 28);
+    c.gtk_widget_set_margin_bottom(page, 32);
+
+    const title = c.gtk_label_new(title_text) orelse return page;
+    c.gtk_label_set_xalign(@ptrCast(title), 0.0);
+    c.gtk_widget_add_css_class(title, "dinx-page-title");
+    c.gtk_box_append(@ptrCast(page), title);
+
+    const subtitle = c.gtk_label_new(subtitle_text) orelse return page;
+    c.gtk_label_set_xalign(@ptrCast(subtitle), 0.0);
+    c.gtk_label_set_wrap(@ptrCast(subtitle), 1);
+    c.gtk_widget_add_css_class(subtitle, "dinx-page-subtitle");
+    c.gtk_box_append(@ptrCast(page), subtitle);
+    return page;
+}
+
+fn appendAction(parent: *c.GtkWidget, label: [*:0]const u8, tooltip: [*:0]const u8, callback: anytype, app: *App) void {
+    const row = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 0) orelse return;
+    const button = makeButton(label, tooltip, callback, app);
+    c.gtk_widget_add_css_class(button, "dinx-action");
+    c.gtk_widget_set_hexpand(button, 1);
+    c.gtk_box_append(@ptrCast(row), button);
+    c.gtk_box_append(@ptrCast(parent), row);
+}
+
+fn appendNavigationRow(parent: *c.GtkWidget, name: [*:0]const u8, label: [*:0]const u8) void {
+    const row = c.gtk_list_box_row_new() orelse return;
+    c.gtk_widget_set_name(row, name);
+    c.gtk_widget_add_css_class(row, "dinx-nav-row");
+    const text = c.gtk_label_new(label) orelse return;
+    c.gtk_label_set_xalign(@ptrCast(text), 0.0);
+    c.gtk_widget_set_margin_start(text, 12);
+    c.gtk_widget_set_margin_end(text, 12);
+    c.gtk_widget_set_margin_top(text, 8);
+    c.gtk_widget_set_margin_bottom(text, 8);
+    c.gtk_list_box_row_set_child(@ptrCast(row), text);
+    c.gtk_list_box_append(@ptrCast(parent), row);
 }
 
 fn makeButton(label: [*:0]const u8, tooltip: [*:0]const u8, callback: anytype, app: *App) *c.GtkWidget {
@@ -569,8 +760,168 @@ fn makeButton(label: [*:0]const u8, tooltip: [*:0]const u8, callback: anytype, a
     return button;
 }
 
+fn onNavigationRowSelected(_: *c.GtkListBox, row: ?*c.GtkListBoxRow, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    const selected = row orelse return;
+    c.gtk_stack_set_visible_child_name(app.stack, c.gtk_widget_get_name(@ptrCast(selected)));
+}
+fn onNavigationSearchChanged(entry: *c.GtkSearchEntry, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    const query = std.mem.span(c.gtk_editable_get_text(@ptrCast(entry)));
+    var matched = false;
+    var index: c_int = 0;
+    while (index < @as(c_int, @intCast(app.navigation_count))) : (index += 1) {
+        const row = c.gtk_list_box_get_row_at_index(app.navigation, index) orelse continue;
+        const child = c.gtk_list_box_row_get_child(row) orelse continue;
+        const label = c.gtk_label_get_text(@ptrCast(child));
+        const visible = query.len == 0 or std.ascii.findIgnoreCase(std.mem.span(label), query) != null;
+        c.gtk_widget_set_visible(@ptrCast(row), if (visible) 1 else 0);
+        matched = matched or visible;
+    }
+}
+
 fn onActivate(_: *c.GApplication, data: ?*anyopaque) callconv(.c) void {
     asApp(data).buildWindow();
+}
+fn onRedbeanClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"redbean"});
+}
+
+fn onRedbeanSettingsClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "deetty", "-e", "dintor", ".config/dinx/redbean.json" });
+}
+
+fn onDeettyClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"deetty"});
+}
+
+fn onDintorClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"dintor"});
+}
+
+
+fn onDarkThemeClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "/usr/local/libexec/dinx-set-theme", "dark" });
+}
+
+fn onLightThemeClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "/usr/local/libexec/dinx-set-theme", "light" });
+}
+
+fn onWallpaperClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    const dialog = c.gtk_file_dialog_new() orelse {
+        app.setStatusError("Unable to open wallpaper chooser");
+        return;
+    };
+    c.gtk_file_dialog_set_title(dialog, "Choose DINX wallpaper");
+    c.gtk_file_dialog_set_accept_label(dialog, "Apply");
+    c.gtk_file_dialog_open(dialog, @ptrCast(app.window), null, @ptrCast(&onWallpaperSelected), app);
+}
+
+fn onWallpaperSelected(source: *c.GObject, result: *c.GAsyncResult, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    var error_value: ?*c.GError = null;
+    const dialog: *c.GtkFileDialog = @ptrCast(source);
+    const file = c.gtk_file_dialog_open_finish(dialog, result, &error_value);
+    if (file) |selected| {
+        defer c.g_object_unref(@ptrCast(selected));
+        if (c.g_file_get_path(selected)) |path| {
+            defer c.g_free(path);
+            app.launch(&.{ "pcmanfm-qt", "-w", std.mem.span(path), "--wallpaper-mode=crop" });
+        } else {
+            app.setStatusError("Selected wallpaper has no local path");
+        }
+    } else if (error_value) |error_ptr| {
+        if (c.g_error_matches(error_ptr, c.g_io_error_quark(), c.G_IO_ERROR_CANCELLED) == 0) {
+            app.setStatusError(std.mem.span(error_ptr.message));
+        }
+        c.g_error_free(error_ptr);
+    }
+    c.g_object_unref(@ptrCast(dialog));
+}
+
+fn onDesktopIconsOnClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "/usr/local/libexec/dinx-pcmanfm-desktop", "on" });
+}
+
+fn onDesktopIconsOffClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "/usr/local/libexec/dinx-pcmanfm-desktop", "off" });
+}
+
+fn onThemeRefreshClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"/usr/local/libexec/dinx-sync-session-theme"});
+}
+
+fn onPcmanfmPreferencesClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "pcmanfm-qt", "--desktop-pref" });
+}
+
+fn onKwmConfigClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "deetty", "-e", "dintor", ".config/kwm/config.zon" });
+}
+fn onDockRefreshClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "pkill", "-HUP", "dinx-dock" });
+}
+fn onMissionCenterClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"tux-manager"});
+}
+
+fn onFileManagerClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"pcmanfm-qt"});
+}
+
+fn onPoriClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"pori"});
+}
+
+fn onGpartedClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"gparted"});
+}
+
+fn onFileRollerClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"file-roller"});
+}
+
+fn onDoctorClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "deetty", "-e", "dinx-doctor" });
+}
+
+fn onUsbClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "deetty", "-e", "lsusb" });
+}
+
+fn onNetworkDiagnosticsClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "deetty", "-e", "nmcli", "device", "status" });
+}
+
+fn onAudioDiagnosticsClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "deetty", "-e", "wpctl", "status" });
+}
+fn onPowerStatusClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "deetty", "-e", "upower", "-d" });
+}
+
+fn onSuspendClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).requestPowerAction(.sleep);
+}
+
+fn onRebootClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).requestPowerAction(.reboot);
+}
+
+fn onPoweroffClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).requestPowerAction(.poweroff);
+}
+
+fn onPowerResponse(_: *c.AdwAlertDialog, response: [*:0]const u8, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    if (!std.mem.eql(u8, std.mem.span(response), "confirm")) return;
+    switch (app.pending_power_action) {
+        .sleep => app.launch(&.{ "loginctl", "suspend" }),
+        .reboot => app.launch(&.{ "loginctl", "reboot" }),
+        .poweroff => app.launch(&.{ "loginctl", "poweroff" }),
+    }
 }
 
 fn onRefreshClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
@@ -605,7 +956,7 @@ fn onBrightnessUpClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 }
 
 fn onLockClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "swaylock", "-f" });
+    asApp(data).launch(&.{"/usr/local/libexec/dinx-lock"});
 }
 
 fn onQtClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
@@ -616,7 +967,6 @@ fn onServicesClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).launch(&.{"dinitui"});
 }
 
-
 fn onFirewallClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).launch(&.{"firewall-config"});
 }
@@ -624,12 +974,8 @@ fn onUpgradeCheckClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).runUpgradeCheck();
 }
 
-fn onPaintfeClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "paintfe" });
-}
-
 fn onOctopiClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "octopi" });
+    asApp(data).launch(&.{"octopi"});
 }
 fn onCupsInstallClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).installCups();
@@ -641,6 +987,9 @@ fn onDisplayClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 
 fn onHardwareClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).launch(&.{ "deetty", "-e", "inxi", "-GSC" });
+}
+fn onHardwareQualificationClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{ "deetty", "-e", "dinx-alpha7-hardware-report" });
 }
 
 fn onKernelInstallClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
@@ -668,11 +1017,19 @@ fn applyTheme() void {
     const provider = c.gtk_css_provider_new() orelse return;
     defer c.g_object_unref(@ptrCast(provider));
     const css =
-        ".dinx-output { font-family: monospace; background: #0b0d12; color: #d7dde8; }\n" ++
-        "window, headerbar, toolbarview, scrolledwindow { background-color: #0b0d12; color: #d7dde8; border: none; }\n" ++
         "window.background { background-color: #0b0d12; }\n" ++
-        "button.suggested-action { background-color: #8fb8ff; color: #0b0d12; }\n" ++
-        "label.heading { color: #8fb8ff; font-weight: 700; }\n";
+        ".dinx-shell { background-color: #0b0d12; color: #d7dde8; }\n" ++
+        ".dinx-sidebar { background-color: #11151d; border-right: 1px solid #2b3547; }\n" ++
+        ".dinx-brand { color: #8fb8ff; font-size: 1.45rem; font-weight: 800; }\n" ++
+        ".dinx-navigation { background-color: transparent; padding: 0 8px; }\n" ++
+        ".dinx-nav-row { min-height: 42px; border-radius: 10px; margin: 2px 0; }\n" ++
+        ".dinx-nav-row:selected { background-color: #8fb8ff; color: #0b0d12; }\n" ++
+        ".dinx-nav-row:hover { background-color: #263249; }\n" ++
+        ".dinx-page { background-color: #0b0d12; }\n" ++
+        ".dinx-page-title { font-size: 1.6rem; font-weight: 700; }\n" ++
+        ".dinx-page-subtitle { color: #7f8a9c; margin-bottom: 12px; }\n" ++
+        "button.dinx-action { min-height: 40px; background-color: #8fb8ff; color: #0b0d12; }\n" ++
+        ".dinx-output { font-family: monospace; background: #0b0d12; color: #d7dde8; padding: 12px; }\n";
     c.gtk_css_provider_load_from_data(provider, css.ptr, @intCast(css.len));
     const display = c.gdk_display_get_default() orelse return;
     c.gtk_style_context_add_provider_for_display(display, @ptrCast(provider), c.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);

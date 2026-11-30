@@ -115,12 +115,12 @@ fn loadConfig(io: std.Io, arena: std.mem.Allocator, path: []const u8) Config {
     return std.json.parseFromSliceLeaky(Config, arena, source, .{ .ignore_unknown_fields = true }) catch .{};
 }
 fn panelTop(io: std.Io, arena: std.mem.Allocator, path: []const u8) bool {
-    if (path.len == 0) return false;
-    const dir = std.fs.path.dirname(path) orelse return false;
-    const appearance_path = std.fmt.allocPrint(arena, "{s}/appearance.json", .{dir}) catch return false;
-    const source = std.Io.Dir.cwd().readFileAlloc(io, appearance_path, arena, .limited(4096)) catch return false;
-    const appearance = std.json.parseFromSliceLeaky(Appearance, arena, source, .{ .ignore_unknown_fields = true }) catch return false;
-    return eql(appearance.bar orelse "", "top");
+    if (path.len == 0) return true;
+    const dir = std.fs.path.dirname(path) orelse return true;
+    const appearance_path = std.fmt.allocPrint(arena, "{s}/appearance.json", .{dir}) catch return true;
+    const source = std.Io.Dir.cwd().readFileAlloc(io, appearance_path, arena, .limited(4096)) catch return true;
+    const appearance = std.json.parseFromSliceLeaky(Appearance, arena, source, .{ .ignore_unknown_fields = true }) catch return true;
+    return !eql(appearance.bar orelse "top", "bottom");
 }
 fn pins(arena: std.mem.Allocator, config: Config) ![]const []const u8 {
     const configured = config.pinned orelse &defaults;

@@ -16,13 +16,13 @@
 
 ```text
 DINX applications
-  Deetty · Dintor · DinitUI · DINXPanel · ZLS (base ISO)
+  Deetty · Dintor · DinitUI · DINXPanel · Seafoam Settings · Mission Center · ZLS (optional package)
 
 Shared integration contracts
   Dinx Theme · XDG paths · .desktop metadata · $TERMINAL · standard D-Bus adapters
 
 Desktop session
-  Wayland · River · KWM · agreety under greetd
+  Wayland · River · KWM · Morghulis · PCManFM
 
 Operating-system foundation
   Artix Linux · dinit · kernel · Mesa/Vulkan · PipeWire · D-Bus · portals · polkit
@@ -39,7 +39,7 @@ The first target is Artix Linux with dinit on x86_64. The base image must provid
 - graphical login with a recovery TTY;
 - networking, PipeWire, D-Bus, portals, polkit and accelerated graphics;
 - Pori manages disks and mounts through UDisks2, with persistent dinit services under `/etc/dinit.d`;
-- PCManFM provides native file management, is the default directory handler and renders the `~/Desktop` icons through `pcmanfm --desktop`; DINX includes File Roller for archive actions and GParted for standalone partition editing, while `wdisplays` and `shikane` cover Wayland display setup; Thunar, GVFS, Tumbler and KDE Partition Manager remain omitted;
+- PCManFM provides native file management and is the default directory handler and desktop; DINX includes File Roller for archive actions and GParted for standalone partition editing, while `wdisplays` and `shikane` cover Wayland display setup; Thunar, GVFS, Tumbler and KDE Partition Manager remain omitted;
 - package manifests that identify every DINX-specific input;
 - a known-good snapshot that can be reproduced from a clean build environment.
 
@@ -62,7 +62,7 @@ Dintor is a lightweight code editor, not a full IDE. Its boundaries are:
 - a proven syntax parser such as Tree-sitter;
 - an LSP process/client layer;
 - Git status, bounded unified diff output and per-file change markers are exposed through the editor's Tools action; Git is an optional project capability and never blocks opening or editing a file outside a repository.
-- Dintor's LSP layer launches the server selected for the file type with bounded JSON-RPC framing. The ISO includes ZLS for Zig; C/C++ support can use `clangd` when the optional `clang` package is installed.
+- Dintor's LSP layer launches the server selected for the file type with bounded JSON-RPC framing. ZLS is available as an optional DINX package for Zig; C/C++ support can use `clangd` when the optional `clang` package is installed.
 - The editor selects its documented light/dark scheme from `DINTOR_THEME` and falls back to the DINX dark scheme.
 
 The editor remains useful without a shell session service or private IPC. Presentation and launcher integration are optional and use standard XDG/Wayland boundaries.
@@ -82,24 +82,24 @@ DINXPanel downloads the fixed `cups-dinit` package from the configured Artix
 repository, which pulls CUPS and provides the `cupsd` dinit service. The user
 enables or starts that service through DinitUI when printing is required.
 
-The standalone Gamescope session is independent of the River/KWM session supervisor and does not install a shell plugin or systemd integration.
+The standalone Gamescope session is independent of the River/KWM/Morghulis session and does not install a shell plugin or systemd integration.
 
-### Display tools
+### Mission Center
 
-DINX display configuration goes through the `dinx-wdisplays` wrapper: it runs `wdisplays`, then `dinx-save-shikane-profile` exports the result as the named `DINX wdisplays` profile in `~/.config/shikane/config.toml`, and DINXPanel's `Display` button opens that same wrapper. Deetty is the sole terminal emulator in the ISO; Nano remains a recovery editor.
-### River, KWM and the dinit session boundary
+`Mission Center` is the base GTK4 resource and process monitor delivered in the signed DINX package repository and included in the ISO. Its package does not introduce a systemd dependency.
 
 The `River + KWM + Redbean (DINX)` entry in `/usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop` selects `DesktopNames=river;kwm;redbean` and runs `dinx-river-session`. KWM provides `river-window-management-v1` with its own bar disabled, KWIM handles input, and Redbean supplies the Qt6/Quickshell panel and menu backed by a Zig command. PCManFM-Qt owns the desktop surface and handles directories. Zenkai is installed as an additional launcher.
 
-Before the compositor starts, the wrapper runs `xdg-user-dirs-update`, so fresh live and installed accounts get the standard XDG directories, including `~/Desktop`, before the desktop appears. It then seeds `~/.config/qt6ct/qt6ct.conf` and the DINX qt6ct palette through `dinx-qt6ct-palette-seed` when they are missing, and copies the packaged `/etc/xdg/kwm/config.zon` to `~/.config/kwm/config.zon` only when that file is absent, so later user edits survive every boot. Finally it `exec`s `river -c /usr/local/libexec/dinx-river-init`.
+`Seafoam Settings` is a base native Zig/GTK4 launcher for DINX display/session surfaces: `dinx-wdisplays`, `dinx-save-shikane-profile`, Shikane, DinitUI, DINXPanel, Qt6ct and Mission Center. It uses fixed argument vectors and opens the documented River/KWM/Morghulis and Shikane configuration paths directly in Dintor. Deetty is the sole terminal emulator in the ISO; Nano remains a recovery editor.
 
-`/usr/local/libexec/dinx-river-init` is river's own configuration. River 0.5 ships no `riverctl` and does not start a window manager itself, so the init execs `dinx-session-supervisor river`; after Wayland and session D-Bus are ready, the supervisor starts KWM as the required `river-window-management-v1` implementation. KWM's default build starts KWIM for input management.
+`zls` is the optional source-pinned official Zig Language Server 0.16.0 package. It carries the matching Zig 0.16.0 `lib/std` tree and a metadata-only `/usr/lib/zls/zig-env` shim; when installed, Dintor completion and navigation work without a full Zig compiler, systemd or a service. DINX native Zig packages are built with Zig 0.17.0. If the optional Artix `zig` package is installed later, the shim delegates compiler commands to it.
+### River, KWM, Morghulis and the dinit session boundary
 
 The supervisor waits for Wayland and session D-Bus, applies first-run appearance settings, then requires KWM, Shikane, the PolicyKit agent, idle management, Redbean and PCManFM-Qt. It starts `bc250-control-centerd` optionally on supported hardware. Status and child logs live under `$XDG_STATE_HOME/dinx/`. Its tracked children are terminated when the compositor exits.
 
-The live image starts the wrapper from the restartable `dinx-live-session` dinit service instead of a display manager: the livefs shadows `/etc/dinit.d/greetd` with a scripted no-op unit so no display manager enters the live boot. `openvt` creates and activates dedicated VT 7, `runuser` enters the disposable `dinx` account, and `dbus-run-session` supplies the session bus. The live-only `dinx-live-autologin` package sets the `dinxlive` hostname, provisions `/run/dinx-session` mode 0700 for `dinx`, adds `dinx` to the `render` and `seat` groups and waits up to five seconds for `/run/seatd.sock`.
+Morghulis first use asks for the light/dark variant and saves it in `~/.config/morghulis/preferences.json`; the session synchronizer reapplies it to GTK/Qt at login. PCManFM owns the desktop and is the default `inode/directory` handler.
 
-Installed login uses greetd and agreety. The selectable session is `River + KWM + Redbean (DINX)`; no alternate shell starts automatically.
+Installed login uses greetd and `dinx-greeter` (native Zig + Qt6/LayerShellQt Wayland greeter running inside River + KWM). The selectable session is `River + KWM + Redbean (DINX)`; no alternate shell starts automatically.
 
 Live and newly installed session accounts receive `render` group access: `dinx-live-autologin` appends `dinx` to the group during live boot preparation and Calamares' `users.conf` grants it to the installed user. The graphics helper binds to the driver behind each accessible DRM render node rather than to DRM card order, and `dinx-graphics-environment.sh` applies the resulting profile: QEMU `virtio_gpu`/virgl selects `virtual-gl` with `WLR_RENDERER=gles2`; VirtualBox VMSVGA (`vmwgfx`) and legacy `vboxvideo` select `cpu` with `WLR_RENDERER=pixman` because VirtualBox's llvmpipe Vulkan device cannot be matched to its DRM render node; no accessible render node, `qxl`, `bochs`, `simpledrm` and `cirrus` select `cpu` with `WLR_RENDERER=pixman`; and any other driver selects `hardware` with no override. `GSK_RENDERER` is a…
 
@@ -110,7 +110,7 @@ An optional helper that exits is logged and detached without terminating River; 
 
 ### Session safety and payload budgets
 
-The River/KWM session starts the fixed `dinx-idle` wrapper. In the live session, `swayidle` runs `wlopm` to power off displays after 600 seconds and before suspend, then powers them on after activity or resume. `dinx-lock` refuses to lock in the live session and the session wrapper writes a `Hidden=true` override for `dinx-lock.desktop` there, because a locked disposable seat is unrecoverable without a reboot. Installed sessions retain the `swayidle` to `dinx-lock` to `swaylock -f` timeout and suspend lock path. `brightnessctl` backs the standard hardware keys and fixed 5-percent DINXPanel controls. These actions are fixed argv paths with no user-provided command string.
+The River/KWM/Morghulis session starts the fixed `dinx-idle` wrapper. In the live session, `swayidle` runs `wlopm` to power off displays after 600 seconds and before suspend, then powers them on after activity or resume. The live session does not expose a lock action; installed sessions retain the `swaylock` timeout and suspend lock path. `brightnessctl` backs the standard hardware keys and fixed 5-percent DINXPanel controls. These actions are fixed argv paths with no user-provided command string.
 
 The profile has one combined Artix package payload because `buildiso` consumes one YAML profile. DinitUI separates Normal/Lite/Gaming service policy at runtime, while `scripts/check_dinx_budget.sh` prevents package/startup/binary growth. `scripts/measure_dinx_session.sh` is a runtime observation tool; it reports RSS/CPU only when a real session exists and does not substitute for hardware qualification.
 
@@ -140,14 +140,14 @@ Gaming is a hidden manual launcher, not a selectable user session. The base ISO 
 
 ## Storage and filesystem boundary
 
-Pori is the only DINX storage UI. It uses UDisks2 to discover block devices, and its persistent mount lifecycle is dinit-native: Pori writes supervised `process` services under `/etc/dinit.d` that invoke `/usr/local/libexec/pori-mount-service`, retry missing devices, keep the mount alive while the source is present and unmount only mounts owned by that service. It controls them with `dinitctl --system`; no systemd mount units are generated. PCManFM is the only base file manager and the default `inode/directory` handler, and it renders the `~/Desktop` icons through `pcmanfm --desktop`. File Roller provides archive open/create/extract actions and GParted provides standalone partition editing. DINX's `dinx-wdisplays` wrapper provides interactive Wayland output configuration, serializes concurrent exports with `flock`, atomically replaces the named `DINX wdisplays` profile in `~/.config/shikane/config.toml` and reports a failed Shikane reload instead of hiding it. Shikane starts inside the River/KWM session and reapplies matching profiles when outputs change. The image omits competing file managers and volume monitors.
+Pori is the only DINX storage UI. It uses UDisks2 to discover block devices, and its persistent mount lifecycle is dinit-native: Pori writes supervised `process` services under `/etc/dinit.d` that invoke `/usr/local/libexec/pori-mount-service`, retry missing devices, keep the mount alive while the source is present and unmount only mounts owned by that service. It controls them with `dinitctl --system`; no systemd mount units are generated. PCManFM is the default file manager and `inode/directory` handler. File Roller provides archive open/create/extract actions and GParted provides standalone partition editing. DINX's `dinx-wdisplays` wrapper provides interactive Wayland output configuration, serializes concurrent exports with `flock`, atomically replaces the named `DINX wdisplays` profile in `~/.config/shikane/config.toml` and reports a failed Shikane reload instead of hiding it. Shikane starts inside River/KWM/Morghulis and reapplies matching profiles when outputs change. The image omits competing file managers and volume monitors.
 
 The kernel `ntfs3` module supplies NTFS read/write support in both the live ISO and the installed system. Pori maps UDisks2's `ntfs` filesystem type to `ntfs3`. The legacy `ntfs-3g` package is not in the ISO or base install; it remains an optional post-install package for compatibility and repair tooling. Windows Fast Startup and hibernation must be disabled before mounting a shared NTFS volume.
 
 ## Installation path selected
 
 
-The base image includes PCManFM as its default file manager, File Roller for archive actions, Pori as its dinit storage manager, GParted for standalone partition editing, `dinx-wdisplays` for interactive display configuration with persistent Shikane export, and the Shikane user daemon. The profile deliberately omits Thunar, GVFS, Tumbler and KDE Partition Manager rather than shipping competing file-manager, volume-monitor and partitioning stacks.
+The base image includes PCManFM as its default file manager and desktop, File Roller for archive actions, Pori as its dinit storage manager, GParted for standalone partition editing, `dinx-wdisplays` for interactive display configuration with persistent Shikane export, and the Shikane user daemon. The profile deliberately omits Thunar, GVFS, Tumbler and KDE Partition Manager rather than shipping competing file-manager, volume-monitor and partitioning stacks.
 
 The persistent installation path is **Calamares** in offline mode: it copies the ISO root filesystem, creates the user and filesystem table, enables the dinit services, installs GRUB and removes the live-only packages. The user can choose automatic or manual partitioning, with ext4 and btrfs available in the first profile. The profile preserves existing Windows ESP/NTFS layouts, enables a separate DINX EFI boot directory and keeps `os-prober` for Windows discovery. CI qualifies disposable BIOS/UEFI, Btrfs-existing-subvolume and Windows side-by-side/manual transaction smokes; the overall path remains experimental until destructive-device safeguards, physical hardware installation, installed-ISO upgrades and filesystem recovery are qualified.
 

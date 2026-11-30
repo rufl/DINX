@@ -47,6 +47,8 @@ ShellRoot {
     property int memPercent: -1
     property bool quickSettingsOpen: false
     property int brightnessPercent: 100
+    property int micVolume: 100
+    property bool micMuted: false
     property string message: "Ready"
     property int selectedIndex: 0
     property var actionQueue: []
@@ -621,7 +623,11 @@ ShellRoot {
                 dark: root.darkTheme
                 rounded: root.roundedCorners
                 accessibleName: "Network"
-                onTriggered: root.runAction("system.network")
+                onTriggered: {
+                    root.menuOpen = false
+                    root.calendarOpen = false
+                    root.quickSettingsOpen = !root.quickSettingsOpen
+                }
             }
             RedbeanButton {
                 visible: root.battery >= 0
@@ -631,7 +637,11 @@ ShellRoot {
                 dark: root.darkTheme
                 rounded: root.roundedCorners
                 accessibleName: "Battery"
-                onTriggered: root.runAction("system.controls")
+                onTriggered: {
+                    root.menuOpen = false
+                    root.calendarOpen = false
+                    root.quickSettingsOpen = !root.quickSettingsOpen
+                }
             }
             RedbeanButton {
                 label: root.caffeineActive ? "Awake" : "Idle"
@@ -702,7 +712,7 @@ ShellRoot {
         anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
         margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
         implicitWidth: 320
-        implicitHeight: 330
+        implicitHeight: 370
         visible: root.quickSettingsOpen
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -738,6 +748,34 @@ ShellRoot {
                         }
                     }
                     Text { text: (root.volume >= 0 ? root.volume : 0) + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }
+                }
+                // Microphone slider
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    RedbeanButton {
+                        label: root.micMuted ? "Mic Off" : "Mic"
+                        compact: true; dark: root.darkTheme
+                        onTriggered: {
+                            root.micMuted = !root.micMuted
+                            Quickshell.execDetached(["/usr/bin/wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+                        }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 10; radius: 5; color: root.theme.surfaceElevated
+                        Rectangle {
+                            width: parent.width * Math.max(0, Math.min(1, root.micVolume / 100))
+                            height: parent.height; radius: 5; color: root.theme.accent
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: mouse => {
+                                var pct = Math.round(Math.max(0, Math.min(1, mouse.x / width)) * 100)
+                                root.micVolume = pct
+                                Quickshell.execDetached(["/usr/bin/wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", (pct / 100.0).toFixed(2)])
+                            }
+                        }
+                    }
+                    Text { text: root.micVolume + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }
                 }
                 // Brightness slider
                 RowLayout {

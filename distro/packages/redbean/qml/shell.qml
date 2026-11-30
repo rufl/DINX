@@ -28,6 +28,8 @@ ShellRoot {
     property bool alertsOpen: false
     property bool calendarOpen: false
     property bool desktopReady: false
+    property bool osdVisible: false
+    property var toastNotification: null
     property string mode: "windows"
     property string category: "All apps"
     property string query: ""

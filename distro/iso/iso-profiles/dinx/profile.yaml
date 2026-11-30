@@ -40,7 +40,6 @@ rootfs:
     - redbean
     - dinx-dock
     - quickshell
-    - zenkai
     - dinx-first-run
     - greetd-agreety
     - pcmanfm-qt

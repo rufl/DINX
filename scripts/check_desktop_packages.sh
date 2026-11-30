@@ -45,7 +45,7 @@ grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher do
 for package in firewalld firewall-config file-roller fwupd galculator gapless gparted haruna flatpak paint-software pixelorama patchy pori shikane udisks2 udisks2-btrfs wdisplays firefox papirus-icon-theme tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in pcmanfm-qt audionaut octopi pacman-contrib libdecor redbean quickshell zenkai; do
+for package in pcmanfm-qt audionaut octopi pacman-contrib libdecor redbean quickshell; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -367,6 +367,6 @@ grep -Fq 'theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not persist the dark Office theme'
 grep -Fq -- '--theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not pass the dark theme to DesktopEditors'
-printf 'desktop_packages_contract pcmanfm_qt=true redbean=true quickshell=true zenkai=true blender=true audionaut=true octopi=true pacman-contrib=true directory_handler=pcmanfm-qt.desktop retired_appimage=false\n'
+printf 'desktop_packages_contract pcmanfm_qt=true redbean=true quickshell=true=true blender=true audionaut=true octopi=true pacman-contrib=true directory_handler=pcmanfm-qt.desktop retired_appimage=false\n'
 
 

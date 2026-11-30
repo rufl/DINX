@@ -486,8 +486,6 @@ trap finish EXIT
               build_package redbean
               build_package dinx-dock
               pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
-              build_package zenkai
-              pacman_install_local "$package_repo"/zenkai-*.pkg.tar.zst
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
               # explicitly because makepkg runs --nodeps.
               pacman_sync_install \

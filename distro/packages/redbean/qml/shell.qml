@@ -458,7 +458,6 @@ ShellRoot {
                     onClicked: root.changeMode()
                 }
             }
-            RedbeanButton { iconName: "view-app-grid"; accessibleName: "Zenkai"; onTriggered: root.runAction("launcher.zenkai") }
             RedbeanButton { iconName: "system-file-manager"; accessibleName: "Files"; onTriggered: root.runAction("launcher.files") }
             Flickable {
                 Layout.fillWidth: true
@@ -958,7 +957,6 @@ ShellRoot {
                         Layout.fillWidth: true
                         spacing: 2
                         RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Files"; iconName: "system-file-manager"; onTriggered: root.runAction("launcher.files", undefined, true) }
-                        RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Zenkai launcher"; iconName: "view-app-grid"; onTriggered: root.runAction("launcher.zenkai", undefined, true) }
                         RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Control center"; iconName: "preferences-system"; onTriggered: root.runAction("system.controls", undefined, true) }
                         RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Packages"; iconName: "system-software-install"; onTriggered: root.runAction("system.packages", undefined, true) }
                         RedbeanButton { Layout.fillWidth: true; alignLeft: true; flat: true; label: "Network"; iconName: "network-wireless"; onTriggered: root.runAction("system.network", undefined, true) }

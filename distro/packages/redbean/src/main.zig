@@ -115,17 +115,18 @@ fn cStringOr(value: [*c]const u8, fallback: [*:0]const u8) [*:0]const u8 {
 
 const Appearance = struct {
     bar: []const u8 = "",
+    variant: []const u8 = "dark",
+    corners: []const u8 = "rounded",
 };
 
-fn nelIsTop(io: std.Io, mode_path: []const u8, arena: std.mem.Allocator) bool {
-    const directory = std.fs.path.dirname(mode_path) orelse return false;
-    const path = std.fmt.allocPrint(arena, "{s}/appearance.json", .{directory}) catch return false;
-    const text = std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .limited(4096)) catch return false;
+fn loadAppearance(io: std.Io, mode_path: []const u8, arena: std.mem.Allocator) Appearance {
+    const directory = std.fs.path.dirname(mode_path) orelse return .{};
+    const path = std.fmt.allocPrint(arena, "{s}/appearance.json", .{directory}) catch return .{};
+    const text = std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .limited(4096)) catch return .{};
     defer allocator.free(text);
-    const appearance = std.json.parseFromSliceLeaky(Appearance, arena, text, .{
+    return std.json.parseFromSliceLeaky(Appearance, arena, text, .{
         .ignore_unknown_fields = true,
-    }) catch return false;
-    return std.mem.eql(u8, appearance.bar orelse "", "top");
+    }) catch .{};
 }
 
 fn parseMode(value: []const u8) Mode {
@@ -165,7 +166,15 @@ fn saveConfig(arena: std.mem.Allocator, path: []const u8, mode: []const u8, pins
     return try std.fs.cwd().writeFile(path, encoded, .{});
 }
 
+const default_pins = [_][]const u8{
+    "pcmanfm-qt.desktop",
+    "org.dinx.Deetty.desktop",
+    "firefox.desktop",
+    "octopi.desktop",
+};
+
 fn pins(arena: std.mem.Allocator, config: ConfigReply) ![][]const u8 {
+    if (config.pins.len == 0) return arena.dupe([]const u8, &default_pins);
     const result = try arena.toOwnedSlice(config.pins);
     return result;
 }

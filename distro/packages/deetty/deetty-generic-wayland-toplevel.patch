@@ -1,0 +1,29 @@
+From 8f844ac43b7b214b6ec2bd6611ef8cbe9656d466 Mon Sep 17 00:00:00 2001
+From: Rafael Dina <rafael.dina@gmail.com>
+Date: Mon, 30 Nov 2026 00:52:43 +0000
+Subject: [PATCH] fix(wayland): disable layer_shell on genericWayland so
+ River/KWM uses xdg-toplevel
+
+---
+ src/gui/Backend.zig | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/gui/Backend.zig b/src/gui/Backend.zig
+index f62fcd9..d5140bc 100644
+--- a/src/gui/Backend.zig
++++ b/src/gui/Backend.zig
+@@ -100,7 +100,10 @@ pub const Descriptor = struct {
+         descriptor.kind = .wayland;
+         descriptor.shell = .other;
+         descriptor.capabilities.global_shortcuts = false;
+-        descriptor.capabilities.layer_shell = true;
++        // Compositors without a Noctalia profile (e.g. River/KWM on DINX) do not
++        // reliably give layer-shell surfaces keyboard focus, interactive resize or
++        // live mode switching. Use a regular xdg-toplevel like the Noctalia path.
++        descriptor.capabilities.layer_shell = false;
+         return descriptor;
+     }
+ };
+-- 
+2.56.1
+

@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export QT_LOGGING_RULES="${QT_LOGGING_RULES:-*.debug=false;qt.qpa.*=false}"
 
 mode=${1:-}
 [ "$mode" = river ] || {

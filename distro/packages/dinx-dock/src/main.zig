@@ -36,6 +36,7 @@ var launcher_buttons: [4]?QPushButton = std.mem.zeroes([4]?QPushButton);
 var dock_window: ?QWidget = null;
 var dock_layer: ?LayerWindow = null;
 var hide_timer: ?QTimer = null;
+var poll_timer: ?QTimer = null;
 var dock_expanded: bool = true;
 var auto_hide: bool = true;
 var dock_top: bool = false;
@@ -79,7 +80,9 @@ pub fn main(init: std.process.Init) !void {
     layout.addWidget(separator);
     addWindowButtons(window, layout);
 
-    const poll_timer = QTimer.new2(window);
+    const poll_timer_val = QTimer.new2(window);
+    poll_timer = poll_timer_val;
+    const poll_timer = poll_timer_val;
     poll_timer.onTimeout(onKwmPoll);
     poll_timer.start(2000);
 
@@ -137,6 +140,8 @@ fn addLauncherButtons(window: QWidget, layout: QHBoxLayout) void {
 fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
     dock_expanded = true;
     if (hide_timer) |timer| timer.stop();
+    if (poll_timer) |timer| timer.start(2000);
+    onKwmPoll(undefined);
     if (dock_window) |window| window.setFixedHeight(62);
     if (dock_layer) |layer| layer.setExclusiveZone(70);
     for (launcher_buttons) |maybe_button| {
@@ -235,6 +240,8 @@ fn onToggleAutoHide(_: qt6.QAction) callconv(.c) void {
     auto_hide = !auto_hide;
     if (!auto_hide) {
         if (hide_timer) |timer| timer.stop();
+    if (poll_timer) |timer| timer.start(2000);
+    onKwmPoll(undefined);
         onDockEnter(dock_window.?, undefined);
     } else if (hide_timer) |timer| {
         timer.start(500);
@@ -243,6 +250,7 @@ fn onToggleAutoHide(_: qt6.QAction) callconv(.c) void {
 
 fn onHideTimer(_: QTimer) callconv(.c) void {
     dock_expanded = false;
+    if (poll_timer) |timer| timer.stop();
     for (launcher_buttons) |maybe_button| {
         if (maybe_button) |button| button.setVisible(false);
     }

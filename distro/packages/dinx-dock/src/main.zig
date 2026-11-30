@@ -218,7 +218,7 @@ fn onCloseAllWindows(_: qt6.QAction) callconv(.c) void {
 }
 
 fn onQuitDock(_: qt6.QAction) callconv(.c) void {
-    QApplication.quit();
+    std.process.exit(0);
 }
 
 fn onCycleIconSize(_: qt6.QAction) callconv(.c) void {

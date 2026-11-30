@@ -292,8 +292,112 @@ ShellRoot {
         id: notifications
         onNotification: (notification) => {
             notification.tracked = true
+            root.toastNotification = notification
+            toastTimer.restart()
             var list = notifications.trackedNotifications.values
             if (list.length > 20) list[0].dismiss()
+        }
+    }
+
+    Timer { id: osdTimer; interval: 1500; onTriggered: root.osdVisible = false }
+    Timer { id: toastTimer; interval: 4000; onTriggered: root.toastNotification = null }
+    onVolumeChanged: if (volume >= 0) { osdVisible = true; osdTimer.restart() }
+    onMutedChanged: if (volume >= 0) { osdVisible = true; osdTimer.restart() }
+
+    PanelWindow {
+        id: volumeOsd
+        screen: panel.screen
+        anchors { bottom: true }
+        margins { bottom: root.panelTop ? 24 : root.panelHeight + 24 }
+        implicitWidth: 220
+        implicitHeight: 46
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "redbean-osd"
+        focusable: false
+        visible: root.osdVisible
+        color: "transparent"
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 23
+            color: "#18262c"
+            border.width: 1
+            border.color: "#69cfc1"
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 10
+                Text {
+                    text: root.muted ? "Muted" : "Vol " + root.volume + "%"
+                    color: "#f5faf8"
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 6
+                    radius: 3
+                    color: "#23353b"
+                    Rectangle {
+                        width: root.muted ? 0 : Math.min(1, Math.max(0, root.volume / 100)) * parent.width
+                        height: parent.height
+                        radius: 3
+                        color: "#69cfc1"
+                    }
+                }
+            }
+        }
+    }
+
+    PanelWindow {
+        id: toastPopup
+        screen: panel.screen
+        anchors { right: true; top: true }
+        margins { top: root.panelTop ? root.panelHeight + 12 : 12; right: 12 }
+        implicitWidth: 320
+        implicitHeight: toastCol.implicitHeight + 24
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "redbean-toast"
+        focusable: false
+        visible: root.toastNotification !== null
+        color: "transparent"
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 12
+            color: "#18262c"
+            border.width: 1
+            border.color: "#37525a"
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.toastNotification = null
+            }
+            ColumnLayout {
+                id: toastCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                spacing: 4
+                Text {
+                    text: root.toastNotification ? (root.toastNotification.appName + ": " + root.toastNotification.summary) : ""
+                    textFormat: Text.PlainText
+                    color: "#f5faf8"
+                    font.pixelSize: 13
+                    font.weight: Font.Bold
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+                Text {
+                    visible: text.length > 0
+                    text: root.toastNotification ? root.toastNotification.body : ""
+                    textFormat: Text.PlainText
+                    color: "#b2c6c2"
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+            }
         }
     }
 

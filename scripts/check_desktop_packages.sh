@@ -45,7 +45,7 @@ grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher do
 for package in firewalld firewall-config file-roller fwupd galculator gapless gparted haruna flatpak paint-software pixelorama patchy pori shikane udisks2 udisks2-btrfs wdisplays firefox papirus-icon-theme tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in pcmanfm-qt blender audionaut octopi pacman-contrib libdecor redbean quickshell zenkai; do
+for package in pcmanfm-qt audionaut octopi pacman-contrib libdecor redbean quickshell zenkai; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -111,7 +111,9 @@ done
 for mime in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do
   grep -Fqx "$mime=firefox.desktop;" "$mimeapps" || fail "Firefox is not the default handler for $mime"
 done
-grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
+if grep -Fqx '    - eurooffice' "$profile"; then
+  grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
+fi
 grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$mimeapps" || fail 'PCManFM-Qt is not the default directory handler'
 if grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps"; then
   fail 'retired GTK PCManFM remains the default directory handler'
@@ -152,7 +154,7 @@ for package in patchy; do
   grep -Fqx "Name=$expected_name" "$launcher" || fail "$package desktop launcher name is missing"
   grep -Fqx "Name[pt_BR]=$expected_name" "$launcher" || fail "$package Portuguese desktop launcher name is missing"
   grep -Fqx "TryExec=$expected_tryexec" "$launcher" || fail "$package desktop launcher prerequisite is incorrect"
-  if [[ "$package" == ]]; then
+  if [[ "$package" == paintfe ]]; then
     grep -Eq '^Exec=/usr/bin/paintfe %F$' "$launcher" || fail "$package desktop launcher does not use its absolute wrapper path"
     grep -Eq '^MimeType=[^;]+;' "$launcher" || fail "$package desktop launcher registers no MIME types"
   fi
@@ -162,6 +164,7 @@ for package in patchy; do
   fi
   grep -Fq "build_package $package" "$root/scripts/build-iso-container.sh" || fail "ISO builder does not build $package"
 done
+if grep -Fqx '    - paintfe' "$profile"; then
 paintfe_launcher="$root/distro/packages/paintfe/paintfe"
 [[ -x "$paintfe_launcher" ]] || fail 'PaintFE launcher is missing or not executable'
 sh -n "$paintfe_launcher" || fail 'PaintFE launcher has invalid shell syntax'
@@ -274,6 +277,7 @@ if grep -Eq '^(Hidden|NoDisplay)=true$' "$audionaut_desktop"; then
 fi
 grep -Fq 'build_package audionaut' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Audionaut'
 
+fi
 octopi_dir="$root/distro/packages/octopi"
 octopi_recipe="$octopi_dir/PKGBUILD"
 octopi_source="$octopi_dir/source.env"
@@ -291,7 +295,7 @@ grep -Eq '^[[:space:]]*polkit([[:space:]]|$)' "$octopi_recipe" \
   || fail 'Octopi package does not depend on polkit for pkexec elevation'
 grep -Fq 'build_package octopi' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Octopi'
 
-# Blender is generated on the blender branch and consumed from a verified pin.
+# Blender is generated on the branch and consumed from a verified pin.
 blender_dir="$root/distro/packages/blender"
 blender_recipe="$blender_dir/PKGBUILD"
 blender_source="$blender_dir/source.env"

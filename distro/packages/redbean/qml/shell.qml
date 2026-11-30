@@ -29,6 +29,7 @@ ShellRoot {
     property bool calendarOpen: false
     property bool desktopReady: false
     property bool osdVisible: false
+    property bool caffeineActive: false
     property var toastNotification: null
     property string mode: "windows"
     property string category: "All apps"
@@ -584,6 +585,19 @@ ShellRoot {
                         if (event.angleDelta.y > 0) root.runAction("audio.volume_up")
                         else if (event.angleDelta.y < 0) root.runAction("audio.volume_down")
                     }
+                }
+            }
+            RedbeanButton {
+                label: root.caffeineActive ? "Awake" : "Idle"
+                compact: true
+                flat: !root.caffeineActive
+                emphasized: root.caffeineActive
+                dark: root.darkTheme
+                rounded: root.roundedCorners
+                accessibleName: "Caffeine"
+                onTriggered: {
+                    root.caffeineActive = !root.caffeineActive
+                    Quickshell.execDetached(["/bin/sh", "-c", root.caffeineActive ? "pkill -STOP swayidle || true" : "pkill -CONT swayidle || true"])
                 }
             }
             RedbeanButton {

@@ -94,6 +94,7 @@ rootfs:
     - seatd
     - udisks2
     - udisks2-btrfs
+    - ntfs-3g
     - wayland
     - wireplumber
     - xdg-desktop-portal

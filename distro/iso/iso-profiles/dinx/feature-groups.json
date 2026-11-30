@@ -136,7 +136,8 @@
         "udisks2-btrfs",
         "paint-software",
         "firefox",
-        "dinx-greeter"
+        "dinx-greeter",
+        "ntfs-3g"
       ]
     },
     "gaming": {

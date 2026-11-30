@@ -1,506 +1,353 @@
 // SPDX-FileCopyrightText: 2026 DINX Contributors
 // SPDX-License-Identifier: Apache-2.0
-
 const std = @import("std");
-const c = @import("c");
 
-const allocator = std.heap.c_allocator;
-
-fn dupSentinel(value: []const u8) ![:0]u8 {
-    return std.fmt.allocPrintSentinel(allocator, "{s}", .{value}, 0);
-}
-
-const log = std.log.scoped(.redbean);
-
-const app_id = "com.dinx.Redbean";
-const app_name = "Redbean";
-const lock_name = "redbean.lock";
-const config_limit: usize = 16 * 1024;
-const panel_height: c_int = 56;
-
-const css =
-    \\window.redbean-panel {
-    \\ background-color: transparent;
-    \\}
-    \\window.redbean-menu {
-    \\ background-color: transparent;
-    \\}
-    \\.redbean-surface {
-    \\ background-color: alpha(@window_bg_color, 0.98);
-    \\ color: @theme_fg_color;
-    \\ border: 1px solid @borders;
-    \\ border-radius: 14px;
-    \\ padding: 14px;
-    \\}
-    \\.redbean-panel-surface {
-    \\ background-color: alpha(@window_bg_color, 0.95);
-    \\}
-    \\.redbean-menu-surface {
-    \\ background-color: alpha(@window_bg_color, 0.97);
-    \\}
-    \\.redbean-button {
-    \\ background-color: @selected_bg_color;
-    \\ color: @selected_fg_color;
-    \\ border: none;
-    \\ border-radius: 8px;
-    \\ padding: 8px 16px;
-    \\ margin: 4px;
-    \\ font-weight: bold;
-    \\}
-    \\.redbean-button:hover {
-    \\ background-color: @selected_bg_color;
-    \\ opacity: 0.85;
-    \\}
-    \\.redbean-runner {
-    \\ background-color: alpha(@window_bg_color, 0.98);
-    \\ color: @theme_fg_color;
-    \\ border: 1px solid @borders;
-    \\ border-radius: 14px;
-    \\ padding: 10px;
-    \\}
-    \\.redbean-search-entry {
-    \\ background-color: alpha(@base_color, 0.9);
-    \\ color: @theme_fg_color;
-    \\ border: 1px solid @borders;
-    \\ border-radius: 8px;
-    \\ padding: 8px 12px;
-    \\ margin: 4px 0;
-    \\}
-    \\.redbean-category-button {
-    \\ background-color: transparent;
-    \\ color: @theme_fg_color;
-    \\ border: none;
-    \\ border-radius: 6px;
-    \\ padding: 6px 12px;
-    \\ margin: 2px;
-    \\ text-align: left;
-    \\}
-    \\.redbean-category-button:selected {
-    \\ background-color: @accent_color;
-    \\ color: white;
-    \\}
-    \\.redbean-app-item {
-    \\ background-color: alpha(@window_bg_color, 0.95);
-    \\ color: @theme_fg_color;
-    \\ border: 1px solid @borders;
-    \\ border-radius: 8px;
-    \\ padding: 8px 12px;
-    \\ margin: 4px;
-    \\ font-size: 13px;
-    \\}
-    \\#redbean-close {
-    \\ qproperty-icon: window-close;
-    \\}
-    \\#redbean-search {
-    \\ qproperty-icon: edit-find;
-    \\}
-    ;
-
-const panel_width: c_int = 420;
-const quick_menu_width: c_int = 520;
-const panel_position_top: c_int = 0;
-
-pub const Mode = enum {
-    flow,
-    windows,
-    unknown,
+// Gio owns desktop-file resolution and launching. These narrow declarations avoid
+// binding the backend to any particular widget toolkit or generated C headers.
+const GList = extern struct {
+    data: ?*anyopaque,
+    next: ?*GList,
+    prev: ?*GList,
 };
+extern "gio-2.0" fn g_app_info_get_all() ?*GList;
+extern "gio-2.0" fn g_app_info_get_id(?*anyopaque) ?[*:0]const u8;
+extern "gio-2.0" fn g_app_info_get_name(?*anyopaque) [*:0]const u8;
+extern "gio-2.0" fn g_app_info_get_description(?*anyopaque) ?[*:0]const u8;
+extern "gio-2.0" fn g_app_info_get_icon(?*anyopaque) ?*anyopaque;
+extern "gio-2.0" fn g_app_info_should_show(?*anyopaque) c_int;
+extern "gio-2.0" fn g_app_info_launch(?*anyopaque, ?*GList, ?*anyopaque, ?*?*anyopaque) c_int;
+extern "gio-2.0" fn g_app_info_launch_default_for_uri([*:0]const u8, ?*anyopaque, ?*?*anyopaque) c_int;
+extern "gio-2.0" fn g_desktop_app_info_get_categories(?*anyopaque) ?[*:0]const u8;
+extern "gio-2.0" fn g_desktop_app_info_new([*:0]const u8) ?*anyopaque;
+extern "gio-2.0" fn g_icon_to_string(?*anyopaque) ?[*:0]u8;
+extern "glib-2.0" fn g_list_free(?*GList) void;
+extern "gobject-2.0" fn g_object_unref(?*anyopaque) void;
+extern "glib-2.0" fn g_free(?*anyopaque) void;
+extern "glib-2.0" fn g_error_free(?*anyopaque) void;
+extern "glib-2.0" fn g_filename_to_uri([*:0]const u8, ?[*:0]const u8, ?*?*anyopaque) ?[*:0]u8;
+extern "glib-2.0" fn g_spawn_async(?[*:0]const u8, [*:null]const ?[*:0]const u8, ?*anyopaque, c_uint, ?*anyopaque, ?*anyopaque, ?*c_int, ?*?*anyopaque) c_int;
+extern "glib-2.0" fn g_spawn_sync(?[*:0]const u8, [*:null]const ?[*:0]const u8, ?*anyopaque, c_uint, ?*anyopaque, ?*anyopaque, ?*?[*:0]u8, ?*?[*:0]u8, ?*c_int, ?*?*anyopaque) c_int;
+extern "glib-2.0" fn g_mkdir_with_parents([*:0]const u8, c_int) c_int;
+extern "glib-2.0" fn g_file_set_contents([*:0]const u8, [*]const u8, isize, ?*?*anyopaque) c_int;
+extern "glib-2.0" fn g_file_test([*:0]const u8, c_int) c_int;
+extern "glib-2.0" fn g_dir_open([*:0]const u8, c_uint, ?*?*anyopaque) ?*anyopaque;
+extern "glib-2.0" fn g_dir_read_name(?*anyopaque) ?[*:0]const u8;
+extern "glib-2.0" fn g_dir_close(?*anyopaque) void;
+extern "glib-2.0" fn g_date_time_new_now_local() ?*anyopaque;
+extern "glib-2.0" fn g_date_time_format(?*anyopaque, [*:0]const u8) ?[*:0]u8;
+extern "glib-2.0" fn g_date_time_unref(?*anyopaque) void;
+extern "c" fn write(c_int, [*]const u8, usize) isize;
+extern "c" fn open([*:0]const u8, c_int) c_int;
+extern "c" fn dup(c_int) c_int;
+extern "c" fn dup2(c_int, c_int) c_int;
+extern "c" fn close(c_int) c_int;
 
-fn eql(a: []const u8, b: []const u8) bool {
-    return std.mem.eql(u8, a, b);
-}
-
-fn cStringOr(value: [*c]const u8, fallback: [*:0]const u8) [*:0]const u8 {
-    return if (value) |pointer| @ptrCast(pointer) else fallback;
-}
-
-const Appearance = struct {
-    bar: []const u8 = "",
-    variant: []const u8 = "dark",
-    corners: []const u8 = "rounded",
+const file_is_dir = 1 << 2;
+const file_is_symlink = 1 << 5;
+const max_results: usize = 100;
+const Config = struct {
+    version: i32 = 1,
+    mode: []const u8 = "windows",
+    pinned: ?[]const []const u8 = null,
 };
-
-fn loadAppearance(io: std.Io, mode_path: []const u8, arena: std.mem.Allocator) Appearance {
-    const directory = std.fs.path.dirname(mode_path) orelse return .{};
-    const path = std.fmt.allocPrint(arena, "{s}/appearance.json", .{directory}) catch return .{};
-    const text = std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .limited(4096)) catch return .{};
-    defer allocator.free(text);
-    return std.json.parseFromSliceLeaky(Appearance, arena, text, .{
-        .ignore_unknown_fields = true,
-    }) catch .{};
-}
-
-fn parseMode(value: []const u8) Mode {
-    if (std.mem.eq(u8, value, "flow")) return .flow;
-    if (std.mem.eq(u8, value, "windows")) return .windows;
-    return .unknown;
-}
-
-const ConfigEntry = struct {
+const Appearance = struct { bar: ?[]const u8 = null };
+const Result = struct {
     id: []const u8,
     name: []const u8,
+    description: []const u8,
+    icon: []const u8,
+    kind: []const u8,
+    pinned: bool,
 };
-
-const ConfigReply = struct {
+const Snapshot = struct {
     mode: []const u8,
-    pins: [][]const u8,
+    panelTop: bool,
+    pins: []const []const u8,
+    results: []const Result,
 };
-
-fn loadConfig(io: std.Io, arena: std.mem.Allocator, path: []const u8) ConfigReply {
-    var config = ConfigReply{ .mode = "flow", .pins = .{} };
-    const text = std.Io.Dir.cwd().readFileAlloc(io, path, allocator, .limited(config_limit)) catch return config;
-    defer allocator.free(text);
-    const parsed = std.json.parseFromSliceLeaky(ConfigReply, arena, text, .{
-        .ignore_unknown_fields = true,
-    }) catch return config;
-    if (parsed.mode) config.mode = parsed.mode;
-    if (parsed.pins.len > 0) config.pins = parsed.pins;
-    return config;
-}
-
-fn saveConfig(arena: std.mem.Allocator, path: []const u8, mode: []const u8, pins: [][]const u8) !bool {
-    const encoded = try std.json.stringify(
-        ConfigReply{ .mode = mode, .pins = pins },
-        arena,
-        .{},
-    );
-    return try std.fs.cwd().writeFile(path, encoded, .{});
-}
-
-const default_pins = [_][]const u8{
-    "pcmanfm-qt.desktop",
-    "org.dinx.Deetty.desktop",
-    "firefox.desktop",
-    "octopi.desktop",
-};
-
-fn pins(arena: std.mem.Allocator, config: ConfigReply) ![][]const u8 {
-    if (config.pins.len == 0) return arena.dupe([]const u8, &default_pins);
-    const result = try arena.toOwnedSlice(config.pins);
-    return result;
-}
-
-fn validDesktopId(id: []const u8) bool {
-    if (id.len == 0) return false;
-    return true;
-}
-
-fn configPath(arena: std.mem.Allocator, environ_map: ?*const std.process.EnvironMap) ![]const u8 {
-    const xdg_config_home = if (environ_map) |env| env.get("XDG_CONFIG_HOME") orelse null else null;
-    const config_dir = if (xdg_config_home) |v| v else "/home/user/.config";
-    return std.fmt.allocPrint(arena, "{s}/redbean/config.json", .{config_dir});
-}
-
-fn readDirFiles(arena: std.mem.Allocator, dir_path: []const u8) ![][]const u8 {
-    var files: std.ArrayList([]const u8) = .{};
-    const dir = c.opendir(dir_path) orelse return files.toOwnedSlice();
-    defer c.closedir(dir);
-    var entry: [*c]dirent = undefined;
-    while (c.readdir(dir)) |e| {
-        entry = e;
-        const name = entry.d_name;
-        if (std.mem.eql(u8, name, ".") or std.mem.eql(u8, name, "..")) continue;
-        const full_name = try std.fmt.allocPrint(arena, "{s}", .{name});
-        try files.append(arena, full_name);
-    }
-    return files.toOwnedSlice();
-}
-
-fn readAllBytes(file: *std.os.File, arena: std.mem.Allocator) ![]const u8 {
-    const stat = try file.getStat();
-    var buf: []u8 = try arena.alloc(u8, stat.size);
-    var read_total: usize = 0;
-    while (read_total < stat.size) {
-        const n = try file.readAll(buf[read_total..]);
-        if (n == 0) break;
-        read_total += n;
-    }
-    return buf[0..read_total];
-}
-
-fn parseDesktopFile(content: []const u8) ?struct {
-    name: []const u8,
-    exec: []const u8,
-    icon: []const u8,
-    categories: [][]const u8,
-    hidden: bool,
-    nodisplay: bool,
-} {
-    var name: []const u8 = "";
-    var exec: []const u8 = "";
-    var icon: []const u8 = "";
-    var hidden = false;
-    var nodisplay = false;
-    var in_desktop = false;
-    var categories_buf: []u8 = undefined;
-    var cats_len: usize = 0;
-    const categories_arena = std.heap.page_allocator;
-
-    const lines = std.mem.tokenizeAny(content, "\n", false) orelse return null;
-    for (lines) |line| {
-        const trimmed = std.mem.trim(line);
-        if (trimmed.len == 0 or std.mem.startsWith(trimmed, "#")) continue;
-
-        if (std.mem.startsWith(trimmed, "[")) {
-            in_desktop = std.mem.startsWith(trimmed, "[Desktop Entry");
-            continue;
-        }
-
-        if (!in_desktop) continue;
-
-        const eq_pos = std.mem.indexOfSentinel(trimmed, '=');
-        if (eq_pos == null) continue;
-        const key = std.mem.trim(trimmed[0..eq_pos]);
-        const value = trimmed[eq_pos + 1..];
-
-        if (std.mem.eql(u8, key, "Name")) {
-            name = value;
-        } else if (std.mem.eql(u8, key, "Exec")) {
-            exec = value;
-        } else if (std.mem.eql(u8, key, "Icon")) {
-            icon = value;
-        } else if (std.mem.eql(u8, key, "Categories")) {
-            try categories_arena.allocSlice(u8, value.len + 1);
-            // simplified: store raw, split later
-            categories_buf = value[0..value.len];
-            _ = try categories_arena.alloc(u8, 1);
-            categories_buf[cats_len] = 0;
-            cats_len += value.len + 1;
-        } else if (std.mem.eql(u8, key, "NoDisplay") or std.mem.eql(u8, key, "Hidden")) {
-            if (std.mem.eql(u8, value, "true")) {
-                if (std.mem.eql(u8, key, "NoDisplay")) {
-                    nodisplay = true;
-                } else {
-                    hidden = true;
-                }
-            }
-        }
-    }
-
-    if (hidden or nodisplay or name.len == 0 or exec.len == 0) return null;
-
-    var cats: [][]const u8 = undefined;
-    if (categories_buf.len > 0) {
-        cats = try std.mem.tokenizeAny(categories_buf, ";", false);
-    }
-
-    return .{
-        .name = name,
-        .exec = exec,
-        .icon = icon,
-        .categories = cats,
-        .hidden = hidden,
-        .nodisplay = nodisplay,
-    };
-}
-
-fn scanDesktopDirs(arena: std.mem.Allocator) ![][]const u8 {
-    const xdg_data_home = if (std.process.getEnviron("XDG_DATA_HOME")) |v| v else "/home/user/.local/share";
-    const system_dir = "/usr/share/applications";
-    const user_dir = std.fmt.allocPrint(arena, "{s}/applications", .{xdg_data_home}) catch system_dir;
-
-    var all: std.ArrayList([]const u8) = .{};
-    var seen: std.StringHashMap(void) = .{};
-
-    const dirs = &.{ system_dir, user_dir };
-    for (dirs) |dir| {
-        const files = try readDirFiles(arena, dir);
-        for (files) |file| {
-            if (!std.mem.endsWith(file, ".desktop")) continue;
-            const full_path = std.fmt.allocPrint(arena, "{s}/{s}", .{dir, file}) catch continue;
-            if (seen.get(full_path)) |_| continue;
-            seen.put(full_path, {});
-            try all.append(arena, full_path);
-        }
-    }
-
-    // Sort by name
-    std.mem.sort([]const u8, all.items, {}, std.mem.sortAscending);
-    return all.toOwnedSlice();
-}
-
-fn loadDesktopApps(arena: std.mem.Allocator) ![]struct {
-    id: []const u8,
-    name: []const u8,
-    exec: []const u8,
-    icon: []const u8,
-    categories: [][]const u8,
-} {
-    const files = try scanDesktopDirs(arena);
-    var apps: std.ArrayList(struct {
-        id: []const u8,
-        name: []const u8,
-        exec: []const u8,
-        icon: []const u8,
-        categories: [][]const u8,
-    }) = .{};
-
-    for (files) |file| {
-        const file_obj = try std.fs.openFile(std.fs.openFileMode().read(), file);
-        const content = try readAllBytes(file_obj, arena);
-        defer file_obj.close();
-        const parsed = parseDesktopFile(content);
-        if (parsed) |p| {
-            try apps.append(arena, .{
-                .id = file,
-                .name = p.name,
-                .exec = p.exec,
-                .icon = p.icon,
-                .categories = p.categories,
-            });
-        }
-    }
-
-    return apps.toOwnedSlice();
-}
-
-fn launchDesktop(arena: std.mem.Allocator, id: []const u8) !bool {
-    if (id.len == 0) return false;
-
-    const file = try std.fs.openFile(std.fs.openFileMode().read(), id);
-    const content = try readAllBytes(file, arena);
-    defer file.close();
-
-    const parsed = parseDesktopFile(content) orelse return false;
-
-    // Strip field codes from Exec: %f, %F, %u, %U, %h, %H, %n, %N, %c, %k, %i
-    var cmd: []u8 = try arena.alloc(u8, parsed.exec.len);
-    var ci: usize = 0;
-    var ei: usize = 0;
-    while (ei < parsed.exec.len) {
-        if (parsed.exec[ei] == '%' and ei + 1 < parsed.exec.len) {
-            ei += 2; // skip field code
-            continue;
-        }
-        cmd[ci] = parsed.exec[ei];
-        ci += 1;
-        ei += 1;
-    }
-    cmd = cmd[0..ci];
-
-    // Split into argv
-    var args: std.ArrayList([*:0]const u8) = .{};
-    var start: usize = 0;
-    var in_quote = false;
-    var i: usize = 0;
-    while (i <= cmd.len) {
-        const c = if (i < cmd.len) cmd[i] else 0;
-        if (c == '"') {
-            in_quote = !in_quote;
-            i += 1;
-            continue;
-        }
-        if ((c == ' ' or c == '\t' or c == 0) and !in_quote) {
-            if (i > start) {
-                const arg = try arena.dupeZ(u8, cmd[start..i]);
-                try args.append(arena, arg.ptr);
-            }
-            start = i + 1;
-        }
-        i += 1;
-    }
-    try args.append(arena, null);
-
-    const pid = c.fork();
-    if (pid < 0) return false;
-    if (pid == 0) {
-        c.execvp(args.items[0], args.items);
-        c._exit(127);
-    } else {
-        var status: c_int = undefined;
-        c.waitpid(pid, &status, 0);
-        return status == 0;
-    }
-}
-
-fn spawn(argv: []const [*:0]const u8) bool {
-    const pid = c.fork();
-    if (pid < 0) return false;
-    if (pid == 0) {
-        c.execvp(argv[0], argv);
-        c._exit(127);
-    }
-    return true;
-}
-
-fn captureCommand(argv: []const [*:0]const u8) ![]const u8 {
-    const pipe_fds: [2]c_int = undefined;
-    if (c.pipe(pipe_fds.ptr) != 0) return error.PipeFailed;
-    const pid = c.fork();
-    if (pid < 0) return error.ForkFailed;
-    if (pid == 0) {
-        c.dup2(pipe_fds[1], 1);
-        c.close(pipe_fds[0]);
-        c.close(pipe_fds[1]);
-        c.execvp(argv[0], argv);
-        c._exit(127);
-    }
-    c.close(pipe_fds[1]);
-    var buf: [4096]u8 = undefined;
-    var output: []u8 = undefined;
-    var total: usize = 0;
-    while (true) {
-        const n = c.read(pipe_fds[0], buf[0..]);
-        if (n <= 0) break;
-        if (total + n > buf.len) break;
-        std.mem.copy(u8, buf[total..total + @intCast(n)], buf[0..@intCast(n)]);
-        total += @intCast(n);
-    }
-    c.close(pipe_fds[0]);
-    var status: c_int = undefined;
-    c.waitpid(pid, &status, 0);
-    return buf[0..total];
-}
-
-fn audioState() struct { volume: i32, muted: bool } {
-    const argv = [_:null]?[*:0]const u8{ "/usr/bin/wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@", null };
-    const output = captureCommand(argv) catch return .{ .volume = -1, .muted = false };
-    const line = std.mem.trim(u8, output);
-    const prefix = "Volume: ";
-    if (!std.mem.startsWith(u8, line, prefix)) return .{ .volume = -1, .muted = false };
-    const rest = line[prefix.len..];
-    const tokens = std.mem.tokenizeAny(u8, rest, " \t\n");
-    const number = tokens.next() orelse return .{ .volume = -1, .muted = false };
-    const value = std.fmt.parseFloat(f64, number) catch return .{ .volume = -1, .muted = false };
-    const muted = std.mem.indexOf(u8, line, "[MUTED]") != null;
-    return .{ .volume = @intFromFloat(@round(@max(0, @min(1.5, value)) * 100)), .muted = muted };
-}
-
 const Status = struct {
     clock: []const u8,
     workspace: []const u8,
     volume: i32,
     muted: bool,
 };
-
-const Reply = struct {
-    ok: bool,
-    status: []const u8,
+const Reply = struct { ok: bool, status: []const u8 };
+const Setting = struct { id: []const u8, name: []const u8, description: []const u8 };
+const settings = [_]Setting{
+    .{ .id = "dinxpanel.desktop", .name = "DINX Control Center", .description = "Hardware, network, audio, display, updates, and services" },
+    .{ .id = "nm-connection-editor.desktop", .name = "Network connections", .description = "Manage Wi-Fi, wired, and VPN connections" },
+    .{ .id = "blueman-manager.desktop", .name = "Bluetooth", .description = "Pair and manage Bluetooth devices" },
+    .{ .id = "com.saivert.pwvucontrol.desktop", .name = "Audio", .description = "Manage PipeWire devices and streams" },
+    .{ .id = "com.pori.app.desktop", .name = "Storage", .description = "Inspect disks and persistent mounts" },
+    .{ .id = "wdisplays.desktop", .name = "Displays", .description = "Configure monitors and saved display profiles" },
+    .{ .id = "octopi.desktop", .name = "Packages", .description = "Install, remove, and update packages" },
 };
+const defaults = [_][]const u8{ "org.dinx.Deetty.desktop", "pcmanfm-qt.desktop", "firefox.desktop" };
 
+fn z(arena: std.mem.Allocator, value: []const u8) ![:0]const u8 {
+    return arena.dupeSentinel(u8, value, 0);
+}
+fn text(ptr: ?[*:0]const u8) []const u8 {
+    return if (ptr) |p| std.mem.span(p) else "";
+}
+fn eql(a: []const u8, b: []const u8) bool {
+    return std.mem.eql(u8, a, b);
+}
+fn validDesktopId(id: []const u8) bool {
+    if (id.len < 9 or id.len > 256 or !std.mem.endsWith(u8, id, ".desktop")) return false;
+    for (id) |byte| {
+        if (!std.ascii.isAlphanumeric(byte) and byte != '.' and byte != '_' and byte != '-') return false;
+    }
+    return true;
+}
+fn absoluteEnv(env: *const std.process.Environ.Map, key: []const u8) ?[]const u8 {
+    const value = env.get(key) orelse return null;
+    return if (value.len != 0 and value[0] == '/') value else null;
+}
+fn configPath(arena: std.mem.Allocator, env: *const std.process.Environ.Map) ![]const u8 {
+    const base = absoluteEnv(env, "XDG_CONFIG_HOME") orelse
+        try std.fmt.allocPrint(arena, "{s}/.config", .{absoluteEnv(env, "HOME") orelse return ""});
+    return std.fmt.allocPrint(arena, "{s}/dinx/redbean.json", .{base});
+}
+fn loadConfig(io: std.Io, arena: std.mem.Allocator, path: []const u8) Config {
+    if (path.len == 0) return .{};
+    const source = std.Io.Dir.cwd().readFileAlloc(io, path, arena, .limited(16 * 1024)) catch return .{};
+    return std.json.parseFromSliceLeaky(Config, arena, source, .{ .ignore_unknown_fields = true }) catch .{};
+}
+fn panelTop(io: std.Io, arena: std.mem.Allocator, path: []const u8) bool {
+    if (path.len == 0) return false;
+    const dir = std.fs.path.dirname(path) orelse return false;
+    const appearance_path = std.fmt.allocPrint(arena, "{s}/appearance.json", .{dir}) catch return false;
+    const source = std.Io.Dir.cwd().readFileAlloc(io, appearance_path, arena, .limited(4096)) catch return false;
+    const appearance = std.json.parseFromSliceLeaky(Appearance, arena, source, .{ .ignore_unknown_fields = true }) catch return false;
+    return eql(appearance.bar orelse "", "top");
+}
+fn pins(arena: std.mem.Allocator, config: Config) ![]const []const u8 {
+    const configured = config.pinned orelse &defaults;
+    var selected: std.ArrayList([]const u8) = .empty;
+    for (configured) |id| {
+        if (!validDesktopId(id) or contains(selected.items, id) or selected.items.len == 32) continue;
+        try selected.append(arena, id);
+    }
+    return selected.items;
+}
+fn contains(haystack: []const []const u8, needle: []const u8) bool {
+    for (haystack) |entry| if (eql(entry, needle)) return true;
+    return false;
+}
+fn saveConfig(arena: std.mem.Allocator, path: []const u8, mode: []const u8, selected: []const []const u8) !bool {
+    if (path.len == 0) return false;
+    const directory = std.fs.path.dirname(path) orelse return false;
+    if (g_mkdir_with_parents((try z(arena, directory)).ptr, 0o700) != 0) return false;
+    const content = try std.json.Stringify.valueAlloc(arena, Config{ .mode = mode, .pinned = selected }, .{});
+    return g_file_set_contents((try z(arena, path)).ptr, content.ptr, @intCast(content.len), null) != 0;
+}
+fn matches(needle: []const u8, haystack: []const u8) bool {
+    if (needle.len == 0) return true;
+    // GLib desktop metadata is UTF-8; ASCII matching also works on UTF-8
+    // without requiring a per-field temporary allocation.
+    if (haystack.len < needle.len) return false;
+    for (0..haystack.len - needle.len + 1) |start| {
+        if (std.ascii.eqlIgnoreCase(haystack[start .. start + needle.len], needle)) return true;
+    }
+    return false;
+}
+fn appendSettings(arena: std.mem.Allocator, results: *std.ArrayList(Result), query: []const u8, limit: usize) !void {
+    for (settings) |item| {
+        if (results.items.len >= limit) break;
+        if (!matches(query, item.name) and !matches(query, item.description) and !matches(query, item.id)) continue;
+        try results.append(arena, .{
+            .id = item.id, .name = item.name, .description = item.description,
+            .icon = "preferences-system", .kind = "settings", .pinned = false,
+        });
+    }
+}
+fn searchFiles(arena: std.mem.Allocator, results: *std.ArrayList(Result), root: []const u8, query: []const u8, depth: usize, limit: usize) !void {
+    if (query.len == 0 or results.items.len >= limit or depth > 3) return;
+    const dir = g_dir_open((try z(arena, root)).ptr, 0, null) orelse return;
+    defer g_dir_close(dir);
+    while (g_dir_read_name(dir)) |name_ptr| {
+        if (results.items.len >= limit) break;
+        const name = std.mem.span(name_ptr);
+        if (name.len == 0 or name[0] == '.') continue;
+        const path_z = try std.fmt.allocPrintSentinel(std.heap.c_allocator, "{s}/{s}", .{ root, name }, 0);
+        defer std.heap.c_allocator.free(path_z);
+        const path = path_z[0..path_z.len];
+        if (g_file_test(path_z.ptr, file_is_symlink) != 0) continue;
+        if (matches(query, name) and std.unicode.utf8ValidateSlice(path)) {
+            const result_path = try arena.dupe(u8, path);
+            try results.append(arena, .{
+                .id = result_path, .name = try arena.dupe(u8, name),
+                .description = result_path,
+                .icon = if (g_file_test(path_z.ptr, file_is_dir) != 0) "folder" else "text-x-generic",
+                .kind = "file", .pinned = false,
+            });
+        }
+        if (g_file_test(path_z.ptr, file_is_dir) != 0) try searchFiles(arena, results, path, query, depth + 1, limit);
+    }
+}
+fn categoryToken(label: []const u8) ?[]const u8 {
+    if (eql(label, "All apps") or label.len == 0) return null;
+    if (eql(label, "Internet")) return "Network";
+    if (eql(label, "Office")) return "Office";
+    if (eql(label, "Graphics")) return "Graphics";
+    if (eql(label, "System")) return "System";
+    if (eql(label, "Utilities")) return "Utility";
+    return null;
+}
+fn inCategory(categories: []const u8, desired: []const u8) bool {
+    var tokens = std.mem.splitScalar(u8, categories, ';');
+    while (tokens.next()) |token| if (eql(token, desired)) return true;
+    return false;
+}
+fn searchApps(arena: std.mem.Allocator, results: *std.ArrayList(Result), selected: []const []const u8, query: []const u8, category: []const u8, limit: usize) !void {
+    const list = g_app_info_get_all();
+    defer g_list_free(list);
+    var node = list;
+    while (node) |current| : (node = current.next) {
+        const app = current.data orelse continue;
+        defer g_object_unref(app);
+        // g_app_info_get_all returns desktop entries on Linux; ids are checked
+        // before either launching or serializing them.
+        const id_ptr = g_app_info_get_id(app) orelse continue;
+        const id = std.mem.span(id_ptr);
+        if (g_app_info_should_show(app) == 0 or !validDesktopId(id) or results.items.len >= limit) continue;
+        const desktop = g_desktop_app_info_new(id_ptr) orelse continue;
+        defer g_object_unref(desktop);
+        const categories = text(g_desktop_app_info_get_categories(desktop));
+        if (categoryToken(category)) |wanted| {
+            if (!inCategory(categories, wanted)) continue;
+        }
+        const name = std.mem.span(g_app_info_get_name(app));
+        const description = text(g_app_info_get_description(app));
+        if (!matches(query, name) and !matches(query, description) and
+            !matches(query, id) and !matches(query, categories)) continue;
+        const raw_icon = if (g_app_info_get_icon(app)) |value| g_icon_to_string(value) else null;
+        defer if (raw_icon) |value| g_free(@ptrCast(value));
+        const icon = if (raw_icon) |value| std.mem.span(value) else "application-x-executable";
+        try results.append(arena, .{
+            .id = try arena.dupe(u8, id),
+            .name = try arena.dupe(u8, name),
+            .description = try arena.dupe(u8, description),
+            .icon = try arena.dupe(u8, icon),
+            .kind = "app",
+            .pinned = contains(selected, id),
+        });
+    }
+}
+fn snapshot(arena: std.mem.Allocator, env: *const std.process.Environ.Map, io: std.Io, path: []const u8, config: Config, args: []const []const u8) !Snapshot {
+    const query = if (args.len > 2) args[2] else "";
+    const category = if (args.len > 3) args[3] else "All apps";
+    const fallback: usize = if (eql(config.mode, "flow")) 24 else 18;
+    const limit = if (args.len > 4) @min(std.fmt.parseInt(usize, args[4], 10) catch fallback, max_results) else fallback;
+    const selected = try pins(arena, config);
+    var results: std.ArrayList(Result) = .empty;
+    if (std.mem.startsWith(u8, query, "file:")) {
+        if (absoluteEnv(env, "HOME")) |home| try searchFiles(arena, &results, home, query[5..], 0, limit);
+    } else if (std.mem.startsWith(u8, query, "settings:")) {
+        try appendSettings(arena, &results, query[9..], limit);
+    } else {
+        try searchApps(arena, &results, selected, query, category, limit);
+        if (query.len != 0 and (category.len == 0 or eql(category, "All apps"))) {
+            try appendSettings(arena, &results, query, limit);
+        }
+    }
+    return .{
+        .mode = if (eql(config.mode, "flow")) "flow" else "windows",
+        .panelTop = panelTop(io, arena, path),
+        .pins = selected,
+        .results = results.items,
+    };
+}
+fn spawn(argv: []const [*:0]const u8) bool {
+    var args: [8:null]?[*:0]const u8 = @splat(null);
+    if (argv.len == 0 or argv.len > 8) return false;
+    for (argv, 0..) |arg, i| args[i] = arg;
+    var err: ?*anyopaque = null;
+    // A launched program must never write into this CLI's JSON output pipe.
+    const ok = g_spawn_async(null, @ptrCast(&args), null, (1 << 3) | (1 << 4), null, null, null, &err) != 0;
+    if (err) |e| g_error_free(e);
+    return ok;
+}
+// Gio launches desktop-file processes itself, so prevent their output from
+// contaminating the JSON response just as we do for direct spawns.
+fn silenceLaunch() ?c_int {
+    const saved = dup(1);
+    if (saved < 0) return null;
+    const sink = open("/dev/null", 1);
+    if (sink < 0) {
+        _ = close(saved);
+        return null;
+    }
+    const redirected = dup2(sink, 1) >= 0;
+    _ = close(sink);
+    if (!redirected) {
+        _ = close(saved);
+        return null;
+    }
+    return saved;
+}
+fn restoreLaunch(saved: ?c_int) void {
+    if (saved) |fd| {
+        _ = dup2(fd, 1);
+        _ = close(fd);
+    }
+}
+fn launchDesktop(arena: std.mem.Allocator, id: []const u8) !bool {
+    if (!validDesktopId(id)) return false;
+    const app = g_desktop_app_info_new((try z(arena, id)).ptr) orelse return false;
+    defer g_object_unref(app);
+    const output = silenceLaunch();
+    defer restoreLaunch(output);
+    var err: ?*anyopaque = null;
+    const ok = g_app_info_launch(app, null, null, &err) != 0;
+    if (err) |e| g_error_free(e);
+    return ok;
+}
+fn openFile(arena: std.mem.Allocator, path: []const u8) !bool {
+    if (path.len == 0 or path[0] != '/') return false;
+    const uri = g_filename_to_uri((try z(arena, path)).ptr, null, null) orelse return false;
+    defer g_free(@ptrCast(uri));
+    const output = silenceLaunch();
+    defer restoreLaunch(output);
+    var err: ?*anyopaque = null;
+    const ok = g_app_info_launch_default_for_uri(uri, null, &err) != 0;
+    if (err) |e| g_error_free(e);
+    return ok;
+}
+fn audioState() struct { volume: i32, muted: bool } {
+    const argv = [_:null]?[*:0]const u8{ "/usr/bin/wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@" };
+    var output: ?[*:0]u8 = null;
+    var err: ?*anyopaque = null;
+    const ok = g_spawn_sync(null, &argv, null, 1 << 4, null, null, &output, null, null, &err) != 0;
+    defer if (output) |data| g_free(@ptrCast(data));
+    if (err) |e| g_error_free(e);
+    if (!ok or output == null) return .{ .volume = -1, .muted = false };
+    const line = std.mem.span(output.?);
+    const prefix = "Volume: ";
+    if (!std.mem.startsWith(u8, line, prefix)) return .{ .volume = -1, .muted = false };
+    var tokens = std.mem.tokenizeAny(u8, line[prefix.len..], " \t\n");
+    const number = tokens.next() orelse return .{ .volume = -1, .muted = false };
+    const value = std.fmt.parseFloat(f64, number) catch return .{ .volume = -1, .muted = false };
+    return .{ .volume = @intFromFloat(@round(@max(0, @min(1.5, value)) * 100)), .muted = std.mem.indexOf(u8, line, "[MUTED]") != null };
+}
 fn currentStatus(arena: std.mem.Allocator) !Status {
-    const now = std.time.now();
-    const clock_str = try std.time.format(now, "%a %H:%M") catch "--:--";
-    const clock = try arena.dupe(u8, clock_str);
+    const now = g_date_time_new_now_local();
+    const clock_raw = if (now) |date| g_date_time_format(date, "%a %H:%M") else null;
+    defer if (clock_raw) |value| g_free(@ptrCast(value));
+    defer if (now) |date| g_date_time_unref(date);
     const audio = audioState();
     return .{
-        .clock = clock,
+        .clock = try arena.dupe(u8, if (clock_raw) |value| std.mem.span(value) else "--:--"),
         .workspace = "WS unavailable",
         .volume = audio.volume,
         .muted = audio.muted,
     };
 }
-
 fn action(arena: std.mem.Allocator, id: []const u8, argument: []const u8) !Reply {
     if (eql(id, "app.launch") or eql(id, "settings.open")) {
         if (eql(id, "settings.open")) {
             var allowed = false;
-            const settings = &.{
-                .{ .id = "display", .name = "Display" },
-                .{ .id = "audio", .name = "Audio" },
-                .{ .id = "network", .name = "Network" },
-                .{ .id = "bluetooth", .name = "Bluetooth" },
-            };
             for (settings) |setting| if (eql(setting.id, argument)) {
                 allowed = true;
                 break;
@@ -511,32 +358,32 @@ fn action(arena: std.mem.Allocator, id: []const u8, argument: []const u8) !Reply
         return .{ .ok = ok, .status = if (ok) "Application launched" else "Application unavailable" };
     }
     if (eql(id, "file.open")) {
-        const ok = try launchDesktop(arena, argument);
+        const ok = try openFile(arena, argument);
         return .{ .ok = ok, .status = if (ok) "File opened" else "File open failed" };
     }
     if (eql(id, "launcher.files")) {
-        const ok = try launchDesktop(arena, "/usr/share/applications/pcmanfm-qt.desktop");
+        const ok = try launchDesktop(arena, "pcmanfm-qt.desktop");
         return .{ .ok = ok, .status = if (ok) "Files opened" else "Files unavailable" };
     }
     if (eql(id, "launcher.zenkai")) {
-        const ok = spawn(&.{"/usr/bin/zenkai", null});
+        const ok = spawn(&.{"/usr/bin/zenkai"});
         return .{ .ok = ok, .status = if (ok) "Zenkai opened" else "Zenkai unavailable" };
     }
     const spec: ?struct { argv: []const [*:0]const u8, label: []const u8 } =
-        if (eql(id, "session.lock")) .{ .argv = &.{"/usr/local/libexec/dinx-lock", null}, .label = "Locking" }
-        else if (eql(id, "session.logout")) .{ .argv = &.{"/usr/local/libexec/dinx-logout", null}, .label = "Logging out" }
-        else if (eql(id, "session.shutdown")) .{ .argv = &.{ "/usr/bin/loginctl", "poweroff", null }, .label = "Shutting down" }
-        else if (eql(id, "session.restart")) .{ .argv = &.{ "/usr/bin/loginctl", "reboot", null }, .label = "Restarting" }
-        else if (eql(id, "audio.volume_up")) .{ .argv = &.{ "/usr/bin/wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "5%+", null }, .label = "Volume up" }
-        else if (eql(id, "audio.volume_down")) .{ .argv = &.{ "/usr/bin/wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-", null }, .label = "Volume down" }
-        else if (eql(id, "audio.toggle_mute")) .{ .argv = &.{ "/usr/bin/wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle", null }, .label = "Mute toggled" }
-        else if (eql(id, "display.brightness_up")) .{ .argv = &.{ "/usr/bin/brightnessctl", "set", "5%+", null }, .label = "Brightness up" }
-        else if (eql(id, "display.brightness_down")) .{ .argv = &.{ "/usr/bin/brightnessctl", "set", "5%-", null }, .label = "Brightness down" }
-        else if (eql(id, "system.network")) .{ .argv = &.{"/usr/bin/nm-connection-editor", null}, .label = "Network settings" }
-        else if (eql(id, "system.bluetooth")) .{ .argv = &.{"/usr/bin/blueman-manager", null}, .label = "Bluetooth settings" }
-        else if (eql(id, "system.audio")) .{ .argv = &.{"/usr/bin/pwvucontrol", null}, .label = "Audio settings" }
-        else if (eql(id, "system.packages")) .{ .argv = &.{"/usr/bin/octopi", null}, .label = "Package manager" }
-        else if (eql(id, "system.controls")) .{ .argv = &.{"/usr/bin/dinxpanel", null}, .label = "Control center" }
+        if (eql(id, "session.lock")) .{ .argv = &.{"/usr/local/libexec/dinx-lock"}, .label = "Locking" }
+        else if (eql(id, "session.logout")) .{ .argv = &.{"/usr/local/libexec/dinx-logout"}, .label = "Logging out" }
+        else if (eql(id, "session.shutdown")) .{ .argv = &.{ "/usr/bin/loginctl", "poweroff" }, .label = "Shutting down" }
+        else if (eql(id, "session.restart")) .{ .argv = &.{ "/usr/bin/loginctl", "reboot" }, .label = "Restarting" }
+        else if (eql(id, "audio.volume_up")) .{ .argv = &.{ "/usr/bin/wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "5%+" }, .label = "Volume up" }
+        else if (eql(id, "audio.volume_down")) .{ .argv = &.{ "/usr/bin/wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-" }, .label = "Volume down" }
+        else if (eql(id, "audio.toggle_mute")) .{ .argv = &.{ "/usr/bin/wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle" }, .label = "Mute toggled" }
+        else if (eql(id, "display.brightness_up")) .{ .argv = &.{ "/usr/bin/brightnessctl", "set", "5%+" }, .label = "Brightness up" }
+        else if (eql(id, "display.brightness_down")) .{ .argv = &.{ "/usr/bin/brightnessctl", "set", "5%-" }, .label = "Brightness down" }
+        else if (eql(id, "system.network")) .{ .argv = &.{"/usr/bin/nm-connection-editor"}, .label = "Network settings" }
+        else if (eql(id, "system.bluetooth")) .{ .argv = &.{"/usr/bin/blueman-manager"}, .label = "Bluetooth settings" }
+        else if (eql(id, "system.audio")) .{ .argv = &.{"/usr/bin/pwvucontrol"}, .label = "Audio settings" }
+        else if (eql(id, "system.packages")) .{ .argv = &.{"/usr/bin/octopi"}, .label = "Package manager" }
+        else if (eql(id, "system.controls")) .{ .argv = &.{"/usr/bin/dinxpanel"}, .label = "Control center" }
         else null;
     if (spec) |command| {
         const ok = spawn(command.argv);
@@ -544,22 +391,16 @@ fn action(arena: std.mem.Allocator, id: []const u8, argument: []const u8) !Reply
     }
     return .{ .ok = false, .status = "Unknown action" };
 }
-
-fn snapshot(arena: std.mem.Allocator, environ_map: ?*const std.process.EnvironMap, io: std.Io, path: []const u8, config: ConfigReply, args: [][]const u8) !Status {
-    return try currentStatus(arena);
-}
-
 fn emit(arena: std.mem.Allocator, value: anytype) !void {
     const json = try std.json.Stringify.valueAlloc(arena, value, .{});
     var offset: usize = 0;
     while (offset < json.len) {
-        const count = c.write(1, json[offset..].ptr, json.len - offset);
+        const count = write(1, json[offset..].ptr, json.len - offset);
         if (count <= 0) return error.WriteFailed;
         offset += @intCast(count);
     }
-    _ = c.write(1, "\n", 1);
+    _ = write(1, "\n", 1);
 }
-
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
     const args = try init.minimal.args.toSlice(arena);

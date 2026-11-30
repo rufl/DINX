@@ -172,7 +172,6 @@
       "external": true,
       "packages": [
         "cups-dinit",
-        "ntfs-3g",
         "wizp",
         "wizp-lean",
         "zls"

@@ -82,7 +82,7 @@ rootfs:
     - dinx-gtk-themes
     - papirus-icon-theme
     - firefox
-    - paintfe
+    - paint-software
     - eurooffice
     - inkscape
     - dconf

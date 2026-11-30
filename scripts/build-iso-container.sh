@@ -486,6 +486,7 @@ trap finish EXIT
               # Explicit dependencies are required because makepkg runs --nodeps.
               pacman_sync_install quickshell pcmanfm-qt qt6-declarative qt6-wayland
               build_package redbean
+              build_package dinx-dock
               pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
               build_package zenkai
               pacman_install_local "$package_repo"/zenkai-*.pkg.tar.zst

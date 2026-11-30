@@ -1,3 +1,6 @@
 #!/bin/sh
 set -eu
+if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
+  exec /usr/bin/nvtop "$@"
+fi
 exec /usr/local/bin/deetty -e nvtop "$@"

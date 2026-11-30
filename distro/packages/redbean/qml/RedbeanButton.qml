@@ -40,9 +40,11 @@ Rectangle {
 
     Row {
         id: content
-        x: button.alignLeft ? 12 : Math.round((button.width - width) / 2)
         anchors.verticalCenter: parent.verticalCenter
+        x: button.alignLeft ? 12 : Math.round((button.width - width) / 2)
         spacing: 7
+        scale: mouse.containsMouse ? 1.12 : 1.0
+        Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
         Image {
             visible: button.iconName !== ""
             width: visible ? 18 : 0

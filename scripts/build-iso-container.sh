@@ -485,6 +485,7 @@ trap finish EXIT
               pacman_sync_install quickshell pcmanfm-qt qt6-declarative qt6-wayland
               build_package redbean
               build_package dinx-dock
+              build_package dinx-greeter
               pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
               # explicitly because makepkg runs --nodeps.

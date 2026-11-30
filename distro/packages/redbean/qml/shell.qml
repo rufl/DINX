@@ -244,6 +244,7 @@ ShellRoot {
         implicitHeight: root.panelHeight
         exclusiveZone: root.panelHeight
         color: root.theme.barBg
+        Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
         MouseArea {
             anchors.fill: parent

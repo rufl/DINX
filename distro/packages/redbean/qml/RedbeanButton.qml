@@ -27,6 +27,9 @@ Rectangle {
                 : (mouse.containsMouse || activeFocus ? (dark ? "#2e2e38" : "#e0e0e8") : (dark ? "#22222a" : "#ebebf0")))
     border.width: activeFocus ? 2 : (emphasized || selected ? 1 : 0)
     border.color: activeFocus ? (dark ? "#8ab4f8" : "#224bb5") : (dark ? "#7aa2f7" : "#3b6ee8")
+    scale: mouse.pressed ? 0.96 : 1.0
+    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
     focus: false
     activeFocusOnTab: true
     Accessible.role: Accessible.Button

@@ -49,6 +49,8 @@ ShellRoot {
     property int brightnessPercent: 100
     property int micVolume: 100
     property bool micMuted: false
+    property bool clipboardMode: false
+    property var clipboardHistory: []
     property string message: "Ready"
     property int selectedIndex: 0
     property var actionQueue: []
@@ -308,6 +310,22 @@ ShellRoot {
         }
     }
 
+    Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!clipboardProcess.running) clipboardProcess.exec(["/usr/bin/wl-paste", "--no-newline"]) }
+    Process {
+        id: clipboardProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var clip = text.trim()
+                if (clip.length > 0 && (root.clipboardHistory.length === 0 || root.clipboardHistory[0] !== clip)) {
+                    var next = [clip]
+                    for (var i = 0; i < root.clipboardHistory.length && next.length < 15; i++) {
+                        if (root.clipboardHistory[i] !== clip) next.push(root.clipboardHistory[i])
+                    }
+                    root.clipboardHistory = next
+                }
+            }
+        }
+    }
     Timer { interval: 15000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!batteryProcess.running) batteryProcess.exec(["/bin/sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]) }
     Process {
         id: batteryProcess
@@ -1065,18 +1083,70 @@ ShellRoot {
                                 label: modelData
                                 compact: true
                                 flat: true
-                                selected: root.category === modelData
-                                onTriggered: root.category = modelData
+                                selected: !root.clipboardMode && root.category === modelData
+                                onTriggered: { root.clipboardMode = false; root.category = modelData }
                             }
+                        }
+                        RedbeanButton {
+                            label: "Clipboard"
+                            compact: true
+                            flat: true
+                            selected: root.clipboardMode
+                            onTriggered: root.clipboardMode = !root.clipboardMode
+                        }
+                    }
+                }
+
+                RedbeanButton {
+                    id: openQueryBtn
+                    visible: !root.clipboardMode && (/^(https?:\/\/|file:\/\/|\/|~\/)/.test(root.query.trim()))
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: openQueryBtn.visible ? openQueryBtn.bottom : (menu.windowsMode ? categoryBar.bottom : searchBox.bottom)
+                    anchors.topMargin: 6
+                    label: "Open: " + root.query.trim()
+                    compact: true
+                    dark: root.darkTheme
+                    onTriggered: {
+                        var target = root.query.trim()
+                        if (target.indexOf("~/") === 0) target = Quickshell.env("HOME") + target.slice(1)
+                        root.menuOpen = false
+                        Quickshell.execDetached(["/usr/bin/xdg-open", target])
+                    }
+                }
+
+                ListView {
+                    id: clipboardList
+                    visible: root.clipboardMode
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: openQueryBtn.visible ? openQueryBtn.bottom : (menu.windowsMode ? categoryBar.bottom : searchBox.bottom)
+                    anchors.bottom: menu.windowsMode ? searchBox.top : parent.bottom
+                    anchors.topMargin: 8
+                    anchors.bottomMargin: menu.windowsMode ? 8 : 44
+                    clip: true
+                    spacing: 4
+                    model: root.clipboardHistory
+                    delegate: RedbeanButton {
+                        required property string modelData
+                        width: ListView.view.width
+                        label: modelData.replace(/\s+/g, " ").slice(0, 64)
+                        compact: true
+                        flat: true
+                        dark: root.darkTheme
+                        onTriggered: {
+                            Quickshell.execDetached(["/usr/bin/wl-copy", modelData])
+                            root.menuOpen = false
                         }
                     }
                 }
 
                 ListView {
                     id: resultList
+                    visible: !root.clipboardMode
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.top: menu.windowsMode ? categoryBar.bottom : searchBox.bottom
+                    anchors.top: openQueryBtn.visible ? openQueryBtn.bottom : (menu.windowsMode ? categoryBar.bottom : searchBox.bottom)
                     anchors.bottom: menu.windowsMode ? searchBox.top : parent.bottom
                     anchors.topMargin: 8
                     anchors.bottomMargin: menu.windowsMode ? 8 : 44

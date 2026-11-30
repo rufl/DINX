@@ -37,6 +37,7 @@ var dock_window: ?QWidget = null;
 var dock_layer: ?LayerWindow = null;
 var hide_timer: ?QTimer = null;
 var dock_expanded: bool = true;
+var auto_hide: bool = true;
 
 pub fn main(init: std.process.Init) !void {
     process_allocator = init.arena.allocator();
@@ -56,6 +57,8 @@ pub fn main(init: std.process.Init) !void {
     dock_window = window;
     window.onEnterEvent(onDockEnter);
     window.onLeaveEvent(onDockLeave);
+    window.setContextMenuPolicy(custom_context_menu);
+    window.onCustomContextMenuRequested(onDockContextMenu);
 
     const layout = QHBoxLayout.new(window);
     layout.setContentsMargins(14, 6, 14, 6);
@@ -144,7 +147,26 @@ fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
 }
 
 fn onDockLeave(_: QWidget, _: qt6.QEvent) callconv(.c) void {
+    if (!auto_hide) return;
     if (hide_timer) |timer| timer.start(500);
+}
+
+fn onDockContextMenu(window: QWidget, position: qt6.QPoint) callconv(.c) void {
+    const menu = QMenu.new(window);
+    const label: [:0]const u8 = if (auto_hide) "Disable auto-hide" else "Enable auto-hide";
+    const toggle_action = menu.addAction2(label);
+    toggle_action.onTriggered(onToggleAutoHide);
+    menu.popup(window.mapToGlobal2(position));
+}
+
+fn onToggleAutoHide(_: qt6.QAction) callconv(.c) void {
+    auto_hide = !auto_hide;
+    if (!auto_hide) {
+        if (hide_timer) |timer| timer.stop();
+        onDockEnter(dock_window.?, undefined);
+    } else if (hide_timer) |timer| {
+        timer.start(500);
+    }
 }
 
 fn onHideTimer(_: QTimer) callconv(.c) void {

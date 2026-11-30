@@ -30,6 +30,7 @@ ShellRoot {
     property bool desktopReady: false
     property bool osdVisible: false
     property bool caffeineActive: false
+    property int battery: -1
     property var toastNotification: null
     property string mode: "windows"
     property string category: "All apps"
@@ -300,6 +301,12 @@ ShellRoot {
         }
     }
 
+    Timer { interval: 15000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!batteryProcess.running) batteryProcess.exec(["/bin/sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]) }
+    Process {
+        id: batteryProcess
+        stdout: StdioCollector { id: batteryOutput }
+        onExited: (code, status) => { var n = parseInt(batteryOutput.text.trim()); root.battery = isNaN(n) ? -1 : n }
+    }
     Timer { id: osdTimer; interval: 1500; onTriggered: root.osdVisible = false }
     Timer { id: toastTimer; interval: 4000; onTriggered: root.toastNotification = null }
     onVolumeChanged: if (volume >= 0) { osdVisible = true; osdTimer.restart() }
@@ -586,6 +593,16 @@ ShellRoot {
                         else if (event.angleDelta.y < 0) root.runAction("audio.volume_down")
                     }
                 }
+            }
+            RedbeanButton {
+                visible: root.battery >= 0
+                label: "Bat " + root.battery + "%"
+                compact: true
+                flat: true
+                dark: root.darkTheme
+                rounded: root.roundedCorners
+                accessibleName: "Battery"
+                onTriggered: root.runAction("system.controls")
             }
             RedbeanButton {
                 label: root.caffeineActive ? "Awake" : "Idle"

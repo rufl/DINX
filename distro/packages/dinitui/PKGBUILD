@@ -1,6 +1,6 @@
 pkgname=dinitui
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc='Native desktop manager for Dinit services'
 arch=(x86_64)
 url='https://github.com/rufl/DINX'

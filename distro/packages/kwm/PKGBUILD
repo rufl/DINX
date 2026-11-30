@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${KWM_SOURCE_SHA256:?missing KWM_SOURCE_SHA256}"
 : "${KWM_ZIG_VERSION:?missing KWM_ZIG_VERSION}"
 pkgver="$KWM_VERSION"
-pkgrel=2
+pkgrel=3
 pkgdesc='Dynamic tiling window manager for the River Wayland compositor'
 arch=('x86_64')
 url="$KWM_REPOSITORY"

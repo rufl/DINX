@@ -210,7 +210,10 @@ fn onKwmPoll(_: QTimer) callconv(.c) void {
     const snapshot = KwmIpc.query(path) catch return;
     session_id = snapshot.session_id;
     window_count = @min(snapshot.count, max_window_buttons);
-    // Update running indicator on pinned launchers (Terminal, Files, Browser).
+    // Update running indicator on pinned launchers (Terminal, Files, Browser) only on state change.
+    const S = struct {
+        var last_state: [3]u8 = .{ 255, 255, 255 };
+    };
     const launcher_app_ids = [_][]const u8{ "deetty", "pcmanfm-qt", "firefox" };
     for (launcher_app_ids, 0..) |target_id, l_idx| {
         const l_btn = launcher_buttons[l_idx] orelse continue;
@@ -223,6 +226,9 @@ fn onKwmPoll(_: QTimer) callconv(.c) void {
                 if (snapshot.windows[w_idx].focused) focused = true;
             }
         }
+        const state: u8 = if (focused) 2 else if (running) 1 else 0;
+        if (S.last_state[l_idx] == state) continue;
+        S.last_state[l_idx] = state;
         l_btn.setStyleSheet(if (focused)
             "QPushButton { border-bottom: 3px solid #69cfc1; background: rgba(23, 105, 100, 200); }"
         else if (running)

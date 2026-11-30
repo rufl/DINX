@@ -35,6 +35,7 @@ ShellRoot {
     property string workspace: "WS -"
     property int volume: -1
     property bool muted: false
+    property int memPercent: -1
     property string message: "Ready"
     property int selectedIndex: 0
     property var actionQueue: []
@@ -68,6 +69,7 @@ ShellRoot {
 
     function requestSnapshot() { snapshotPending = true; snapshotDelay.restart() }
     function refreshStatus() {
+        memFile.reload()
         if (!statusProcess.running)
             statusProcess.exec(["/usr/bin/redbeanctl", "status"])
     }
@@ -222,6 +224,20 @@ ShellRoot {
     }
 
     FileView {
+        id: memFile
+        path: "/proc/meminfo"
+        onLoaded: {
+            var txt = text()
+            var totalM = txt.match(/MemTotal:\s+(\d+)/)
+            var availM = txt.match(/MemAvailable:\s+(\d+)/)
+            if (totalM && availM) {
+                var total = Number(totalM[1])
+                var avail = Number(availM[1])
+                if (total > 0) root.memPercent = Math.round(((total - avail) * 100) / total)
+            }
+        }
+    }
+    FileView {
         id: themeFile
         path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/dinx/theme.json"
         watchChanges: true
@@ -343,6 +359,14 @@ ShellRoot {
                         }
                     }
                 }
+            }
+            RedbeanButton {
+                visible: root.memPercent >= 0
+                label: "RAM " + root.memPercent + "%"
+                compact: true
+                dark: root.darkTheme
+                rounded: root.roundedCorners
+                onTriggered: root.runAction("app.launch", "/usr/share/applications/io.github.benapetr.TuxManager.desktop")
             }
             RedbeanButton {
                 readonly property var activePlayer: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null

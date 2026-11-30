@@ -38,6 +38,7 @@ var dock_layer: ?LayerWindow = null;
 var hide_timer: ?QTimer = null;
 var dock_expanded: bool = true;
 var auto_hide: bool = true;
+var dock_top: bool = false;
 
 pub fn main(init: std.process.Init) !void {
     process_allocator = init.arena.allocator();
@@ -183,7 +184,23 @@ fn onDockContextMenu(window: QWidget, position: qt6.QPoint) callconv(.c) void {
     const label: [:0]const u8 = if (auto_hide) "Disable auto-hide" else "Enable auto-hide";
     const toggle_action = menu.addAction2(label);
     toggle_action.onTriggered(onToggleAutoHide);
+    const pos_label: [:0]const u8 = if (dock_top) "Move to bottom" else "Move to top";
+    const pos_action = menu.addAction2(pos_label);
+    pos_action.onTriggered(onTogglePosition);
     menu.popup(window.mapToGlobal2(position));
+}
+
+fn onTogglePosition(_: qt6.QAction) callconv(.c) void {
+    dock_top = !dock_top;
+    if (dock_layer) |layer| {
+        if (dock_top) {
+            layer.setAnchors(layer_enums.Anchor.AnchorTop);
+            layer.setMargins(8, 0, 0, 0);
+        } else {
+            layer.setAnchors(layer_enums.Anchor.AnchorBottom);
+            layer.setMargins(0, 0, 0, 8);
+        }
+    }
 }
 
 fn onToggleAutoHide(_: qt6.QAction) callconv(.c) void {

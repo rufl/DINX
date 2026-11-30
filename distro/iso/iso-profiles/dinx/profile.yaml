@@ -9,6 +9,7 @@ live-session:
     - metalog
     - NetworkManager
     - greetd
+    - dinx-greeter
     - bluetoothd
     - dinx-live-autologin
     - dinx-live-session
@@ -59,6 +60,7 @@ rootfs:
     - libva
     - pori
     - greetd
+    - dinx-greeter
     - fwupd
     - linux-firmware-amdgpu
     - linux-firmware-intel

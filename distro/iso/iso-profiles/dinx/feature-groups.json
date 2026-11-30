@@ -135,7 +135,8 @@
         "udisks2",
         "udisks2-btrfs",
         "paint-software",
-        "firefox"
+        "firefox",
+        "dinx-greeter"
       ]
     },
     "gaming": {

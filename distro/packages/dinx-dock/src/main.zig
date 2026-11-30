@@ -112,6 +112,8 @@ fn addLauncherButtons(window: QWidget, layout: QHBoxLayout) void {
         launcher_buttons[index] = button;
         button.setIconSize(qt6.QSize.new4(32, 32));
         button.setToolTip(labels[index]);
+        button.setContextMenuPolicy(custom_context_menu);
+        button.onCustomContextMenuRequested(onLauncherContextMenu);
         if (index < desktop_icons.len) {
             if (desktop_icons[index]) |icon_name| {
                 button.setIcon(QIcon.fromTheme(icon_name));
@@ -149,6 +151,31 @@ fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
 fn onDockLeave(_: QWidget, _: qt6.QEvent) callconv(.c) void {
     if (!auto_hide) return;
     if (hide_timer) |timer| timer.start(500);
+}
+
+var context_launcher_index: usize = 0;
+
+fn onLauncherContextMenu(button: QPushButton, position: qt6.QPoint) callconv(.c) void {
+    for (launcher_buttons, 0..) |maybe_btn, index| {
+        const candidate = maybe_btn orelse continue;
+        if (candidate.ptr != button.ptr) continue;
+        context_launcher_index = index;
+        const menu = QMenu.new(button);
+        const launch_action = menu.addAction2("Launch");
+        launch_action.onTriggered(onLaunchContextAction);
+        const hide_label: [:0]const u8 = if (auto_hide) "Disable auto-hide" else "Enable auto-hide";
+        const toggle_action = menu.addAction2(hide_label);
+        toggle_action.onTriggered(onToggleAutoHide);
+        menu.popup(button.mapToGlobal2(position));
+        return;
+    }
+}
+
+fn onLaunchContextAction(_: qt6.QAction) callconv(.c) void {
+    const labels = [_][]const u8{ "Terminal", "Files", "Browser", "Apps" };
+    if (context_launcher_index < labels.len) {
+        launch(labels[context_launcher_index], context_launcher_index);
+    }
 }
 
 fn onDockContextMenu(window: QWidget, position: qt6.QPoint) callconv(.c) void {

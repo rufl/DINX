@@ -39,6 +39,7 @@ var hide_timer: ?QTimer = null;
 var dock_expanded: bool = true;
 var auto_hide: bool = true;
 var dock_top: bool = false;
+var icon_size_px: c_int = 32;
 
 pub fn main(init: std.process.Init) !void {
     process_allocator = init.arena.allocator();
@@ -187,7 +188,24 @@ fn onDockContextMenu(window: QWidget, position: qt6.QPoint) callconv(.c) void {
     const pos_label: [:0]const u8 = if (dock_top) "Move to bottom" else "Move to top";
     const pos_action = menu.addAction2(pos_label);
     pos_action.onTriggered(onTogglePosition);
+    const size_action = menu.addAction2("Cycle icon size (24 / 32 / 40px)");
+    size_action.onTriggered(onCycleIconSize);
     menu.popup(window.mapToGlobal2(position));
+}
+
+fn onCycleIconSize(_: qt6.QAction) callconv(.c) void {
+    icon_size_px = if (icon_size_px == 32) 40 else if (icon_size_px == 40) 24 else 32;
+    const dock_h: c_int = icon_size_px + 30;
+    for (launcher_buttons) |maybe_btn| {
+        if (maybe_btn) |btn| btn.setIconSize(qt6.QSize.new4(icon_size_px, icon_size_px));
+    }
+    for (0..window_count) |index| {
+        if (window_buttons[index]) |btn| btn.setIconSize(qt6.QSize.new4(icon_size_px - 4, icon_size_px - 4));
+    }
+    if (dock_expanded) {
+        if (dock_window) |window| window.setFixedHeight(dock_h);
+        if (dock_layer) |layer| layer.setExclusiveZone(dock_h + 8);
+    }
 }
 
 fn onTogglePosition(_: qt6.QAction) callconv(.c) void {

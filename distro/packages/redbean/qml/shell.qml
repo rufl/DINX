@@ -269,7 +269,7 @@ ShellRoot {
         interval: 300
         running: !root.desktopReady
         repeat: true
-        onTriggered: if (!readyCheck.running) readyCheck.exec(["/bin/sh", "-c", "pgrep -x dinx-dock >/dev/null && pgrep -x pcmanfm-qt >/dev/null"])
+        onTriggered: if (!readyCheck.running) readyCheck.exec(["/bin/sh", "-c", "pgrep -x pcmanfm-qt >/dev/null"])
     }
     Process {
         id: readyCheck

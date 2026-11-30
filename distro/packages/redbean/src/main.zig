@@ -268,8 +268,7 @@ fn parseDesktopFile(content: []const u8) ?struct {
             cats_len += value.len + 1;
         } else if (std.mem.eql(u8, key, "NoDisplay") or std.mem.eql(u8, key, "Hidden")) {
             if (std.mem.eql(u8, value, "true")) {
-                if (std.mem.eql(u8, key, "NoDisplay")) nodisplay = true;
-                else hidden = true;
+                if (std.mem.eql(u8, key, "NoDisplay")) nodisplay = true else hidden = true;
             }
         }
     }

@@ -63,13 +63,12 @@ pub fn main(init: std.process.Init) !void {
     window.onCustomContextMenuRequested(onDockContextMenu);
 
     const layout = QHBoxLayout.new(window);
-    layout.setContentsMargins(14, 6, 14, 6);
     layout.setSpacing(6);
     window.setLayout(layout);
     window.setFixedHeight(62);
     window.setStyleSheet(
         "QWidget { background: rgba(20, 34, 40, 228); border: 1px solid rgba(105, 207, 193, 70); border-radius: 16px; }" ++
-        "QPushButton { color: #f1f7f5; background: rgba(35, 53, 59, 180); border: 1px solid rgba(58, 83, 87, 160); border-radius: 12px; padding: 6px; min-width: 46px; min-height: 46px; }" ++
+        "QPushButton { color: #f1f7f5; background: rgba(35, 53, 59, 180); border: 1px solid rgba(58, 83, 87, 160); border-radius: 12px; padding: 6px; min-width: 46px; min-height: 46px; qproperty-iconSize: 32px 32px; }" ++
         "QPushButton:hover { background: rgba(49, 94, 96, 220); border: 1px solid #69cfc1; }" ++
         "QPushButton:pressed { background: #176964; }",
     );

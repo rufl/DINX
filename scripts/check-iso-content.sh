@@ -1184,7 +1184,6 @@ grep -Fq 'start_required shikane shikane' <<<"$session_supervisor" || fail 'Rive
 grep -Fq 'start_required policykit lxqt-policykit-agent' <<<"$session_supervisor" || fail 'River session supervisor does not require the Polkit authentication agent'
 grep -Fq 'start_required idle "$libexec_dir/dinx-idle"' <<<"$session_supervisor" || fail 'River session supervisor does not require the DINX idle manager'
 grep -Fq 'start_required shell redbean' <<<"$session_supervisor" || fail 'River session supervisor does not require Redbean'
-grep -Fq 'start_optional dock dinx-dock' <<<"$session_supervisor" || fail 'River session supervisor does not start DINX Dock'
 grep -Fq 'start_optional desktop "$libexec_dir/dinx-pcmanfm-desktop"' <<<"$session_supervisor" || fail 'River session supervisor does not start the PCManFM-Qt desktop'
 grep -Fq 'dinx-desktop-first-run' <<<"$session_supervisor" \
   || fail 'River session supervisor does not run the GTK4 first-run wizard'

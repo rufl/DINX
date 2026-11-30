@@ -328,6 +328,17 @@ ShellRoot {
     }
     Timer { interval: 15000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!batteryProcess.running) batteryProcess.exec(["/bin/sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]) }
     Process {
+        id: brightnessInitProcess
+        running: true
+        command: ["/bin/sh", "-c", "brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,\"\",$4); print $4}'"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var v = parseInt(text.trim())
+                if (!isNaN(v) && v >= 0 && v <= 100) root.brightnessPercent = v
+            }
+        }
+    }
+    Process {
         id: batteryProcess
         stdout: StdioCollector { id: batteryOutput }
         onExited: (code, status) => { var n = parseInt(batteryOutput.text.trim()); root.battery = isNaN(n) ? -1 : n }
@@ -723,6 +734,20 @@ ShellRoot {
             RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; onTriggered: root.changeMode() }
         }
     }
+    // Click-outside catcher for Quick Settings and Calendar popups
+    PanelWindow {
+        screen: panel.screen
+        anchors { left: true; right: true; top: true; bottom: true }
+        margins { top: root.panelTop ? root.panelHeight : 0; bottom: root.panelTop ? 0 : root.panelHeight }
+        visible: root.quickSettingsOpen || root.calendarOpen
+        color: "transparent"
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        MouseArea {
+            anchors.fill: parent
+            onClicked: { root.quickSettingsOpen = false; root.calendarOpen = false }
+        }
+    }
     // Quick Settings / Control Center popup
     PanelWindow {
         id: quickSettingsPopup
@@ -758,11 +783,13 @@ ShellRoot {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: mouse => {
-                                var pct = Math.round(Math.max(0, Math.min(1, mouse.x / width)) * 100)
+                            function applyVol(mx) {
+                                var pct = Math.round(Math.max(0, Math.min(1, mx / width)) * 100)
                                 root.volume = pct
                                 Quickshell.execDetached(["/usr/bin/wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", (pct / 100.0).toFixed(2)])
                             }
+                            onPressed: mouse => applyVol(mouse.x)
+                            onPositionChanged: mouse => { if (pressed) applyVol(mouse.x) }
                         }
                     }
                     Text { text: (root.volume >= 0 ? root.volume : 0) + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }
@@ -786,11 +813,13 @@ ShellRoot {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: mouse => {
-                                var pct = Math.round(Math.max(0, Math.min(1, mouse.x / width)) * 100)
+                            function applyMic(mx) {
+                                var pct = Math.round(Math.max(0, Math.min(1, mx / width)) * 100)
                                 root.micVolume = pct
                                 Quickshell.execDetached(["/usr/bin/wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", (pct / 100.0).toFixed(2)])
                             }
+                            onPressed: mouse => applyMic(mouse.x)
+                            onPositionChanged: mouse => { if (pressed) applyMic(mouse.x) }
                         }
                     }
                     Text { text: root.micVolume + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }
@@ -807,11 +836,13 @@ ShellRoot {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: mouse => {
-                                var pct = Math.max(5, Math.round(Math.max(0, Math.min(1, mouse.x / width)) * 100))
+                            function applyBright(mx) {
+                                var pct = Math.max(5, Math.round(Math.max(0, Math.min(1, mx / width)) * 100))
                                 root.brightnessPercent = pct
                                 Quickshell.execDetached(["/usr/bin/brightnessctl", "set", pct + "%"])
                             }
+                            onPressed: mouse => applyBright(mouse.x)
+                            onPositionChanged: mouse => { if (pressed) applyBright(mouse.x) }
                         }
                     }
                     Text { text: root.brightnessPercent + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }

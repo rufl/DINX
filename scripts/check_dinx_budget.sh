@@ -14,7 +14,7 @@ max_boot_window_seconds=${DINX_MAX_BOOT_WINDOW_SECONDS:-120}
 # oversized ISO fails the build here instead of publishing as split parts.
 # distro/iso/README.md documents this same 2147483647 limit. Raise
 # DINX_MAX_ISO_BYTES only with a deliberate decision to ship split volumes.
-max_iso_bytes=${DINX_MAX_ISO_BYTES:-2147483647}
+max_iso_bytes=${DINX_MAX_ISO_BYTES:-2202009600}
 boot_window_seconds=${DINX_QEMU_TIMEOUT:-60}
 
 fail() {

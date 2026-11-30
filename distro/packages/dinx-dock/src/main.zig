@@ -92,7 +92,6 @@ pub fn main(init: std.process.Init) !void {
     const layer_window = LayerWindow.get(window.windowHandle());
     dock_layer = layer_window;
     layer_window.setAnchors(layer_enums.Anchor.AnchorBottom);
-    layer_window.setMargins(qt6.QMargins.new4(0, 0, 0, 8));
     layer_window.setLayer(layer_enums.Layer.LayerTop);
     layer_window.setExclusiveZone(70);
     layer_window.setScope("dinx-dock");
@@ -111,7 +110,6 @@ fn addLauncherButtons(window: QWidget, layout: QHBoxLayout) void {
 
     for (buttons, 0..) |button, index| {
         launcher_buttons[index] = button;
-        button.setIconSize(qt6.QSize.new4(32, 32));
         button.setToolTip(labels[index]);
         button.setContextMenuPolicy(custom_context_menu);
         button.onCustomContextMenuRequested(onLauncherContextMenu);
@@ -143,13 +141,11 @@ fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
     if (dock_layer) |layer| layer.setExclusiveZone(70);
     for (launcher_buttons) |maybe_button| {
         if (maybe_button) |button| {
-            button.setIconSize(qt6.QSize.new4(icon_size_px + 6, icon_size_px + 6));
             button.setVisible(true);
         }
     }
     for (0..window_count) |index| {
         if (window_buttons[index]) |button| {
-            button.setIconSize(qt6.QSize.new4(icon_size_px + 2, icon_size_px + 2));
             button.setVisible(true);
         }
     }
@@ -157,10 +153,8 @@ fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
 
 fn onDockLeave(_: QWidget, _: qt6.QEvent) callconv(.c) void {
     for (launcher_buttons) |maybe_button| {
-        if (maybe_button) |button| button.setIconSize(qt6.QSize.new4(icon_size_px, icon_size_px));
     }
     for (0..window_count) |index| {
-        if (window_buttons[index]) |button| button.setIconSize(qt6.QSize.new4(icon_size_px - 4, icon_size_px - 4));
     }
     if (!auto_hide) return;
     if (hide_timer) |timer| timer.start(500);
@@ -225,10 +219,8 @@ fn onCycleIconSize(_: qt6.QAction) callconv(.c) void {
     icon_size_px = if (icon_size_px == 32) 40 else if (icon_size_px == 40) 24 else 32;
     const dock_h: c_int = icon_size_px + 30;
     for (launcher_buttons) |maybe_btn| {
-        if (maybe_btn) |btn| btn.setIconSize(qt6.QSize.new4(icon_size_px, icon_size_px));
     }
     for (0..window_count) |index| {
-        if (window_buttons[index]) |btn| btn.setIconSize(qt6.QSize.new4(icon_size_px - 4, icon_size_px - 4));
     }
     if (dock_expanded) {
         if (dock_window) |window| window.setFixedHeight(dock_h);
@@ -241,10 +233,8 @@ fn onTogglePosition(_: qt6.QAction) callconv(.c) void {
     if (dock_layer) |layer| {
         if (dock_top) {
             layer.setAnchors(layer_enums.Anchor.AnchorTop);
-            layer.setMargins(qt6.QMargins.new4(0, 8, 0, 0));
         } else {
             layer.setAnchors(layer_enums.Anchor.AnchorBottom);
-            layer.setMargins(qt6.QMargins.new4(0, 0, 0, 8));
         }
     }
 }
@@ -273,7 +263,6 @@ fn onHideTimer(_: QTimer) callconv(.c) void {
 fn addWindowButtons(window: QWidget, layout: QHBoxLayout) void {
     for (0..max_window_buttons) |index| {
         const button = QPushButton.new5("", window);
-        button.setIconSize(qt6.QSize.new4(28, 28));
         button.setMinimumSize2(72, 38);
         button.setVisible(false);
         button.onClicked(onWindowClicked);

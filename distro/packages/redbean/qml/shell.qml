@@ -12,6 +12,17 @@ ShellRoot {
     property bool panelTop: false
     property bool darkTheme: true
     property bool roundedCorners: true
+    property var customTheme: ({})
+    readonly property var theme: ({
+        barBg: customTheme.barBg || (darkTheme ? "#e6141418" : "#e6f4f4f7"),
+        surface: customTheme.surface || (darkTheme ? "#1c1c22" : "#ffffff"),
+        surfaceElevated: customTheme.surfaceElevated || (darkTheme ? "#22222a" : "#ebebf0"),
+        surfaceHover: customTheme.surfaceHover || (darkTheme ? "#2e2e38" : "#e0e0e8"),
+        accent: customTheme.accent || (darkTheme ? "#5b8af5" : "#3b6ee8"),
+        text: customTheme.text || (darkTheme ? "#f2f2f5" : "#18181c"),
+        textMuted: customTheme.textMuted || (darkTheme ? "#a0a0ad" : "#60606e"),
+        border: customTheme.border || (darkTheme ? "#2e2e38" : "#d8d8e2")
+    })
     property bool menuOpen: false
     property bool alertsOpen: false
     property string mode: "windows"
@@ -209,6 +220,19 @@ ShellRoot {
         }
     }
 
+    FileView {
+        id: themeFile
+        path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/dinx/theme.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                var parsed = JSON.parse(text())
+                if (parsed && typeof parsed === "object") root.customTheme = parsed
+            } catch (e) {}
+        }
+    }
+
     NotificationServer {
         id: notifications
         onNotification: (notification) => { notification.tracked = true }
@@ -219,7 +243,7 @@ ShellRoot {
         anchors { left: true; right: true; top: root.panelTop; bottom: !root.panelTop }
         implicitHeight: root.panelHeight
         exclusiveZone: root.panelHeight
-        color: root.darkTheme ? "#e6141418" : "#e6f4f4f7"
+        color: root.theme.barBg
 
         MouseArea {
             anchors.fill: parent

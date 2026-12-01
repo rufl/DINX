@@ -708,7 +708,8 @@ ShellRoot {
                 }
             }
             RedbeanButton {
-                label: "Controls"
+                label: ""
+                iconName: "preferences-system"
                 compact: true
                 flat: !root.quickSettingsOpen
                 emphasized: root.quickSettingsOpen
@@ -733,7 +734,6 @@ ShellRoot {
                     root.calendarOpen = !root.calendarOpen
                 }
             }
-            RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; onTriggered: root.changeMode() }
         }
     }
     // Click-outside catcher for Quick Settings and Calendar popups
@@ -864,6 +864,7 @@ ShellRoot {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
                     RedbeanButton { label: root.panelTop ? "Bar: Top" : "Bar: Bot"; compact: true; dark: root.darkTheme; onTriggered: root.panelTop = !root.panelTop }
+                    RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; dark: root.darkTheme; onTriggered: root.changeMode() }
                     RedbeanButton { label: "-"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.max(24, root.dockIconSize - 4) }
                     Text { text: "Dock " + root.dockIconSize + "px"; color: root.theme.textSecondary; font.pixelSize: 11 }
                     RedbeanButton { label: "+"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.min(48, root.dockIconSize + 4) }

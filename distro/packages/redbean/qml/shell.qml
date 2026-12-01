@@ -872,7 +872,7 @@ ShellRoot {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
                     RedbeanButton { Layout.fillWidth: true; label: "Lock"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/swaylock"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: "Logoff"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/pkill", "-TERM", "river"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: "Logoff"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/bin/sh", "-c", "loginctl terminate-session \"${XDG_SESSION_ID:-}\" 2>/dev/null || pkill -TERM -x river"]) } }
                     RedbeanButton { Layout.fillWidth: true; label: "Reboot"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "reboot"]) } }
                     RedbeanButton { Layout.fillWidth: true; label: "Poweroff"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "poweroff"]) } }
                 }

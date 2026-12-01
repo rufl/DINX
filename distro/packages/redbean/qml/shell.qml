@@ -53,6 +53,7 @@ ShellRoot {
     property var clipboardHistory: []
     property int dockIconSize: 32
     property bool dockMagnify: true
+    property bool dockAutoHide: true
     property var hoveredDockItem: null
     property string message: "Ready"
     property int selectedIndex: 0
@@ -867,6 +868,7 @@ ShellRoot {
                     Text { text: "Dock " + root.dockIconSize + "px"; color: root.theme.textSecondary; font.pixelSize: 11 }
                     RedbeanButton { label: "+"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.min(48, root.dockIconSize + 4) }
                     RedbeanButton { label: root.dockMagnify ? "Mag: On" : "Mag: Off"; compact: true; dark: root.darkTheme; onTriggered: root.dockMagnify = !root.dockMagnify }
+                    RedbeanButton { label: root.dockAutoHide ? "Hide: On" : "Hide: Off"; compact: true; dark: root.darkTheme; onTriggered: root.dockAutoHide = !root.dockAutoHide }
                 }
                 // Power / Session actions
                 RowLayout {
@@ -975,7 +977,7 @@ ShellRoot {
         margins { bottom: root.panelTop ? (root.dockIconSize + 36) : 0; top: root.panelTop ? 0 : (root.dockIconSize + 36) }
         implicitWidth: 220
         implicitHeight: 150
-        visible: root.dockEnabled && root.hoveredDockItem !== null
+        visible: root.dockEnabled && root.hoveredDockItem !== null && dockPreviewCapture.captureSource !== null
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -998,6 +1000,7 @@ ShellRoot {
                     horizontalAlignment: Text.AlignHCenter
                 }
                 ScreencopyView {
+                    id: dockPreviewCapture
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     captureSource: {
@@ -1024,6 +1027,7 @@ ShellRoot {
         margins { bottom: root.panelTop ? 8 : 0; top: root.panelTop ? 0 : 8 }
         implicitWidth: dockRow.implicitWidth + 24
         implicitHeight: root.dockIconSize + 22
+        visible: root.dockEnabled && (!root.dockAutoHide || root.dockHovered || ToplevelManager.toplevels.values.length === 0)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "redbean-dock"

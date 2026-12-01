@@ -464,13 +464,20 @@ if [[ "$monitor_ready" == true ]]; then
     fail "installed tuigreet did not start before the QEMU timeout: ${greeter_output}"
   fi
   [[ -s "$screen_path" ]] || fail "installed greeter screenshot was not created: $screen_path"
-  printf 'sendkey ctrl-alt-f2\n' \
-    | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
-    || fail 'QEMU could not switch to recovery TTY 2'
-  sleep 3
-  printf 'screendump "%s"\n' "$recovery_screen_path" \
-    | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
-    || fail "QEMU could not capture recovery TTY 2: $recovery_screen_path"
+  for _ in 1 2 3; do
+    printf 'sendkey ctrl-alt-f2\n' \
+      | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
+      || fail 'QEMU could not switch to recovery TTY 2'
+    sleep 3
+    printf 'screendump "%s"\n' "$recovery_screen_path" \
+      | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
+      || fail "QEMU could not capture recovery TTY 2: $recovery_screen_path"
+    if [[ -s "$recovery_screen_path" ]] \
+      && tesseract "$recovery_screen_path" stdout -l "${DINX_QEMU_OCR_LANG:-eng}" --psm 6 2>/dev/null \
+        | grep -Eiq '(^|[^[:alnum:]_])login([^[:alnum:]_]|$)'; then
+      break
+    fi
+  done
   [[ -s "$recovery_screen_path" ]] || fail "recovery TTY screenshot was not created: $recovery_screen_path"
   for ((attempt = 0; attempt < timeout_seconds; attempt++)); do
     if grep -Fq '[  OK  ] NetworkManager' "$serial_log" \

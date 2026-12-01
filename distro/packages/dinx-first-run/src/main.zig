@@ -668,8 +668,8 @@ const App = struct {
     programmatic: bool = false,
     tz_touched: bool = false,
     theme_dropdown: ?*c.GtkDropDown = null,
-    dark_button: ?*c.GtkCheckButton = null,
-    corners_button: ?*c.GtkCheckButton = null,
+    dark_button: ?*c.GtkSwitch = null,
+    corners_button: ?*c.GtkSwitch = null,
     bar_top_button: ?*c.GtkCheckButton = null,
     bar_bottom_button: ?*c.GtkCheckButton = null,
 
@@ -704,11 +704,11 @@ const App = struct {
                 else => .orchis,
             };
         }
-        if (self.dark_button) |button| {
-            self.selections.variant = if (c.gtk_check_button_get_active(button) != 0) .dark else .light;
+        if (self.dark_button) |sw| {
+            self.selections.variant = if (c.gtk_switch_get_active(sw) != 0) .dark else .light;
         }
-        if (self.corners_button) |button| {
-            self.selections.corners = if (c.gtk_check_button_get_active(button) != 0) .rounded else .square;
+        if (self.corners_button) |sw| {
+            self.selections.corners = if (c.gtk_switch_get_active(sw) != 0) .rounded else .square;
         }
         if (self.bar_top_button) |button| {
             self.selections.bar = if (c.gtk_check_button_get_active(button) != 0) .top else .bottom;
@@ -766,6 +766,22 @@ const App = struct {
         c.gtk_widget_set_hexpand(widget, 1);
         c.gtk_box_append(@ptrCast(page), widget);
         return @ptrCast(widget);
+    }
+
+    fn addSwitch(self: *App, page: *c.GtkWidget, label: [*:0]const u8, active: bool) ?*c.GtkSwitch {
+        _ = self;
+        const row = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 12) orelse return null;
+        const lbl = c.gtk_label_new(label) orelse return null;
+        c.gtk_widget_set_hexpand(lbl, 1);
+        c.gtk_label_set_xalign(@ptrCast(lbl), 0.0);
+        const sw_widget = c.gtk_switch_new() orelse return null;
+        const sw: *c.GtkSwitch = @ptrCast(sw_widget);
+        c.gtk_switch_set_active(sw, if (active) 1 else 0);
+        c.gtk_widget_set_valign(sw_widget, c.GTK_ALIGN_CENTER);
+        c.gtk_box_append(@ptrCast(row), lbl);
+        c.gtk_box_append(@ptrCast(row), sw_widget);
+        c.gtk_box_append(@ptrCast(page), row);
+        return sw;
     }
 
     /// Radio behaviour comes from a GtkCheckButton group: the first member is
@@ -927,8 +943,8 @@ const App = struct {
         self.addLabel(appearance_page, "Tema / Theme");
         self.theme_dropdown = self.addDropdown(appearance_page, &theme_strings);
         if (self.theme_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, 0);
-        self.dark_button = self.addCheck(appearance_page, "Tema escuro / Dark theme", null, true);
-        self.corners_button = self.addCheck(appearance_page, "Cantos arredondados / Rounded corners", null, true);
+        self.dark_button = self.addSwitch(appearance_page, "Tema escuro / Dark theme", true);
+        self.corners_button = self.addSwitch(appearance_page, "Cantos arredondados / Rounded corners", true);
         self.addButton(appearance_page, "Continuar / Continue", &onAppearanceContinue);
 
         // P4 bar: the top button leads the group, bottom is the DINX default.

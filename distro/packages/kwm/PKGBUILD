@@ -22,7 +22,7 @@ depends=('glibc' 'wayland' 'libxkbcommon')
 makedepends=('wayland-protocols' 'wayland-utils' 'zig>=0.16')
 optdepends=('kwim: river input-management helper, invoked automatically by kwm')
 source=("kwm-$pkgver.tar.gz::$KWM_SOURCE_URL" 'dinx-kwm-dock-ipc.patch' 'kwm-transient-and-restore-drag.patch')
-sha256sums=("$KWM_SOURCE_SHA256" 'cbc33d57d7fa505f65e79c63da13afa8141b56a43c820a0825dcb4e5ab7faa35' 'b0cb3cd9e095b49031447b4c1f284494652f98584ec842f7a76bb2aa8d78b186')
+sha256sums=("$KWM_SOURCE_SHA256" 'cbc33d57d7fa505f65e79c63da13afa8141b56a43c820a0825dcb4e5ab7faa35' '111c2508ce23e191002093360a70f1fafeb0dfac13bf0ba2128897e3fa78e510')
 
 
 # CI runners cannot resolve codeberg.org (DNS: NoAddressReturned), and kwm's

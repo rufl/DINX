@@ -51,10 +51,11 @@ A `main` consome os releases lean do EuroOffice publicados pela branch `office` 
 DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e controlável:
 
 - **Artix Linux + dinit** como base, sem trocar o init por systemd;
-- **River + KWM + Morghulis** como sessão Wayland da base, iniciada diretamente sobre dinit; `greetd` usa `agreety` para login;
-- **DinitUI** e **DINXPanel** para perfis de serviços, hardware, drivers e kernels;
+- **River + KWM + Redbean** como sessão Wayland da base (com KWM flutuante e a barra própria do KWM desativada), iniciada diretamente sobre dinit; `greetd` usa `dinx-greeter` para login;
+- **DinitUI**, **DINXPanel** e **TuxManager** (com inspeção e controle de serviços dinit) para perfis de serviços, hardware, drivers e kernels;
 - **Calamares** para a instalação experimental, **GParted** para particionamento separado e **Pori** para discos e montagens persistentes via dinit;
-- **PCManFM** como gerenciador de arquivos e desktop padrão, com **File Roller** para abrir, criar e extrair arquivos compactados;
+- **PCManFM-Qt** como gerenciador de arquivos e desktop padrão, com **File Roller** para abrir, criar e extrair arquivos compactados;
+- **OBS Studio**, **Audionaut**, **Por-AI**, **PaintFE**, **Krita**, **Inkscape**, **Godot**, **Pixelorama**, **Patchy** e **Blender** para mídia, chat com IA e criação;
 - **wdisplays + Shikane** para configurar displays Wayland e reaplicar o layout entre sessões;
 - o módulo de kernel **ntfs3** para leitura e escrita NTFS na ISO live e no sistema instalado;
 - **Mesa/RADV e gráficos em VM:** qualificação em VGA padrão e Virtio-VGA do QEMU; boot direto no VirtualBox ainda precisa de qualificação. Veja o [guia de instalação](docs/pt-BR/install.md);
@@ -62,13 +63,11 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 
 `dinx-doctor` produz um relatório somente leitura da sessão, do dinit, dos caminhos de armazenamento/display e dos pacotes DINX. Defina `DINX_DOCTOR_QUERY_DINIT=1` somente quando também quiser consultar o socket do dinit do usuário. Ele não inicia serviços, monta dispositivos, executa transações de pacotes nem acessa a rede. Os contratos `scripts/check_dinx_doctor.sh` e `scripts/smoke_dinx_doctor.sh` verificam esse limite.
 
-`dinx-doctor` produz um relatório somente leitura da sessão, do dinit, dos caminhos de armazenamento/display e dos pacotes DINX. Ele não inicia serviços, monta dispositivos, executa transações de pacotes nem acessa a rede.
+## Pilha da sessão em `feat/next`
 
-## Seafoam e a sessão única na ISO base
+**Redbean**, **dinx-dock**, **PCManFM-Qt**, **TuxManager**, **Audionaut**, **OBS Studio** e **ZLS 0.16.0** fazem parte do perfil da ISO de `feat/next`. O **Mission Center** foi removido do perfil da ISO, e os metadados do **EuroOffice** estão aposentados/protegidos nesta branch.
 
-**Mission Center 1.2.0**, **Seafoam Settings**, **Audionaut** e **ZLS 0.16.0** fazem parte da ISO base e do repositório DINX assinado. O Mission Center fornece monitoramento GTK4 de recursos/processos sem dependência de systemd; o Seafoam Settings agrupa pontos de entrada de display, sessão e Mission Center; Audionaut fornece áudio.
-
-**River**, **KWM**, **Redbean** (Quickshell) e **PCManFM-Qt** vêm na ISO base. `River + KWM + Redbean` é a sessão gráfica da live e do sistema; o `dinx-first-run` salva idioma, fuso horário, teclado e aparência (claro/escuro, cantos, barra), sincroniza GTK/Qt e inicia o desktop PCManFM-Qt. O login usa `dinx-greeter` via `greetd` + `dinit`, sem systemd, systemctl ou UWSM. Aplicativos incluídos: `Firefox`, `Ibis Office`, `BeeModel`, `RapidRAW`, `OxyBrush`, `WaveEdit`, `LosslessCut`, `Haruna`, `Gapless`, `Audionaut`, `GParted`, `Octopi` e `Calamares`.
+**River**, **KWM**, **Redbean**, **dinx-dock** e **PCManFM-Qt** vêm na ISO base. `River + KWM + Redbean (DINX)` é a sessão gráfica da live e do sistema; o login usa `dinx-greeter` via greetd, sem systemd, systemctl ou UWSM.
 
 ## Estado atual
 
@@ -85,7 +84,7 @@ O [limite por arquivo de release do GitHub](https://docs.github.com/en/repositor
 
 ## Redbean — shell da sessão
 
-**Redbean** é o shell da sessão River + KWM: backend em Zig, painel e menu inicial em Qt6/Quickshell. A barra do KWM está desativada. O arquivo de aparência da primeira execução define a posição superior ou inferior do painel. PCManFM-Qt gerencia a área de trabalho e os diretórios; Zenkai é um lançador adicional. O assistente da primeira execução e outros aplicativos DINX ainda usam GTK4.
+**Redbean** é o shell da sessão River + KWM: backend em Zig, painel e menu inicial em Qt6/Quickshell. A barra do KWM está desativada. O arquivo de aparência da primeira execução define a posição superior ou inferior do painel. PCManFM-Qt gerencia a área de trabalho e os diretórios. O assistente da primeira execução e outros aplicativos DINX ainda usam GTK4.
 ## Instalação rápida
 
 1. Baixe a [ISO direta mais recente](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) e seu [arquivo SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512).
@@ -96,7 +95,7 @@ O [limite por arquivo de release do GitHub](https://docs.github.com/en/repositor
    ```
 
 3. Grave a ISO verificada no dispositivo USB inteiro — não em uma partição — e inicialize em UEFI.
-4. A imagem Alpha 12 publicada abre diretamente em `River + KWM + Morghulis (DINX)`; ela não solicita usuário ou senha. O login instalado e o autologin do Calamares continuam desativados.
+4. A imagem live abre diretamente em `River + KWM + Redbean (DINX)`; ela não solicita usuário ou senha. O login instalado (`dinx-greeter`) e o autologin do Calamares continuam desativados.
 
 Leia o [guia de instalação](docs/pt-BR/install.md) antes de tocar em qualquer disco. Windows Fast Startup e hibernação devem estar desativados antes de montar um volume NTFS compartilhado.
 

@@ -82,6 +82,7 @@ rootfs:
     - ibis-office
     - beemodel
     - rapidraw
+    - oxybrush
     - paint-software
     - dconf
     - gsettings-desktop-schemas

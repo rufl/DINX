@@ -16,10 +16,10 @@ index a1ee3f0..c5763f0 100644
  }
  
 diff --git a/src/kwm/window.zig b/src/kwm/window.zig
-index e43dd44..35bb160 100644
+index e43dd44..cc04552 100644
 --- a/src/kwm/window.zig
 +++ b/src/kwm/window.zig
-@@ -387,7 +387,18 @@ pub inline fn prepare_close(self: *Self) void {
+@@ -387,7 +387,19 @@ pub inline fn prepare_close(self: *Self) void {
  
  pub fn prepare_move(self: *Self, state: MoveState) void {
      switch (state) {
@@ -27,10 +27,11 @@ index e43dd44..35bb160 100644
 +        .start => |data| {
 +            log.debug("<{*}> prepare to start moving, seat: {*}", .{ self, data.seat });
 +            if (self.output) |output| {
-+                const area = output.non_exclusive_area;
-+                if (self.width >= area.width - 16 or self.height >= area.height - 16) {
-+                    const rw = @max(480, @divFloor(area.width * 2, 3));
-+                    const rh = @max(360, @divFloor(area.height * 2, 3));
++                const area_w = output.exclusive_width();
++                const area_h = output.exclusive_height();
++                if (self.width >= area_w - 16 or self.height >= area_h - 16) {
++                    const rw = @max(480, @divFloor(area_w * 2, 3));
++                    const rh = @max(360, @divFloor(area_h * 2, 3));
 +                    self.resize(rw, rh);
 +                    self.move(data.seat.cursor.x - @divFloor(rw, 2), data.seat.cursor.y - 16);
 +                }

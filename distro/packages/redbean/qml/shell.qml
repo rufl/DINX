@@ -590,7 +590,7 @@ ShellRoot {
                 compact: true
                 dark: root.darkTheme
                 rounded: root.roundedCorners
-                onTriggered: root.runAction("app.launch", "/usr/share/applications/io.github.benapetr.TuxManager.desktop")
+                onTriggered: root.runAction("app.launch", "io.github.benapetr.TuxManager.desktop")
             }
             RedbeanButton {
                 readonly property var activePlayer: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null

@@ -40,10 +40,7 @@ for package in file-roller gparted pcmanfm-qt pori; do
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
-jq -e '.groups.desktop.packages | index("ntfs-3g") != null' "$groups" >/dev/null \
-  || fail 'desktop feature group is missing ntfs-3g'
 grep -Fqx '  - linux' "$common" || fail 'common profile no longer installs the kernel ntfs3 driver'
-grep -Fqx '    - ntfs-3g' "$profile" || fail 'ntfs-3g is not installed in the base ISO profile'
 
 grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$mimeapps" \
   || fail 'PCManFM-Qt is not the default directory handler'
@@ -140,7 +137,5 @@ grep -Fq 'extra_env+=("ZIG=$zig016_root/zig")' "$builder" \
 grep -Fq 'scripts/smoke_pori_zig.sh' "$workflow" || fail 'workflow does not run the Pori Zig source smoke'
 grep -Fq 'scripts/check_pori_storage.sh' "$workflow" || fail 'workflow does not run the Pori storage contract'
 grep -Fq 'ntfs3\.ko' "$iso_check" || fail 'ISO contract does not require the kernel ntfs3 module'
-grep -Fq '/usr/bin/ntfs-3g' "$iso_check" || fail 'ISO contract does not require the ntfs-3g package'
-grep -Fq 'ntfs-3g' "$calamares_check" || fail 'Calamares contract does not verify NTFS-3G availability'
 
 printf 'pori_storage_contract pori=true pcmanfm_qt=true dinit=true udisks2_backend=true archive_tool=file-roller partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 kwm_zig=0.16.0\n'

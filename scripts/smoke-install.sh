@@ -464,6 +464,29 @@ if [[ "$monitor_ready" == true ]]; then
     fail "installed tuigreet did not start before the QEMU timeout: ${greeter_output}"
   fi
   [[ -s "$screen_path" ]] || fail "installed greeter screenshot was not created: $screen_path"
+  desktop_screen_path="$output_dir/dinx-installed${output_suffix}-desktop-screen.ppm"
+  rm -f -- "$desktop_screen_path"
+  for key in d i n x ret; do
+    printf 'sendkey %s\n' "$key" \
+      | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
+      || fail "QEMU could not send login key ($key) to dinx-greeter"
+    sleep 0.2
+  done
+  installed_desktop_ready=false
+  for _ in $(seq 1 10); do
+    sleep 2
+    printf 'screendump "%s"\n' "$desktop_screen_path" \
+      | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
+      || continue
+    if [[ -s "$desktop_screen_path" ]] \
+      && "$script_dir/check_dinx_qemu_session.sh" "$desktop_screen_path" >/dev/null 2>&1; then
+      installed_desktop_ready=true
+      printf 'smoke-install: installed desktop session ready screenshot=%s\n' "$desktop_screen_path"
+      break
+    fi
+  done
+  [[ "$installed_desktop_ready" == true ]] \
+    || fail "installed graphical desktop session did not become ready after greeter login: $desktop_screen_path"
   for _ in 1 2 3; do
     printf 'sendkey ctrl-alt-f2\n' \
       | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \

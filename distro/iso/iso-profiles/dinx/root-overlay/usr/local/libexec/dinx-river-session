@@ -115,6 +115,8 @@ if [ "$(stat -c '%u' "$XDG_RUNTIME_DIR")" != "$(id -u)" ]; then
   exit 1
 fi
 chmod 0700 "$XDG_RUNTIME_DIR"
+mkdir -p "$XDG_RUNTIME_DIR/dconf"
+chmod 0700 "$XDG_RUNTIME_DIR/dconf"
 
 # Only one compositor per user; a racing instance would contend for the seat.
 lock_path=$XDG_RUNTIME_DIR/dinx-river-session.lock

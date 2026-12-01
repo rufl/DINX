@@ -956,8 +956,10 @@ const App = struct {
 
         c.adw_toolbar_view_set_content(@ptrCast(toolbar), stack_widget);
         c.adw_application_window_set_content(window, toolbar);
+        c.gtk_widget_set_cursor_from_name(@ptrCast(window), "wait");
         c.gtk_stack_set_visible_child_name(stack, "language");
         c.gtk_window_present(@ptrCast(window));
+        c.gtk_widget_set_cursor_from_name(@ptrCast(window), "default");
     }
 };
 

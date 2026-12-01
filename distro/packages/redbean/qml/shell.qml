@@ -728,7 +728,7 @@ ShellRoot {
         anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
         margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
         implicitWidth: 320
-        implicitHeight: 410
+        implicitHeight: 380
         visible: root.quickSettingsOpen
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -743,7 +743,6 @@ ShellRoot {
             ColumnLayout {
                 anchors { fill: parent; margins: 14 }
                 spacing: 10
-                Text { text: "Quick Settings"; color: root.darkTheme ? "#f2f3f7" : "#18181f"; font.pixelSize: 14; font.weight: Font.DemiBold }
                 // Volume slider
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
@@ -823,22 +822,28 @@ ShellRoot {
                 // Quick app launchers
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
-                    RedbeanButton { Layout.fillWidth: true; label: "Audio"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/pwvucontrol"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: "Wi-Fi"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/nm-connection-editor"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: "Bluetooth"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/blueman-manager"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "audio-card"; accessibleName: "Audio"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/pwvucontrol"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "network-wireless"; accessibleName: "Wi-Fi"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/nm-connection-editor"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "bluetooth"; accessibleName: "Bluetooth"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/blueman-manager"]) } }
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
-                    RedbeanButton { Layout.fillWidth: true; label: "Themes & Settings"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/dinxpanel"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "preferences-desktop-theme"; accessibleName: "Themes & Settings"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/dinxpanel"]) } }
                     RedbeanButton {
-                        label: root.darkTheme ? "🌙 Dark" : "☀ Light"
+                        label: ""
+                        iconName: root.darkTheme ? "weather-clear-night" : "weather-clear"
+                        accessibleName: "Dark mode"
                         compact: true
+                        flat: !root.darkTheme
+                        emphasized: root.darkTheme
                         dark: root.darkTheme
                         onTriggered: root.darkTheme = !root.darkTheme
                     }
                     RedbeanButton {
-                        label: root.caffeineActive ? "☕ Awake" : "☕ Idle"
+                        label: "☕"
+                        accessibleName: "Caffeine"
                         compact: true
+                        flat: !root.caffeineActive
                         emphasized: root.caffeineActive
                         dark: root.darkTheme
                         onTriggered: {
@@ -861,10 +866,10 @@ ShellRoot {
                 // Power / Session actions
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
-                    RedbeanButton { Layout.fillWidth: true; label: "Lock"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/swaylock"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: "Logoff"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/bin/sh", "-c", "loginctl terminate-session \"${XDG_SESSION_ID:-}\" 2>/dev/null || pkill -TERM -x river"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: "Reboot"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "reboot"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: "Poweroff"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "poweroff"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-lock-screen"; accessibleName: "Lock"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/swaylock"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-log-out"; accessibleName: "Logoff"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/bin/sh", "-c", "loginctl terminate-session \"${XDG_SESSION_ID:-}\" 2>/dev/null || pkill -TERM -x river"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-reboot"; accessibleName: "Reboot"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "reboot"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-shutdown"; accessibleName: "Poweroff"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "poweroff"]) } }
                 }
             }
         }

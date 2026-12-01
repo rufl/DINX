@@ -1058,6 +1058,13 @@ ShellRoot {
                         iconName: modelData === "pcmanfm-qt.desktop" ? "system-file-manager" : appIcon
                         onTriggered: root.runAction("app.launch", modelData)
                         onSecondaryTriggered: root.togglePin(modelData)
+                        HoverHandler {
+                            onHoveredChanged: {
+                                var appId = modelData.replace(/\.desktop$/, "")
+                                if (hovered) root.hoveredDockItem = ({ id: appId, title: root.pinLabel(modelData) })
+                                else if (root.hoveredDockItem && root.hoveredDockItem.id === appId) root.hoveredDockItem = null
+                            }
+                        }
                     }
                 }
             }

@@ -84,6 +84,7 @@ rootfs:
     - rapidraw
     - oxybrush
     - waveedit
+    - losslesscut
     - paint-software
     - dconf
     - gsettings-desktop-schemas

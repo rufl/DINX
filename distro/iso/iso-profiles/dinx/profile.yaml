@@ -83,6 +83,7 @@ rootfs:
     - beemodel
     - rapidraw
     - oxybrush
+    - waveedit
     - paint-software
     - dconf
     - gsettings-desktop-schemas

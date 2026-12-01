@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=waveedit
+pkgver=0.10.1
+pkgrel=1
+pkgdesc='WaveEdit audio editor'
+arch=('x86_64')
+url='https://github.com/themightyzq/WaveEdit'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'gtk3' 'alsa-lib')
+options=('!strip' '!debug')
+source=("WaveEdit-${pkgver}-Linux-x64.tar.gz::https://github.com/themightyzq/WaveEdit/releases/download/v${pkgver}/WaveEdit-Linux-x64.tar.gz")
+sha256sums=('4ff44414b20c70f626180061e55f057e7162cb0e5ac11d511c9a08d5a1f4dc3b')
+
+package() {
+  install -dm755 "$pkgdir/opt/waveedit"
+  cp -a "$srcdir"/* "$pkgdir/opt/waveedit/"
+  rm -f "$pkgdir/opt/waveedit/WaveEdit-${pkgver}-Linux-x64.tar.gz"
+  local bin_path
+  bin_path=$(find "$pkgdir/opt/waveedit" -maxdepth 3 -type f -iname '*waveedit*' -executable | head -n1)
+  install -dm755 "$pkgdir/usr/bin"
+  if [ -n "$bin_path" ]; then
+    ln -sf "/opt/waveedit/${bin_path#$pkgdir/opt/waveedit/}" "$pkgdir/usr/bin/waveedit"
+  fi
+  install -dm755 "$pkgdir/usr/share/applications"
+  cat > "$pkgdir/usr/share/applications/waveedit.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=WaveEdit
+Comment=Audio editor
+Exec=/usr/bin/waveedit %F
+Icon=multimedia-audio-player
+Terminal=false
+Categories=AudioVideo;Audio;AudioVideoEditing;
+EOF
+}

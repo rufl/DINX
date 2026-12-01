@@ -676,38 +676,6 @@ ShellRoot {
                 }
             }
             RedbeanButton {
-                label: root.caffeineActive ? "Awake" : "Idle"
-                compact: true
-                flat: !root.caffeineActive
-                emphasized: root.caffeineActive
-                dark: root.darkTheme
-                rounded: root.roundedCorners
-                accessibleName: "Caffeine"
-                onTriggered: {
-                    root.caffeineActive = !root.caffeineActive
-                    Quickshell.execDetached(["/bin/sh", "-c", root.caffeineActive ? "pkill -STOP swayidle || true" : "pkill -CONT swayidle || true"])
-                }
-            }
-            Repeater {
-                model: SystemTray.items
-                delegate: MouseArea {
-                    required property var modelData
-                    width: 24; height: 24
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.RightButton) modelData.display(panel, width / 2, height / 2)
-                        else modelData.activate()
-                    }
-                    Image {
-                        anchors.centerIn: parent
-                        width: 16; height: 16
-                        source: modelData.icon || ""
-                        sourceSize: Qt.size(16, 16)
-                        smooth: true
-                    }
-                }
-            }
-            RedbeanButton {
                 label: ""
                 iconName: "preferences-system"
                 compact: true
@@ -772,7 +740,7 @@ ShellRoot {
             ColumnLayout {
                 anchors { fill: parent; margins: 14 }
                 spacing: 10
-                Text { text: "Quick Settings"; color: root.theme.textPrimary; font.pixelSize: 14; font.weight: Font.DemiBold }
+                Text { text: "Quick Settings"; color: root.darkTheme ? "#f2f3f7" : "#18181f"; font.pixelSize: 14; font.weight: Font.DemiBold }
                 // Volume slider
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
@@ -794,7 +762,7 @@ ShellRoot {
                             onPositionChanged: mouse => { if (pressed) applyVol(mouse.x) }
                         }
                     }
-                    Text { text: (root.volume >= 0 ? root.volume : 0) + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }
+                    Text { text: (root.volume >= 0 ? root.volume : 0) + "%"; color: root.darkTheme ? "#a8acb8" : "#555866"; font.pixelSize: 11; Layout.minimumWidth: 32 }
                 }
                 // Microphone slider
                 RowLayout {
@@ -824,12 +792,12 @@ ShellRoot {
                             onPositionChanged: mouse => { if (pressed) applyMic(mouse.x) }
                         }
                     }
-                    Text { text: root.micVolume + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }
+                    Text { text: root.micVolume + "%"; color: root.darkTheme ? "#a8acb8" : "#555866"; font.pixelSize: 11; Layout.minimumWidth: 32 }
                 }
                 // Brightness slider
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Text { text: "Bright"; color: root.theme.textPrimary; font.pixelSize: 12; Layout.minimumWidth: 46 }
+                    Text { text: "Bright"; color: root.darkTheme ? "#f2f3f7" : "#18181f"; font.pixelSize: 12; Layout.minimumWidth: 46 }
                     Rectangle {
                         Layout.fillWidth: true; height: 10; radius: 5; color: root.theme.surfaceElevated
                         Rectangle {
@@ -847,7 +815,7 @@ ShellRoot {
                             onPositionChanged: mouse => { if (pressed) applyBright(mouse.x) }
                         }
                     }
-                    Text { text: root.brightnessPercent + "%"; color: root.theme.textSecondary; font.pixelSize: 11; Layout.minimumWidth: 32 }
+                    Text { text: root.brightnessPercent + "%"; color: root.darkTheme ? "#a8acb8" : "#555866"; font.pixelSize: 11; Layout.minimumWidth: 32 }
                 }
                 // Quick app launchers
                 RowLayout {
@@ -859,6 +827,16 @@ ShellRoot {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
                     RedbeanButton { Layout.fillWidth: true; label: "Themes & Settings"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/dinxpanel"]) } }
+                    RedbeanButton {
+                        label: root.caffeineActive ? "☕ Awake" : "☕ Idle"
+                        compact: true
+                        emphasized: root.caffeineActive
+                        dark: root.darkTheme
+                        onTriggered: {
+                            root.caffeineActive = !root.caffeineActive
+                            Quickshell.execDetached(["/bin/sh", "-c", root.caffeineActive ? "pkill -STOP swayidle || true" : "pkill -CONT swayidle || true"])
+                        }
+                    }
                 }
                 // Bar & Dock adjustments
                 RowLayout {
@@ -866,7 +844,7 @@ ShellRoot {
                     RedbeanButton { label: root.panelTop ? "Bar: Top" : "Bar: Bot"; compact: true; dark: root.darkTheme; onTriggered: root.panelTop = !root.panelTop }
                     RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; dark: root.darkTheme; onTriggered: root.changeMode() }
                     RedbeanButton { label: "-"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.max(24, root.dockIconSize - 4) }
-                    Text { text: "Dock " + root.dockIconSize + "px"; color: root.theme.textSecondary; font.pixelSize: 11 }
+                    Text { text: "Dock " + root.dockIconSize + "px"; color: root.darkTheme ? "#a8acb8" : "#555866"; font.pixelSize: 11 }
                     RedbeanButton { label: "+"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.min(48, root.dockIconSize + 4) }
                     RedbeanButton { label: root.dockMagnify ? "Mag: On" : "Mag: Off"; compact: true; dark: root.darkTheme; onTriggered: root.dockMagnify = !root.dockMagnify }
                     RedbeanButton { label: root.dockAutoHide ? "Hide: On" : "Hide: Off"; compact: true; dark: root.darkTheme; onTriggered: root.dockAutoHide = !root.dockAutoHide }

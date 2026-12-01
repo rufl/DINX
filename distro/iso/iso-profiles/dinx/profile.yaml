@@ -79,6 +79,7 @@ rootfs:
     - dinx-gtk-themes
     - papirus-icon-theme
     - firefox
+    - eurooffice
     - paint-software
     - dconf
     - gsettings-desktop-schemas

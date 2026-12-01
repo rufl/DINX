@@ -68,7 +68,7 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 
 **Mission Center 1.2.0**, **Seafoam Settings**, **Audionaut** e **ZLS 0.16.0** fazem parte da ISO base e do repositório DINX assinado. O Mission Center fornece monitoramento GTK4 de recursos/processos sem dependência de systemd; o Seafoam Settings agrupa pontos de entrada de display, sessão e Mission Center; Audionaut fornece áudio.
 
-**River**, **KWM**, **Morghulis** e **PCManFM** vêm na ISO base. `River + KWM + Morghulis (DINX)` é a sessão gráfica da live e do sistema; o primeiro uso do Morghulis salva a variante clara/escura em `~/.config/morghulis/preferences.json`, sincroniza GTK/Qt e inicia o desktop PCManFM. O login usa `agreety` via greetd, sem systemd, systemctl ou UWSM.
+**River**, **KWM**, **Redbean** (Quickshell) e **PCManFM-Qt** vêm na ISO base. `River + KWM + Redbean` é a sessão gráfica da live e do sistema; o `dinx-first-run` salva idioma, fuso horário, teclado e aparência (claro/escuro, cantos, barra), sincroniza GTK/Qt e inicia o desktop PCManFM-Qt. O login usa `dinx-greeter` via `greetd` + `dinit`, sem systemd, systemctl ou UWSM. Aplicativos incluídos: `Firefox`, `Ibis Office`, `BeeModel`, `RapidRAW`, `OxyBrush`, `WaveEdit`, `LosslessCut`, `Haruna`, `Gapless`, `Audionaut`, `GParted`, `Octopi` e `Calamares`.
 
 ## Estado atual
 

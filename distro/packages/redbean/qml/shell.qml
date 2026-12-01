@@ -63,7 +63,6 @@ ShellRoot {
     property bool snapshotPending: false
     property bool initialSnapshotLoaded: false
     property bool initialStatusLoaded: false
-    readonly property bool desktopReady: initialSnapshotLoaded && initialStatusLoaded
     property bool launchingApp: false
     readonly property bool showBusyCursor: !desktopReady || launchingApp
     readonly property int panelHeight: 52

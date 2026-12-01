@@ -1,0 +1,41 @@
+diff --git a/src/kwm/context.zig b/src/kwm/context.zig
+index a1ee3f0..c5763f0 100644
+--- a/src/kwm/context.zig
++++ b/src/kwm/context.zig
+@@ -1161,6 +1161,12 @@ fn render_windows(self: *Self) void {
+                 .below = self.layer_marker.rwm_shell_surface_node,
+             });
+         }
++        var child_it = self.windows.iterator(.forward);
++        while (child_it.next()) |child| {
++            if (child.parent == window) {
++                child.place(.top);
++            }
++        }
+     }
+ }
+ 
+diff --git a/src/kwm/window.zig b/src/kwm/window.zig
+index e43dd44..35bb160 100644
+--- a/src/kwm/window.zig
++++ b/src/kwm/window.zig
+@@ -387,7 +387,18 @@ pub inline fn prepare_close(self: *Self) void {
+ 
+ pub fn prepare_move(self: *Self, state: MoveState) void {
+     switch (state) {
+-        .start => |data| log.debug("<{*}> prepare to start moving, seat: {*}", .{ self, data.seat }),
++        .start => |data| {
++            log.debug("<{*}> prepare to start moving, seat: {*}", .{ self, data.seat });
++            if (self.output) |output| {
++                const area = output.non_exclusive_area;
++                if (self.width >= area.width - 16 or self.height >= area.height - 16) {
++                    const rw = @max(480, @divFloor(area.width * 2, 3));
++                    const rh = @max(360, @divFloor(area.height * 2, 3));
++                    self.resize(rw, rh);
++                    self.move(data.seat.cursor.x - @divFloor(rw, 2), data.seat.cursor.y - 16);
++                }
++            }
++        },
+         .stop => log.debug("<{*}> prepare to stop moving", .{ self }),
+     }
+ 

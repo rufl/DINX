@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${KWM_SOURCE_SHA256:?missing KWM_SOURCE_SHA256}"
 : "${KWM_ZIG_VERSION:?missing KWM_ZIG_VERSION}"
 pkgver="$KWM_VERSION"
-pkgrel=3
+pkgrel=4
 pkgdesc='Dynamic tiling window manager for the River Wayland compositor'
 arch=('x86_64')
 url="$KWM_REPOSITORY"
@@ -21,8 +21,8 @@ license=('GPL-3.0-only')
 depends=('glibc' 'wayland' 'libxkbcommon')
 makedepends=('wayland-protocols' 'wayland-utils' 'zig>=0.16')
 optdepends=('kwim: river input-management helper, invoked automatically by kwm')
-source=("kwm-$pkgver.tar.gz::$KWM_SOURCE_URL" 'dinx-kwm-dock-ipc.patch')
-sha256sums=("$KWM_SOURCE_SHA256" 'cbc33d57d7fa505f65e79c63da13afa8141b56a43c820a0825dcb4e5ab7faa35')
+source=("kwm-$pkgver.tar.gz::$KWM_SOURCE_URL" 'dinx-kwm-dock-ipc.patch' 'kwm-transient-and-restore-drag.patch')
+sha256sums=("$KWM_SOURCE_SHA256" 'cbc33d57d7fa505f65e79c63da13afa8141b56a43c820a0825dcb4e5ab7faa35' 'f0bda32827e9e996a7831dce6c872af5d989338db4ae1f55cfe700879e2c08ea')
 
 
 # CI runners cannot resolve codeberg.org (DNS: NoAddressReturned), and kwm's
@@ -33,6 +33,7 @@ prepare() {
   cd "$srcdir/kwm-$pkgver"
   sed -i 's#https://codeberg\.org/ifreund/#https://github.com/ifreund/#g' build.zig.zon
   patch --fuzz=0 --forward --strip=1 < "$srcdir/dinx-kwm-dock-ipc.patch"
+  patch --fuzz=0 --forward --strip=1 < "$srcdir/kwm-transient-and-restore-drag.patch"
 }
 build() {
   cd "$srcdir/kwm-$pkgver"

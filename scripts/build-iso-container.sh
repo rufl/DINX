@@ -487,6 +487,7 @@ trap finish EXIT
               build_package redbean
               build_package ibis-office
               build_package beemodel
+              build_package rapidraw
               build_package dinx-greeter
               pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched

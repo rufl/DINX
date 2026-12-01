@@ -81,6 +81,7 @@ rootfs:
     - firefox
     - ibis-office
     - beemodel
+    - rapidraw
     - paint-software
     - dconf
     - gsettings-desktop-schemas

@@ -611,7 +611,8 @@ ShellRoot {
                 }
             }
             RedbeanButton {
-                label: "Alerts " + notifications.trackedNotifications.values.length
+                label: String(notifications.trackedNotifications.values.length)
+                iconName: "dialog-warning"
                 compact: true
                 dark: root.darkTheme
                 rounded: root.roundedCorners
@@ -627,7 +628,8 @@ ShellRoot {
                 }
             }
             RedbeanButton {
-                label: root.volume < 0 ? "Audio" : (root.muted ? "Muted " : "Vol ") + root.volume + "%"
+                label: root.volume < 0 ? "" : root.volume + "%"
+                iconName: root.muted ? "audio-volume-muted" : (root.volume >= 60 ? "audio-volume-high" : (root.volume >= 25 ? "audio-volume-medium" : "audio-volume-low"))
                 compact: true
                 dark: root.darkTheme
                 rounded: root.roundedCorners

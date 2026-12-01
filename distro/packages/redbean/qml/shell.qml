@@ -1090,9 +1090,10 @@ ShellRoot {
         }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        WlrLayershell.keyboardFocus: root.menuOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         focusable: true
         visible: root.menuOpen
+        onVisibleChanged: if (visible) searchInput.forceActiveFocus()
         color: "transparent"
         Shortcut { sequence: "Escape"; enabled: root.menuOpen; onActivated: root.menuOpen = false }
 

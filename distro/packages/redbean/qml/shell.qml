@@ -13,9 +13,10 @@ ShellRoot {
     property bool panelTop: false
     property bool darkTheme: true
     property bool roundedCorners: true
+    property bool panelTransparent: false
     property var customTheme: ({})
     readonly property var theme: ({
-        barBg: customTheme.barBg || (darkTheme ? "#e6141418" : "#e6f4f4f7"),
+        barBg: customTheme.barBg || (darkTheme ? (panelTransparent ? "#cc141418" : "#141418") : (panelTransparent ? "#ccf4f4f7" : "#f4f4f7")),
         surface: customTheme.surface || (darkTheme ? "#1c1c22" : "#ffffff"),
         surfaceElevated: customTheme.surfaceElevated || (darkTheme ? "#22222a" : "#ebebf0"),
         surfaceHover: customTheme.surfaceHover || (darkTheme ? "#2e2e38" : "#e0e0e8"),
@@ -862,6 +863,7 @@ ShellRoot {
                     RedbeanButton { label: "+"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.min(48, root.dockIconSize + 4) }
                     RedbeanButton { label: root.dockMagnify ? "Mag: On" : "Mag: Off"; compact: true; dark: root.darkTheme; onTriggered: root.dockMagnify = !root.dockMagnify }
                     RedbeanButton { label: root.dockAutoHide ? "Hide: On" : "Hide: Off"; compact: true; dark: root.darkTheme; onTriggered: root.dockAutoHide = !root.dockAutoHide }
+                    RedbeanButton { label: root.panelTransparent ? "Transp: On" : "Transp: Off"; compact: true; emphasized: root.panelTransparent; dark: root.darkTheme; onTriggered: root.panelTransparent = !root.panelTransparent }
                 }
                 // Power / Session actions
                 RowLayout {

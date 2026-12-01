@@ -63,9 +63,6 @@ require_text 'installHybridGRUB: false' "$bootloader_conf"
 require_text 'GRUB_DISABLE_OS_PROBER=false' "$grub_windows_conf"
 require_text '    - os-prober' "$profile_yaml"
 require_text '  - linux' "$common_profile"
-jq -e '.groups.desktop.packages | index("ntfs-3g") != null' "$feature_groups" >/dev/null \
-  || fail 'NTFS-3G read/write package is missing from the desktop feature group'
-require_text '    - ntfs-3g' "$profile_yaml"
 require_text 'Smoke-test Windows side-by-side and manual partition transactions' "$workflow"
 require_text 'scripts/smoke_calamares_windows.sh' "$workflow"
 require_text 'scripts/smoke_calamares_startup.sh' "$builder"

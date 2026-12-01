@@ -828,6 +828,12 @@ ShellRoot {
                     Layout.fillWidth: true; spacing: 6
                     RedbeanButton { Layout.fillWidth: true; label: "Themes & Settings"; compact: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/dinxpanel"]) } }
                     RedbeanButton {
+                        label: root.darkTheme ? "🌙 Dark" : "☀ Light"
+                        compact: true
+                        dark: root.darkTheme
+                        onTriggered: root.darkTheme = !root.darkTheme
+                    }
+                    RedbeanButton {
                         label: root.caffeineActive ? "☕ Awake" : "☕ Idle"
                         compact: true
                         emphasized: root.caffeineActive

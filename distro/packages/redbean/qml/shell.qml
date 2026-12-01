@@ -586,7 +586,8 @@ ShellRoot {
             }
             RedbeanButton {
                 visible: root.memPercent >= 0
-                label: "RAM " + root.memPercent + "%"
+                label: root.memPercent + "%"
+                iconName: "cpu"
                 compact: true
                 dark: root.darkTheme
                 rounded: root.roundedCorners

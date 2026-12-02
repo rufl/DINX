@@ -14,18 +14,24 @@ arch=('x86_64')
 url='https://github.com/angristan/qhostty'
 license=('MIT')
 depends=('qt6-base' 'qt6-declarative' 'fontconfig' 'freetype2' 'harfbuzz' 'libglvnd')
-makedepends=('zig' 'pkgconf')
-source=("qhostty-${pkgver}.tar.gz::${QHOSTTY_SOURCE_URL}")
-sha256sums=("${QHOSTTY_SOURCE_SHA256}")
+makedepends=('pkgconf')
+source=(
+  "qhostty-${pkgver}.tar.gz::${QHOSTTY_SOURCE_URL}"
+  "zig-x86_64-linux-0.15.2.tar.xz::https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz"
+)
+sha256sums=(
+  "${QHOSTTY_SOURCE_SHA256}"
+  '02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239'
+)
 
 build() {
   cd "qhostty-${pkgver}"
-  zig build -Doptimize=ReleaseFast --prefix /usr
+  "$srcdir/zig-x86_64-linux-0.15.2/zig" build -Doptimize=ReleaseFast --prefix /usr
 }
 
 package() {
   cd "qhostty-${pkgver}"
-  DESTDIR="$pkgdir" zig build -Doptimize=ReleaseFast --prefix /usr install
+  DESTDIR="$pkgdir" "$srcdir/zig-x86_64-linux-0.15.2/zig" build -Doptimize=ReleaseFast --prefix /usr install
   if [[ -r LICENSE ]]; then
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   fi

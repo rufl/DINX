@@ -80,7 +80,7 @@ done
 for session_path in "$session_dir"/*.desktop; do
   [[ -e "$session_path" ]] || continue
   case "${session_path##*/}" in
-    dinx-river-kwm-redbean.desktop|dinx-gaming.desktop) ;;
+    dinx-river-kwm-redbean.desktop|dinx-rediwm.desktop|dinx-gaming.desktop) ;;
     *) fail "unsupported user session entry remains: ${session_path#$root/}" ;;
   esac
 done
@@ -105,7 +105,7 @@ if grep -Eq '^    - [a-z0-9._-]*(aq|pea)[a-z0-9._-]*$' "$profile"; then
 fi
 while IFS= read -r helper_path; do
   case "${helper_path##*/}" in
-    dinx-river-session|dinx-redbean-session|dinx-river-init|dinx-greeter-session|dinx-greeter-init|dinx-session-supervisor|dinx-logout|dinx-pcmanfm-desktop|dinx-desktop-first-run|dinx-approve-desktop-launcher|dinx-qt6ct-palette-seed|dinx-sync-session-theme|dinx-set-theme|dinx-graphics-profile|dinx-graphics-environment.sh|dinx-idle|dinx-lock|dinx-installer|dinx-gaming|dinx-bluetooth-manager|dinx-gparted) ;;
+    dinx-river-session|dinx-redbean-session|dinx-rediwm-session|dinx-river-init|dinx-greeter-session|dinx-greeter-init|dinx-session-supervisor|dinx-logout|dinx-pcmanfm-desktop|dinx-desktop-first-run|dinx-approve-desktop-launcher|dinx-qt6ct-palette-seed|dinx-sync-session-theme|dinx-set-theme|dinx-graphics-profile|dinx-graphics-environment.sh|dinx-idle|dinx-lock|dinx-installer|dinx-gaming|dinx-bluetooth-manager|dinx-gparted) ;;
     *) fail "unexpected session helper: ${helper_path#$root/}" ;;
   esac
 done < <(find "$overlay/usr/local/libexec" -maxdepth 1 -type f)

@@ -1,0 +1,42 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+export XDG_CURRENT_DESKTOP=rediwm
+export XDG_SESSION_DESKTOP=rediwm
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM='wayland;xcb'
+export GDK_BACKEND='wayland,x11'
+export QT_QPA_PLATFORMTHEME=qt6ct
+export QT_STYLE_OVERRIDE=fusion
+export DINX_COLOR_SCHEME=dark
+export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
+export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-dark}"
+export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
+unset DISPLAY
+unset QT_WAYLAND_DISABLE_WINDOWDECORATION
+
+if [ -z "${LIBSEAT_BACKEND:-}" ]; then
+  if [ -S /run/seatd.sock ] \
+    && id -nG 2>/dev/null | tr ' ' '\n' | grep -qx seat; then
+    export LIBSEAT_BACKEND=seatd
+  else
+    export LIBSEAT_BACKEND=logind
+  fi
+fi
+
+if [ -x /usr/local/libexec/dinx-graphics-profile ] && [ -r /usr/local/libexec/dinx-graphics-environment.sh ]; then
+  graphics_profile=$(/usr/local/libexec/dinx-graphics-profile)
+  . /usr/local/libexec/dinx-graphics-environment.sh
+  dinx_apply_graphics_environment "$graphics_profile"
+fi
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+  XDG_RUNTIME_DIR="/run/user/$(id -u)"
+  export XDG_RUNTIME_DIR
+fi
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 0700 "$XDG_RUNTIME_DIR"
+
+exec /usr/bin/rediwm

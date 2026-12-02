@@ -37,6 +37,7 @@ rootfs:
     - kwm
     - kwim
     - redbean
+    - rediwm
     - quickshell
     - dinx-first-run
     - greetd-agreety

@@ -887,6 +887,11 @@ while IFS= read -r session_path; do
       grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-river-session' <<<"$session_config" \
         || fail "Redbean session command is incorrect: $session_path"
       ;;
+    /usr/share/wayland-sessions/dinx-rediwm.desktop)
+      session_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${session_path#/}")
+      grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$session_config" \
+        || fail "RediWM session command is incorrect: $session_path"
+      ;;
     /usr/share/wayland-sessions/dinx-gaming.desktop) ;;
     *) fail "unsupported user session remains: $session_path" ;;
   esac

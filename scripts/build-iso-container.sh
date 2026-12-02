@@ -571,6 +571,7 @@ trap finish EXIT
               build_package paseo
               build_package omp
               build_package pi
+              build_package rediwm
               build_package paint-software
               build_package pixelorama
               # Build Haruna against its Artix runtime/build dependencies. Artix does not package it.

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications
+import Quickshell.Services.Pam
 import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 
@@ -27,12 +28,13 @@ ShellRoot {
     })
     readonly property var primaryScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
     property bool surfaceRecovering: false
+    property bool sessionLocked: false
     property bool menuOpen: false
     property bool alertsOpen: false
     property bool calendarOpen: false
     property bool desktopProcessReady: false
     property bool desktopReadyTimedOut: false
-    readonly property bool desktopReady: desktopReadyTimedOut || (desktopProcessReady && initialStatusLoaded && initialSnapshotLoaded && panel.visible && (!dockVisible || redbeanDock.visible))
+    readonly property bool desktopReady: desktopReadyTimedOut || (desktopProcessReady && initialStatusLoaded && initialSnapshotLoaded && Quickshell.screens.length > 0 && (!dockVisible || redbeanDock.visible))
     property bool osdVisible: false
     property bool caffeineActive: false
     property bool gameMode: false
@@ -107,11 +109,25 @@ ShellRoot {
         { label: "Packages", id: "system.packages" }, { label: "Controls", id: "system.controls" }
     ]
 
+    function applyStatusJson(raw) {
+        if (!raw || raw.trim().length === 0) return
+        root.initialStatusLoaded = true
+        try {
+            var state = JSON.parse(raw)
+            if (state.clock !== undefined) root.clock = String(state.clock || "--:--")
+            if (state.workspace !== undefined) root.workspace = String(state.workspace || "WS -")
+            if (state.volume !== undefined) root.volume = Number(state.volume)
+            if (state.muted !== undefined) root.muted = state.muted === true
+        } catch (error) { root.message = "Status unavailable" }
+    }
     function requestSnapshot() { snapshotPending = true; snapshotDelay.restart() }
     function refreshStatus() {
         memFile.reload()
-        if (!statusProcess.running)
+        if (statusDaemon.running) {
+            statusDaemon.write("status\n")
+        } else if (!statusProcess.running) {
             statusProcess.exec(["/usr/bin/redbeanctl", "status"])
+        }
     }
     function runNextAction() {
         if (actionProcess.running || actionQueue.length === 0) return
@@ -127,6 +143,13 @@ ShellRoot {
         actionProcess.exec(["/usr/bin/redbeanctl"].concat(activeAction.argv))
     }
     function runAction(id, argument, closeMenu, refresh) {
+        if (id === "session.lock") {
+            menuOpen = false
+            quickSettingsOpen = false
+            calendarOpen = false
+            sessionLocked = true
+            return
+        }
         if (id.indexOf("app.") === 0 || id.indexOf("file.") === 0 ||
             id.indexOf("settings.") === 0 || id.indexOf("launcher.") === 0 ||
             id.indexOf("system.") === 0) {
@@ -366,19 +389,23 @@ ShellRoot {
                 Qt.callLater(root.requestSnapshot)
         }
     }
+    // Persistent NDJSON status daemon (eliminates 5s redbeanctl fork+exec churn)
+    Process {
+        id: statusDaemon
+        command: ["/usr/bin/redbeanctl", "serve"]
+        running: true
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: data => root.applyStatusJson(data)
+        }
+    }
     Process {
         id: statusProcess
         stdout: StdioCollector { id: statusOutput }
         onExited: (code, status) => {
             root.initialStatusLoaded = true
             if (code !== 0) return
-            try {
-                var state = JSON.parse(statusOutput.text)
-                root.clock = String(state.clock || "--:--")
-                root.workspace = String(state.workspace || "WS -")
-                root.volume = Number(state.volume)
-                root.muted = state.muted === true
-            } catch (error) { root.message = "Status unavailable" }
+            root.applyStatusJson(statusOutput.text)
         }
     }
     Process {
@@ -637,11 +664,121 @@ ShellRoot {
         }
     }
 
-    PanelWindow {
-        id: panel
-        screen: root.primaryScreen
-        visible: !root.surfaceRecovering && root.primaryScreen !== null
-        anchors { left: true; right: true; top: root.panelTop; bottom: !root.panelTop }
+    // In-process Wayland Session Lock (ext_session_lock_v1 + PAM) — avoids external swaylock VT/surface loss
+    WlSessionLock {
+        id: sessionLock
+        locked: root.sessionLocked
+
+        WlSessionLockSurface {
+            color: root.theme.barBg
+
+            Rectangle {
+                anchors.fill: parent
+                color: root.theme.barBg
+
+                PamContext {
+                    id: lockPam
+                    config: "login"
+                    onCompleted: result => {
+                        if (result === PamResult.Success) {
+                            lockPassInput.text = ""
+                            lockErrorText.text = ""
+                            root.sessionLocked = false
+                        } else {
+                            lockPassInput.text = ""
+                            lockErrorText.text = lockPam.message || "Authentication failed"
+                            lockPam.start()
+                        }
+                    }
+                }
+
+                Component.onCompleted: {
+                    lockPam.start()
+                    Qt.callLater(function() { lockPassInput.forceActiveFocus() })
+                }
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: 300
+                    spacing: 14
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.clock
+                        color: root.theme.text
+                        font.pixelSize: 56
+                        font.weight: Font.Light
+                    }
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: Quickshell.env("USER") || "dinx"
+                        color: root.theme.textMuted
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 40
+                        radius: root.roundedCorners ? 10 : 2
+                        color: root.theme.surface
+                        border.width: lockPassInput.activeFocus ? 2 : 1
+                        border.color: lockPassInput.activeFocus ? root.theme.accent : root.theme.border
+                        TextInput {
+                            id: lockPassInput
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: root.theme.text
+                            echoMode: TextInput.Password
+                            font.pixelSize: 14
+                            Keys.onReturnPressed: {
+                                if (lockPam.responseRequired) {
+                                    lockPam.respond(lockPassInput.text)
+                                    lockPassInput.text = ""
+                                } else {
+                                    lockPam.start()
+                                }
+                            }
+                            Keys.onEnterPressed: {
+                                if (lockPam.responseRequired) {
+                                    lockPam.respond(lockPassInput.text)
+                                    lockPassInput.text = ""
+                                } else {
+                                    lockPam.start()
+                                }
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: lockPassInput.text.length === 0
+                                text: "Password…"
+                                color: root.theme.textMuted
+                                font.pixelSize: 14
+                            }
+                        }
+                    }
+                    Text {
+                        id: lockErrorText
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: text.length > 0
+                        text: ""
+                        color: "#ef4444"
+                        font.pixelSize: 12
+                    }
+                }
+            }
+        }
+    }
+
+    // Multi-monitor bar via Variants (clean per-output lifecycle on hotplug & VT switch)
+    Variants {
+        model: Quickshell.screens
+        PanelWindow {
+            id: panel
+            required property var modelData
+            screen: modelData
+            visible: !root.surfaceRecovering
+            anchors { left: true; right: true; top: root.panelTop; bottom: !root.panelTop }
         margins { left: 10; right: 10; top: root.panelTop ? 6 : 0; bottom: root.panelTop ? 0 : 6 }
         implicitHeight: root.panelHeight
         exclusiveZone: root.panelHeight + 6
@@ -890,6 +1027,7 @@ ShellRoot {
                 }
             }
         }
+    }
     }
     // Click-outside catcher for Quick Settings and Calendar popups (lazy-loaded: 0 RAM when closed)
     LazyLoader {

@@ -402,12 +402,44 @@ fn emit(arena: std.mem.Allocator, value: anytype) !void {
     }
     _ = write(1, "\n", 1);
 }
+extern "c" fn read(fd: c_int, buf: [*]u8, count: usize) isize;
+fn serveLoop(init: std.process.Init, path: []const u8) !void {
+    var buf: [4096]u8 = undefined;
+    var len: usize = 0;
+    while (true) {
+        if (len >= buf.len) len = 0;
+        const n = read(0, buf[len..].ptr, buf.len - len);
+        if (n <= 0) break;
+        len += @intCast(n);
+        while (std.mem.indexOfScalar(u8, buf[0..len], '\n')) |nl| {
+            const line = std.mem.trim(u8, buf[0..nl], " \t\r");
+            if (line.len > 0) {
+                var req_arena_state = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+                defer req_arena_state.deinit();
+                const req_arena = req_arena_state.allocator();
+                if (eql(line, "status")) {
+                    emit(req_arena, try currentStatus(req_arena)) catch {};
+                } else if (eql(line, "ping")) {
+                    emit(req_arena, Reply{ .ok = true, .status = "pong" }) catch {};
+                } else {
+                    _ = init;
+                    _ = path;
+                    emit(req_arena, Reply{ .ok = false, .status = "Unknown command" }) catch {};
+                }
+            }
+            const rest = len - (nl + 1);
+            if (rest > 0) std.mem.copyForwards(u8, buf[0..rest], buf[nl + 1 .. len]);
+            len = rest;
+        }
+    }
+}
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
     const args = try init.minimal.args.toSlice(arena);
     const path = try configPath(arena, init.environ_map);
     const config = loadConfig(init.io, arena, path);
     const command = if (args.len > 1) args[1] else "snapshot";
+    if (eql(command, "serve")) return serveLoop(init, path);
     if (eql(command, "snapshot")) return emit(arena, try snapshot(arena, init.environ_map, init.io, path, config, args));
     if (eql(command, "status")) return emit(arena, try currentStatus(arena));
     if (eql(command, "action")) {

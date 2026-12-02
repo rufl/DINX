@@ -4,6 +4,8 @@
 set -eu
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
+export QSG_ATLAS_SIZE_LIMIT="${QSG_ATLAS_SIZE_LIMIT:-512}"
+export QSG_TRANSIENT_IMAGES="${QSG_TRANSIENT_IMAGES:-1}"
 export QML_CACHE_DIR="${QML_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/redbean/qmlcache}"
 mkdir -p "$QML_CACHE_DIR"
 exec quickshell -p /usr/share/redbean/shell.qml "$@"

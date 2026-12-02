@@ -60,6 +60,9 @@ ShellRoot {
     property bool dockMagnify: true
     property bool dockAutoHide: true
     property var hoveredDockItem: null
+    readonly property var hoveredDockToplevels: (dockVisible && hoveredDockItem && hoveredDockItem.id)
+        ? toplevelsForApp(hoveredDockItem.id)
+        : []
     property bool dockPreviewHovered: false
     property bool dockEdgeRevealed: false
     property string message: "Ready"
@@ -163,7 +166,6 @@ ShellRoot {
             alertsOpen = showAlerts === true
             menuOpen = true
             requestSnapshot()
-            Qt.callLater(function() { searchInput.forceActiveFocus() })
         } else if (showAlerts === true && !alertsOpen) {
             alertsOpen = true
         } else {
@@ -437,20 +439,23 @@ ShellRoot {
         onExited: (code, status) => { if (code === 0) root.desktopProcessReady = true }
     }
 
-    PanelWindow {
-        id: busyCursorOverlay
-        screen: root.primaryScreen
-        anchors { left: true; right: true; top: true; bottom: true }
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "redbean-busy-cursor"
-        focusable: false
-        visible: !root.surfaceRecovering && root.primaryScreen !== null && root.showBusyCursor
-        color: "transparent"
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.NoButton
-            cursorShape: Qt.BusyCursor
+    LazyLoader {
+        active: !root.surfaceRecovering && root.primaryScreen !== null && root.showBusyCursor
+        PanelWindow {
+            id: busyCursorOverlay
+            screen: root.primaryScreen
+            anchors { left: true; right: true; top: true; bottom: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "redbean-busy-cursor"
+            focusable: false
+            visible: true
+            color: "transparent"
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.NoButton
+                cursorShape: Qt.BusyCursor
+            }
         }
     }
 
@@ -465,12 +470,12 @@ ShellRoot {
         }
     }
 
-    Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!clipboardProcess.running) clipboardProcess.exec(["/usr/bin/wl-paste", "--no-newline"]) }
+    Timer { interval: 10000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!clipboardProcess.running) clipboardProcess.exec(["/usr/bin/wl-paste", "--no-newline"]) }
     Process {
         id: clipboardProcess
         stdout: StdioCollector {
             onStreamFinished: {
-                var clip = text.trim()
+                var clip = text.trim().slice(0, 256)
                 if (clip.length > 0 && (root.clipboardHistory.length === 0 || root.clipboardHistory[0] !== clip)) {
                     var next = [clip]
                     for (var i = 0; i < root.clipboardHistory.length && next.length < 15; i++) {
@@ -481,7 +486,7 @@ ShellRoot {
             }
         }
     }
-    Timer { interval: 15000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!batteryProcess.running) batteryProcess.exec(["/bin/sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]) }
+    Timer { interval: 30000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!batteryProcess.running) batteryProcess.exec(["/bin/sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]) }
     Process {
         id: brightnessInitProcess
         running: true
@@ -498,7 +503,7 @@ ShellRoot {
         stdout: StdioCollector { id: batteryOutput }
         onExited: (code, status) => { var n = parseInt(batteryOutput.text.trim()); root.battery = isNaN(n) ? -1 : n }
     }
-    Timer { interval: 15000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!netProcess.running) netProcess.exec(["/bin/sh", "-c", "nmcli -t -f NAME connection show --active 2>/dev/null | head -n1"]) }
+    Timer { interval: 30000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!netProcess.running) netProcess.exec(["/bin/sh", "-c", "nmcli -t -f NAME connection show --active 2>/dev/null | head -n1"]) }
     Process {
         id: netProcess
         stdout: StdioCollector { id: netOutput }
@@ -509,98 +514,104 @@ ShellRoot {
     onVolumeChanged: if (volume >= 0) { osdVisible = true; osdTimer.restart() }
     onMutedChanged: if (volume >= 0) { osdVisible = true; osdTimer.restart() }
 
-    PanelWindow {
-        id: volumeOsd
-        screen: root.primaryScreen
-        anchors { bottom: true }
-        margins { bottom: root.panelTop ? 24 : root.panelHeight + 24 }
-        implicitWidth: 220
-        implicitHeight: 46
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "redbean-osd"
-        focusable: false
-        visible: root.osdVisible
-        color: "transparent"
+    LazyLoader {
+        active: !root.surfaceRecovering && root.primaryScreen !== null && root.osdVisible
+        PanelWindow {
+            id: volumeOsd
+            screen: root.primaryScreen
+            anchors { bottom: true }
+            margins { bottom: root.panelTop ? 24 : root.panelHeight + 24 }
+            implicitWidth: 220
+            implicitHeight: 46
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "redbean-osd"
+            focusable: false
+            visible: true
+            color: "transparent"
 
-        Rectangle {
-            anchors.fill: parent
-            radius: 23
-            color: "#18262c"
-            border.width: 1
-            border.color: "#69cfc1"
-            RowLayout {
+            Rectangle {
                 anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                spacing: 10
-                Text {
-                    text: root.muted ? "Muted" : "Vol " + root.volume + "%"
-                    color: "#f5faf8"
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                }
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 6
-                    radius: 3
-                    color: "#23353b"
+                radius: 23
+                color: "#18262c"
+                border.width: 1
+                border.color: "#69cfc1"
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 16
+                    spacing: 10
+                    Text {
+                        text: root.muted ? "Muted" : "Vol " + root.volume + "%"
+                        color: "#f5faf8"
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                    }
                     Rectangle {
-                        width: root.muted ? 0 : Math.min(1, Math.max(0, root.volume / 100)) * parent.width
-                        height: parent.height
+                        Layout.fillWidth: true
+                        height: 6
                         radius: 3
-                        color: "#69cfc1"
+                        color: "#23353b"
+                        Rectangle {
+                            width: root.muted ? 0 : Math.min(1, Math.max(0, root.volume / 100)) * parent.width
+                            height: parent.height
+                            radius: 3
+                            color: "#69cfc1"
+                        }
                     }
                 }
             }
         }
     }
 
-    PanelWindow {
-        id: toastPopup
-        screen: root.primaryScreen
-        anchors { right: true; top: true }
-        margins { top: root.panelTop ? root.panelHeight + 12 : 12; right: 12 }
-        implicitWidth: 320
-        implicitHeight: toastCol.implicitHeight + 24
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "redbean-toast"
-        focusable: false
-        visible: root.toastNotification !== null
-        color: "transparent"
+    LazyLoader {
+        active: !root.surfaceRecovering && root.primaryScreen !== null && root.toastNotification !== null
+        PanelWindow {
+            id: toastPopup
+            screen: root.primaryScreen
+            anchors { right: true; top: true }
+            margins { top: root.panelTop ? root.panelHeight + 12 : 12; right: 12 }
+            implicitWidth: 320
+            implicitHeight: toastCol.implicitHeight + 24
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "redbean-toast"
+            focusable: false
+            visible: true
+            color: "transparent"
 
-        Rectangle {
-            anchors.fill: parent
-            radius: 12
-            color: "#18262c"
-            border.width: 1
-            border.color: "#37525a"
-            MouseArea {
+            Rectangle {
                 anchors.fill: parent
-                onClicked: root.toastNotification = null
-            }
-            ColumnLayout {
-                id: toastCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
-                spacing: 4
-                Text {
-                    text: root.toastNotification ? (root.toastNotification.appName + ": " + root.toastNotification.summary) : ""
-                    textFormat: Text.PlainText
-                    color: "#f5faf8"
-                    font.pixelSize: 13
-                    font.weight: Font.Bold
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
+                radius: 12
+                color: "#18262c"
+                border.width: 1
+                border.color: "#37525a"
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.toastNotification = null
                 }
-                Text {
-                    visible: text.length > 0
-                    text: root.toastNotification ? root.toastNotification.body : ""
-                    textFormat: Text.PlainText
-                    color: "#b2c6c2"
-                    font.pixelSize: 12
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
+                ColumnLayout {
+                    id: toastCol
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                    spacing: 4
+                    Text {
+                        text: root.toastNotification ? (root.toastNotification.appName + ": " + root.toastNotification.summary) : ""
+                        textFormat: Text.PlainText
+                        color: "#f5faf8"
+                        font.pixelSize: 13
+                        font.weight: Font.Bold
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+                    Text {
+                        visible: text.length > 0
+                        text: root.toastNotification ? root.toastNotification.body : ""
+                        textFormat: Text.PlainText
+                        color: "#b2c6c2"
+                        font.pixelSize: 12
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
                 }
             }
         }
@@ -860,35 +871,40 @@ ShellRoot {
             }
         }
     }
-    // Click-outside catcher for Quick Settings and Calendar popups
-    PanelWindow {
-        screen: root.primaryScreen
-        anchors { left: true; right: true; top: true; bottom: true }
-        margins { top: root.panelTop ? root.panelHeight : 0; bottom: root.panelTop ? 0 : root.panelHeight }
-        exclusionMode: ExclusionMode.Ignore
-        visible: !root.surfaceRecovering && root.primaryScreen !== null && (root.quickSettingsOpen || root.calendarOpen)
-        color: "transparent"
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        MouseArea {
-            anchors.fill: parent
-            onClicked: { root.quickSettingsOpen = false; root.calendarOpen = false }
+    // Click-outside catcher for Quick Settings and Calendar popups (lazy-loaded: 0 RAM when closed)
+    LazyLoader {
+        active: !root.surfaceRecovering && root.primaryScreen !== null && (root.quickSettingsOpen || root.calendarOpen)
+        PanelWindow {
+            screen: root.primaryScreen
+            anchors { left: true; right: true; top: true; bottom: true }
+            margins { top: root.panelTop ? root.panelHeight : 0; bottom: root.panelTop ? 0 : root.panelHeight }
+            exclusionMode: ExclusionMode.Ignore
+            visible: true
+            color: "transparent"
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            MouseArea {
+                anchors.fill: parent
+                onClicked: { root.quickSettingsOpen = false; root.calendarOpen = false }
+            }
         }
     }
-    // Quick Settings / Control Center popup
-    PanelWindow {
-        id: quickSettingsPopup
-        screen: root.primaryScreen
-        anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
-        margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
-        implicitWidth: 344
-        implicitHeight: qsLayout.implicitHeight + 28
-        exclusionMode: ExclusionMode.Ignore
-        visible: !root.surfaceRecovering && root.primaryScreen !== null && root.quickSettingsOpen
-        color: "transparent"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.quickSettingsOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        Shortcut { sequence: "Escape"; enabled: root.quickSettingsOpen; onActivated: root.quickSettingsOpen = false }
+    // Quick Settings / Control Center popup (lazy-loaded: 0 RAM when closed)
+    LazyLoader {
+        active: !root.surfaceRecovering && root.primaryScreen !== null && root.quickSettingsOpen
+        PanelWindow {
+            id: quickSettingsPopup
+            screen: root.primaryScreen
+            anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
+            margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
+            implicitWidth: 344
+            implicitHeight: qsLayout.implicitHeight + 28
+            exclusionMode: ExclusionMode.Ignore
+            visible: true
+            color: "transparent"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            Shortcut { sequence: "Escape"; enabled: root.quickSettingsOpen; onActivated: root.quickSettingsOpen = false }
         Rectangle {
             anchors.fill: parent
             clip: true
@@ -1039,21 +1055,24 @@ ShellRoot {
             }
         }
     }
-    // Click-outside catcher: a real layer-shell surface below the menu (the bar stays clickable).
-    PanelWindow {
-        id: calendarPopup
-        screen: root.primaryScreen
-        anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
-        margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
-        implicitWidth: 280
-        implicitHeight: 270
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-        focusable: true
-        visible: root.calendarOpen
-        color: "transparent"
-        Shortcut { sequence: "Escape"; enabled: root.calendarOpen; onActivated: root.calendarOpen = false }
+    }
+    // Calendar popup (lazy-loaded: 0 RAM when closed)
+    LazyLoader {
+        active: !root.surfaceRecovering && root.primaryScreen !== null && root.calendarOpen
+        PanelWindow {
+            id: calendarPopup
+            screen: root.primaryScreen
+            anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
+            margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
+            implicitWidth: 280
+            implicitHeight: 270
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            focusable: true
+            visible: true
+            color: "transparent"
+            Shortcut { sequence: "Escape"; enabled: root.calendarOpen; onActivated: root.calendarOpen = false }
 
         readonly property date today: new Date()
         readonly property int currentYear: today.getFullYear()
@@ -1127,6 +1146,7 @@ ShellRoot {
             }
         }
     }
+    }
 
     component DockItem: Item {
         id: dockItemRoot
@@ -1190,8 +1210,8 @@ ShellRoot {
                 anchors.centerIn: parent
                 width: Math.max(16, parent.width - 8)
                 height: Math.max(16, parent.height - 8)
-                sourceSize.width: 64
-                sourceSize.height: 64
+                sourceSize.width: 48
+                sourceSize.height: 48
                 source: Quickshell.iconPath(dockItemRoot.iconName || "application-x-executable", "application-x-executable")
                 fillMode: Image.PreserveAspectFit
                 smooth: true
@@ -1250,119 +1270,119 @@ ShellRoot {
         }
     }
 
-    // Live window preview popup (only shown on hover over a running app; never reserves screen space)
-    PanelWindow {
-        id: dockPreviewPopup
-        screen: root.primaryScreen
-        anchors { bottom: root.panelTop; top: !root.panelTop }
-        margins {
-            bottom: root.panelTop ? (root.dockIconSize + 38) : 0
-            top: root.panelTop ? 0 : (root.dockIconSize + 38)
-        }
-        readonly property var matchedToplevels: (root.dockVisible && root.hoveredDockItem && root.hoveredDockItem.id)
-            ? root.toplevelsForApp(root.hoveredDockItem.id)
-            : []
-        implicitWidth: Math.min(Math.max(220, previewRow.implicitWidth + 16), screen ? screen.width - 32 : 880)
-        implicitHeight: 156
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.namespace: "redbean-dock-preview"
-        visible: root.dockVisible && !root.menuOpen && root.hoveredDockItem !== null && matchedToplevels.length > 0
-        color: "transparent"
+    // Live window preview popup (lazy-loaded: 0 RAM when not hovering a running app)
+    LazyLoader {
+        active: !root.surfaceRecovering && root.primaryScreen !== null && root.dockVisible && !root.menuOpen && root.hoveredDockItem !== null && root.hoveredDockToplevels.length > 0
+        PanelWindow {
+            id: dockPreviewPopup
+            screen: root.primaryScreen
+            anchors { bottom: root.panelTop; top: !root.panelTop }
+            margins {
+                bottom: root.panelTop ? (root.dockIconSize + 38) : 0
+                top: root.panelTop ? 0 : (root.dockIconSize + 38)
+            }
+            implicitWidth: Math.min(Math.max(220, previewRow.implicitWidth + 16), screen ? screen.width - 32 : 880)
+            implicitHeight: 156
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.namespace: "redbean-dock-preview"
+            visible: true
+            color: "transparent"
 
-        HoverHandler {
-            onHoveredChanged: {
-                root.dockPreviewHovered = hovered
-                if (hovered) {
-                    root.cancelDockPreviewHide()
-                    root.cancelDockAutoHide()
-                } else {
-                    root.scheduleDockPreviewHide()
-                    root.scheduleDockAutoHide()
+            HoverHandler {
+                onHoveredChanged: {
+                    root.dockPreviewHovered = hovered
+                    if (hovered) {
+                        root.cancelDockPreviewHide()
+                        root.cancelDockAutoHide()
+                    } else {
+                        root.scheduleDockPreviewHide()
+                        root.scheduleDockAutoHide()
+                    }
                 }
             }
-        }
 
-        Rectangle {
-            anchors.fill: parent
-            radius: root.roundedCorners ? 12 : 2
-            color: root.theme.surface
-            border.width: 1
-            border.color: root.theme.border
+            Rectangle {
+                anchors.fill: parent
+                radius: root.roundedCorners ? 12 : 2
+                color: root.theme.surface
+                border.width: 1
+                border.color: root.theme.border
 
-            Row {
-                id: previewRow
-                anchors.centerIn: parent
-                spacing: 8
-                Repeater {
-                    model: dockPreviewPopup.matchedToplevels.slice(0, 4)
-                    delegate: Rectangle {
-                        id: previewCard
-                        required property var modelData
-                        readonly property var tl: modelData
-                        width: 204
-                        height: 140
-                        radius: root.roundedCorners ? 9 : 2
-                        color: cardMouse.containsMouse ? root.theme.surfaceHover : root.theme.surfaceElevated
-                        border.width: tl && tl.activated ? 2 : 1
-                        border.color: tl && tl.activated ? root.theme.accent : root.theme.border
+                Row {
+                    id: previewRow
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Repeater {
+                        model: root.hoveredDockToplevels.slice(0, 4)
+                        delegate: Rectangle {
+                            id: previewCard
+                            required property var modelData
+                            readonly property var tl: modelData
+                            width: 204
+                            height: 140
+                            radius: root.roundedCorners ? 9 : 2
+                            color: cardMouse.containsMouse ? root.theme.surfaceHover : root.theme.surfaceElevated
+                            border.width: tl && tl.activated ? 2 : 1
+                            border.color: tl && tl.activated ? root.theme.accent : root.theme.border
 
-                        MouseArea {
-                            id: cardMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (previewCard.tl) {
-                                    if (previewCard.tl.minimized) previewCard.tl.minimized = false
-                                    previewCard.tl.activate()
+                            MouseArea {
+                                id: cardMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (previewCard.tl) {
+                                        if (previewCard.tl.minimized) previewCard.tl.minimized = false
+                                        previewCard.tl.activate()
+                                    }
+                                    root.hoveredDockItem = null
+                                    root.dockPreviewHovered = false
                                 }
-                                root.hoveredDockItem = null
-                                root.dockPreviewHovered = false
                             }
-                        }
 
-                        ColumnLayout {
-                            anchors { fill: parent; margins: 6 }
-                            spacing: 5
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 4
-                                Text {
+                            ColumnLayout {
+                                anchors { fill: parent; margins: 6 }
+                                spacing: 5
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    text: (previewCard.tl && previewCard.tl.title) ? previewCard.tl.title : (root.hoveredDockItem ? root.hoveredDockItem.title : "")
-                                    color: root.theme.text
-                                    font.pixelSize: 11
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                }
-                                Rectangle {
-                                    width: 18
-                                    height: 18
-                                    radius: 9
-                                    color: closeMouse.containsMouse ? "#ef4444" : "transparent"
+                                    spacing: 4
                                     Text {
-                                        anchors.centerIn: parent
-                                        text: "×"
-                                        color: closeMouse.containsMouse ? "#ffffff" : root.theme.textMuted
-                                        font.pixelSize: 13
-                                        font.weight: Font.Bold
+                                        Layout.fillWidth: true
+                                        text: (previewCard.tl && previewCard.tl.title) ? previewCard.tl.title : (root.hoveredDockItem ? root.hoveredDockItem.title : "")
+                                        color: root.theme.text
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
                                     }
-                                    MouseArea {
-                                        id: closeMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: if (previewCard.tl) previewCard.tl.close()
+                                    Rectangle {
+                                        width: 18
+                                        height: 18
+                                        radius: 9
+                                        color: closeMouse.containsMouse ? "#ef4444" : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "×"
+                                            color: closeMouse.containsMouse ? "#ffffff" : root.theme.textMuted
+                                            font.pixelSize: 13
+                                            font.weight: Font.Bold
+                                        }
+                                        MouseArea {
+                                            id: closeMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (previewCard.tl) previewCard.tl.close()
+                                        }
                                     }
                                 }
-                            }
-                            ScreencopyView {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                captureSource: previewCard.tl
-                                live: dockPreviewPopup.visible && previewCard.tl !== null
+                                ScreencopyView {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    captureSource: previewCard.tl
+                                    live: previewCard.tl !== null
+                                }
                             }
                         }
                     }
@@ -1371,37 +1391,40 @@ ShellRoot {
         }
     }
 
-    // Lightweight hover tooltip for non-running/utility dock icons (never reserves screen space)
-    PanelWindow {
-        id: dockTooltipPopup
-        screen: root.primaryScreen
-        anchors { bottom: root.panelTop; top: !root.panelTop }
-        margins {
-            bottom: root.panelTop ? (root.dockIconSize + 36) : 0
-            top: root.panelTop ? 0 : (root.dockIconSize + 36)
-        }
-        implicitWidth: tooltipText.implicitWidth + 20
-        implicitHeight: 28
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.namespace: "redbean-dock-tooltip"
-        visible: root.dockVisible && !root.menuOpen && root.hoveredDockItem !== null && dockPreviewPopup.matchedToplevels.length === 0 && (root.hoveredDockItem.title || "") !== ""
-        color: "transparent"
+    // Lightweight hover tooltip for non-running/utility dock icons (lazy-loaded: 0 RAM when hidden)
+    LazyLoader {
+        active: !root.surfaceRecovering && root.primaryScreen !== null && root.dockVisible && !root.menuOpen && root.hoveredDockItem !== null && root.hoveredDockToplevels.length === 0 && (root.hoveredDockItem.title || "") !== ""
+        PanelWindow {
+            id: dockTooltipPopup
+            screen: root.primaryScreen
+            anchors { bottom: root.panelTop; top: !root.panelTop }
+            margins {
+                bottom: root.panelTop ? (root.dockIconSize + 36) : 0
+                top: root.panelTop ? 0 : (root.dockIconSize + 36)
+            }
+            implicitWidth: tooltipText.implicitWidth + 20
+            implicitHeight: 28
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.namespace: "redbean-dock-tooltip"
+            visible: true
+            color: "transparent"
 
-        Rectangle {
-            anchors.fill: parent
-            radius: root.roundedCorners ? 8 : 2
-            color: root.theme.surface
-            border.width: 1
-            border.color: root.theme.border
-            Text {
-                id: tooltipText
-                anchors.centerIn: parent
-                text: root.hoveredDockItem ? (root.hoveredDockItem.title || "") : ""
-                color: root.theme.text
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
+            Rectangle {
+                anchors.fill: parent
+                radius: root.roundedCorners ? 8 : 2
+                color: root.theme.surface
+                border.width: 1
+                border.color: root.theme.border
+                Text {
+                    id: tooltipText
+                    anchors.centerIn: parent
+                    text: root.hoveredDockItem ? (root.hoveredDockItem.title || "") : ""
+                    color: root.theme.text
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                }
             }
         }
     }
@@ -1597,31 +1620,33 @@ ShellRoot {
         }
     }
 
-    PanelWindow {
-        id: menu
-        screen: root.primaryScreen
-        anchors { left: true; top: root.panelTop; bottom: !root.panelTop }
-        margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; left: 8 }
-        readonly property bool windowsMode: root.mode === "windows"
-        readonly property bool showSide: windowsMode || root.alertsOpen
-        implicitWidth: Math.min(showSide ? 700 : 500, screen ? screen.width - 16 : 700)
-        implicitHeight: Math.min(windowsMode ? 580 : 520, screen ? screen.height - root.panelHeight - 24 : 580)
+    LazyLoader {
+        active: !root.surfaceRecovering && root.primaryScreen !== null && root.menuOpen
+        PanelWindow {
+            id: menu
+            screen: root.primaryScreen
+            anchors { left: true; top: root.panelTop; bottom: !root.panelTop }
+            margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; left: 8 }
+            readonly property bool windowsMode: root.mode === "windows"
+            readonly property bool showSide: windowsMode || root.alertsOpen
+            implicitWidth: Math.min(showSide ? 700 : 500, screen ? screen.width - 16 : 700)
+            implicitHeight: Math.min(windowsMode ? 580 : 520, screen ? screen.height - root.panelHeight - 24 : 580)
 
-        MouseArea {
-            anchors.fill: parent
-            z: 9999
-            visible: root.showBusyCursor
-            acceptedButtons: Qt.NoButton
-            cursorShape: Qt.BusyCursor
-        }
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.menuOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        focusable: true
-        visible: root.menuOpen
-        onVisibleChanged: if (visible) searchInput.forceActiveFocus()
-        color: "transparent"
-        Shortcut { sequence: "Escape"; enabled: root.menuOpen; onActivated: root.menuOpen = false }
+            MouseArea {
+                anchors.fill: parent
+                z: 9999
+                visible: root.showBusyCursor
+                acceptedButtons: Qt.NoButton
+                cursorShape: Qt.BusyCursor
+            }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            focusable: true
+            visible: true
+            Component.onCompleted: Qt.callLater(function() { searchInput.forceActiveFocus() })
+            color: "transparent"
+            Shortcut { sequence: "Escape"; enabled: root.menuOpen; onActivated: root.menuOpen = false }
 
         Rectangle {
             anchors.fill: parent
@@ -1985,5 +2010,6 @@ ShellRoot {
                 RedbeanButton { compact: true; label: "Shut down"; emphasized: true; onTriggered: root.runAction("session.shutdown", undefined, true) }
             }
         }
+    }
     }
 }

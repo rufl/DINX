@@ -9,5 +9,5 @@ export DINX_COLOR_SCHEME=dark
 export DINTOR_THEME=prefer-dark
 export QT_QPA_PLATFORMTHEME=qt6ct
 export QT_STYLE_OVERRIDE=fusion
-export XCURSOR_THEME="${XCURSOR_THEME:-Adwaita}"
+export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-dark}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"

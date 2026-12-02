@@ -291,7 +291,33 @@ fn loadSessions(io: std.Io) void {
         g_session_count += 1;
     }
 
-    if (g_session_count == 0) addFallbackSession();
+    if (g_session_count == 0) {
+        addFallbackSession();
+    } else if (g_session_count > 1) {
+        // Keep River + KWM + Redbean (DINX) first as the default session,
+        // followed alphabetically by all other sessions (e.g. RediWM).
+        var i: usize = 1;
+        while (i < g_session_count) : (i += 1) {
+            const key = g_sessions[i];
+            var j: usize = i;
+            while (j > 0 and sessionBefore(key, g_sessions[j - 1])) : (j -= 1) {
+                g_sessions[j] = g_sessions[j - 1];
+            }
+            g_sessions[j] = key;
+        }
+    }
+}
+
+fn isPrimaryRedbeanSession(s: SessionEntry) bool {
+    return std.mem.indexOf(u8, s.exec, "dinx-river-session") != null or
+        std.mem.indexOf(u8, s.name, "Redbean") != null;
+}
+
+fn sessionBefore(a: SessionEntry, b: SessionEntry) bool {
+    const a_primary = isPrimaryRedbeanSession(a);
+    const b_primary = isPrimaryRedbeanSession(b);
+    if (a_primary != b_primary) return a_primary;
+    return std.mem.lessThan(u8, a.name, b.name);
 }
 
 fn addFallbackSession() void {

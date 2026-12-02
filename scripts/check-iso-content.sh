@@ -475,6 +475,7 @@ required_paths=(
   usr/lib/calamares/modules/postcfg/main.py
   usr/lib/calamares/modules/postcfg/module.desc
   usr/share/dinx/branding/dinx-ray-mark.txt
+  usr/share/dinx/branding/dinx-ray-mark.svg
   usr/share/fonts/dinx-noto-latin/NotoSans-Regular.ttf
   usr/share/fonts/dinx-noto-latin/NotoSans-Bold.ttf
   usr/share/fonts/dinx-noto-latin/NotoSans-Italic.ttf
@@ -511,8 +512,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
   done
   for unused_path in \
     etc/skel/.config/dinx/theme.json \
-    usr/share/dinx/branding/dinx-linux-logo.svg \
-    usr/share/dinx/branding/dinx-ray-mark.svg; do
+    usr/share/dinx/branding/dinx-linux-logo.svg; do
     if grep -Fq "/$unused_path" <<<"$image_manifest"; then
       fail "unreferenced branding/config payload remains in the ISO: $unused_path"
     fi

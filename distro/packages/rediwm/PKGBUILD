@@ -8,12 +8,54 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/oxydizer/rediwm'
 license=('Apache-2.0')
-depends=('glibc' 'wayland' 'mesa' 'libinput' 'libxkbcommon' 'seatd' 'pixman')
+depends=(
+  'cairo'
+  'fontconfig'
+  'freetype2'
+  'gdk-pixbuf2'
+  'glib2'
+  'glibc'
+  'harfbuzz'
+  'json-glib'
+  'lcms2'
+  'libarchive'
+  'libcups'
+  'libdrm'
+  'libglvnd'
+  'libinput'
+  'libjpeg-turbo'
+  'libpipewire'
+  'libpng'
+  'libpulse'
+  'librsvg'
+  'libtorrent-rasterbar'
+  'libudev'
+  'libwebp'
+  'libxcb'
+  'libxkbcommon'
+  'mesa'
+  'openssl'
+  'pam'
+  'pango'
+  'pixman'
+  'poppler-glib'
+  'readline'
+  'seatd'
+  'squashfs-tools'
+  'wayland'
+  'xcb-util-errors'
+  'xcb-util-renderutil'
+  'xcb-util-wm'
+  'xdg-desktop-portal'
+  'xdg-desktop-portal-gtk'
+  'xdg-desktop-portal-wlr'
+  'xorg-xwayland'
+)
 options=('!strip' '!debug')
 noextract=("rediwm-${pkgver}-arch-x86_64.tar.gz")
 source=("rediwm-${pkgver}-arch-x86_64.tar.gz::${REDIWM_SOURCE_URL}")
@@ -27,17 +69,36 @@ package() {
   local root_dir="$stage/rediwm/zig-out/release-safe"
   [[ -d "$root_dir" ]] || root_dir=$(find "$stage" -maxdepth 4 -type d -name 'release-safe' | head -n1)
   [[ -d "$root_dir" ]] || { printf 'rediwm: release-safe directory not found\n' >&2; return 1; }
+
+  # Prebuilt RediWM releases are built for /usr/local (non-relocatable) and
+  # resolve their bundled wlroots 0.20 + plugins via $ORIGIN/../lib/rediwm.
   if [[ -d "$root_dir/bin" ]]; then
-    install -dm755 "$pkgdir/usr/bin"
-    cp -a "$root_dir/bin/." "$pkgdir/usr/bin/"
-    chmod 0755 "$pkgdir/usr/bin/"*
+    install -dm755 "$pkgdir/usr/local/bin" "$pkgdir/usr/bin"
+    cp -a "$root_dir/bin/." "$pkgdir/usr/local/bin/"
+    chmod 0755 "$pkgdir/usr/local/bin/"*
+    ln -sf /usr/local/bin/rediwm "$pkgdir/usr/bin/rediwm"
+  fi
+  if [[ -d "$root_dir/lib" ]]; then
+    install -dm755 "$pkgdir/usr/local/lib"
+    cp -a "$root_dir/lib/." "$pkgdir/usr/local/lib/"
+    chmod -R u=rwX,go=rX "$pkgdir/usr/local/lib"
   fi
   if [[ -d "$root_dir/share" ]]; then
-    install -dm755 "$pkgdir/usr/share"
-    cp -a "$root_dir/share/." "$pkgdir/usr/share/"
-    # phinger-cursors is packaged separately; drop RediWM's bundled copy to avoid pacman file conflicts.
-    rm -rf "$pkgdir/usr/share/icons/phinger-cursors-"*
+    install -dm755 "$pkgdir/usr/local/share"
+    cp -a "$root_dir/share/." "$pkgdir/usr/local/share/"
+    chmod -R u=rwX,go=rX "$pkgdir/usr/local/share"
+    # phinger-cursors is packaged separately; drop RediWM's bundled copy to avoid conflicts.
+    rm -rf "$pkgdir/usr/local/share/icons/phinger-cursors-"*
     # DINX ships its own greeter session entry (dinx-rediwm.desktop).
-    rm -f "$pkgdir/usr/share/wayland-sessions/rediwm.desktop"
+    rm -rf "$pkgdir/usr/local/share/wayland-sessions"
+    # Polkit actions must live under /usr/share/polkit-1/actions.
+    if [[ -d "$pkgdir/usr/local/share/polkit-1/actions" ]]; then
+      install -dm755 "$pkgdir/usr/share/polkit-1/actions"
+      cp -a "$pkgdir/usr/local/share/polkit-1/actions/." "$pkgdir/usr/share/polkit-1/actions/"
+    fi
+  fi
+  if [[ -r "$stage/rediwm/data/rediwm.portal" ]]; then
+    install -Dm644 "$stage/rediwm/data/rediwm.portal" \
+      "$pkgdir/usr/share/xdg-desktop-portal/portals/rediwm.portal"
   fi
 }

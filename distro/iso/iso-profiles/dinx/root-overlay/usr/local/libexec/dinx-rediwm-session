@@ -3,6 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 
+state_home=${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}
+mkdir -p "$state_home/rediwm"
+exec >>"$state_home/rediwm/session.log" 2>&1
+
+export PATH="/usr/local/bin:$PATH"
 export XDG_CURRENT_DESKTOP=rediwm
 export XDG_SESSION_DESKTOP=rediwm
 export XDG_SESSION_TYPE=wayland
@@ -49,4 +54,4 @@ if [ -x /usr/local/libexec/dinx-sync-session-theme ]; then
   /usr/local/libexec/dinx-sync-session-theme >/dev/null 2>&1 || true
 fi
 
-exec /usr/bin/rediwm
+exec /usr/local/bin/rediwm

@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/oxydizer/rediwm'
@@ -35,5 +35,9 @@ package() {
   if [[ -d "$root_dir/share" ]]; then
     install -dm755 "$pkgdir/usr/share"
     cp -a "$root_dir/share/." "$pkgdir/usr/share/"
+    # phinger-cursors is packaged separately; drop RediWM's bundled copy to avoid pacman file conflicts.
+    rm -rf "$pkgdir/usr/share/icons/phinger-cursors-"*
+    # DINX ships its own greeter session entry (dinx-rediwm.desktop).
+    rm -f "$pkgdir/usr/share/wayland-sessions/rediwm.desktop"
   fi
 }

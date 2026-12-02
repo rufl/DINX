@@ -56,6 +56,8 @@ ShellRoot {
     property bool dockMagnify: true
     property bool dockAutoHide: true
     property var hoveredDockItem: null
+    property bool dockPreviewHovered: false
+    property bool dockEdgeRevealed: false
     property string message: "Ready"
     property int selectedIndex: 0
     property var actionQueue: []
@@ -157,17 +159,131 @@ ShellRoot {
     }
     function pinLabel(id) {
         if (id === "pcmanfm-qt.desktop" || id === "pcmanfm.desktop") return "Files"
-        if (id === "org.dinx.Deetty.desktop") return "Terminal"
+        if (id === "org.dinx.Deetty.desktop" || id === "qhostty.desktop" || id === "qterminal.desktop") return "Terminal"
         if (id === "firefox.desktop") return "Browser"
         if (id === "org.dinx.Dintor.desktop") return "Editor"
         if (id === "octopi.desktop") return "Packages"
         if (id === "dinxpanel.desktop") return "Controls"
         return id.replace(/\.desktop$/, "")
     }
+    function normalizeAppId(raw) {
+        return (raw || "").replace(/\.desktop$/i, "").trim().toLowerCase()
+    }
+    function appIdMatches(a, b) {
+        var na = normalizeAppId(a)
+        var nb = normalizeAppId(b)
+        if (!na || !nb) return false
+        if (na === nb) return true
+        var sa = na.split(".").pop()
+        var sb = nb.split(".").pop()
+        if (sa && sb && sa === sb) return true
+        if (sa.length >= 3 && sb.length >= 3 && (sa.indexOf(sb) >= 0 || sb.indexOf(sa) >= 0)) return true
+        return false
+    }
+    function toplevelsForApp(appId) {
+        var matched = []
+        var list = ToplevelManager.toplevels.values
+        for (var i = 0; i < list.length; i++) {
+            var tl = list[i]
+            if (tl && appIdMatches(tl.appId, appId))
+                matched.push(tl)
+        }
+        return matched
+    }
+    function unpinnedRunningApps() {
+        var list = ToplevelManager.toplevels.values
+        var groups = []
+        for (var i = 0; i < list.length; i++) {
+            var tl = list[i]
+            var rawId = tl && tl.appId ? String(tl.appId) : ""
+            var norm = normalizeAppId(rawId)
+            if (!norm) continue
+            var isPinned = false
+            for (var p = 0; p < root.pins.length; p++) {
+                if (appIdMatches(root.pins[p], rawId)) {
+                    isPinned = true
+                    break
+                }
+            }
+            if (isPinned) continue
+            var existing = null
+            for (var g = 0; g < groups.length; g++) {
+                if (appIdMatches(groups[g].appId, rawId)) {
+                    existing = groups[g]
+                    break
+                }
+            }
+            if (existing) {
+                existing.toplevels.push(tl)
+            } else {
+                var entry = DesktopEntries.byId(rawId) || DesktopEntries.byId(norm)
+                var iconName = entry && entry.icon ? entry.icon : norm
+                var label = entry && entry.name ? entry.name : (tl.title || rawId)
+                groups.push({
+                    appId: rawId,
+                    desktopId: entry && entry.id ? (entry.id.endsWith(".desktop") ? entry.id : entry.id + ".desktop") : "",
+                    title: label,
+                    icon: iconName,
+                    toplevels: [tl]
+                })
+            }
+        }
+        return groups
+    }
+    function activateOrLaunchDockApp(desktopId, appId) {
+        var matched = toplevelsForApp(appId || desktopId)
+        if (matched.length > 0) {
+            var activeIdx = -1
+            for (var i = 0; i < matched.length; i++) {
+                if (matched[i].activated) {
+                    activeIdx = i
+                    break
+                }
+            }
+            if (matched.length === 1) {
+                if (matched[0].activated) {
+                    matched[0].minimized = !matched[0].minimized
+                } else {
+                    if (matched[0].minimized) matched[0].minimized = false
+                    matched[0].activate()
+                }
+            } else {
+                var nextTl = matched[(activeIdx + 1) % matched.length]
+                if (nextTl.minimized) nextTl.minimized = false
+                nextTl.activate()
+            }
+            root.hoveredDockItem = null
+        } else if (desktopId) {
+            root.runAction("app.launch", desktopId)
+        }
+    }
+    function scheduleDockPreviewHide() { dockPreviewHideTimer.restart() }
+    function cancelDockPreviewHide() { dockPreviewHideTimer.stop() }
+    function scheduleDockAutoHide() { dockAutoHideTimer.restart() }
+    function cancelDockAutoHide() { dockAutoHideTimer.stop() }
 
     Component.onCompleted: { requestSnapshot(); refreshStatus() }
     onQueryChanged: { selectedIndex = 0; requestSnapshot() }
     onCategoryChanged: { selectedIndex = 0; requestSnapshot() }
+    onMenuOpenChanged: if (menuOpen) { hoveredDockItem = null; dockPreviewHovered = false }
+    onDockVisibleChanged: if (!dockVisible) { hoveredDockItem = null; dockPreviewHovered = false; dockEdgeRevealed = false }
+
+    Timer {
+        id: dockPreviewHideTimer
+        interval: 220
+        onTriggered: {
+            if (!root.dockPreviewHovered)
+                root.hoveredDockItem = null
+        }
+    }
+    Timer {
+        id: dockAutoHideTimer
+        interval: 450
+        onTriggered: {
+            if (!root.dockHovered && !root.dockPreviewHovered)
+                root.dockEdgeRevealed = false
+        }
+    }
 
     Timer {
         id: snapshotDelay
@@ -972,51 +1088,302 @@ ShellRoot {
         }
     }
 
+    component DockItem: Item {
+        id: dockItemRoot
+        property string appId: ""
+        property string desktopId: ""
+        property string title: ""
+        property string iconName: ""
+        property int runningCount: 0
+        property bool isActive: false
+        property bool dockBottom: root.panelTop
+        property real pointerX: -1
+        property bool pointerInside: false
+        signal primaryClicked()
+        signal middleClicked()
+        signal secondaryClicked()
+
+        readonly property real baseSize: root.dockIconSize
+        readonly property real itemCenterX: x + width / 2
+        readonly property real zoomRadius: baseSize * 2.6
+        readonly property real zoomFactor: {
+            if (!root.dockMagnify || !pointerInside || pointerX < 0) return 1.0
+            var d = Math.abs(itemCenterX - pointerX)
+            if (d >= zoomRadius) return 1.0
+            return 1.0 + 0.45 * 0.5 * (1.0 + Math.cos(Math.PI * d / zoomRadius))
+        }
+        readonly property real visualSize: Math.round(baseSize * zoomFactor)
+        property real bounceOffset: 0
+
+        width: visualSize + 8
+        height: redbeanDock.contentHeight
+
+        Behavior on width { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+
+        SequentialAnimation {
+            id: launchBounce
+            NumberAnimation { target: dockItemRoot; property: "bounceOffset"; to: -8; duration: 110; easing.type: Easing.OutQuad }
+            NumberAnimation { target: dockItemRoot; property: "bounceOffset"; to: 0; duration: 150; easing.type: Easing.OutBounce }
+        }
+
+        Rectangle {
+            id: iconTile
+            width: dockItemRoot.visualSize + 4
+            height: dockItemRoot.visualSize + 4
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: dockItemRoot.dockBottom ? parent.bottom : undefined
+            anchors.top: dockItemRoot.dockBottom ? undefined : parent.top
+            anchors.bottomMargin: dockItemRoot.dockBottom ? (10 - dockItemRoot.bounceOffset) : 0
+            anchors.topMargin: dockItemRoot.dockBottom ? 0 : (10 - dockItemRoot.bounceOffset)
+            radius: root.roundedCorners ? Math.max(8, Math.round(width * 0.24)) : 2
+            color: dockItemRoot.isActive
+                ? (root.darkTheme ? "#334d56" : "#d6ebe7")
+                : (itemMouse.containsMouse ? root.theme.surfaceHover : "transparent")
+            border.width: dockItemRoot.isActive ? 1 : 0
+            border.color: root.theme.accent
+
+            Behavior on width { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: 100 } }
+
+            Image {
+                anchors.centerIn: parent
+                width: Math.max(16, parent.width - 8)
+                height: Math.max(16, parent.height - 8)
+                sourceSize.width: 64
+                sourceSize.height: 64
+                source: Quickshell.iconPath(dockItemRoot.iconName || "application-x-executable", "application-x-executable")
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+            }
+        }
+
+        // Running-app indicator dots (KDockW style)
+        Row {
+            visible: dockItemRoot.runningCount > 0
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: dockItemRoot.dockBottom ? parent.bottom : undefined
+            anchors.top: dockItemRoot.dockBottom ? undefined : parent.top
+            anchors.bottomMargin: dockItemRoot.dockBottom ? 3 : 0
+            anchors.topMargin: dockItemRoot.dockBottom ? 0 : 3
+            spacing: 3
+            Repeater {
+                model: Math.min(dockItemRoot.runningCount, 3)
+                delegate: Rectangle {
+                    width: dockItemRoot.isActive && dockItemRoot.runningCount === 1 ? 14 : 5
+                    height: 4
+                    radius: 2
+                    color: dockItemRoot.isActive ? root.theme.accent : (root.darkTheme ? "#9fb6b2" : "#5a6e6a")
+                    Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                }
+            }
+        }
+
+        MouseArea {
+            id: itemMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            cursorShape: Qt.PointingHandCursor
+            onEntered: {
+                root.cancelDockPreviewHide()
+                root.hoveredDockItem = ({
+                    id: dockItemRoot.appId,
+                    desktopId: dockItemRoot.desktopId,
+                    title: dockItemRoot.title
+                })
+            }
+            onExited: {
+                root.scheduleDockPreviewHide()
+            }
+            onClicked: function(mouse) {
+                if (mouse.button === Qt.RightButton) {
+                    dockItemRoot.secondaryClicked()
+                } else if (mouse.button === Qt.MiddleButton) {
+                    launchBounce.restart()
+                    dockItemRoot.middleClicked()
+                } else {
+                    if (dockItemRoot.runningCount === 0) launchBounce.restart()
+                    dockItemRoot.primaryClicked()
+                }
+            }
+        }
+    }
+
+    // Live window preview popup (only shown on hover over a running app; never reserves screen space)
     PanelWindow {
         id: dockPreviewPopup
         screen: panel.screen
         anchors { bottom: root.panelTop; top: !root.panelTop }
-        margins { bottom: root.panelTop ? (root.dockIconSize + 36) : 0; top: root.panelTop ? 0 : (root.dockIconSize + 36) }
-        implicitWidth: 220
-        implicitHeight: 150
-        visible: root.dockEnabled && root.hoveredDockItem !== null && dockPreviewCapture.captureSource !== null
-        color: "transparent"
+        margins {
+            bottom: root.panelTop ? (root.dockIconSize + 38) : 0
+            top: root.panelTop ? 0 : (root.dockIconSize + 38)
+        }
+        readonly property var matchedToplevels: (root.dockVisible && root.hoveredDockItem && root.hoveredDockItem.id)
+            ? root.toplevelsForApp(root.hoveredDockItem.id)
+            : []
+        implicitWidth: Math.min(Math.max(220, previewRow.implicitWidth + 16), screen ? screen.width - 32 : 880)
+        implicitHeight: 156
+        exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "redbean-dock-preview"
+        visible: root.dockVisible && !root.menuOpen && root.hoveredDockItem !== null && matchedToplevels.length > 0
+        color: "transparent"
+
+        HoverHandler {
+            onHoveredChanged: {
+                root.dockPreviewHovered = hovered
+                if (hovered) {
+                    root.cancelDockPreviewHide()
+                    root.cancelDockAutoHide()
+                } else {
+                    root.scheduleDockPreviewHide()
+                    root.scheduleDockAutoHide()
+                }
+            }
+        }
+
         Rectangle {
             anchors.fill: parent
-            radius: root.roundedCorners ? 10 : 0
+            radius: root.roundedCorners ? 12 : 2
             color: root.theme.surface
             border.width: 1
             border.color: root.theme.border
-            ColumnLayout {
-                anchors { fill: parent; margins: 8 }
-                spacing: 6
-                Text {
-                    Layout.fillWidth: true
-                    text: root.hoveredDockItem ? (root.hoveredDockItem.title || root.hoveredDockItem.id || "") : ""
-                    color: root.theme.textPrimary
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                    horizontalAlignment: Text.AlignHCenter
-                }
-                ScreencopyView {
-                    id: dockPreviewCapture
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    captureSource: {
-                        if (!root.hoveredDockItem) return null
-                        var targetId = (root.hoveredDockItem.id || "").toLowerCase()
-                        var list = ToplevelManager.toplevels.values
-                        for (var i = 0; i < list.length; i++) {
-                            var appId = (list[i].appId || "").toLowerCase()
-                            if (appId && targetId && (appId.indexOf(targetId) >= 0 || targetId.indexOf(appId) >= 0))
-                                return list[i]
+
+            Row {
+                id: previewRow
+                anchors.centerIn: parent
+                spacing: 8
+                Repeater {
+                    model: dockPreviewPopup.matchedToplevels.slice(0, 4)
+                    delegate: Rectangle {
+                        id: previewCard
+                        required property var modelData
+                        readonly property var tl: modelData
+                        width: 204
+                        height: 140
+                        radius: root.roundedCorners ? 9 : 2
+                        color: cardMouse.containsMouse ? root.theme.surfaceHover : root.theme.surfaceElevated
+                        border.width: tl && tl.activated ? 2 : 1
+                        border.color: tl && tl.activated ? root.theme.accent : root.theme.border
+
+                        MouseArea {
+                            id: cardMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (previewCard.tl) {
+                                    if (previewCard.tl.minimized) previewCard.tl.minimized = false
+                                    previewCard.tl.activate()
+                                }
+                                root.hoveredDockItem = null
+                                root.dockPreviewHovered = false
+                            }
                         }
-                        return null
+
+                        ColumnLayout {
+                            anchors { fill: parent; margins: 6 }
+                            spacing: 5
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: (previewCard.tl && previewCard.tl.title) ? previewCard.tl.title : (root.hoveredDockItem ? root.hoveredDockItem.title : "")
+                                    color: root.theme.text
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+                                Rectangle {
+                                    width: 18
+                                    height: 18
+                                    radius: 9
+                                    color: closeMouse.containsMouse ? "#ef4444" : "transparent"
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "×"
+                                        color: closeMouse.containsMouse ? "#ffffff" : root.theme.textMuted
+                                        font.pixelSize: 13
+                                        font.weight: Font.Bold
+                                    }
+                                    MouseArea {
+                                        id: closeMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: if (previewCard.tl) previewCard.tl.close()
+                                    }
+                                }
+                            }
+                            ScreencopyView {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                captureSource: previewCard.tl
+                                live: dockPreviewPopup.visible && previewCard.tl !== null
+                            }
+                        }
                     }
-                    live: visible && captureSource !== null
+                }
+            }
+        }
+    }
+
+    // Lightweight hover tooltip for non-running/utility dock icons (never reserves screen space)
+    PanelWindow {
+        id: dockTooltipPopup
+        screen: panel.screen
+        anchors { bottom: root.panelTop; top: !root.panelTop }
+        margins {
+            bottom: root.panelTop ? (root.dockIconSize + 36) : 0
+            top: root.panelTop ? 0 : (root.dockIconSize + 36)
+        }
+        implicitWidth: tooltipText.implicitWidth + 20
+        implicitHeight: 28
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "redbean-dock-tooltip"
+        visible: root.dockVisible && !root.menuOpen && root.hoveredDockItem !== null && dockPreviewPopup.matchedToplevels.length === 0 && (root.hoveredDockItem.title || "") !== ""
+        color: "transparent"
+
+        Rectangle {
+            anchors.fill: parent
+            radius: root.roundedCorners ? 8 : 2
+            color: root.theme.surface
+            border.width: 1
+            border.color: root.theme.border
+            Text {
+                id: tooltipText
+                anchors.centerIn: parent
+                text: root.hoveredDockItem ? (root.hoveredDockItem.title || "") : ""
+                color: root.theme.text
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+        }
+    }
+
+    // Smart Auto-Hide edge reveal trigger (4px invisible strip at the dock edge)
+    PanelWindow {
+        id: dockEdgeTrigger
+        screen: panel.screen
+        anchors { bottom: root.panelTop; top: !root.panelTop; left: true; right: true }
+        implicitHeight: 4
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "redbean-dock-trigger"
+        visible: root.dockVisible && root.dockAutoHide && !redbeanDock.dockShown
+        color: "transparent"
+
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) {
+                    root.cancelDockAutoHide()
+                    root.dockEdgeRevealed = true
                 }
             }
         }
@@ -1026,54 +1393,165 @@ ShellRoot {
         id: redbeanDock
         screen: panel.screen
         anchors { bottom: root.panelTop; top: !root.panelTop }
-        margins { bottom: root.panelTop ? 8 : 0; top: root.panelTop ? 0 : 8 }
-        implicitWidth: dockRow.implicitWidth + 24
-        implicitHeight: root.dockIconSize + 22
+        margins { bottom: root.panelTop ? 6 : 0; top: root.panelTop ? 0 : 6 }
+        readonly property int zoomHeadroom: root.dockMagnify ? Math.round(root.dockIconSize * 0.52) : 0
+        readonly property int contentHeight: root.dockIconSize + 24 + zoomHeadroom
+        readonly property bool dockShown: root.dockVisible && (!root.dockAutoHide || ToplevelManager.toplevels.values.length === 0 || root.dockHovered || root.dockPreviewHovered || root.dockEdgeRevealed)
+        readonly property var unpinnedRunning: root.unpinnedRunningApps()
+        property real dockPointerX: -1
+        property bool dockPointerInside: false
+
+        implicitWidth: Math.min(dockRow.implicitWidth + 28, screen ? screen.width - 16 : 1200)
+        implicitHeight: contentHeight
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "redbean-dock"
-        visible: root.dockVisible
+        visible: dockShown
         color: "transparent"
 
-        HoverHandler { onHoveredChanged: root.dockHovered = hovered }
+        HoverHandler {
+            id: dockHoverHandler
+            onHoveredChanged: {
+                redbeanDock.dockPointerInside = hovered
+                root.dockHovered = hovered
+                if (hovered) {
+                    root.cancelDockAutoHide()
+                } else {
+                    redbeanDock.dockPointerX = -1
+                    root.scheduleDockAutoHide()
+                }
+            }
+            onPointChanged: {
+                if (hovered)
+                    redbeanDock.dockPointerX = point.position.x - dockRow.x
+            }
+        }
 
+        // Translucent dock pill anchored to the edge so magnified icons pop smoothly outward
         Rectangle {
-            anchors.fill: parent
-            radius: 16
+            id: dockPill
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: root.panelTop ? parent.bottom : undefined
+            anchors.top: root.panelTop ? undefined : parent.top
+            height: root.dockIconSize + 18
+            radius: root.roundedCorners ? 16 : 2
             color: root.theme.barBg
             border.width: 1
-            border.color: root.dockHovered ? "#69cfc1" : (root.darkTheme ? "#37525a" : "#b7cdc9")
+            border.color: root.dockHovered ? root.theme.accent : root.theme.border
             Behavior on border.color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        }
 
-            Row {
-                id: dockRow
-                anchors.centerIn: parent
-                spacing: 6
-                RedbeanButton { iconName: "view-app-grid-symbolic"; accessibleName: "Apps"; compact: true; dark: root.darkTheme; rounded: root.roundedCorners; onTriggered: root.toggleMenu(false) }
-                RedbeanButton { iconName: "system-file-manager"; accessibleName: "Files"; compact: true; dark: root.darkTheme; rounded: root.roundedCorners; onTriggered: root.runAction("launcher.files") }
-                Rectangle { width: 1; height: 28; anchors.verticalCenter: parent.verticalCenter; color: "#37525a" }
-                Repeater {
-                    model: root.pins
-                    delegate: RedbeanButton {
-                        required property string modelData
-                        readonly property var entry: DesktopEntries.byId(modelData.replace(/\.desktop$/, ""))
-                        readonly property string appIcon: entry && entry.icon ? entry.icon : ""
-                        accessibleName: root.pinLabel(modelData)
-                        label: appIcon === "" && modelData !== "pcmanfm-qt.desktop" ? root.pinLabel(modelData) : ""
-                        compact: true
-                        dark: root.darkTheme
-                        rounded: root.roundedCorners
-                        iconName: modelData === "pcmanfm-qt.desktop" ? "system-file-manager" : appIcon
-                        onTriggered: root.runAction("app.launch", modelData)
-                        onSecondaryTriggered: root.togglePin(modelData)
-                        HoverHandler {
-                            onHoveredChanged: {
-                                var appId = modelData.replace(/\.desktop$/, "")
-                                if (hovered) root.hoveredDockItem = ({ id: appId, title: root.pinLabel(modelData) })
-                                else if (root.hoveredDockItem && root.hoveredDockItem.id === appId) root.hoveredDockItem = null
-                            }
-                        }
+        Row {
+            id: dockRow
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: root.panelTop ? parent.bottom : undefined
+            anchors.top: root.panelTop ? undefined : parent.top
+            spacing: 4
+
+            DockItem {
+                appId: ""
+                title: "Applications"
+                iconName: "view-app-grid-symbolic"
+                pointerX: redbeanDock.dockPointerX
+                pointerInside: redbeanDock.dockPointerInside
+                onPrimaryClicked: root.toggleMenu(false)
+            }
+            DockItem {
+                appId: "pcmanfm-qt"
+                desktopId: "pcmanfm-qt.desktop"
+                title: "Files"
+                iconName: "system-file-manager"
+                readonly property var matched: root.toplevelsForApp("pcmanfm-qt")
+                runningCount: matched.length
+                isActive: {
+                    for (var i = 0; i < matched.length; i++) if (matched[i].activated) return true
+                    return false
+                }
+                pointerX: redbeanDock.dockPointerX
+                pointerInside: redbeanDock.dockPointerInside
+                onPrimaryClicked: root.activateOrLaunchDockApp("pcmanfm-qt.desktop", "pcmanfm-qt")
+                onMiddleClicked: root.runAction("launcher.files")
+            }
+
+            // Separator
+            Item {
+                width: 9
+                height: redbeanDock.contentHeight
+                Rectangle {
+                    width: 1
+                    height: Math.max(20, root.dockIconSize - 4)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: root.panelTop ? parent.bottom : undefined
+                    anchors.top: root.panelTop ? undefined : parent.top
+                    anchors.bottomMargin: root.panelTop ? 12 : 0
+                    anchors.topMargin: root.panelTop ? 0 : 12
+                    color: root.theme.border
+                }
+            }
+
+            // Pinned apps
+            Repeater {
+                model: root.pins
+                delegate: DockItem {
+                    required property string modelData
+                    readonly property string normalizedId: modelData.replace(/\.desktop$/, "")
+                    readonly property var entry: DesktopEntries.byId(normalizedId)
+                    readonly property var matched: root.toplevelsForApp(normalizedId)
+                    appId: normalizedId
+                    desktopId: modelData
+                    title: root.pinLabel(modelData)
+                    iconName: modelData === "pcmanfm-qt.desktop" ? "system-file-manager" : (entry && entry.icon ? entry.icon : normalizedId)
+                    runningCount: matched.length
+                    isActive: {
+                        for (var i = 0; i < matched.length; i++) if (matched[i].activated) return true
+                        return false
                     }
+                    pointerX: redbeanDock.dockPointerX
+                    pointerInside: redbeanDock.dockPointerInside
+                    onPrimaryClicked: root.activateOrLaunchDockApp(modelData, normalizedId)
+                    onMiddleClicked: root.runAction("app.launch", modelData)
+                    onSecondaryClicked: root.togglePin(modelData)
+                }
+            }
+
+            // Separator before unpinned running apps
+            Item {
+                visible: redbeanDock.unpinnedRunning.length > 0
+                width: visible ? 9 : 0
+                height: redbeanDock.contentHeight
+                Rectangle {
+                    width: 1
+                    height: Math.max(20, root.dockIconSize - 4)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: root.panelTop ? parent.bottom : undefined
+                    anchors.top: root.panelTop ? undefined : parent.top
+                    anchors.bottomMargin: root.panelTop ? 12 : 0
+                    anchors.topMargin: root.panelTop ? 0 : 12
+                    color: root.theme.border
+                }
+            }
+
+            // Unpinned running apps (grouped by appId, KDockW style)
+            Repeater {
+                model: redbeanDock.unpinnedRunning
+                delegate: DockItem {
+                    required property var modelData
+                    appId: modelData.appId
+                    desktopId: modelData.desktopId
+                    title: modelData.title
+                    iconName: modelData.icon
+                    runningCount: modelData.toplevels.length
+                    isActive: {
+                        for (var i = 0; i < modelData.toplevels.length; i++)
+                            if (modelData.toplevels[i].activated) return true
+                        return false
+                    }
+                    pointerX: redbeanDock.dockPointerX
+                    pointerInside: redbeanDock.dockPointerInside
+                    onPrimaryClicked: root.activateOrLaunchDockApp(modelData.desktopId, modelData.appId)
+                    onMiddleClicked: if (modelData.desktopId) root.runAction("app.launch", modelData.desktopId)
+                    onSecondaryClicked: if (modelData.desktopId) root.togglePin(modelData.desktopId)
                 }
             }
         }

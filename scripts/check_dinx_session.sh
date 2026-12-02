@@ -308,11 +308,11 @@ grep -Fq 'export GTK_CSD=1' "$river_session" \
   || fail 'River session disables GTK client-side decorations'
 grep -Fq 'export GTK_DECORATION_LAYOUT=:minimize,maximize,close' "$river_session" \
   || fail 'River session does not define themed GTK window buttons'
-grep -Fq '.default_window_decoration = .ssd' "$kwm_config" \
+grep -Fq '.default_window_decoration = .csd' "$kwm_config" \
   || fail 'KWM is not configured to keep client-side decorations visible'
 grep -Fq '.default_layout = .float' "$kwm_config" \
   || fail 'KWM default layout is not floating'
-grep -Fq '.{ .floating = true, .decoration = .ssd }' "$kwm_config" \
+grep -Fq '.{ .floating = true, .decoration = .csd }' "$kwm_config" \
   || fail 'KWM does not force every window into the floating stack'
 grep -Fq '.auto_swallow = false' "$kwm_config" \
   || fail 'KWM auto-swallow would replace stacking behavior'
@@ -366,7 +366,7 @@ grep -Fq '.background = null,' "$overlay/etc/xdg/kwm/config.zon" \
   || fail 'DINX KWM does not disable solid background over the desktop surface'
 grep -Fq '.sloppy_focus = false,' "$overlay/etc/xdg/kwm/config.zon" \
   || fail 'DINX KWM does not use click-to-focus stacking behavior'
-grep -Fq '.{ .floating = true, .decoration = .ssd },' "$overlay/etc/xdg/kwm/config.zon" \
+grep -Fq '.{ .floating = true, .decoration = .csd },' "$overlay/etc/xdg/kwm/config.zon" \
   || fail 'DINX KWM does not float every managed window with CSD'
 grep -Fq '.pointer_move' "$overlay/etc/xdg/kwm/config.zon" \
   || fail 'DINX KWM is missing floating window pointer move binding'

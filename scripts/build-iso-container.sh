@@ -452,7 +452,7 @@ trap finish EXIT
                 pacman -Rns --noconfirm plasma-integration
               fi
               scripts/smoke_calamares_startup.sh
-              pacman_sync_install qt6ct qt6-wayland
+              pacman_sync_install qt6ct qt6-wayland layer-shell-qt
               build_package kwm
               build_package kwim
               pacman_install_local \

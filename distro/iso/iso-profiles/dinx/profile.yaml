@@ -70,11 +70,13 @@ rootfs:
     - fastfetch
     - glances
     - qt6-wayland
+    - qt6-translations
     - qt6ct
     - adw-gtk-theme
     - dinx-gtk-themes
     - papirus-icon-theme
     - firefox
+    - firefox-i18n-pt-br
     - ibis-office
     - beemodel
     - rapidraw

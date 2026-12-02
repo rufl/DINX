@@ -135,6 +135,8 @@
         "udisks2-btrfs",
         "paint-software",
         "firefox",
+        "firefox-i18n-pt-br",
+        "qt6-translations",
         "dinx-greeter",
         "tailscale",
         "ktailctl"

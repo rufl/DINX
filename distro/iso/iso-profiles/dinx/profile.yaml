@@ -145,6 +145,9 @@ rootfs:
     - tauridium
     - unityhub
     - phinger-cursors
+    - paseo
+    - omp
+    - pi
     - swayimg
     - swayidle
     - swaylock

@@ -364,6 +364,48 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/phisch/phinger-cursors/releases/download/{tag}/phinger-cursors-variants.tar.bz2",
       "bump_pkgrel_path": "distro/packages/phinger-cursors/PKGBUILD"
+    },
+    {
+      "name": "paseo",
+      "provider": "github",
+      "repository": "getpaseo/paseo",
+      "source_file": "distro/packages/paseo/source.env",
+      "version_key": "PASEO_VERSION",
+      "package_version_key": "PASEO_VERSION",
+      "source_url_key": "PASEO_SOURCE_URL",
+      "checksum_key": "PASEO_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/getpaseo/paseo/releases/download/{tag}/Paseo-{version}-amd64.deb",
+      "bump_pkgrel_path": "distro/packages/paseo/PKGBUILD"
+    },
+    {
+      "name": "omp",
+      "provider": "github",
+      "repository": "can1357/oh-my-pi",
+      "source_file": "distro/packages/omp/source.env",
+      "version_key": "OMP_VERSION",
+      "package_version_key": "OMP_VERSION",
+      "source_url_key": "OMP_SOURCE_URL",
+      "checksum_key": "OMP_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/can1357/oh-my-pi/releases/download/{tag}/omp-linux-x64",
+      "bump_pkgrel_path": "distro/packages/omp/PKGBUILD"
+    },
+    {
+      "name": "pi",
+      "provider": "github",
+      "repository": "earendil-works/pi",
+      "source_file": "distro/packages/pi/source.env",
+      "version_key": "PI_VERSION",
+      "package_version_key": "PI_VERSION",
+      "source_url_key": "PI_SOURCE_URL",
+      "checksum_key": "PI_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/earendil-works/pi/releases/download/{tag}/pi-linux-x64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/pi/PKGBUILD"
     }
   ]
 }

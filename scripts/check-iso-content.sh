@@ -777,8 +777,8 @@ while IFS= read -r desktop_path; do
   [[ -n "$desktop_path" ]] || continue
   desktop_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${desktop_path#squashfs-root/}")
   if grep -Eq '^Categories=.*TerminalEmulator(;|$)' <<<"$desktop_config" \
-    && ! grep -Eq '^(Exec|TryExec)=(deetty|/usr/bin/deetty)([[:space:]]|$)' <<<"$desktop_config"; then
-    fail "terminal-emulator desktop entry does not launch Deetty: ${desktop_path#squashfs-root/}"
+    && ! grep -Eq '^(Exec|TryExec)=(deetty|qhostty|qterminal|/usr/bin/deetty|/usr/bin/qhostty|/usr/bin/qterminal)([[:space:]]|$)' <<<"$desktop_config"; then
+    fail "terminal-emulator desktop entry does not launch an approved terminal: ${desktop_path#squashfs-root/}"
   fi
 done <<<"$terminal_desktops"
 if grep -Fq '/var/lib/pacman/local/deetty-' <<<"$manifest"; then

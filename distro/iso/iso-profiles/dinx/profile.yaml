@@ -132,6 +132,7 @@ rootfs:
     - nm-connection-editor
     - nvtop
     - octopi
+    - shelly
     - pacman-contrib
     - paru
     - pciutils

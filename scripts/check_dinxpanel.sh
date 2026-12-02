@@ -108,9 +108,6 @@ grep -Fq -- '--install-gpu-drivers' "$frontend" || fail 'GPU installation action
 # package manager and has no CLI, so it is launched as an app, not queried here.
 grep -Fq '"checkupdates"' "$frontend" || fail 'official-repository update discovery is missing'
 grep -Fq '"paru", "-Qu"' "$frontend" || fail 'AUR update discovery is missing'
-if grep -Fq 'shelly' "$frontend"; then
-  fail 'DINXPanel still invokes the retired Shelly upgrade workflow'
-fi
 grep -Fq '"fwupdmgr", "refresh"' "$frontend" || fail 'fwupd metadata refresh is missing'
 grep -Fq '"fwupdmgr", "get-updates"' "$frontend" || fail 'firmware update discovery is missing'
 for terminal_call in \

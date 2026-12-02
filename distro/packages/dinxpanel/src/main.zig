@@ -242,6 +242,7 @@ const App = struct {
 
         const services = makePage("Services & updates", "Review first, then choose the explicit action. Missing optional tools stay visible in the output.");
         appendAction(services, "Dinit services", "Open DinitUI service and profile manager", &onServicesClicked, self);
+        appendAction(services, "Shelly package manager", "Open Shelly graphical ALPM/AUR package manager", &onShellyClicked, self);
         appendAction(services, "Check upgrades", "Refresh package and firmware metadata without installing", &onUpgradeCheckClicked, self);
         appendAction(services, "Install CUPS", "Install optional printing support", &onCupsInstallClicked, self);
         _ = c.gtk_stack_add_titled(@ptrCast(stack), services, "services", "Services & updates");
@@ -976,6 +977,10 @@ fn onUpgradeCheckClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 
 fn onOctopiClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).launch(&.{"octopi"});
+}
+
+fn onShellyClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"shelly-ui"});
 }
 fn onCupsInstallClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).installCups();

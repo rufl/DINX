@@ -112,6 +112,7 @@
         "tuxmanager",
         "os-prober",
         "octopi",
+        "shelly",
         "pacman-contrib",
         "paru",
         "patchy",

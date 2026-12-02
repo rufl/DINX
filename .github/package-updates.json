@@ -334,6 +334,20 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/angristan/qhostty/archive/refs/tags/{tag}.tar.gz",
       "bump_pkgrel_path": "distro/packages/qhostty/PKGBUILD"
+    },
+    {
+      "name": "shelly",
+      "provider": "github",
+      "repository": "Seafoam-Labs/Shelly-ALPM",
+      "source_file": "distro/packages/shelly/source.env",
+      "version_key": "SHELLY_VERSION",
+      "package_version_key": "SHELLY_VERSION",
+      "source_url_key": "SHELLY_SOURCE_URL",
+      "checksum_key": "SHELLY_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/Seafoam-Labs/Shelly-ALPM/releases/download/{tag}/Shelly-ALPM-linux-x64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/shelly/PKGBUILD"
     }
   ]
 }

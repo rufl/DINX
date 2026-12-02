@@ -563,6 +563,7 @@ trap finish EXIT
               build_package audionaut
               build_package por-ai
               build_package qhostty
+              build_package shelly
               build_package paint-software
               build_package pixelorama
               # Build Haruna against its Artix runtime/build dependencies. Artix does not package it.

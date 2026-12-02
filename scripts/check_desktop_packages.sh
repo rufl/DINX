@@ -10,7 +10,7 @@ file_roller_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/
 file_roller_mime_cache="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/mimeinfo.cache"
 bluetooth_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-bluetooth-manager"
 pcmanfm_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm-qt.desktop"
-retired_overrides=(qps.desktop org.aqueous.Phyto.desktop com.shellyorg.shelly.desktop org.aqueous.Dome.desktop pcmanfm.desktop)
+retired_overrides=(qps.desktop org.aqueous.Phyto.desktop org.aqueous.Dome.desktop pcmanfm.desktop)
 local_apps="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications"
 calamares_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/calamares.desktop"
 dinx_installer="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/dinx-installer.desktop"
@@ -63,7 +63,7 @@ for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-s
   fi
 done
 for retired in vlc vlc-cli wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto floorp topgrade \
-  qps sane blockbench transit phyto dome shelly seafoam-settings morghulis pcmanfm; do
+  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm; do
   # glances stays in scripts/iso-builder/packages.txt for the builder-only Deetty P2
   # qualification; it must not be selected for the ISO itself.
   if grep -Fqx "    - $retired" "$profile" || grep -Fq "\"$retired\"" "$feature_groups"; then
@@ -75,7 +75,7 @@ for retired_override in "${retired_overrides[@]}"; do
     fail "retired $retired_override desktop override remains in the ISO overlay"
   fi
 done
-for retired_recipe in blockbench transit phyto dome shelly seafoam-settings; do
+for retired_recipe in blockbench transit phyto dome seafoam-settings; do
   if [[ -e "$root/distro/packages/$retired_recipe/PKGBUILD" ]]; then
     fail "retired $retired_recipe package recipe remains in the tree"
   fi
@@ -345,9 +345,6 @@ fi
 grep -Fq 'packed_tag=$(gh api' "$root/distro/graphics/blender/detect-release.sh" \
   || fail 'Blender detector does not compare published package releases'
 
-if grep -RqF 'shelly' "$root/distro/packages/dinxpanel/src/main.zig" "$root/distro/packages/redbean/src/main.zig"; then
-  fail 'the retired Shelly package manager still backs DINXPanel or Redbean'
-fi
 grep -Fq '"octopi.desktop"' "$root/distro/packages/redbean/src/main.zig" || fail 'Redbean does not offer octopi.desktop'
 grep -Fq '"pcmanfm-qt.desktop"' "$root/distro/packages/redbean/src/main.zig" || fail 'Redbean does not pin pcmanfm-qt.desktop'
 grep -Fq '"octopi"' "$root/distro/packages/dinxpanel/src/main.zig" || fail 'DINXPanel does not launch Octopi as the package manager'

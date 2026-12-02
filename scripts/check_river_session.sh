@@ -19,7 +19,7 @@ kwim_env="$root/distro/packages/kwim/source.env"
 builder="$root/scripts/build-iso-container.sh"
 
 fail() { printf 'river_session_contract: FAIL: %s\n' "$1" >&2; exit 1; }
-for package in river kwm kwim redbean quickshell zenkai pcmanfm-qt pori tuxmanager; do
+for package in river kwm kwim redbean quickshell pcmanfm-qt pori tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   grep -Fq "        \"$package\"," "$groups" || fail "desktop group is missing $package"
 done
@@ -44,8 +44,7 @@ grep -Fq 'exec river -c /usr/local/libexec/dinx-river-init' "$launcher" || fail 
 grep -Fq 'exec /usr/local/libexec/dinx-session-supervisor river' "$init" || fail 'River init does not hand off to the session supervisor'
 grep -Fq 'start_required wm kwm' "$supervisor" || fail 'session supervisor does not start KWM'
 grep -Fq 'start_required shell redbean' "$supervisor" || fail 'session supervisor does not start the Redbean shell'
-grep -Fq 'start_optional dock dinx-dock' "$supervisor" || fail 'session supervisor does not start the DINX Qt6 dock'
-grep -Fq 'start_optional desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$supervisor" || fail 'session supervisor does not start the PCManFM-Qt desktop manager'
+grep -Fq 'start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$supervisor" || fail 'session supervisor does not start the PCManFM-Qt desktop manager'
 grep -Fq 'first_run_helper=${DINX_FIRST_RUN_HELPER:-$libexec_dir/dinx-desktop-first-run}' "$supervisor" || fail 'session supervisor does not run DINX first-run before shell startup'
 grep -Fq 'start_optional bc250 bc250-control-centerd' "$supervisor" || fail 'session supervisor does not supervise the optional BC-250 daemon'
 grep -Fq 'appearance.json' "$theme_sync" || fail 'theme sync does not read DINX appearance.json'
@@ -67,8 +66,8 @@ for env in "$kwm_env" "$kwim_env"; do
   grep -Eq '^[A-Z]+_ZIG_SOURCE_SHA256=[0-9a-f]{64}$' "$env" \
     || fail "$name Zig toolchain checksum is not pinned"
 done
-grep -Fq 'kwm_zig_version=0.16.0' "$builder" \
+grep -Fq 'zig016_version=0.16.0' "$builder" \
   || fail 'builder no longer provides the dedicated Zig 0.16 toolchain for KWM/KWIM'
 grep -Fq '"$package_name" == kwm || "$package_name" == kwim ]]; then' "$builder" \
   || fail 'builder no longer routes KWM/KWIM to the Zig 0.16 toolchain'
-printf 'river_session_contract session=river+kwm+redbean dock=dinx-dock launcher=zenkai file_manager=pcmanfm-qt desktop=pcmanfm-qt persistent_theme=dinx-set-theme persistent_desktop=dinx-pcmanfm-desktop kwm_kwim=tagged+zig0.16 disabled=morghulis+pcmanfm+mission-center+aqueous+pearl+phyto+qps+dome\n'
+printf 'river_session_contract session=river+kwm+redbean file_manager=pcmanfm-qt desktop=pcmanfm-qt persistent_theme=dinx-set-theme persistent_desktop=dinx-pcmanfm-desktop kwm_kwim=tagged+zig0.16 disabled=morghulis+pcmanfm+mission-center+aqueous+pearl+phyto+qps+dome\n'

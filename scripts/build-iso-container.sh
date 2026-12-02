@@ -316,6 +316,8 @@ trap finish EXIT
                 fi
                 if [[ "$package_name" == kwm || "$package_name" == kwim ]]; then
                   extra_env+=("ZIG=$zig016_root/zig")
+                elif [[ "$package_name" == qhostty ]]; then
+                  extra_env+=("ZIG=$zig016_root/zig")
                 elif [[ "$package_name" == pori ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
                 elif [[ "$package_name" == wizp-lean ]]; then

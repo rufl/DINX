@@ -5,33 +5,33 @@ source_env="$startdir/source.env"
 [[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
 . "$source_env"
 : "${QHOSTTY_VERSION:?missing QHOSTTY_VERSION}"
+: "${QHOSTTY_COMMIT:?missing QHOSTTY_COMMIT}"
 : "${QHOSTTY_SOURCE_URL:?missing QHOSTTY_SOURCE_URL}"
 : "${QHOSTTY_SOURCE_SHA256:?missing QHOSTTY_SOURCE_SHA256}"
 pkgver="${QHOSTTY_VERSION}"
 pkgrel=1
-pkgdesc="Native Qt and KDE frontend for Ghostty"
+pkgdesc="Native Qt 6 frontend for the Ghostty terminal core"
 arch=('x86_64')
 url='https://github.com/angristan/qhostty'
 license=('MIT')
-depends=('qt6-base' 'qt6-declarative' 'fontconfig' 'freetype2' 'harfbuzz' 'libglvnd')
-makedepends=('pkgconf')
-source=(
-  "qhostty-${pkgver}.tar.gz::${QHOSTTY_SOURCE_URL}"
-  "zig-x86_64-linux-0.15.2.tar.xz::https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz"
-)
-sha256sums=(
-  "${QHOSTTY_SOURCE_SHA256}"
-  '02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239'
-)
+depends=('qt6-base' 'fontconfig' 'freetype2' 'harfbuzz' 'libglvnd')
+makedepends=('cmake' 'ninja' 'pkgconf')
+source=("qhostty-${QHOSTTY_COMMIT}.tar.gz::${QHOSTTY_SOURCE_URL}")
+sha256sums=("${QHOSTTY_SOURCE_SHA256}")
 
 build() {
-  cd "qhostty-${pkgver}"
-  "$srcdir/zig-x86_64-linux-0.15.2/zig" build -Doptimize=ReleaseFast --prefix /usr
+  cd "qhostty-${QHOSTTY_COMMIT}"
+  cmake -S qt -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DZIG_EXECUTABLE="${ZIG:-zig}" \
+    -DQHOSTTY_GHOSTTY_OPTIMIZE=ReleaseFast \
+    -DQHOSTTY_GHOSTTY_CPU=baseline
+  cmake --build build --parallel
 }
 
 package() {
-  cd "qhostty-${pkgver}"
-  DESTDIR="$pkgdir" "$srcdir/zig-x86_64-linux-0.15.2/zig" build -Doptimize=ReleaseFast --prefix /usr install
+  cd "qhostty-${QHOSTTY_COMMIT}"
+  DESTDIR="$pkgdir" cmake --install build --prefix /usr
   if [[ -r LICENSE ]]; then
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   fi

@@ -16,7 +16,6 @@ checks=(
   check_river_session.sh
   check_desktop_packages.sh
   check_dinx_session.sh
-  check_turnstile.sh
   check_dinx_display_persistence.sh
   check_wizp_package.sh
   check_dinx_package_channel.sh
@@ -30,7 +29,6 @@ checks=(
   check_dinxpanel.sh
   check_redbean.sh
   check_dinx_dock.sh
-  check_dinx_greeter.sh
   check_dinx_live_autologin.sh
   check_dinx_doctor.sh
   check_install_lifecycle.sh

@@ -296,20 +296,6 @@
       "bump_pkgrel_path": "distro/packages/por-ai/PKGBUILD"
     },
     {
-      "name": "qhostty",
-      "provider": "github",
-      "repository": "angristan/qhostty",
-      "source_file": "distro/packages/qhostty/source.env",
-      "version_key": "QHOSTTY_VERSION",
-      "package_version_key": "QHOSTTY_VERSION",
-      "source_url_key": "QHOSTTY_SOURCE_URL",
-      "checksum_key": "QHOSTTY_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/angristan/qhostty/archive/refs/tags/{tag}.tar.gz",
-      "bump_pkgrel_path": "distro/packages/qhostty/PKGBUILD"
-    },
-    {
       "name": "shelly",
       "provider": "github",
       "repository": "Seafoam-Labs/Shelly-ALPM",

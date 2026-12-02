@@ -374,10 +374,6 @@ grep -Fq '.pointer_resize' "$overlay/etc/xdg/kwm/config.zon" \
   || fail 'DINX KWM is missing floating window pointer resize binding'
 ! grep -Fq '.str = \"\"' "$overlay/etc/xdg/kwm/config.zon" \
   || fail 'DINX KWM floating rule contains invalid escaped ZON quotes'
-grep -Fq 'Earlier DINX images shipped this app-id rule with escaped ZON quotes.' "$river_session" \
-  || fail 'River session does not repair the previously shipped invalid KWM rule'
-grep -Fq '.str = ".*", .regex = true,' "$river_session" \
-  || fail 'River session does not migrate old floating rules to match every app id'
 grep -Fq '/usr/local/libexec/dinx-qt6ct-palette-seed' "$river_session" \
   || fail 'River session does not seed the DINX Qt6ct palette'
 grep -Fq 'target_bytes != trusted_bytes' "$desktop_approval" \

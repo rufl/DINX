@@ -104,6 +104,8 @@
         "nvtop",
         "qhostty",
         "qterminal",
+        "fastfetch",
+        "glances",
         "openssh",
         "audionaut",
         "por-ai",

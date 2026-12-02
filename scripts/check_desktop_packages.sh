@@ -63,7 +63,7 @@ for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-s
   fi
 done
 for retired in vlc vlc-cli wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto floorp topgrade \
-  qps glances sane blockbench transit phyto dome shelly seafoam-settings morghulis pcmanfm; do
+  qps sane blockbench transit phyto dome shelly seafoam-settings morghulis pcmanfm; do
   # glances stays in scripts/iso-builder/packages.txt for the builder-only Deetty P2
   # qualification; it must not be selected for the ISO itself.
   if grep -Fqx "    - $retired" "$profile" || grep -Fq "\"$retired\"" "$feature_groups"; then

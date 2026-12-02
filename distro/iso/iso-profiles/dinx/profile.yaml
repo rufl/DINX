@@ -71,6 +71,8 @@ rootfs:
     - tinyxxd
     - qhostty
     - qterminal
+    - fastfetch
+    - glances
     - ghostty-vt-runtime
     - qt6-wayland
     - qt6ct

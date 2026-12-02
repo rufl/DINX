@@ -132,8 +132,40 @@ PY
     text=$(tesseract "$enlarged" - -l "$ocr_language" --psm 11 2>/dev/null || true)
   fi
   rm -f -- "$enlarged"
-  if [[ -z "${text//[[:space:]]/}" ]]; then
+  if ! grep -Eiq '[[:alpha:]]{3,}' <<<"$text"; then
     text=$(tesseract "$frame" - -l "$ocr_language" --psm 6 2>/dev/null || true)
+  fi
+  if ! grep -Eiq '[[:alpha:]]{3,}' <<<"$text"; then
+    local dark_pgm="$frame.dark.pgm"
+    if python3 - "$frame" "$dark_pgm" <<'PY' 2>/dev/null
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1]).read_bytes()
+parts = data.split(b'\n', 3)
+if len(parts) != 4 or parts[0].strip() != b'P6':
+    sys.exit(1)
+width, height = map(int, parts[1].split())
+if int(parts[2]) != 255 or len(parts[3]) != width * height * 3:
+    sys.exit(1)
+mv = memoryview(parts[3])
+out = bytearray(width * height)
+for idx in range(width * height):
+    off = idx * 3
+    peak = mv[off]
+    if mv[off + 1] > peak:
+        peak = mv[off + 1]
+    if mv[off + 2] > peak:
+        peak = mv[off + 2]
+    out[idx] = 0 if peak >= 96 else 255
+with Path(sys.argv[2]).open('wb') as handle:
+    handle.write(f'P5\n{width} {height}\n255\n'.encode())
+    handle.write(out)
+PY
+    then
+      text=$(tesseract "$dark_pgm" - -l "$ocr_language" --psm 6 2>/dev/null || true)
+    fi
+    rm -f -- "$dark_pgm"
   fi
   printf '%s' "$text"
 }

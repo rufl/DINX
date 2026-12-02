@@ -386,7 +386,7 @@ required_paths=(
   usr/share/applications/org.kde.haruna.desktop
   usr/share/licenses/haruna/LICENSE
   usr/share/applications/com.github.neithern.g4music.desktop
-  usr/share/applications/qalculate-qt.desktop
+  usr/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/share/licenses/gapless/COPYING
   usr/share/dbus-1/services/com.github.neithern.g4music.service
   usr/share/glib-2.0/schemas/com.github.neithern.g4music.gschema.xml
@@ -452,7 +452,7 @@ required_paths=(
   usr/share/applications/lxqt-archiver.desktop
   usr/local/share/applications/lxqt-archiver.desktop
   usr/local/share/applications/pcmanfm-qt.desktop
-  usr/local/share/applications/qalculate-qt.desktop
+  usr/local/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/local/share/applications/gparted.desktop
   usr/local/share/applications/swayimg.desktop
   usr/local/share/applications/com.github.neithern.g4music.desktop
@@ -1057,7 +1057,7 @@ fi
 grep -Fq '/usr/share/applications/swayimg.desktop' <<<"$manifest" || fail 'Swayimg desktop entry is not in the ISO payload'
 grep -Fq 'org.kde.haruna.desktop' <<<"$manifest" || fail 'Haruna desktop entry is not in the ISO payload'
 grep -Fq 'com.github.neithern.g4music.desktop' <<<"$manifest" || fail 'Gapless desktop entry is not in the ISO payload'
-grep -Fq 'qalculate-qt.desktop' <<<"$manifest" || fail 'Galculator desktop entry is not in the ISO payload'
+grep -Fq 'io.github.Qalculate.qalculate-qt.desktop' <<<"$manifest" || fail 'Qalculate desktop entry is not in the ISO payload'
 grep -Fq '/usr/share/applications/pcmanfm-qt.desktop' <<<"$manifest" || fail 'PCManFM-Qt desktop entry is not in the ISO payload'
 redbean_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/bin/redbean)
 grep -Fq 'exec quickshell -p /usr/share/redbean/shell.qml "$@"' <<<"$redbean_launcher" \
@@ -1523,7 +1523,7 @@ while IFS='|' read -r path english portuguese command; do
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'
 usr/local/share/applications/pcmanfm-qt.desktop|File Manager|Gerenciador de Arquivos|pcmanfm-qt %U
-usr/local/share/applications/qalculate-qt.desktop|Calculator|Calculadora|qalculate-qt
+usr/local/share/applications/io.github.Qalculate.qalculate-qt.desktop|Calculator|Calculadora|qalculate-qt
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
 usr/local/share/applications/swayimg.desktop|Image Viewer|Visualizador de Imagens|swayimg %F
 usr/local/share/applications/com.github.neithern.g4music.desktop|Music Player|Tocador de Música|g4music %U

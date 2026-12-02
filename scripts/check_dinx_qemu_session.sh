@@ -81,6 +81,42 @@ PY
     || fail "Tesseract could not inspect the enlarged session panel with language '$ocr_language': $screenshot"
 fi
 if [[ -z "${recognized//[[:space:]]/}" ]]; then
+  ocr_dark_tmp=$(mktemp)
+  trap 'rm -f "${ocr_tmp:-}" "$ocr_dark_tmp"' EXIT
+  python3 - "$screenshot" "$ocr_dark_tmp" <<'PY'
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1]).read_bytes()
+try:
+    magic, dimensions, maximum, pixels = data.split(b"\n", 3)
+    width, height = map(int, dimensions.split())
+    max_value = int(maximum)
+except ValueError:
+    sys.exit(1)
+if magic.strip() != b"P6" or width < 1 or height < 1 or max_value != 255 or len(pixels) != width * height * 3:
+    sys.exit(1)
+
+# Convert dark-mode UI (light text on dark surfaces) to high-contrast black-on-white PGM.
+out = bytearray(width * height)
+mv = memoryview(pixels)
+for idx in range(width * height):
+    off = idx * 3
+    peak = mv[off]
+    if mv[off + 1] > peak:
+        peak = mv[off + 1]
+    if mv[off + 2] > peak:
+        peak = mv[off + 2]
+    out[idx] = 0 if peak >= 96 else 255
+
+with Path(sys.argv[2]).open("wb") as output:
+    output.write(f"P5\n{width} {height}\n255\n".encode())
+    output.write(out)
+PY
+  recognized=$(tesseract "$ocr_dark_tmp" stdout -l "$ocr_language" --psm 6 2>/dev/null) \
+    || fail "Tesseract could not inspect the dark-mode session screenshot with language '$ocr_language': $screenshot"
+fi
+if [[ -z "${recognized//[[:space:]]/}" ]]; then
   fail "no readable text in QEMU session screenshot: $screenshot"
 fi
 

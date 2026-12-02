@@ -25,10 +25,14 @@ ShellRoot {
         textMuted: customTheme.textMuted || (darkTheme ? "#a0a0ad" : "#60606e"),
         border: customTheme.border || (darkTheme ? "#2e2e38" : "#d8d8e2")
     })
+    readonly property var primaryScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+    property bool surfaceRecovering: false
     property bool menuOpen: false
     property bool alertsOpen: false
     property bool calendarOpen: false
-    property bool desktopReady: false
+    property bool desktopProcessReady: false
+    property bool desktopReadyTimedOut: false
+    readonly property bool desktopReady: desktopReadyTimedOut || (desktopProcessReady && initialStatusLoaded && initialSnapshotLoaded && panel.visible && (!dockVisible || redbeanDock.visible))
     property bool osdVisible: false
     property bool caffeineActive: false
     property bool dockVisible: true
@@ -68,7 +72,15 @@ ShellRoot {
     property bool initialSnapshotLoaded: false
     property bool initialStatusLoaded: false
     property bool launchingApp: false
+    property int launchStartToplevelCount: 0
+    readonly property int currentToplevelCount: ToplevelManager.toplevels.values.length
     readonly property bool showBusyCursor: !desktopReady || launchingApp
+    onCurrentToplevelCountChanged: {
+        if (launchingApp && currentToplevelCount > launchStartToplevelCount) {
+            launchingApp = false
+            launchCursorTimer.stop()
+        }
+    }
     readonly property int panelHeight: 52
     readonly property var categories: ["All apps", "Internet", "Office", "Graphics", "System", "Utilities"]
     readonly property var commands: ({
@@ -111,6 +123,7 @@ ShellRoot {
         if (id.indexOf("app.") === 0 || id.indexOf("file.") === 0 ||
             id.indexOf("settings.") === 0 || id.indexOf("launcher.") === 0 ||
             id.indexOf("system.") === 0) {
+            launchStartToplevelCount = ToplevelManager.toplevels.values.length
             launchingApp = true
             launchCursorTimer.restart()
         }
@@ -267,7 +280,21 @@ ShellRoot {
     onCategoryChanged: { selectedIndex = 0; requestSnapshot() }
     onMenuOpenChanged: if (menuOpen) { hoveredDockItem = null; dockPreviewHovered = false }
     onDockVisibleChanged: if (!dockVisible) { hoveredDockItem = null; dockPreviewHovered = false; dockEdgeRevealed = false }
+    onPrimaryScreenChanged: {
+        if (primaryScreen !== null) {
+            surfaceRecovering = true
+            surfaceRecoveryTimer.restart()
+        }
+    }
 
+    Timer {
+        id: surfaceRecoveryTimer
+        interval: 80
+        onTriggered: {
+            root.surfaceRecovering = false
+            root.refreshStatus()
+        }
+    }
     Timer {
         id: dockPreviewHideTimer
         interval: 220
@@ -299,7 +326,7 @@ ShellRoot {
     }
     Timer {
         id: launchCursorTimer
-        interval: 1500
+        interval: 4000
         onTriggered: root.launchingApp = false
     }
     Timer {
@@ -397,28 +424,28 @@ ShellRoot {
         id: readyTimeout
         interval: 8000
         running: !root.desktopReady
-        onTriggered: root.desktopReady = true
+        onTriggered: root.desktopReadyTimedOut = true
     }
     Timer {
         interval: 300
-        running: !root.desktopReady
+        running: !root.desktopProcessReady && !root.desktopReadyTimedOut
         repeat: true
         onTriggered: if (!readyCheck.running) readyCheck.exec(["/bin/sh", "-c", "pgrep -x pcmanfm-qt >/dev/null"])
     }
     Process {
         id: readyCheck
-        onExited: (code, status) => { if (code === 0) root.desktopReady = true }
+        onExited: (code, status) => { if (code === 0) root.desktopProcessReady = true }
     }
 
     PanelWindow {
         id: busyCursorOverlay
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { left: true; right: true; top: true; bottom: true }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "redbean-busy-cursor"
         focusable: false
-        visible: !root.desktopReady
+        visible: !root.surfaceRecovering && root.primaryScreen !== null && root.showBusyCursor
         color: "transparent"
         MouseArea {
             anchors.fill: parent
@@ -484,7 +511,7 @@ ShellRoot {
 
     PanelWindow {
         id: volumeOsd
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { bottom: true }
         margins { bottom: root.panelTop ? 24 : root.panelHeight + 24 }
         implicitWidth: 220
@@ -531,7 +558,7 @@ ShellRoot {
 
     PanelWindow {
         id: toastPopup
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { right: true; top: true }
         margins { top: root.panelTop ? root.panelHeight + 12 : 12; right: 12 }
         implicitWidth: 320
@@ -581,6 +608,8 @@ ShellRoot {
 
     PanelWindow {
         id: panel
+        screen: root.primaryScreen
+        visible: !root.surfaceRecovering && root.primaryScreen !== null
         anchors { left: true; right: true; top: root.panelTop; bottom: !root.panelTop }
         margins { left: 10; right: 10; top: root.panelTop ? 6 : 0; bottom: root.panelTop ? 0 : 6 }
         implicitHeight: root.panelHeight
@@ -833,10 +862,11 @@ ShellRoot {
     }
     // Click-outside catcher for Quick Settings and Calendar popups
     PanelWindow {
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { left: true; right: true; top: true; bottom: true }
         margins { top: root.panelTop ? root.panelHeight : 0; bottom: root.panelTop ? 0 : root.panelHeight }
-        visible: root.quickSettingsOpen || root.calendarOpen
+        exclusionMode: ExclusionMode.Ignore
+        visible: !root.surfaceRecovering && root.primaryScreen !== null && (root.quickSettingsOpen || root.calendarOpen)
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -848,24 +878,27 @@ ShellRoot {
     // Quick Settings / Control Center popup
     PanelWindow {
         id: quickSettingsPopup
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
         margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
-        implicitWidth: 320
-        implicitHeight: 380
-        visible: root.quickSettingsOpen
+        implicitWidth: 344
+        implicitHeight: qsLayout.implicitHeight + 28
+        exclusionMode: ExclusionMode.Ignore
+        visible: !root.surfaceRecovering && root.primaryScreen !== null && root.quickSettingsOpen
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.quickSettingsOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         Shortcut { sequence: "Escape"; enabled: root.quickSettingsOpen; onActivated: root.quickSettingsOpen = false }
         Rectangle {
             anchors.fill: parent
+            clip: true
             radius: root.roundedCorners ? 12 : 0
             color: root.theme.surface
             border.width: 1
             border.color: root.theme.border
             ColumnLayout {
-                anchors { fill: parent; margins: 14 }
+                id: qsLayout
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
                 spacing: 10
                 // Volume slider
                 RowLayout {
@@ -976,25 +1009,32 @@ ShellRoot {
                         }
                     }
                 }
-                // Bar & Dock adjustments
+                // Bar & Dock adjustments (split cleanly into 3 rows so nothing overflows or clips)
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
-                    RedbeanButton { label: root.panelTop ? "Bar: Top" : "Bar: Bot"; compact: true; dark: root.darkTheme; onTriggered: root.panelTop = !root.panelTop }
-                    RedbeanButton { label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; dark: root.darkTheme; onTriggered: root.changeMode() }
-                    RedbeanButton { label: "-"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.max(24, root.dockIconSize - 4) }
-                    Text { text: "Dock " + root.dockIconSize + "px"; color: root.darkTheme ? "#a8acb8" : "#555866"; font.pixelSize: 11 }
+                    RedbeanButton { Layout.fillWidth: true; label: root.panelTop ? "Bar: Top" : "Bar: Bot"; compact: true; dark: root.darkTheme; onTriggered: root.panelTop = !root.panelTop }
+                    RedbeanButton { Layout.fillWidth: true; label: root.mode === "windows" ? "Windows" : "Flow"; compact: true; dark: root.darkTheme; onTriggered: root.changeMode() }
+                    RedbeanButton { Layout.fillWidth: true; label: root.panelTransparent ? "Glass: On" : "Glass: Off"; compact: true; emphasized: root.panelTransparent; dark: root.darkTheme; onTriggered: root.panelTransparent = !root.panelTransparent }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    RedbeanButton { label: "−"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.max(24, root.dockIconSize - 4) }
+                    Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: "Dock size: " + root.dockIconSize + "px"; color: root.theme.textMuted; font.pixelSize: 11 }
                     RedbeanButton { label: "+"; compact: true; dark: root.darkTheme; onTriggered: root.dockIconSize = Math.min(48, root.dockIconSize + 4) }
-                    RedbeanButton { label: root.dockMagnify ? "Mag: On" : "Mag: Off"; compact: true; dark: root.darkTheme; onTriggered: root.dockMagnify = !root.dockMagnify }
-                    RedbeanButton { label: root.dockAutoHide ? "Hide: On" : "Hide: Off"; compact: true; dark: root.darkTheme; onTriggered: root.dockAutoHide = !root.dockAutoHide }
-                    RedbeanButton { label: root.panelTransparent ? "Transp: On" : "Transp: Off"; compact: true; emphasized: root.panelTransparent; dark: root.darkTheme; onTriggered: root.panelTransparent = !root.panelTransparent }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    RedbeanButton { Layout.fillWidth: true; label: root.dockMagnify ? "Zoom: On" : "Zoom: Off"; compact: true; emphasized: root.dockMagnify; dark: root.darkTheme; onTriggered: root.dockMagnify = !root.dockMagnify }
+                    RedbeanButton { Layout.fillWidth: true; label: root.dockAutoHide ? "Hide: On" : "Hide: Off"; compact: true; emphasized: root.dockAutoHide; dark: root.darkTheme; onTriggered: root.dockAutoHide = !root.dockAutoHide }
+                    RedbeanButton { Layout.fillWidth: true; label: root.dockVisible ? "Dock: On" : "Dock: Off"; compact: true; emphasized: root.dockVisible; dark: root.darkTheme; onTriggered: root.dockVisible = !root.dockVisible }
                 }
                 // Power / Session actions
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
-                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-lock-screen"; accessibleName: "Lock"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/swaylock"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-log-out"; accessibleName: "Logoff"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/bin/sh", "-c", "loginctl terminate-session \"${XDG_SESSION_ID:-}\" 2>/dev/null || pkill -TERM -x river"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-reboot"; accessibleName: "Reboot"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "reboot"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-shutdown"; accessibleName: "Poweroff"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/loginctl", "poweroff"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-lock-screen"; accessibleName: "Lock"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; root.runAction("session.lock") } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-log-out"; accessibleName: "Logoff"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; root.runAction("session.logout") } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-reboot"; accessibleName: "Reboot"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; root.runAction("session.restart") } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "system-shutdown"; accessibleName: "Poweroff"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; root.runAction("session.shutdown") } }
                 }
             }
         }
@@ -1002,7 +1042,7 @@ ShellRoot {
     // Click-outside catcher: a real layer-shell surface below the menu (the bar stays clickable).
     PanelWindow {
         id: calendarPopup
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { right: true; top: root.panelTop; bottom: !root.panelTop }
         margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; right: 8 }
         implicitWidth: 280
@@ -1213,7 +1253,7 @@ ShellRoot {
     // Live window preview popup (only shown on hover over a running app; never reserves screen space)
     PanelWindow {
         id: dockPreviewPopup
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { bottom: root.panelTop; top: !root.panelTop }
         margins {
             bottom: root.panelTop ? (root.dockIconSize + 38) : 0
@@ -1334,7 +1374,7 @@ ShellRoot {
     // Lightweight hover tooltip for non-running/utility dock icons (never reserves screen space)
     PanelWindow {
         id: dockTooltipPopup
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { bottom: root.panelTop; top: !root.panelTop }
         margins {
             bottom: root.panelTop ? (root.dockIconSize + 36) : 0
@@ -1369,7 +1409,7 @@ ShellRoot {
     // Smart Auto-Hide edge reveal trigger (4px invisible strip at the dock edge)
     PanelWindow {
         id: dockEdgeTrigger
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { bottom: root.panelTop; top: !root.panelTop; left: true; right: true }
         implicitHeight: 4
         exclusionMode: ExclusionMode.Ignore
@@ -1391,7 +1431,7 @@ ShellRoot {
 
     PanelWindow {
         id: redbeanDock
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { bottom: root.panelTop; top: !root.panelTop }
         margins { bottom: root.panelTop ? 6 : 0; top: root.panelTop ? 0 : 6 }
         readonly property int zoomHeadroom: root.dockMagnify ? Math.round(root.dockIconSize * 0.52) : 0
@@ -1406,7 +1446,7 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "redbean-dock"
-        visible: dockShown
+        visible: !root.surfaceRecovering && root.primaryScreen !== null && dockShown
         color: "transparent"
 
         HoverHandler {
@@ -1559,7 +1599,7 @@ ShellRoot {
 
     PanelWindow {
         id: menu
-        screen: panel.screen
+        screen: root.primaryScreen
         anchors { left: true; top: root.panelTop; bottom: !root.panelTop }
         margins { top: root.panelTop ? root.panelHeight + 6 : 0; bottom: root.panelTop ? 0 : root.panelHeight + 6; left: 8 }
         readonly property bool windowsMode: root.mode === "windows"

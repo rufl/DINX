@@ -6,7 +6,7 @@ source_env="$startdir/source.env"
 : "${PAINT_SOFTWARE_SOURCE_URL:?missing PAINT_SOFTWARE_SOURCE_URL}"
 : "${PAINT_SOFTWARE_SOURCE_SHA256:?missing PAINT_SOFTWARE_SOURCE_SHA256}"
 pkgver="$PAINT_SOFTWARE_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='Open-source Paint.NET clone for Linux (C++/Qt6) — layers, effects, plugins'
 arch=('x86_64')
 url='https://github.com/Univers4craft/paint.software'
@@ -28,5 +28,17 @@ build() {
 package() {
   cd "$srcdir/paint.software-$pkgver"
   DESTDIR="$pkgdir" cmake --install build
+  # Paint.NET-style floating tool/layer/palette panels use QWidget::move() to
+  # position themselves over the canvas, which Wayland forbids on top-level
+  # windows. Run via XWayland (xcb) so floating panels stay anchored inside
+  # the main window.
+  install -dm755 "$pkgdir/usr/lib/paint-software"
+  mv "$pkgdir/usr/bin/paintdotnet" "$pkgdir/usr/lib/paint-software/paintdotnet"
+  cat > "$pkgdir/usr/bin/paintdotnet" <<'EOF'
+#!/bin/sh
+export QT_QPA_PLATFORM=xcb
+exec /usr/lib/paint-software/paintdotnet "$@"
+EOF
+  chmod 0755 "$pkgdir/usr/bin/paintdotnet"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

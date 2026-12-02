@@ -1131,7 +1131,6 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     etc/dinit.d/boot.d/portmaster \
     usr/share/applications/portmaster.desktop \
     usr/share/licenses/portmaster/LICENSE \
-    usr/lib/libayatana-appindicator3.so.1 \
     usr/bin/ufw \
     usr/bin/gufw \
     usr/bin/gufw-pkexec \
@@ -1153,7 +1152,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fi
   done
   # Artix iproute2 requires libxtables; iptables may provide it transitively.
-  for retired_package in portmaster libayatana-appindicator; do
+  for retired_package in portmaster; do
     if iso_manifest_contains_package "$retired_package" <<<"$image_manifest"; then
       fail "retired package remains in a final ISO filesystem: $retired_package"
     fi

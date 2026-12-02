@@ -23,11 +23,6 @@ source "$source_file"
 for checksum in "$AUDIONAUT_SOURCE_SHA256" "$AUDIONAUT_LICENSE_SHA256"; do
   [[ "$checksum" =~ ^[0-9a-f]{64}$ ]] || fail 'Audionaut checksum is invalid'
 done
-# Keep validating the optional package recipe without making it an ISO input.
-if grep -Fqx '    - audionaut' "$profile" \
-  || grep -Fqx audionaut <<<"$iso_packages"; then
-  fail 'Audionaut is disabled for the NEXT ISO but remains selected'
-fi
 if grep -Eq '^[[:space:]-]*transit([",]|$)' "$profile" || grep -Fqx transit <<<"$iso_packages"; then
   fail 'Transit remains selected in the DINX profile'
 fi

@@ -20,6 +20,8 @@ MANUAL_SOURCE_PINS = {
     "deetty",
     "dinx-gtk-themes",
     "octopi",
+    "paint-software",
+    "unityhub",
     "wizp-lean",
 }
 

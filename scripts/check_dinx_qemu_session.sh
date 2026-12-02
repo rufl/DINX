@@ -129,8 +129,8 @@ if [[ "$mode" == greeter ]]; then
   # dinx-greeter renders DINX Linux + Username/Password/Sign in + Session;
   # tuigreet renders Username/Password + Choose session / Change command.
   # Both distinguish a real greetd greeter from a plain getty or agreety TTY.
-  if ! grep -Eiq 'username|signin|pas[[:alpha:]]{0,4}rd' <<<"$greeter_text" \
-    || ! grep -Eiq 'session|changecommand' <<<"$greeter_text"; then
+  if ! grep -Eiq 'username|signin|pas[[:alpha:]]{0,4}rd|usu[a-z]*rio|utilizador|senha|palavrapasse|entrar|contrase|iniciarses' <<<"$greeter_text" \
+    || ! grep -Eiq 'session|changecommand|sess[a-z]*o|sesi[a-z]*n' <<<"$greeter_text"; then
     printf 'dinx-qemu-session: greeter authentication prompt and session selector are not visible:\n%s\n' "$recognized" >&2
     exit 1
   fi

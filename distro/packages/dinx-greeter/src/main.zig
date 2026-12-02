@@ -27,6 +27,123 @@ const SessionEntry = struct {
     exec: []const u8,
 };
 
+const UiStrings = struct {
+    subtitle: []const u8,
+    username: []const u8,
+    password: []const u8,
+    enter_password: []const u8,
+    session: []const u8,
+    sign_in: []const u8,
+    signing_in: []const u8,
+    restart: []const u8,
+    power_off: []const u8,
+    enter_username: []const u8,
+    no_socket: []const u8,
+    invalid_session: []const u8,
+    unreachable_greetd: []const u8,
+};
+
+const strings_en = UiStrings{
+    .subtitle = "Sign in to your desktop session",
+    .username = "Username:",
+    .password = "Password:",
+    .enter_password = "Enter password",
+    .session = "Session:",
+    .sign_in = "Sign in",
+    .signing_in = "Signing in...",
+    .restart = "Restart",
+    .power_off = "Power off",
+    .enter_username = "Enter a username",
+    .no_socket = "GREETD_SOCK is unavailable",
+    .invalid_session = "Invalid session command",
+    .unreachable_greetd = "Unable to reach greetd",
+};
+
+const strings_pt_br = UiStrings{
+    .subtitle = "Entre na sua sessão de trabalho",
+    .username = "Usuário:",
+    .password = "Senha:",
+    .enter_password = "Digite sua senha",
+    .session = "Sessão:",
+    .sign_in = "Entrar",
+    .signing_in = "Entrando...",
+    .restart = "Reiniciar",
+    .power_off = "Desligar",
+    .enter_username = "Informe um usuário",
+    .no_socket = "GREETD_SOCK indisponível",
+    .invalid_session = "Comando de sessão inválido",
+    .unreachable_greetd = "Não foi possível conectar ao greetd",
+};
+
+const strings_pt_pt = UiStrings{
+    .subtitle = "Inicie sessão no seu ambiente de trabalho",
+    .username = "Utilizador:",
+    .password = "Palavra-passe:",
+    .enter_password = "Introduza a palavra-passe",
+    .session = "Sessão:",
+    .sign_in = "Iniciar sessão",
+    .signing_in = "A iniciar sessão...",
+    .restart = "Reiniciar",
+    .power_off = "Desligar",
+    .enter_username = "Introduza um utilizador",
+    .no_socket = "GREETD_SOCK indisponível",
+    .invalid_session = "Comando de sessão inválido",
+    .unreachable_greetd = "Não foi possível ligar ao greetd",
+};
+
+const strings_es = UiStrings{
+    .subtitle = "Inicia sesión en tu escritorio",
+    .username = "Usuario:",
+    .password = "Contraseña:",
+    .enter_password = "Introduce la contraseña",
+    .session = "Sesión:",
+    .sign_in = "Iniciar sesión",
+    .signing_in = "Iniciando sesión...",
+    .restart = "Reiniciar",
+    .power_off = "Apagar",
+    .enter_username = "Introduce un usuario",
+    .no_socket = "GREETD_SOCK no disponible",
+    .invalid_session = "Comando de sesión no válido",
+    .unreachable_greetd = "No se pudo conectar con greetd",
+};
+
+var g_strings: UiStrings = strings_en;
+
+fn selectLocaleStrings(io: std.Io, env: *const std.process.Environ.Map) UiStrings {
+    const env_lang = env.get("LC_ALL") orelse env.get("LC_MESSAGES") orelse env.get("LANGUAGE") orelse env.get("LANG");
+    if (env_lang) |raw| {
+        if (matchLocale(raw)) |s| return s;
+    }
+    const conf = std.Io.Dir.cwd().readFileAlloc(io, "/etc/locale.conf", g_allocator, .limited(4096)) catch return strings_en;
+    var lines = std.mem.splitScalar(u8, conf, '\n');
+    while (lines.next()) |line| {
+        const trimmed = std.mem.trim(u8, line, " \t\r\"'");
+        if (std.mem.startsWith(u8, trimmed, "LANG=")) {
+            const val = std.mem.trim(u8, trimmed[5..], " \t\r\"'");
+            if (matchLocale(val)) |s| return s;
+        }
+    }
+    return strings_en;
+}
+
+fn matchLocale(raw: []const u8) ?UiStrings {
+    const trimmed = std.mem.trim(u8, raw, " \t\r");
+    if (trimmed.len < 2) return null;
+    if (std.ascii.startsWithIgnoreCase(trimmed, "pt_br") or std.ascii.startsWithIgnoreCase(trimmed, "pt-br")) {
+        return strings_pt_br;
+    }
+    if (std.ascii.startsWithIgnoreCase(trimmed, "pt_pt") or std.ascii.startsWithIgnoreCase(trimmed, "pt-pt") or std.ascii.startsWithIgnoreCase(trimmed, "pt")) {
+        return strings_pt_pt;
+    }
+    if (std.ascii.startsWithIgnoreCase(trimmed, "es")) {
+        return strings_es;
+    }
+    if (std.ascii.startsWithIgnoreCase(trimmed, "en")) {
+        return strings_en;
+    }
+    return null;
+}
+
 var g_allocator: std.mem.Allocator = undefined;
 var g_socket_path: []const u8 = "";
 var g_fallback_cmd: []const u8 = "/usr/local/libexec/dinx-rediwm-session";
@@ -85,6 +202,7 @@ pub fn main(init: std.process.Init) !void {
         }
     }
 
+    g_strings = selectLocaleStrings(init.io, init.environ_map);
     loadSessions(init.io);
     LayerShell.useLayerShell();
 
@@ -119,7 +237,7 @@ pub fn main(init: std.process.Init) !void {
     title.setAlignment(align_center);
     card_layout.addWidget(title);
 
-    const subtitle = QLabel.new5("Sign in to your desktop session", card);
+    const subtitle = QLabel.new5(g_strings.subtitle, card);
     subtitle.setObjectName("brandSubtitle");
     subtitle.setAlignment(align_center);
     card_layout.addWidget(subtitle);
@@ -131,7 +249,7 @@ pub fn main(init: std.process.Init) !void {
     updateClock();
     card_layout.addWidget(clock);
 
-    const user_label = QLabel.new5("Username:", card);
+    const user_label = QLabel.new5(g_strings.username, card);
     user_label.setObjectName("fieldLabel");
     card_layout.addWidget(user_label);
 
@@ -141,18 +259,18 @@ pub fn main(init: std.process.Init) !void {
     g_user_combo = user_combo;
     card_layout.addWidget(user_combo);
 
-    const pass_label = QLabel.new5("Password:", card);
+    const pass_label = QLabel.new5(g_strings.password, card);
     pass_label.setObjectName("fieldLabel");
     card_layout.addWidget(pass_label);
 
     const pass_edit = QLineEdit.new(card);
     pass_edit.setEchoMode(echo_password);
-    pass_edit.setPlaceholderText("Enter password");
+    pass_edit.setPlaceholderText(g_strings.enter_password);
     pass_edit.onReturnPressed(onReturnSubmitted);
     g_pass_edit = pass_edit;
     card_layout.addWidget(pass_edit);
 
-    const session_label = QLabel.new5("Session:", card);
+    const session_label = QLabel.new5(g_strings.session, card);
     session_label.setObjectName("fieldLabel");
     card_layout.addWidget(session_label);
 
@@ -169,7 +287,7 @@ pub fn main(init: std.process.Init) !void {
     g_status_label = status;
     card_layout.addWidget(status);
 
-    const login_btn = QPushButton.new5("Sign in", card);
+    const login_btn = QPushButton.new5(g_strings.sign_in, card);
     login_btn.setObjectName("primaryBtn");
     login_btn.onClicked(onLoginClicked);
     g_login_btn = login_btn;
@@ -177,10 +295,10 @@ pub fn main(init: std.process.Init) !void {
 
     const power_row = QHBoxLayout.new2();
     power_row.setSpacing(10);
-    const reboot_btn = QPushButton.new5("Restart", card);
+    const reboot_btn = QPushButton.new5(g_strings.restart, card);
     reboot_btn.setObjectName("secondaryBtn");
     reboot_btn.onClicked(onRebootClicked);
-    const poweroff_btn = QPushButton.new5("Power off", card);
+    const poweroff_btn = QPushButton.new5(g_strings.power_off, card);
     poweroff_btn.setObjectName("secondaryBtn");
     poweroff_btn.onClicked(onPoweroffClicked);
     power_row.addWidget(reboot_btn);
@@ -352,11 +470,11 @@ fn submitLogin() void {
     const username = std.mem.trim(u8, user_combo.currentText(g_allocator), " \t\r\n");
     const password = pass_edit.text(g_allocator);
     if (username.len == 0) {
-        setStatus("Enter a username");
+        setStatus(g_strings.enter_username);
         return;
     }
     if (g_socket_path.len == 0) {
-        setStatus("GREETD_SOCK is unavailable");
+        setStatus(g_strings.no_socket);
         return;
     }
 
@@ -367,15 +485,15 @@ fn submitLogin() void {
         g_fallback_cmd;
 
     const cmd = splitCommand(exec_line) catch {
-        setStatus("Invalid session command");
+        setStatus(g_strings.invalid_session);
         return;
     };
     const env = [_][]const u8{};
 
-    setStatus("Signing in...");
+    setStatus(g_strings.signing_in);
     const result = GreetdIpc.authenticate(g_allocator, g_socket_path, username, password, cmd, &env) catch {
         pass_edit.clear();
-        setStatus("Unable to reach greetd");
+        setStatus(g_strings.unreachable_greetd);
         return;
     };
     switch (result) {

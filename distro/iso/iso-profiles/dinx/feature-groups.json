@@ -150,7 +150,9 @@
         "udisks2-btrfs",
         "paint-software",
         "firefox",
-        "dinx-greeter"
+        "dinx-greeter",
+        "tailscale",
+        "ktailctl"
       ]
     },
     "gaming": {
@@ -275,6 +277,7 @@
       "networkmanager-dinit",
       "pipewire-dinit",
       "pipewire-pulse-dinit",
+      "tailscale-dinit",
       "userspawn-dinit",
       "wireplumber-dinit"
     ],

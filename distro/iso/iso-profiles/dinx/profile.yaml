@@ -160,6 +160,8 @@ rootfs:
     - usbutils
     - wl-clipboard
     - os-prober
+    - tailscale
+    - ktailctl
   packages-init:
     dinit:
       - userspawn-dinit
@@ -175,6 +177,7 @@ rootfs:
       - artix-live-dinit
       - firewalld-dinit
       - dinx-firewalld-dinit
+      - tailscale-dinit
 livefs:
   packages:
     - artix-grub-live

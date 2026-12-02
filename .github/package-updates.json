@@ -420,6 +420,20 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/VenturiVideo/Venturi/releases/download/{tag}/Venturi-x86_64.AppImage",
       "bump_pkgrel_path": "distro/packages/venturi/PKGBUILD"
+    },
+    {
+      "name": "ktailctl",
+      "provider": "github",
+      "repository": "f-koehler/KTailctl",
+      "source_file": "distro/packages/ktailctl/source.env",
+      "version_key": "KTAILCTL_VERSION",
+      "package_version_key": "KTAILCTL_VERSION",
+      "source_url_key": "KTAILCTL_SOURCE_URL",
+      "checksum_key": "KTAILCTL_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/f-koehler/KTailctl/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/ktailctl/PKGBUILD"
     }
   ]
 }

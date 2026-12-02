@@ -584,6 +584,10 @@ trap finish EXIT
                 kitemmodels kservice kwindowsystem mpvqt qqc2-desktop-style \
                 qt6-5compat qt6-declarative
               build_package haruna
+              pacman_sync_install \
+                go breeze-icons kdbusaddons kguiaddons kiconthemes \
+                kirigami-addons knotifications qt6-svg
+              build_package ktailctl
               eurooffice_stage_dir=$(scripts/lib/stage-eurooffice.sh)
               [[ -n "$eurooffice_stage_dir" ]] || {
                 printf 'build-iso-container: EuroOffice staging is required by the DINX profile\n' >&2

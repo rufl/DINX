@@ -166,6 +166,20 @@ set_status starting
 wait_for_wayland || fail_session wayland-not-ready
 wait_for_dbus || fail_session dbus-not-ready
 
+# Export Wayland/session identity into D-Bus activation so xdg-desktop-portal
+# and xdg-desktop-portal-gtk resolve river-portals.conf and serve
+# org.freedesktop.appearance.color-scheme (used by GPUI/Ibis Office, GTK4, etc.).
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment \
+        WAYLAND_DISPLAY \
+        XDG_CURRENT_DESKTOP \
+        XDG_SESSION_DESKTOP \
+        XDG_SESSION_TYPE \
+        XDG_RUNTIME_DIR \
+        DINX_COLOR_SCHEME \
+        ADW_DEBUG_COLOR_SCHEME >/dev/null 2>&1 || true
+fi
+
 # River 0.5 does not ship riverctl or start a window manager itself. KWM is
 # the required river-window-management-v1 implementation and starts KWIM.
 start_required wm kwm

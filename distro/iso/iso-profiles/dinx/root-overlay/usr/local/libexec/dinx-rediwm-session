@@ -36,7 +36,11 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
   XDG_RUNTIME_DIR="/run/user/$(id -u)"
   export XDG_RUNTIME_DIR
 fi
-mkdir -p "$XDG_RUNTIME_DIR"
-chmod 0700 "$XDG_RUNTIME_DIR"
+mkdir -p "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/dconf"
+chmod 0700 "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/dconf"
+
+if [ -x /usr/local/libexec/dinx-sync-session-theme ]; then
+  /usr/local/libexec/dinx-sync-session-theme >/dev/null 2>&1 || true
+fi
 
 exec /usr/bin/rediwm

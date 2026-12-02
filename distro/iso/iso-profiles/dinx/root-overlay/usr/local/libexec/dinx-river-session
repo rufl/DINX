@@ -201,22 +201,4 @@ if [ -n "${HOME:-}" ] && [ ! -e "$config_home/kwm/config.zon" ] \
   install -Dm644 /etc/xdg/kwm/config.zon "$config_home/kwm/config.zon"
 fi
 
-# Earlier DINX images shipped this app-id rule with escaped ZON quotes. That
-# makes KWM reject the whole user config and fall back to its tiling default.
-kwm_user_config="$config_home/kwm/config.zon"
-if [ -r "$kwm_user_config" ] && grep -Fq '.str = \"\"' "$kwm_user_config"; then
-  kwm_config_tmp=$(mktemp "$config_home/kwm/.config.zon.XXXXXX")
-  if sed -e '/\.app_id = /s/\\\"/"/g' \
-    -e '/\.app_id = .*\.floating = true/s/\.str = "",/.str = ".*", .regex = true,/' \
-    "$kwm_user_config" >"$kwm_config_tmp" \
-    && chmod --reference="$kwm_user_config" "$kwm_config_tmp" \
-    && mv -f -- "$kwm_config_tmp" "$kwm_user_config"; then
-    :
-  else
-    rm -f -- "$kwm_config_tmp"
-    printf '%s\n' 'dinx-river-session: could not repair the previous KWM floating-window rule' >&2
-    exit 1
-  fi
-fi
-
 exec river -c /usr/local/libexec/dinx-river-init

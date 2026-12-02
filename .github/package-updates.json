@@ -348,6 +348,48 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/Seafoam-Labs/Shelly-ALPM/releases/download/{tag}/Shelly-ALPM-linux-x64.tar.gz",
       "bump_pkgrel_path": "distro/packages/shelly/PKGBUILD"
+    },
+    {
+      "name": "alto",
+      "provider": "github",
+      "repository": "hwittenborn/alto",
+      "source_file": "distro/packages/alto/source.env",
+      "version_key": "ALTO_VERSION",
+      "package_version_key": "ALTO_VERSION",
+      "source_url_key": "ALTO_SOURCE_URL",
+      "checksum_key": "ALTO_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/hwittenborn/alto/releases/download/{tag}/alto_{version}_amd64.deb",
+      "bump_pkgrel_path": "distro/packages/alto/PKGBUILD"
+    },
+    {
+      "name": "tauridium",
+      "provider": "github",
+      "repository": "Gizmo091/Tauridium",
+      "source_file": "distro/packages/tauridium/source.env",
+      "version_key": "TAURIDIUM_VERSION",
+      "package_version_key": "TAURIDIUM_VERSION",
+      "source_url_key": "TAURIDIUM_SOURCE_URL",
+      "checksum_key": "TAURIDIUM_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/Gizmo091/Tauridium/releases/download/{tag}/Tauridium_{version}_amd64.deb",
+      "bump_pkgrel_path": "distro/packages/tauridium/PKGBUILD"
+    },
+    {
+      "name": "phinger-cursors",
+      "provider": "github",
+      "repository": "phisch/phinger-cursors",
+      "source_file": "distro/packages/phinger-cursors/source.env",
+      "version_key": "PHINGER_CURSORS_VERSION",
+      "package_version_key": "PHINGER_CURSORS_VERSION",
+      "source_url_key": "PHINGER_CURSORS_SOURCE_URL",
+      "checksum_key": "PHINGER_CURSORS_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/phisch/phinger-cursors/releases/download/{tag}/phinger-cursors-variants.tar.bz2",
+      "bump_pkgrel_path": "distro/packages/phinger-cursors/PKGBUILD"
     }
   ]
 }

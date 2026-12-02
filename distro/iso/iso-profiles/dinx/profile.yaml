@@ -141,6 +141,10 @@ rootfs:
     - gapless
     - audionaut
     - por-ai
+    - alto
+    - tauridium
+    - unityhub
+    - phinger-cursors
     - swayimg
     - swayidle
     - swaylock

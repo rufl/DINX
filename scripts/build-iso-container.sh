@@ -564,6 +564,10 @@ trap finish EXIT
               build_package por-ai
               build_package qhostty
               build_package shelly
+              build_package alto
+              build_package tauridium
+              build_package unityhub
+              build_package phinger-cursors
               build_package paint-software
               build_package pixelorama
               # Build Haruna against its Artix runtime/build dependencies. Artix does not package it.

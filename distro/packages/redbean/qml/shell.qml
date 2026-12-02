@@ -95,6 +95,14 @@ ShellRoot {
     function runNextAction() {
         if (actionProcess.running || actionQueue.length === 0) return
         activeAction = actionQueue.shift()
+        if (activeAction.argv[0] === "action" &&
+            (activeAction.argv[1] === "app.launch" || activeAction.argv[1] === "settings.open" ||
+             activeAction.argv[1] === "launcher.files" || activeAction.argv[1] === "file.open")) {
+            Quickshell.execDetached(["/usr/bin/redbeanctl"].concat(activeAction.argv))
+            if (activeAction.close) menuOpen = false
+            runNextAction()
+            return
+        }
         actionProcess.exec(["/usr/bin/redbeanctl"].concat(activeAction.argv))
     }
     function runAction(id, argument, closeMenu, refresh) {

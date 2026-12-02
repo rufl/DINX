@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/oxydizer/rediwm'
@@ -46,7 +46,6 @@ depends=(
   'poppler-glib'
   'readline'
   'seatd'
-  'squashfs-tools'
   'wayland'
   'xcb-util-errors'
   'xcb-util-renderutil'
@@ -56,6 +55,7 @@ depends=(
   'xdg-desktop-portal-wlr'
   'xorg-xwayland'
 )
+optdepends=('squashfs-tools: browse SquashFS archives in rediwm-files')
 options=('!strip' '!debug')
 noextract=("rediwm-${pkgver}-arch-x86_64.tar.gz")
 source=("rediwm-${pkgver}-arch-x86_64.tar.gz::${REDIWM_SOURCE_URL}")

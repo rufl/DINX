@@ -2,10 +2,11 @@
 set -eu
 
 # Haruna activates its own KColorScheme after Qt starts, so qt6ct alone cannot
-# keep it dark. DINX ships one appearance, so the dark scheme is unconditional.
+# keep it dark. Seed both Haruna's config and kdeglobals with DINXDark.
 config_root=${XDG_CONFIG_HOME:-"$HOME/.config"}
 settings_dir=$config_root/haruna
 settings_file=$settings_dir/haruna.conf
+kdeglobals=$config_root/kdeglobals
 
 scheme='DINX Dark'
 
@@ -14,9 +15,14 @@ mkdir -p -- "$settings_dir"
 if [ -L "$settings_file" ]; then
     printf 'haruna: refusing symlinked settings file: %s\n' "$settings_file" >&2
 else
-    kwriteconfig6 --file "$settings_file" --group General --key ColorScheme "$scheme"
+    kwriteconfig6 --file "$settings_file" --group General --key ColorScheme "$scheme" || true
+fi
+if [ ! -L "$kdeglobals" ]; then
+    kwriteconfig6 --file "$kdeglobals" --group General --key ColorScheme "DINXDark" || true
 fi
 
 export QT_QPA_PLATFORMTHEME=qt6ct
 export QT_STYLE_OVERRIDE=fusion
+export QT_QUICK_CONTROLS_STYLE=Fusion
+export DINX_COLOR_SCHEME=dark
 exec /usr/bin/haruna "$@"

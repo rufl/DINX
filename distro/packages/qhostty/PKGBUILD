@@ -9,12 +9,12 @@ source_env="$startdir/source.env"
 : "${QHOSTTY_SOURCE_URL:?missing QHOSTTY_SOURCE_URL}"
 : "${QHOSTTY_SOURCE_SHA256:?missing QHOSTTY_SOURCE_SHA256}"
 pkgver="${QHOSTTY_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Native Qt 6 frontend for the Ghostty terminal core"
 arch=('x86_64')
 url='https://github.com/angristan/qhostty'
 license=('MIT')
-depends=('qt6-base' 'fontconfig' 'freetype2' 'harfbuzz' 'libglvnd')
+depends=('qt6-base' 'fontconfig' 'freetype2' 'harfbuzz' 'libglvnd' 'ghostty-terminfo')
 makedepends=('cmake' 'ninja' 'pkgconf')
 source=("qhostty-${QHOSTTY_COMMIT}.tar.gz::${QHOSTTY_SOURCE_URL}")
 sha256sums=("${QHOSTTY_SOURCE_SHA256}")

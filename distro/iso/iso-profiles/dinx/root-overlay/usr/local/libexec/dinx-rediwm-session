@@ -32,11 +32,21 @@ if [ -z "${LIBSEAT_BACKEND:-}" ]; then
   fi
 fi
 
+graphics_profile=hardware
 if [ -x /usr/local/libexec/dinx-graphics-profile ] && [ -r /usr/local/libexec/dinx-graphics-environment.sh ]; then
   graphics_profile=$(/usr/local/libexec/dinx-graphics-profile)
   . /usr/local/libexec/dinx-graphics-environment.sh
   dinx_apply_graphics_environment "$graphics_profile"
 fi
+
+# RediWM's scene renderer requires GLES2 (rejects pixman and vulkan).
+export WLR_RENDERER=gles2
+case "$graphics_profile" in
+  cpu|virtual-gl|legacy-gl)
+    export WLR_RENDERER_ALLOW_SOFTWARE=1
+    export WLR_NO_HARDWARE_CURSORS=1
+    ;;
+esac
 
 if [ "${DINX_LIVE_SESSION:-}" = 1 ] && [ -d /run/dinx-session ]; then
   XDG_RUNTIME_DIR=/run/dinx-session

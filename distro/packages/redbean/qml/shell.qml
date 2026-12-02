@@ -614,7 +614,6 @@ ShellRoot {
             }
             RedbeanButton {
                 label: String(notifications.trackedNotifications.values.length)
-                iconName: "dialog-warning"
                 compact: true
                 dark: root.darkTheme
                 rounded: root.roundedCorners
@@ -1022,7 +1021,6 @@ ShellRoot {
         margins { bottom: root.panelTop ? 8 : 0; top: root.panelTop ? 0 : 8 }
         implicitWidth: dockRow.implicitWidth + 24
         implicitHeight: root.dockIconSize + 22
-        visible: root.dockEnabled && (!root.dockAutoHide || root.dockHovered || ToplevelManager.toplevels.values.length === 0)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "redbean-dock"

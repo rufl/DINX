@@ -39,6 +39,12 @@ fi
 mkdir -p "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/dconf"
 chmod 0700 "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/dconf"
 
+config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
+if [ -n "${HOME:-}" ] && [ ! -e "$config_home/rediwm/config.toml" ] \
+  && [ -r /etc/skel/.config/rediwm/config.toml ]; then
+  install -Dm644 /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"
+fi
+
 if [ -x /usr/local/libexec/dinx-sync-session-theme ]; then
   /usr/local/libexec/dinx-sync-session-theme >/dev/null 2>&1 || true
 fi

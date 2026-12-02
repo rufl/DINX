@@ -35,6 +35,10 @@ ShellRoot {
     readonly property bool desktopReady: desktopReadyTimedOut || (desktopProcessReady && initialStatusLoaded && initialSnapshotLoaded && panel.visible && (!dockVisible || redbeanDock.visible))
     property bool osdVisible: false
     property bool caffeineActive: false
+    property bool gameMode: false
+    property bool nightLightActive: false
+    property bool wifiEnabled: true
+    property bool btEnabled: true
     property bool dockVisible: true
     property bool dockHovered: false
     property int battery: -1
@@ -421,6 +425,22 @@ ShellRoot {
             } catch (e) {}
         }
     }
+    // Live hot-reload of appearance.json (Aqueous validated-snapshot pattern)
+    FileView {
+        id: appearanceFile
+        path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/dinx/appearance.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                var a = JSON.parse(text())
+                if (!a || typeof a !== "object") return
+                if (a.bar === "top" || a.bar === "bottom") root.panelTop = (a.bar === "top")
+                if (a.scheme === "dark" || a.scheme === "light") root.darkTheme = (a.scheme === "dark")
+                if (a.corners === "rounded" || a.corners === "square") root.roundedCorners = (a.corners === "rounded")
+            } catch (e) {}
+        }
+    }
 
     Timer {
         id: readyTimeout
@@ -470,7 +490,7 @@ ShellRoot {
         }
     }
 
-    Timer { interval: 10000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!clipboardProcess.running) clipboardProcess.exec(["/usr/bin/wl-paste", "--no-newline"]) }
+    Timer { interval: 10000; running: !root.gameMode; repeat: true; triggeredOnStart: true; onTriggered: if (!clipboardProcess.running) clipboardProcess.exec(["/usr/bin/wl-paste", "--no-newline"]) }
     Process {
         id: clipboardProcess
         stdout: StdioCollector {
@@ -486,7 +506,7 @@ ShellRoot {
             }
         }
     }
-    Timer { interval: 30000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!batteryProcess.running) batteryProcess.exec(["/bin/sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]) }
+    Timer { interval: 30000; running: !root.gameMode; repeat: true; triggeredOnStart: true; onTriggered: if (!batteryProcess.running) batteryProcess.exec(["/bin/sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]) }
     Process {
         id: brightnessInitProcess
         running: true
@@ -503,7 +523,7 @@ ShellRoot {
         stdout: StdioCollector { id: batteryOutput }
         onExited: (code, status) => { var n = parseInt(batteryOutput.text.trim()); root.battery = isNaN(n) ? -1 : n }
     }
-    Timer { interval: 30000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!netProcess.running) netProcess.exec(["/bin/sh", "-c", "nmcli -t -f NAME connection show --active 2>/dev/null | head -n1"]) }
+    Timer { interval: 30000; running: !root.gameMode; repeat: true; triggeredOnStart: true; onTriggered: if (!netProcess.running) netProcess.exec(["/bin/sh", "-c", "nmcli -t -f NAME connection show --active 2>/dev/null | head -n1"]) }
     Process {
         id: netProcess
         stdout: StdioCollector { id: netOutput }
@@ -565,7 +585,7 @@ ShellRoot {
     }
 
     LazyLoader {
-        active: !root.surfaceRecovering && root.primaryScreen !== null && root.toastNotification !== null
+        active: !root.surfaceRecovering && root.primaryScreen !== null && !root.gameMode && root.toastNotification !== null
         PanelWindow {
             id: toastPopup
             screen: root.primaryScreen
@@ -992,12 +1012,40 @@ ShellRoot {
                     }
                     Text { text: root.brightnessPercent + "%"; color: root.darkTheme ? "#a8acb8" : "#555866"; font.pixelSize: 11; Layout.minimumWidth: 32 }
                 }
-                // Quick app launchers
+                // Quick app launchers & inline radio toggles (RediWM / Aqueous pattern)
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
                     RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "audio-card"; accessibleName: "Audio"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/pavucontrol-qt"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "network-wireless"; accessibleName: "Wi-Fi"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/nm-connection-editor"]) } }
-                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "bluetooth"; accessibleName: "Bluetooth"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/blueman-manager"]) } }
+                    RedbeanButton {
+                        Layout.fillWidth: true
+                        label: root.wifiEnabled ? "Wi-Fi" : "Wi-Fi Off"
+                        iconName: root.wifiEnabled ? "network-wireless" : "network-offline"
+                        accessibleName: "Toggle Wi-Fi (right-click for editor)"
+                        compact: true
+                        flat: !root.wifiEnabled
+                        emphasized: root.wifiEnabled
+                        dark: root.darkTheme
+                        onTriggered: {
+                            root.wifiEnabled = !root.wifiEnabled
+                            Quickshell.execDetached(["/usr/bin/nmcli", "radio", "wifi", root.wifiEnabled ? "on" : "off"])
+                        }
+                        onSecondaryTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/nm-connection-editor"]) }
+                    }
+                    RedbeanButton {
+                        Layout.fillWidth: true
+                        label: root.btEnabled ? "BT" : "BT Off"
+                        iconName: "bluetooth"
+                        accessibleName: "Toggle Bluetooth (right-click for manager)"
+                        compact: true
+                        flat: !root.btEnabled
+                        emphasized: root.btEnabled
+                        dark: root.darkTheme
+                        onTriggered: {
+                            root.btEnabled = !root.btEnabled
+                            Quickshell.execDetached(["/usr/bin/bluetoothctl", "power", root.btEnabled ? "on" : "off"])
+                        }
+                        onSecondaryTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/blueman-manager"]) }
+                    }
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
@@ -1013,6 +1061,30 @@ ShellRoot {
                         onTriggered: root.darkTheme = !root.darkTheme
                     }
                     RedbeanButton {
+                        label: "Night"
+                        accessibleName: "Night Light"
+                        compact: true
+                        flat: !root.nightLightActive
+                        emphasized: root.nightLightActive
+                        dark: root.darkTheme
+                        onTriggered: {
+                            root.nightLightActive = !root.nightLightActive
+                            Quickshell.execDetached(["/bin/sh", "-c", root.nightLightActive ? "pgrep -x wlsunset >/dev/null || (command -v wlsunset >/dev/null && wlsunset -T 4500 &)" : "pkill -TERM -x wlsunset || true"])
+                        }
+                    }
+                    RedbeanButton {
+                        label: "Game"
+                        accessibleName: "Game Mode (low overhead, pauses polling & idle)"
+                        compact: true
+                        flat: !root.gameMode
+                        emphasized: root.gameMode
+                        dark: root.darkTheme
+                        onTriggered: {
+                            root.gameMode = !root.gameMode
+                            Quickshell.execDetached(["/bin/sh", "-c", (root.gameMode || root.caffeineActive) ? "pkill -STOP swayidle || true" : "pkill -CONT swayidle || true"])
+                        }
+                    }
+                    RedbeanButton {
                         label: "☕"
                         accessibleName: "Caffeine"
                         compact: true
@@ -1021,7 +1093,7 @@ ShellRoot {
                         dark: root.darkTheme
                         onTriggered: {
                             root.caffeineActive = !root.caffeineActive
-                            Quickshell.execDetached(["/bin/sh", "-c", root.caffeineActive ? "pkill -STOP swayidle || true" : "pkill -CONT swayidle || true"])
+                            Quickshell.execDetached(["/bin/sh", "-c", (root.gameMode || root.caffeineActive) ? "pkill -STOP swayidle || true" : "pkill -CONT swayidle || true"])
                         }
                     }
                 }
@@ -1167,7 +1239,7 @@ ShellRoot {
         readonly property real itemCenterX: x + width / 2
         readonly property real zoomRadius: baseSize * 2.6
         readonly property real zoomFactor: {
-            if (!root.dockMagnify || !pointerInside || pointerX < 0) return 1.0
+            if (!root.dockMagnify || root.gameMode || !pointerInside || pointerX < 0) return 1.0
             var d = Math.abs(itemCenterX - pointerX)
             if (d >= zoomRadius) return 1.0
             return 1.0 + 0.45 * 0.5 * (1.0 + Math.cos(Math.PI * d / zoomRadius))

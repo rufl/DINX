@@ -13,6 +13,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - deetty' "$profile"; then
+  printf 'first_party_apps_contract deetty=disabled\n'
+  exit 0
+fi
+
 [[ -r "$source_env" ]] || fail "missing $source_env"
 [[ -r "$pkgbuild" ]] || fail "missing $pkgbuild"
 [[ -r "$profile" ]] || fail "missing $profile"

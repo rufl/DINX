@@ -54,7 +54,7 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 - **River + KWM + Redbean** as the base Wayland session (with floating KWM and KWM's built-in bar disabled), started directly over dinit; `greetd` uses `dinx-greeter` for login;
 - **DinitUI**, **DINXPanel**, and **TuxManager** (with dinit service inspection and control) for service, hardware, driver and kernel profiles;
 - **Calamares** for experimental installation, **GParted** for separate partition editing and **Pori** for persistent disks and mounts through dinit;
-- **PCManFM-Qt** as the default file manager and desktop, with **File Roller** for opening, creating and extracting archives;
+- **PCManFM-Qt** as the default file manager and desktop, with **LXQt Archiver** for opening, creating and extracting archives;
 - **OBS Studio**, **Audionaut**, **Por-AI**, **PaintFE**, **Krita**, **Inkscape**, **Godot**, **Pixelorama**, **Patchy**, and **Blender** for media, AI chat, and creation;
 - **wdisplays + Shikane** for configuring Wayland displays and reapplying the layout across sessions;
 - the kernel **ntfs3** module for NTFS read/write support in the live ISO and installed system;

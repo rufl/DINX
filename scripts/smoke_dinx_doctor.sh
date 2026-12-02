@@ -17,7 +17,7 @@ cat > "$tmp/bin/pacman" <<'EOF'
 printf '%s\n' "$*" >> "$DINX_DOCTOR_PACMAN_LOG"
 if [ "$1" = -Q ]; then
   case "$2" in
-    dinit|pcmanfm-qt|pori|wdisplays|shikane|file-roller|gparted|dinitui|dinxpanel|octopi|river|kwm|kwim|redbean|quickshell|zenkai) exit 0 ;;
+    dinit|pcmanfm-qt|pori|wdisplays|shikane|lxqt-archiver|gparted|dinitui|dinxpanel|octopi|river|kwm|kwim|redbean|quickshell) exit 0 ;;
   esac
 fi
 exit 1
@@ -54,7 +54,6 @@ for required in \
   'package.pcmanfm-qt=installed' \
   'package.redbean=installed' \
   'package.quickshell=installed' \
-  'package.zenkai=installed' \
   'storage.ntfs3_write=kernel-driver' \
   'package.river=installed' \
   'package.kwm=installed' \

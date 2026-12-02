@@ -180,7 +180,7 @@ const App = struct {
         _ = c.gtk_stack_add_titled(@ptrCast(stack), network, "network", "Network");
 
         const audio = makePage("Audio", "PipeWire volume and mute controls through the native DINX-friendly mixer.");
-        appendAction(audio, "Audio controls", "Open pwvucontrol", &onAudioClicked, self);
+        appendAction(audio, "Audio controls", "Open pavucontrol-qt", &onAudioClicked, self);
         appendAction(audio, "Audio diagnostics", "Show PipeWire device and stream status in Deetty", &onAudioDiagnosticsClicked, self);
         appendAction(audio, "Brightness down", "Lower display brightness by five percent", &onBrightnessDownClicked, self);
         appendAction(audio, "Brightness up", "Raise display brightness by five percent", &onBrightnessUpClicked, self);
@@ -213,7 +213,7 @@ const App = struct {
         appendAction(system, "PCManFM desktop preferences", "Open PCManFM-Qt's desktop and wallpaper preferences", &onPcmanfmPreferencesClicked, self);
         appendAction(system, "Disks & mounts", "Open Pori for removable media and mount management", &onPoriClicked, self);
         appendAction(system, "Partition editor", "Open GParted for explicit disk partitioning", &onGpartedClicked, self);
-        appendAction(system, "Archive manager", "Open File Roller for archive operations", &onFileRollerClicked, self);
+        appendAction(system, "Archive manager", "Open LXQt Archiver for archive operations", &onFileRollerClicked, self);
         _ = c.gtk_stack_add_titled(@ptrCast(stack), system, "system", "System tools");
 
         const tools = makePage("DINX tools", "Native terminal, editor and shell integration without hidden command strings.");
@@ -881,7 +881,7 @@ fn onGpartedClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 }
 
 fn onFileRollerClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{"file-roller"});
+    asApp(data).launch(&.{"lxqt-archiver"});
 }
 
 fn onDoctorClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
@@ -946,7 +946,7 @@ fn onBluetoothClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 }
 
 fn onAudioClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{"pwvucontrol"});
+    asApp(data).launch(&.{"pavucontrol-qt"});
 }
 fn onBrightnessDownClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).launch(&.{ "brightnessctl", "set", "5%-" });

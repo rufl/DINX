@@ -995,7 +995,7 @@ ShellRoot {
                 // Quick app launchers
                 RowLayout {
                     Layout.fillWidth: true; spacing: 6
-                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "audio-card"; accessibleName: "Audio"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/pwvucontrol"]) } }
+                    RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "audio-card"; accessibleName: "Audio"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/pavucontrol-qt"]) } }
                     RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "network-wireless"; accessibleName: "Wi-Fi"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/nm-connection-editor"]) } }
                     RedbeanButton { Layout.fillWidth: true; label: ""; iconName: "bluetooth"; accessibleName: "Bluetooth"; compact: true; flat: true; dark: root.darkTheme; onTriggered: { root.quickSettingsOpen = false; Quickshell.execDetached(["/usr/bin/blueman-manager"]) } }
                 }

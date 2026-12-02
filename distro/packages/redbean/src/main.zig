@@ -77,7 +77,7 @@ const settings = [_]Setting{
     .{ .id = "dinxpanel.desktop", .name = "DINX Control Center", .description = "Hardware, network, audio, display, updates, and services" },
     .{ .id = "nm-connection-editor.desktop", .name = "Network connections", .description = "Manage Wi-Fi, wired, and VPN connections" },
     .{ .id = "blueman-manager.desktop", .name = "Bluetooth", .description = "Pair and manage Bluetooth devices" },
-    .{ .id = "com.saivert.pwvucontrol.desktop", .name = "Audio", .description = "Manage PipeWire devices and streams" },
+    .{ .id = "pavucontrol-qt.desktop", .name = "Audio", .description = "Manage PipeWire devices and streams" },
     .{ .id = "com.pori.app.desktop", .name = "Storage", .description = "Inspect disks and persistent mounts" },
     .{ .id = "wdisplays.desktop", .name = "Displays", .description = "Configure monitors and saved display profiles" },
     .{ .id = "octopi.desktop", .name = "Packages", .description = "Install, remove, and update packages" },
@@ -382,7 +382,7 @@ fn action(arena: std.mem.Allocator, id: []const u8, argument: []const u8) !Reply
         else if (eql(id, "display.brightness_down")) .{ .argv = &.{ "/usr/bin/brightnessctl", "set", "5%-" }, .label = "Brightness down" }
         else if (eql(id, "system.network")) .{ .argv = &.{"/usr/bin/nm-connection-editor"}, .label = "Network settings" }
         else if (eql(id, "system.bluetooth")) .{ .argv = &.{"/usr/bin/blueman-manager"}, .label = "Bluetooth settings" }
-        else if (eql(id, "system.audio")) .{ .argv = &.{"/usr/bin/pwvucontrol"}, .label = "Audio settings" }
+        else if (eql(id, "system.audio")) .{ .argv = &.{"/usr/bin/pavucontrol-qt"}, .label = "Audio settings" }
         else if (eql(id, "system.packages")) .{ .argv = &.{"/usr/bin/octopi"}, .label = "Package manager" }
         else if (eql(id, "system.controls")) .{ .argv = &.{"/usr/bin/dinxpanel"}, .label = "Control center" }
         else null;

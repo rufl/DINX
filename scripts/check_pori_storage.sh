@@ -35,7 +35,7 @@ for path in \
   require_file "$path"
 done
 
-for package in file-roller gparted pcmanfm-qt pori; do
+for package in lxqt-archiver gparted pcmanfm-qt pori; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -82,11 +82,11 @@ done
 for required in \
   '  usr/bin/pori' \
   '  usr/local/libexec/pori-mount-service' \
-  '  usr/bin/file-roller' \
+  '  usr/bin/lxqt-archiver' \
   '  usr/bin/gparted' \
   '  usr/bin/pcmanfm-qt' \
   '  usr/share/applications/com.pori.app.desktop' \
-  '  usr/share/applications/org.gnome.FileRoller.desktop' \
+  '  usr/share/applications/lxqt-archiver.desktop' \
   '  usr/share/applications/gparted.desktop'; do
   grep -Fqx "$required" "$iso_check" || fail "ISO contract is missing: $required"
 done
@@ -138,4 +138,4 @@ grep -Fq 'scripts/smoke_pori_zig.sh' "$workflow" || fail 'workflow does not run 
 grep -Fq 'scripts/check_pori_storage.sh' "$workflow" || fail 'workflow does not run the Pori storage contract'
 grep -Fq 'ntfs3\.ko' "$iso_check" || fail 'ISO contract does not require the kernel ntfs3 module'
 
-printf 'pori_storage_contract pori=true pcmanfm_qt=true dinit=true udisks2_backend=true archive_tool=file-roller partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 kwm_zig=0.16.0\n'
+printf 'pori_storage_contract pori=true pcmanfm_qt=true dinit=true udisks2_backend=true archive_tool=lxqt-archiver partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 kwm_zig=0.16.0\n'

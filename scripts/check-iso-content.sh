@@ -331,7 +331,7 @@ required_paths=(
   usr/share/applications/octopi.desktop
   usr/bin/pori
   usr/local/libexec/pori-mount-service
-  usr/bin/file-roller
+  usr/bin/lxqt-archiver
   usr/bin/gparted
   usr/share/polkit-1/actions/org.gnome.gparted.policy
   usr/bin/shikane
@@ -351,7 +351,7 @@ required_paths=(
   usr/share/kio/servicemenus/deettyhere.desktop
   usr/lib/ssh/sftp-server
   usr/bin/nvtop
-  usr/bin/pwvucontrol
+  usr/bin/pavucontrol-qt
   usr/bin/blueman-manager
   usr/bin/bluetoothctl
   usr/bin/upower
@@ -367,7 +367,7 @@ required_paths=(
   usr/bin/swayimg
   usr/bin/haruna
   usr/bin/g4music
-  usr/bin/galculator
+  usr/bin/qalculate-qt
   usr/bin/paru
   usr/bin/checkupdates
   usr/lib/firmware/amdgpu/cyan_skillfish2_pfp.bin.zst
@@ -386,7 +386,7 @@ required_paths=(
   usr/share/applications/org.kde.haruna.desktop
   usr/share/licenses/haruna/LICENSE
   usr/share/applications/com.github.neithern.g4music.desktop
-  usr/share/applications/galculator.desktop
+  usr/share/applications/qalculate-qt.desktop
   usr/share/licenses/gapless/COPYING
   usr/share/dbus-1/services/com.github.neithern.g4music.service
   usr/share/glib-2.0/schemas/com.github.neithern.g4music.gschema.xml
@@ -402,7 +402,7 @@ required_paths=(
   usr/bin/wl-copy
   usr/bin/wl-paste
   usr/lib/bluetooth/bluetoothd
-  usr/share/applications/com.saivert.pwvucontrol.desktop
+  usr/share/applications/pavucontrol-qt.desktop
   usr/lib/libghostty-vt.so.0
   usr/include/ghostty/vt.h
   usr/share/licenses/ghostty-vt-runtime/LICENSE
@@ -449,10 +449,10 @@ required_paths=(
   usr/bin/swaylock
   usr/bin/wlopm
   usr/share/applications/com.pori.app.desktop
-  usr/share/applications/org.gnome.FileRoller.desktop
-  usr/local/share/applications/org.gnome.FileRoller.desktop
+  usr/share/applications/lxqt-archiver.desktop
+  usr/local/share/applications/lxqt-archiver.desktop
   usr/local/share/applications/pcmanfm-qt.desktop
-  usr/local/share/applications/galculator.desktop
+  usr/local/share/applications/qalculate-qt.desktop
   usr/local/share/applications/gparted.desktop
   usr/local/share/applications/swayimg.desktop
   usr/local/share/applications/com.github.neithern.g4music.desktop
@@ -460,7 +460,7 @@ required_paths=(
   usr/local/share/applications/blueman-manager.desktop
   usr/local/libexec/dinx-bluetooth-manager
   usr/local/share/applications/nm-connection-editor.desktop
-  usr/local/share/applications/com.saivert.pwvucontrol.desktop
+  usr/local/share/applications/pavucontrol-qt.desktop
   usr/local/share/applications/btop.desktop
   usr/local/share/applications/nvtop.desktop
   usr/local/share/applications/mimeinfo.cache
@@ -1052,7 +1052,7 @@ fi
 grep -Fq '/usr/share/applications/swayimg.desktop' <<<"$manifest" || fail 'Swayimg desktop entry is not in the ISO payload'
 grep -Fq 'org.kde.haruna.desktop' <<<"$manifest" || fail 'Haruna desktop entry is not in the ISO payload'
 grep -Fq 'com.github.neithern.g4music.desktop' <<<"$manifest" || fail 'Gapless desktop entry is not in the ISO payload'
-grep -Fq 'galculator.desktop' <<<"$manifest" || fail 'Galculator desktop entry is not in the ISO payload'
+grep -Fq 'qalculate-qt.desktop' <<<"$manifest" || fail 'Galculator desktop entry is not in the ISO payload'
 grep -Fq '/usr/share/applications/pcmanfm-qt.desktop' <<<"$manifest" || fail 'PCManFM-Qt desktop entry is not in the ISO payload'
 redbean_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/bin/redbean)
 grep -Fq 'exec quickshell -p /usr/share/redbean/shell.qml "$@"' <<<"$redbean_launcher" \
@@ -1245,7 +1245,7 @@ gapless_dbus=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr
 grep -Fq 'Name=com.github.neithern.g4music' <<<"$gapless_dbus" || fail 'Gapless D-Bus activation name is missing'
 grep -Fq 'Exec=/usr/bin/g4music --gapplication-service' <<<"$gapless_dbus" || fail 'Gapless D-Bus activation command is missing'
 for archive_mime in application/zip application/x-7z-compressed application/vnd.rar application/x-tar application/gzip application/x-bzip2 application/x-xz application/zstd; do
-  grep -Fq "$archive_mime=org.gnome.FileRoller.desktop;" <<<"$mimeapps_config" || fail "File Roller is not the default archive handler for $archive_mime"
+  grep -Fq "$archive_mime=lxqt-archiver.desktop;" <<<"$mimeapps_config" || fail "File Roller is not the default archive handler for $archive_mime"
 done
 
 # Artix desktop packages may ship inert compatibility unit files; reject the init/runtime itself.
@@ -1499,7 +1499,7 @@ grep -Fq 'Exec=dinxpanel' <<<"$dinxpanel_desktop" || fail 'DINXPanel desktop lau
 grep -Fq 'Icon=org.dinx.DinxPanel' <<<"$dinxpanel_desktop" || fail 'DINXPanel desktop icon contract is missing'
 grep -Fq 'Name=Control Center' <<<"$dinxpanel_desktop" || fail 'DINXPanel English desktop name is missing'
 grep -Fq 'Name[pt_BR]=Central de Controle' <<<"$dinxpanel_desktop" || fail 'DINXPanel Portuguese desktop name is missing'
-file_roller_override=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/org.gnome.FileRoller.desktop)
+file_roller_override=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/lxqt-archiver.desktop)
 grep -Fq 'Name[pt_BR]=Descompactador' <<<"$file_roller_override" || fail 'File Roller Portuguese desktop name is missing'
 grep -Fq 'Name=Archive Manager' <<<"$file_roller_override" || fail 'File Roller English desktop name is missing'
 tuxmanager_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/io.github.benapetr.TuxManager.desktop)
@@ -1518,15 +1518,15 @@ while IFS='|' read -r path english portuguese command; do
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'
 usr/local/share/applications/pcmanfm-qt.desktop|File Manager|Gerenciador de Arquivos|pcmanfm-qt %U
-usr/local/share/applications/galculator.desktop|Calculator|Calculadora|galculator
+usr/local/share/applications/qalculate-qt.desktop|Calculator|Calculadora|qalculate-qt
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
 usr/local/share/applications/swayimg.desktop|Image Viewer|Visualizador de Imagens|swayimg %F
 usr/local/share/applications/com.github.neithern.g4music.desktop|Music Player|Tocador de Música|g4music %U
 usr/local/share/applications/org.kde.haruna.desktop|Media Player|Tocador de Mídia|haruna %U
 usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/local/libexec/dinx-bluetooth-manager
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor
-usr/local/share/applications/com.saivert.pwvucontrol.desktop|Audio Control|Ajustes de Áudio|pwvucontrol
-usr/local/share/applications/org.gnome.FileRoller.desktop|Archive Manager|Descompactador|file-roller %U
+usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt
+usr/local/share/applications/lxqt-archiver.desktop|Archive Manager|Descompactador|lxqt-archiver %U
 usr/share/applications/network.cycles.wdisplays.desktop|Display Settings|Ajustes de Tela|dinx-wdisplays
 usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
 EOF
@@ -1534,7 +1534,7 @@ swayimg_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" 
 grep -Fqx 'NoDisplay=true' <<<"$swayimg_desktop" || fail 'Swayimg is unexpectedly exposed in the app menu'
 file_roller_mime_cache=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/mimeinfo.cache)
 for mime in application/zip application/x-7z-compressed application/vnd.rar application/x-rar application/x-tar application/gzip application/x-gzip application/x-bzip2 application/x-xz application/zstd; do
-  grep -Fqx "$mime=org.gnome.FileRoller.desktop;" <<<"$file_roller_mime_cache" || fail "File Roller MIME cache is missing $mime"
+  grep -Fqx "$mime=lxqt-archiver.desktop;" <<<"$file_roller_mime_cache" || fail "File Roller MIME cache is missing $mime"
 done
 if grep -E '/var/lib/pacman/local/zls-[^/]*/' <<<"$manifest"; then
   fail 'optional ZLS package metadata is present in the generic ISO'

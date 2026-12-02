@@ -47,10 +47,10 @@ rootfs:
     - exfatprogs
     - ffmpeg
     - fish
-    - file-roller
+    - lxqt-archiver
     - flatpak
     - fuse2
-    - galculator
+    - qalculate-qt
     - gparted
     - pixelorama
     - libdecor
@@ -136,7 +136,7 @@ rootfs:
     - pacman-contrib
     - paru
     - pciutils
-    - pwvucontrol
+    - pavucontrol-qt
     - rsync
     - gapless
     - audionaut

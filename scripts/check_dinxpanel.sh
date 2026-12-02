@@ -25,7 +25,7 @@ for path in "$pkgbuild" "$frontend" "$optional_packages" "$kernels" "$desktop" "
 done
 
 grep -Fqx 'pkgname=dinxpanel' "$pkgbuild" || fail 'PKGBUILD package name is not dinxpanel'
-grep -Fq 'depends=(gtk4 libadwaita dinitui pacman deetty nano inxi nm-connection-editor blueman pwvucontrol qt6ct firewalld firewall-config firewalld-dinit brightnessctl swaylock wdisplays tuxmanager pcmanfm-qt pori gparted file-roller networkmanager pipewire usbutils upower elogind)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
+grep -Fq 'depends=(gtk4 libadwaita dinitui pacman deetty nano inxi nm-connection-editor blueman pavucontrol-qt qt6ct firewalld firewall-config firewalld-dinit brightnessctl swaylock wdisplays tuxmanager pcmanfm-qt pori gparted lxqt-archiver networkmanager pipewire usbutils upower elogind)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
 grep -Fq 'zig_target_flags=(-Dcpu=baseline)' "$pkgbuild" \
   || fail 'DINXPanel build target must be generic x86_64 GNU/Linux'
 grep -Fq 'zig build "${zig_target_flags[@]}" -Doptimize=ReleaseSafe' "$pkgbuild" \
@@ -87,7 +87,7 @@ for direct_call in \
   'launch(&.{"pcmanfm-qt"})' \
   'launch(&.{"pori"})' \
   'launch(&.{"gparted"})' \
-  'launch(&.{"file-roller"})'; do
+  'launch(&.{"lxqt-archiver"})'; do
   grep -Fq "$direct_call" "$frontend" || fail "system tool action is missing: $direct_call"
 done
 grep -Fq 'requestPowerAction' "$frontend" || fail 'power actions do not use the confirmation flow'

@@ -17,6 +17,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - shikane' "$root/distro/iso/iso-profiles/dinx/profile.yaml"; then
+  printf 'dinx_display_persistence_contract disabled=true provider=rediwm\n'
+  exit 0
+fi
+
 for path in "$saver" "$launcher" "$seed" "$desktop" "$iso_check" "$workflow" \
   "$dinxpanel_source" "$smoke" "$supervisor"; do
   [[ -r "$path" ]] || fail "missing $path"

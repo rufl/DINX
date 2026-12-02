@@ -25,7 +25,7 @@ require_file() {
 
 for path in \
   "$profile" "$common" "$groups" "$mimeapps" "$iso_check" "$workflow" "$builder" "$calamares_check" \
-  "$package_updates" "$pcmanfm_override" \
+  "$package_updates" \
   "$pori_dir/PKGBUILD" "$pori_dir/source.env" \
   "$pori_dir/units-dinit.zig" "$pori_dir/privops-dinit.zig" \
   "$pori_dir/pori-dinit.patch" "$pori_dir/pori-memory.patch" \
@@ -35,18 +35,15 @@ for path in \
   require_file "$path"
 done
 
-for package in lxqt-archiver gparted pcmanfm-qt pori; do
+for package in lxqt-archiver gparted pori; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
 grep -Fqx '  - linux' "$common" || fail 'common profile no longer installs the kernel ntfs3 driver'
 
-grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$mimeapps" \
-  || fail 'PCManFM-Qt is not the default directory handler'
-grep -Fqx 'Exec=pcmanfm-qt %U' "$pcmanfm_override" || fail 'PCManFM-Qt desktop override command is incorrect'
-grep -Fqx 'TryExec=pcmanfm-qt' "$pcmanfm_override" \
-  || fail 'PCManFM-Qt desktop override prerequisite is incorrect'
+grep -Fqx 'inode/directory=rediwm-files.desktop;' "$mimeapps" \
+  || fail 'RediWM Files is not the default directory handler'
 
 for removed in gvfs gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto pcmanfm; do
   if grep -Fqx "    - $removed" "$profile"; then
@@ -84,7 +81,6 @@ for required in \
   '  usr/local/libexec/pori-mount-service' \
   '  usr/bin/lxqt-archiver' \
   '  usr/bin/gparted' \
-  '  usr/bin/pcmanfm-qt' \
   '  usr/share/applications/com.pori.app.desktop' \
   '  usr/share/applications/lxqt-archiver.desktop' \
   '  usr/share/applications/gparted.desktop'; do

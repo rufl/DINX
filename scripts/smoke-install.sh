@@ -241,22 +241,19 @@ printf 'smoke-install: root UUID=%s\n' "$root_uuid"
 printf 'smoke-install: checking installed runtime payload before boot\n'
 mkdir -p "$target_dir/var/lib/dinx"
 [[ -d "$target_dir/var/lib/pacman/local" ]] || fail 'installed pacman database is missing'
-chroot "$target_dir" /usr/bin/pacman -Q dinit dinitui dinxpanel redbean quickshell dinx-greeter dinx-first-run octopi pcmanfm-qt tuxmanager \
+chroot "$target_dir" /usr/bin/pacman -Q dinit rediwm dinx-greeter dinx-first-run octopi tuxmanager \
   >/dev/null 2>&1 || fail 'installed core packages are missing'
 for retired in morghulis pcmanfm mission-center; do
   if chroot "$target_dir" /usr/bin/pacman -Q "$retired" >/dev/null 2>&1; then
     fail "retired desktop package remains installed: $retired"
   fi
 done
-[[ -x "$target_dir/usr/bin/redbean" ]] || fail 'installed Redbean launcher is missing'
+[[ -x "$target_dir/usr/local/bin/rediwm" ]] || fail 'installed RediWM binary is missing'
 [[ -x "$target_dir/usr/bin/dinx-greeter" ]] || fail 'installed DINX Greeter binary is missing'
-[[ -r "$target_dir/usr/share/redbean/shell.qml" ]] || fail 'installed Redbean Quickshell UI is missing'
-[[ -r "$target_dir/usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop" ]] \
-  || fail 'installed Redbean session desktop entry is missing'
-[[ -r "$target_dir/usr/share/applications/pcmanfm-qt.desktop" ]] \
-  || fail 'installed PCManFM-Qt desktop entry is missing'
+[[ -r "$target_dir/usr/share/wayland-sessions/dinx-rediwm.desktop" ]] \
+  || fail 'installed RediWM session desktop entry is missing'
 printf 'smoke-install: checking installed runtime libraries\n'
-for binary in /usr/bin/dinitui /usr/bin/dinxpanel /usr/bin/redbeanctl /usr/bin/quickshell /usr/bin/dinx-greeter /usr/bin/pcmanfm-qt /usr/bin/tux-manager /usr/bin/dinx-first-run /usr/bin/octopi; do
+for binary in /usr/local/bin/rediwm /usr/bin/dinx-greeter /usr/bin/tux-manager /usr/bin/dinx-first-run /usr/bin/octopi; do
   [[ -x "$target_dir$binary" ]] || fail "installed binary is missing: ${binary##*/}"
   ldd_output=$(chroot "$target_dir" /usr/bin/ldd "$binary" 2>&1) \
     || fail "installed library check failed: ${binary##*/}"

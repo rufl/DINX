@@ -29,7 +29,7 @@ const SessionEntry = struct {
 
 var g_allocator: std.mem.Allocator = undefined;
 var g_socket_path: []const u8 = "";
-var g_fallback_cmd: []const u8 = "/usr/local/libexec/dinx-river-session";
+var g_fallback_cmd: []const u8 = "/usr/local/libexec/dinx-rediwm-session";
 var g_sessions: [max_sessions]SessionEntry = undefined;
 var g_session_count: usize = 0;
 
@@ -308,21 +308,21 @@ fn loadSessions(io: std.Io) void {
     }
 }
 
-fn isPrimaryRedbeanSession(s: SessionEntry) bool {
-    return std.mem.indexOf(u8, s.exec, "dinx-river-session") != null or
-        std.mem.indexOf(u8, s.name, "Redbean") != null;
+fn isPrimarySession(s: SessionEntry) bool {
+    return std.mem.indexOf(u8, s.exec, "dinx-rediwm-session") != null or
+        std.mem.indexOf(u8, s.name, "RediWM") != null;
 }
 
 fn sessionBefore(a: SessionEntry, b: SessionEntry) bool {
-    const a_primary = isPrimaryRedbeanSession(a);
-    const b_primary = isPrimaryRedbeanSession(b);
+    const a_primary = isPrimarySession(a);
+    const b_primary = isPrimarySession(b);
     if (a_primary != b_primary) return a_primary;
     return std.mem.lessThan(u8, a.name, b.name);
 }
 
 fn addFallbackSession() void {
     g_sessions[0] = .{
-        .name = "River + KWM + Redbean (DINX)",
+        .name = "RediWM (DINX)",
         .exec = g_fallback_cmd,
     };
     g_session_count = 1;

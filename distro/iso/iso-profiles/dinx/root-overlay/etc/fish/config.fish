@@ -2,7 +2,7 @@
 set -gx SHELL /bin/fish
 
 if not set -q TERMINAL
-    set -gx TERMINAL deetty
+    set -gx TERMINAL qhostty
 end
 if not set -q EDITOR
     set -gx EDITOR dintor

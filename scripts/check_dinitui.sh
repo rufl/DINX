@@ -21,6 +21,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - dinitui' "$profile"; then
+  printf 'dinitui_contract disabled=true\n'
+  exit 0
+fi
+
 for path in "$pkgbuild" "$backend" "$gpu" "$profiles" "$frontend" "$profile_conf" "$desktop" \
   "$readme" "$profile" "$workflow" "$qualification"; do
   [[ -r "$path" ]] || fail "missing $path"

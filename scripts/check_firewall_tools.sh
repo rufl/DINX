@@ -47,10 +47,12 @@ fi
 if grep -Eq 'portmaster|libayatana-appindicator' "$profile" "$groups" "$common" "$builder" "$panel_pkg" "$panel_src"; then
   fail 'Portmaster or an exclusive runtime dependency remains in the active ISO inputs'
 fi
-grep -Fq 'build_package dinxpanel' "$builder" || fail 'ISO builder does not build DINXPanel'
-grep -Fq 'firewalld firewall-config firewalld-dinit' "$panel_pkg" || fail 'DINXPanel does not require Firewalld, its GUI and Dinit service'
-grep -Fq 'Manage network access with Firewalld' "$panel_src" || fail 'DINXPanel firewall action is not labeled for Firewalld'
-grep -Fq 'launch(&.{"firewall-config"})' "$panel_src" || fail 'DINXPanel does not launch firewall-config'
+if grep -Fqx '    - dinxpanel' "$profile"; then
+  grep -Fq 'build_package dinxpanel' "$builder" || fail 'ISO builder does not build DINXPanel'
+  grep -Fq 'firewalld firewall-config firewalld-dinit' "$panel_pkg" || fail 'DINXPanel does not require Firewalld, its GUI and Dinit service'
+  grep -Fq 'Manage network access with Firewalld' "$panel_src" || fail 'DINXPanel firewall action is not labeled for Firewalld'
+  grep -Fq 'launch(&.{"firewall-config"})' "$panel_src" || fail 'DINXPanel does not launch firewall-config'
+fi
 
 for required_path in \
   'usr/bin/firewalld' \

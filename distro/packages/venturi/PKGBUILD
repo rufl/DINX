@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${VENTURI_SOURCE_URL:?missing VENTURI_SOURCE_URL}"
 : "${VENTURI_SOURCE_SHA256:?missing VENTURI_SOURCE_SHA256}"
 pkgver="${VENTURI_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Linux-first, performance oriented minimal video editor"
 arch=('x86_64')
 url='https://venturivideo.github.io/Venturi/'
@@ -30,6 +30,8 @@ sha256sums=(
 package() {
   bash "$startdir/../../../scripts/lib/repack-appimage.sh" \
     "$srcdir/Venturi-${pkgver}-x86_64.AppImage" "$pkgdir/opt/venturi" --strip --trim-locales
+  chmod -R a+rX "$pkgdir/opt/venturi"
+  [[ -f "$pkgdir/opt/venturi/AppRun" ]] && chmod 0755 "$pkgdir/opt/venturi/AppRun"
   install -Dm755 "$srcdir/venturi" "$pkgdir/usr/bin/venturi"
   install -Dm644 "$srcdir/venturi.desktop" "$pkgdir/usr/share/applications/venturi.desktop"
 }

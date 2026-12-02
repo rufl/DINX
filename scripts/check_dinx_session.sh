@@ -60,6 +60,23 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - rediwm' "$profile"; then
+  rediwm_session="$overlay/usr/local/libexec/dinx-rediwm-session"
+  rediwm_entry="$session_dir/dinx-rediwm.desktop"
+  live_rediwm_entry="$live_overlay/usr/share/wayland-sessions/dinx-rediwm.desktop"
+  for path in "$profile" "$greetd_config" "$tmpfiles" "$rediwm_session" "$rediwm_entry" "$live_rediwm_entry" \
+    "$desktop_approval" "$palette_seed" "$desktop_installer" "$theme_sync" "$theme_set" "$installer" "$directory_defaults" \
+    "$shell_profile" "$fish_config" "$useradd_defaults" "$users_conf" "$graphics_helper" "$graphics_environment" \
+    "$gtk3_system" "$gtk3_skel" "$gtk4_system" "$gtk4_skel" "$qemu_session_checker" "$iso_smoke" "$install_smoke"; do
+    [[ -r "$path" ]] || fail "missing $path"
+  done
+  sh -n "$rediwm_session" "$theme_sync" "$theme_set" "$installer" "$desktop_approval" || fail 'RediWM session helper has invalid shell syntax'
+  grep -Fqx 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' "$rediwm_entry" || fail 'RediWM session Exec is incorrect'
+  grep -Fqx 'inode/directory=rediwm-files.desktop;' "$directory_defaults" || fail 'RediWM Files is not the default directory handler'
+  printf 'dinx_session_contract session=rediwm=true greeter=dinx-greeter=true autologin=false x11=false uwsm=false\n'
+  exit 0
+fi
+
 for path in \
   "$profile" "$greetd_config" "$tmpfiles" "$kwm_config" \
   "$river_session" "$river_init" "$supervisor" "$logout" \

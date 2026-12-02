@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=waveedit
 pkgver=0.10.1
-pkgrel=1
+pkgrel=2
 pkgdesc='WaveEdit audio editor'
 arch=('x86_64')
 url='https://github.com/themightyzq/WaveEdit'
 license=('GPL-3.0-or-later')
-depends=('glibc' 'gtk3' 'alsa-lib')
+depends=('glibc' 'gtk3' 'alsa-lib' 'soundtouch')
 options=('!strip' '!debug')
 source=("WaveEdit-${pkgver}-Linux-x64.tar.gz::https://github.com/themightyzq/WaveEdit/releases/download/v${pkgver}/WaveEdit-Linux-x64.tar.gz")
 sha256sums=('4ff44414b20c70f626180061e55f057e7162cb0e5ac11d511c9a08d5a1f4dc3b')

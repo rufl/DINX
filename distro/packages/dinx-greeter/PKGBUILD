@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=dinx-greeter
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Native Zig and Qt6/LayerShellQt Wayland greeter for greetd on DINX Linux'
 arch=(x86_64)
 url='https://github.com/rufl/DINX'

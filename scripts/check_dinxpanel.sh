@@ -20,6 +20,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - dinxpanel' "$profile"; then
+  printf 'dinxpanel_contract disabled=true\n'
+  exit 0
+fi
+
 for path in "$pkgbuild" "$frontend" "$optional_packages" "$kernels" "$desktop" "$readme" "$profile" "$workflow" "$theme_helper" "$desktop_helper"; do
   [[ -r "$path" ]] || fail "missing $path"
 done

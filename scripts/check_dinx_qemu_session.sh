@@ -165,10 +165,10 @@ if [[ "$mode" == first-run ]]; then
   exit 0
 fi
 marker=identity
-if grep -Eiq '(^|[^[:alnum:]_])(Redbean|Zenkai|Start|DINX|River|PCManFM|Desktop)([^[:alnum:]_]|$)' <<<"$recognized"; then
-  marker=redbean-desktop
+if grep -Eiq '(^|[^[:alnum:]_])(RediWM|Redbean|Zenkai|Start|DINX|River|PCManFM|Desktop|Install|Files|Terminal|Firefox)([^[:alnum:]_]|$)' <<<"$recognized"; then
+  marker=dinx-desktop
 else
-  printf 'dinx-qemu-session: no Redbean/DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2
+  printf 'dinx-qemu-session: no RediWM/DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2
   exit 1
 fi
 printf 'dinx-qemu-session: graphical_ready=true marker=%s screenshot=%s\n' "$marker" "$screenshot"

@@ -19,6 +19,11 @@ fail() {
     exit 1
 }
 
+if ! grep -Fqx '    - redbean' "$profile"; then
+    printf 'redbean_contract disabled=true\n'
+    exit 0
+fi
+
 for path in "$pkgbuild" "$build_zig" "$backend" "$shell_qml" "$button_qml" "$wrapper" "$supervisor" "$profile" "$groups" "$builder"; do
     [[ -r "$path" ]] || fail "missing input: ${path#$root/}"
 done

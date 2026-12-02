@@ -42,10 +42,10 @@ sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syn
 grep -Fqx 'Name=Display Settings' "$display_launcher" || fail 'Display launcher English name is incorrect'
 grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher does not use the persistence wrapper'
 
-for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gapless gparted haruna flatpak paint-software pixelorama patchy pori shikane udisks2 udisks2-btrfs wdisplays firefox papirus-icon-theme tuxmanager; do
+for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gapless gparted haruna flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in pcmanfm-qt octopi pacman-contrib libdecor redbean quickshell; do
+for package in octopi pacman-contrib libdecor rediwm; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -114,23 +114,13 @@ done
 if grep -Fqx '    - eurooffice' "$profile"; then
   grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
 fi
-grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$mimeapps" || fail 'PCManFM-Qt is not the default directory handler'
+grep -Fqx 'inode/directory=rediwm-files.desktop;' "$mimeapps" || fail 'RediWM Files is not the default directory handler'
 if grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps"; then
   fail 'retired GTK PCManFM remains the default directory handler'
 fi
 if grep -Fq 'org.aqueous.Phyto.desktop' "$mimeapps"; then
   fail 'MIME defaults retain the retired Phyto directory handler'
 fi
-[[ -r "$pcmanfm_override" ]] || fail 'the PCManFM-Qt file manager desktop override is missing'
-grep -Fqx 'Exec=pcmanfm-qt %U' "$pcmanfm_override" || fail 'the PCManFM-Qt desktop override command is incorrect'
-grep -Fqx 'TryExec=pcmanfm-qt' "$pcmanfm_override" || fail 'the PCManFM-Qt desktop override prerequisite is incorrect'
-if grep -Eq '^(Hidden|NoDisplay)=true$' "$pcmanfm_override"; then
-  fail 'the PCManFM-Qt desktop override is hidden'
-fi
-grep -Fq 'start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor" \
-  || fail 'the DINX session supervisor does not require the PCManFM-Qt desktop surface'
-grep -Fq 'exec pcmanfm-qt --desktop --profile=dinx' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-pcmanfm-desktop" \
-  || fail 'the desktop surface does not start PCManFM-Qt'
 if grep -Fq 'floorp.desktop\|onlyoffice.desktop' "$mimeapps"; then
   fail 'MIME defaults retain a retired browser or office desktop entry'
 fi
@@ -366,6 +356,6 @@ grep -Fq 'theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not persist the dark Office theme'
 grep -Fq -- '--theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not pass the dark theme to DesktopEditors'
-printf 'desktop_packages_contract pcmanfm_qt=true redbean=true quickshell=true=true blender=true audionaut=true octopi=true pacman-contrib=true directory_handler=pcmanfm-qt.desktop retired_appimage=false\n'
+printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=rediwm-files.desktop retired_appimage=false\n'
 
 

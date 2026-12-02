@@ -434,24 +434,6 @@ trap finish EXIT
                   declare -f build_package; } | sha256sum
               )
               package_cache_recipe_sha256=${package_cache_recipe_sha256%% *}
-              build_package ghostty-vt-runtime
-              ghostty_vt_package=$(find "$package_repo" -maxdepth 1 -type f -name 'ghostty-vt-runtime-*.pkg.tar.zst' -print -quit)
-              [[ -n "$ghostty_vt_package" ]]
-              pacman -Rdd --noconfirm ghostty
-              pacman_install_local "$ghostty_vt_package"
-              scripts/check_ghostty_vt_runtime.sh "$ghostty_vt_package"
-              source /workspace/distro/packages/deetty/source.env
-              [[ -n "$DEETTY_VERSION" ]]
-              icon_svg=/tmp/dinx-dintor-icon.svg
-              icon_png=/usr/share/icons/hicolor/128x128/apps/org.dinx.Dintor.png
-              tar -xOf \
-                "/workspace/distro/packages/deetty/deetty-${DEETTY_VERSION}.tar.gz" \
-                "deetty-${DEETTY_VERSION}/resources/com.deetty.NoctEd.svg" \
-                > "$icon_svg"
-              mkdir -p "$(dirname "$icon_png")"
-              rsvg-convert -w 128 -h 128 -o "$icon_png" "$icon_svg"
-              gtk-update-icon-cache -f /usr/share/icons/hicolor
-              rm -f "$icon_svg"
               # Artix btop ships file capabilities. The disposable builder's restricted makepkg
               # environment rejects that executable; the ISO installs its own btop package.
               btop_path=$(command -v btop)
@@ -463,37 +445,25 @@ trap finish EXIT
                 printf 'build-iso-container: could not clear builder btop file capabilities: %s\n' "$btop_path" >&2
                 exit 1
               }
-              build_package deetty
-              pacman_install_local "$package_repo"/deetty-*.pkg.tar.zst
               build_package paru
-              build_package dinitui
-              pacman_install_local "$package_repo"/dinitui-*.pkg.tar.zst
-              DINITUI_BIN=/usr/bin/dinitui scripts/dinitui_dinit_qualification.sh
               build_package calamares
               pacman_install_local "$package_repo"/calamares-*.pkg.tar.zst
               if pacman -Qq plasma-integration >/dev/null 2>&1; then
                 pacman -Rns --noconfirm plasma-integration
               fi
               scripts/smoke_calamares_startup.sh
-              build_package shikane
-              pacman_install_local "$package_repo"/shikane-*.pkg.tar.zst
-              pacman_sync_install wdisplays qt6ct
+              pacman_sync_install qt6ct qt6-wayland
               build_package kwm
               build_package kwim
               pacman_install_local \
                 "$package_repo"/kwm-*.pkg.tar.zst \
                 "$package_repo"/kwim-*.pkg.tar.zst
-              # Redbean is a Zig backend plus a Quickshell Qt6 layer-shell UI.
-              # Explicit dependencies are required because makepkg runs --nodeps.
-              pacman_sync_install quickshell pcmanfm-qt qt6-declarative qt6-wayland
-              build_package redbean
               build_package ibis-office
               build_package beemodel
               build_package rapidraw
               build_package oxybrush
               build_package waveedit
               build_package dinx-greeter
-              pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
               # explicitly because makepkg runs --nodeps.
               pacman_sync_install \
@@ -536,8 +506,6 @@ trap finish EXIT
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori
               pacman_install_local "$package_repo"/pori-*.pkg.tar.zst
-              build_package dinxpanel
-              pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good
               build_package dinx-noto-latin
               build_package dinx-gtk-themes

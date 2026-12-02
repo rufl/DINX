@@ -14,6 +14,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - ghostty-vt-runtime' "$profile"; then
+  printf 'ghostty_vt_runtime_contract disabled=true\n'
+  exit 0
+fi
+
 for path in "$pkgbuild" "$profile" "$groups" "$workflow" "$builder" "$builder_packages"; do
   [[ -r "$path" ]] || fail "missing ${path#$root/}"
 done

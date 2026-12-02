@@ -191,6 +191,7 @@ fn categoryToken(label: []const u8) ?[]const u8 {
     if (eql(label, "Internet")) return "Network";
     if (eql(label, "Office")) return "Office";
     if (eql(label, "Graphics")) return "Graphics";
+    if (eql(label, "Media")) return "AudioVideo";
     if (eql(label, "System")) return "System";
     if (eql(label, "Utilities")) return "Utility";
     return null;

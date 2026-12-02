@@ -85,7 +85,7 @@ ShellRoot {
         }
     }
     readonly property int panelHeight: 52
-    readonly property var categories: ["All apps", "Internet", "Office", "Graphics", "System", "Utilities"]
+    readonly property var categories: ["All apps", "Internet", "Office", "Graphics", "Media", "System", "Utilities"]
     readonly property var commands: ({
         "lock": "session.lock", "logout": "session.logout", "shutdown": "session.shutdown",
         "restart": "session.restart", "volume up": "audio.volume_up",
@@ -323,7 +323,7 @@ ShellRoot {
             root.snapshotQuery = root.query
             root.snapshotCategory = root.mode === "flow" ? "All apps" : root.category
             snapshotProcess.exec(["/usr/bin/redbeanctl", "snapshot", root.snapshotQuery,
-                                  root.snapshotCategory, root.mode === "flow" ? "24" : "18"])
+                                  root.snapshotCategory, "200"])
         }
     }
     Timer {
@@ -1787,64 +1787,89 @@ ShellRoot {
                     }
                 }
 
-                ListView {
+                GridView {
                     id: resultList
+                    property var hoveredEntry: null
                     visible: !root.clipboardMode
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: openQueryBtn.visible ? openQueryBtn.bottom : (menu.windowsMode ? categoryBar.bottom : searchBox.bottom)
-                    anchors.bottom: menu.windowsMode ? searchBox.top : parent.bottom
+                    anchors.bottom: menuTooltipBar.top
                     anchors.topMargin: 8
-                    anchors.bottomMargin: menu.windowsMode ? 8 : 44
+                    anchors.bottomMargin: 6
                     clip: true
-                    spacing: 2
+                    cellWidth: 64
+                    cellHeight: 64
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.results
                     currentIndex: root.selectedIndex
-                    onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
-                    delegate: Rectangle {
+                    onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
+                    delegate: Item {
                         required property var modelData
                         required property int index
                         readonly property var entry: modelData
-                        width: ListView.view.width
-                        height: 46
-                        radius: 8
-                        color: index === root.selectedIndex ? "#294641" : (rowMouse.containsMouse ? "#22343a" : "transparent")
-                        border.width: index === root.selectedIndex ? 1 : 0
-                        border.color: "#55ada1"
-                        MouseArea {
-                            id: rowMouse
+                        width: resultList.cellWidth
+                        height: resultList.cellHeight
+
+                        Rectangle {
                             anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.openResult(entry)
-                        }
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 6
-                            spacing: 10
+                            anchors.margins: 4
+                            radius: root.roundedCorners ? 10 : 2
+                            color: index === root.selectedIndex ? "#294641" : (tileMouse.containsMouse ? "#22343a" : "transparent")
+                            border.width: index === root.selectedIndex || tileMouse.containsMouse ? 1 : 0
+                            border.color: index === root.selectedIndex ? "#55ada1" : "#37525a"
+
                             Image {
-                                Layout.preferredWidth: 28
-                                Layout.preferredHeight: 28
-                                sourceSize.width: 28
-                                sourceSize.height: 28
+                                anchors.centerIn: parent
+                                width: 38
+                                height: 38
+                                sourceSize.width: 48
+                                sourceSize.height: 48
                                 source: Quickshell.iconPath(entry.icon || (entry.kind === "file" ? "text-x-generic" : "application-x-executable"), "application-x-executable")
                                 fillMode: Image.PreserveAspectFit
+                                smooth: true
                             }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 0
-                                Text { text: entry.name || entry.id; color: "#f2f8f5"; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
-                                Text { text: entry.description || ""; color: "#a9bfbb"; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true; visible: text.length > 0 }
+
+                            MouseArea {
+                                id: tileMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: resultList.hoveredEntry = entry
+                                onExited: if (resultList.hoveredEntry === entry) resultList.hoveredEntry = null
+                                onClicked: function(mouse) {
+                                    if (mouse.button === Qt.RightButton && entry.kind === "app") {
+                                        root.togglePin(entry.id)
+                                    } else {
+                                        root.openResult(entry)
+                                    }
+                                }
                             }
-                            RedbeanButton {
-                                visible: entry.kind === "app" && (rowMouse.containsMouse || entry.pinned)
-                                compact: true
-                                flat: true
-                                iconName: entry.pinned ? "starred-symbolic" : "non-starred-symbolic"
-                                accessibleName: entry.pinned ? "Unpin" : "Pin"
-                                onTriggered: root.togglePin(entry.id)
+
+                            // Subtle pin indicator on hover or when pinned
+                            Rectangle {
+                                visible: entry.kind === "app" && (tileMouse.containsMouse || entry.pinned)
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.margins: 2
+                                width: 16
+                                height: 16
+                                radius: 8
+                                color: entry.pinned ? "#294641" : "#18262c"
+                                border.width: 1
+                                border.color: entry.pinned ? "#69cfc1" : "#37525a"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: entry.pinned ? "★" : "☆"
+                                    color: entry.pinned ? "#69cfc1" : "#9fb6b2"
+                                    font.pixelSize: 10
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.togglePin(entry.id)
+                                }
                             }
                         }
                     }
@@ -1854,6 +1879,38 @@ ShellRoot {
                         text: root.query.startsWith("file:") ? "No matching files" : root.query.startsWith("settings:") ? "No matching settings" : "No matching applications or settings"
                         color: "#a9bfbb"
                         font.pixelSize: 13
+                    }
+                }
+
+                // Mouseover tooltip bar for menu app icons
+                Rectangle {
+                    id: menuTooltipBar
+                    visible: !root.clipboardMode
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: menu.windowsMode ? searchBox.top : parent.bottom
+                    anchors.bottomMargin: menu.windowsMode ? 6 : 42
+                    height: 26
+                    radius: 8
+                    color: resultList.hoveredEntry ? "#22343a" : "transparent"
+                    border.width: resultList.hoveredEntry ? 1 : 0
+                    border.color: "#37525a"
+                    Text {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                        color: "#f2f8f5"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        text: {
+                            var e = resultList.hoveredEntry
+                            if (!e) return ""
+                            var n = e.name || e.id || ""
+                            var d = e.description || ""
+                            return d.length > 0 ? (n + "  —  " + d) : n
+                        }
                     }
                 }
             }

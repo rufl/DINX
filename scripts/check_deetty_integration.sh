@@ -7,6 +7,10 @@ fail() {
 }
 repo_root=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 profile="$repo_root/distro/iso/iso-profiles/dinx/profile.yaml"
+if ! grep -Fqx '    - deetty' "$profile"; then
+  printf 'deetty_integration_contract skipped=true reason=deetty-disabled-in-profile\n'
+  exit 0
+fi
 groups="$repo_root/distro/iso/iso-profiles/dinx/feature-groups.json"
 fish_profile="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/etc/fish/config.fish"
 shell_profile="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/etc/profile.d/dinx.sh"

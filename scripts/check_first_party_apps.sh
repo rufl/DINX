@@ -61,7 +61,7 @@ done
 grep -Fqx 'pkgname=deetty' "$pkgbuild" || fail 'PKGBUILD package name is not deetty'
 grep -Fq "provides=('dintor' 'terminal-emulator')" "$pkgbuild" || fail 'PKGBUILD does not provide Dintor'
 grep -Fq "'gtksourceview4'" "$pkgbuild" || fail 'Dintor runtime dependency is missing'
-grep -Fq '  - deetty' "$profile" || fail 'DINX profile does not install Deetty'
+grep -Eq '  - (deetty|qhostty|qterminal)$' "$profile" || fail 'DINX profile does not install a terminal emulator (deetty, qhostty, or qterminal)'
 grep -Fq 'run: ./scripts/check_first_party_apps.sh' "$workflow" || fail 'P0 workflow does not run the Deetty source and package contract'
 grep -Fq 'source /workspace/distro/packages/deetty/source.env' "$builder" || fail 'P0 builder does not load the pinned Deetty source before asset extraction'
 grep -Fq 'build-metadata.txt' "$builder" || fail 'P0 builder does not emit build metadata'

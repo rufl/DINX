@@ -492,7 +492,6 @@ trap finish EXIT
               build_package rapidraw
               build_package oxybrush
               build_package waveedit
-              build_package losslesscut
               build_package dinx-greeter
               pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
@@ -562,16 +561,13 @@ trap finish EXIT
               firewalld_boot_package_manifest=$(bsdtar -tvf "$firewalld_boot_package")
               grep -Fq 'etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld' <<<"$firewalld_boot_package_manifest"
               build_package patchy
-              build_package audionaut
               build_package por-ai
               build_package qhostty
               build_package shelly
               build_package alto
               build_package tauridium
-              build_package unityhub
               build_package phinger-cursors
               build_package paseo
-              build_package omp
               build_package pi
               build_package rediwm
               build_package venturi

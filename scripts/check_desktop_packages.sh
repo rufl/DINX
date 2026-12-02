@@ -45,7 +45,7 @@ grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher do
 for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gapless gparted haruna flatpak paint-software pixelorama patchy pori shikane udisks2 udisks2-btrfs wdisplays firefox papirus-icon-theme tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in pcmanfm-qt audionaut octopi pacman-contrib libdecor redbean quickshell; do
+for package in pcmanfm-qt octopi pacman-contrib libdecor redbean quickshell; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -244,6 +244,7 @@ if grep -Eq '^(Hidden|NoDisplay)=true$' "$pixelorama_desktop"; then
   fail 'Pixelorama desktop entry is hidden'
 fi
 grep -Fq 'build_package pixelorama' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Pixelorama'
+if grep -Fqx '    - audionaut' "$profile"; then
 audionaut_source="$root/distro/packages/audionaut/source.env"
 audionaut_recipe="$root/distro/packages/audionaut/PKGBUILD"
 audionaut_launcher="$root/distro/packages/audionaut/audionaut"
@@ -276,6 +277,7 @@ if grep -Eq '^(Hidden|NoDisplay)=true$' "$audionaut_desktop"; then
   fail 'Audionaut desktop entry is hidden'
 fi
 grep -Fq 'build_package audionaut' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Audionaut'
+fi
 
 fi
 octopi_dir="$root/distro/packages/octopi"

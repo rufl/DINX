@@ -16,6 +16,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - audionaut' "$profile"; then
+  printf 'audionaut_contract disabled=true\n'
+  exit 0
+fi
+
 source "$source_file"
 [[ "$AUDIONAUT_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid Audionaut version: $AUDIONAUT_VERSION"
 [[ "$AUDIONAUT_SOURCE_URL" == "https://github.com/kvoltmer/Audionaut/releases/download/v${AUDIONAUT_VERSION}/Audionaut-${AUDIONAUT_VERSION}-x86_64.AppImage" ]] \

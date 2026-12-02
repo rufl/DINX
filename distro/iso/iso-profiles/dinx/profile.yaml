@@ -89,6 +89,7 @@ rootfs:
     - oxybrush
     - waveedit
     - losslesscut
+    - venturi
     - paint-software
     - dconf
     - gsettings-desktop-schemas

@@ -286,6 +286,20 @@
           "url_template": "https://raw.githubusercontent.com/kvoltmer/Audionaut/{tag}/LICENSE.md"
         }
       ]
+    },
+    {
+      "name": "por-ai",
+      "provider": "github",
+      "repository": "narayanls/por-ai",
+      "source_file": "distro/packages/por-ai/source.env",
+      "version_key": "POR_AI_VERSION",
+      "package_version_key": "POR_AI_VERSION",
+      "source_url_key": "POR_AI_SOURCE_URL",
+      "checksum_key": "POR_AI_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/narayanls/por-ai/releases/download/{tag}/por-ai-{version}-1-any.pkg.tar.zst",
+      "bump_pkgrel_path": "distro/packages/por-ai/PKGBUILD"
     }
   ]
 }

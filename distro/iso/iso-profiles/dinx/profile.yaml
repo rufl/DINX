@@ -136,6 +136,7 @@ rootfs:
     - rsync
     - gapless
     - audionaut
+    - por-ai
     - swayimg
     - swayidle
     - swaylock

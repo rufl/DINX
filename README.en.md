@@ -57,7 +57,7 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 - **PCManFM** (Artix package) as the default file manager and **File Roller** for archives;
 - **Firefox** (Artix package) as the browser and default HTML/HTTP/HTTPS handler;
 - **EuroOffice** as the office and PDF suite (documents, spreadsheets, presentations; default `application/pdf` and OOXML handler), consumed from the `office` branch's lean `eurooffice/v*` releases;
-- **PaintFE** (Rust raster editor), **Krita**, **Inkscape**, **Godot**, **Pixelorama**, **Patchy** and **Blender** (3D suite) for creation; **Audionaut** (multitrack audio studio) for advanced audio;
+- **PaintFE** (Rust raster editor), **Krita**, **Inkscape**, **Godot**, **Pixelorama**, **Patchy** and **Blender** (3D suite) for creation; **Audionaut** (multitrack audio studio) for advanced audio; **Por-AI** for AI chat (OpenRouter/Maritaca);
 - **Haruna** (video) and **Gapless** (music) with GStreamer codecs; **Swayimg** as the image viewer;
 - **wdisplays + Shikane** for configuring Wayland displays and reapplying the layout across sessions;
 - the kernel **ntfs3** module for NTFS read/write support in the live ISO and installed system;

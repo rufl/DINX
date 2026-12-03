@@ -506,18 +506,18 @@
       "bump_pkgrel_path": "distro/packages/top-player/PKGBUILD"
     },
     {
-      "name": "art",
+      "name": "rapidraw",
       "provider": "github",
-      "repository": "artraweditor/ART",
-      "source_file": "distro/packages/art/source.env",
-      "version_key": "ART_VERSION",
-      "package_version_key": "ART_VERSION",
-      "source_url_key": "ART_SOURCE_URL",
-      "checksum_key": "ART_SOURCE_SHA256",
+      "repository": "CyberTimon/RapidRAW",
+      "source_file": "distro/packages/rapidraw/source.env",
+      "version_key": "RAPIDRAW_VERSION",
+      "package_version_key": "RAPIDRAW_VERSION",
+      "source_url_key": "RAPIDRAW_SOURCE_URL",
+      "checksum_key": "RAPIDRAW_SOURCE_SHA256",
       "checksum": "sha256",
-      "tag_prefix": "",
-      "url_template": "https://github.com/artraweditor/ART/releases/download/{tag}/ART-{version}-linux64.tar.xz",
-      "bump_pkgrel_path": "distro/packages/art/PKGBUILD"
+      "tag_prefix": "v",
+      "url_template": "https://github.com/CyberTimon/RapidRAW/releases/download/{tag}/03_RapidRAW_{tag}_ubuntu-24.04_amd64.deb",
+      "bump_pkgrel_path": "distro/packages/rapidraw/PKGBUILD"
     },
     {
       "name": "altered-editor",

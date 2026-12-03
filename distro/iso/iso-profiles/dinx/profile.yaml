@@ -80,7 +80,7 @@ rootfs:
     - firefox-i18n-pt-br
     - ibis-office
     - beemodel
-    - rapidraw
+    - art
     - oxybrush
     - vengi-voxedit
     - waveedit
@@ -149,6 +149,7 @@ rootfs:
     - dintor
     - swayimg
     - mydia
+    - top-player
     - upower
     - usbutils
     - wl-clipboard

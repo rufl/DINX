@@ -460,7 +460,7 @@ trap finish EXIT
                 "$package_repo"/kwim-*.pkg.tar.zst
               build_package ibis-office
               build_package beemodel
-              build_package rapidraw
+              build_package art
               build_package oxybrush
               build_package vengi-voxedit
               build_package waveedit
@@ -527,6 +527,7 @@ trap finish EXIT
               build_package swayimg
               build_package rufin
               build_package mydia
+              build_package top-player
               pacman_sync_install gtksourceview4
               build_package dintor
               build_package dinx-keyring

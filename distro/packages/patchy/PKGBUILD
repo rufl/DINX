@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${PATCHY_LICENSE_URL:?missing PATCHY_LICENSE_URL}"
 : "${PATCHY_LICENSE_SHA256:?missing PATCHY_LICENSE_SHA256}"
 pkgver="$PATCHY_VERSION"
-pkgrel=4
+pkgrel=1
 pkgdesc='PSD-focused image editor with Photoshop-familiar workflows'
 arch=('x86_64')
 url='https://github.com/SethRobinson/Patchy'
@@ -35,6 +35,21 @@ sha256sums=(
 package() {
   bash "$startdir/../../../scripts/lib/repack-appimage.sh" \
     "$srcdir/PatchyLinux-${pkgver}.AppImage" "$pkgdir/opt/patchy" --strip --trim-locales
+  # Trim non-runtime bloat (docs, headers, static libs, non-en/pt/es Qt translations).
+  rm -rf \
+    "$pkgdir/opt/patchy/usr/share/doc" \
+    "$pkgdir/opt/patchy/usr/share/man" \
+    "$pkgdir/opt/patchy/usr/include" \
+    "$pkgdir/opt/patchy/usr/lib/pkgconfig" \
+    "$pkgdir/opt/patchy/usr/lib/cmake"
+  find "$pkgdir/opt/patchy" -type f -name '*.a' -delete 2>/dev/null || true
+  if [[ -d "$pkgdir/opt/patchy/usr/translations" ]]; then
+    find "$pkgdir/opt/patchy/usr/translations" -maxdepth 1 -type f -name '*.qm' \
+      ! -name '*_en.qm' ! -name '*_en_*.qm' \
+      ! -name '*_pt.qm' ! -name '*_pt_*.qm' \
+      ! -name '*_es.qm' ! -name '*_es_*.qm' \
+      -delete 2>/dev/null || true
+  fi
   install -Dm755 "$srcdir/patchy" "$pkgdir/usr/bin/patchy"
   install -Dm755 "$srcdir/patchy-force-darkest" \
     "$pkgdir/usr/lib/patchy/patchy-force-darkest"

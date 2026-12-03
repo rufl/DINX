@@ -78,6 +78,7 @@ rootfs:
     - papirus-icon-theme
     - firefox
     - firefox-i18n-pt-br
+    - ladybird
     - ibis-office
     - beemodel
     - art

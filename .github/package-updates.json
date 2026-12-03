@@ -2,6 +2,40 @@
   "schema": "dinx-upstream-package-updates/v1",
   "packages": [
     {
+      "name": "audionaut",
+      "provider": "github",
+      "repository": "kvoltmer/Audionaut",
+      "source_file": "distro/packages/audionaut/source.env",
+      "version_key": "AUDIONAUT_VERSION",
+      "package_version_key": "AUDIONAUT_VERSION",
+      "source_url_key": "AUDIONAUT_SOURCE_URL",
+      "checksum_key": "AUDIONAUT_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/kvoltmer/Audionaut/releases/download/v{version}/Audionaut-{version}-x86_64.AppImage",
+      "bump_pkgrel_path": "distro/packages/audionaut/PKGBUILD",
+      "additional_sources": [
+        {
+          "source_url_key": "AUDIONAUT_LICENSE_URL",
+          "checksum_key": "AUDIONAUT_LICENSE_SHA256",
+          "url_template": "https://raw.githubusercontent.com/kvoltmer/Audionaut/{tag}/LICENSE.md"
+        }
+      ]
+    },
+    {
+      "name": "turnstile",
+      "provider": "github",
+      "repository": "chimera-linux/turnstile",
+      "source_file": "distro/packages/turnstile/source.env",
+      "version_key": "TURNSTILE_VERSION",
+      "package_version_key": "TURNSTILE_VERSION",
+      "source_url_key": "TURNSTILE_SOURCE_URL",
+      "checksum_key": "TURNSTILE_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/chimera-linux/turnstile/archive/refs/tags/v{version}.tar.gz"
+    },
+    {
       "name": "calamares",
       "provider": "codeberg",
       "repository": "Calamares/calamares",
@@ -25,6 +59,27 @@
       "checksum_key": "PORI_SOURCE_SHA256",
       "checksum": "sha256",
       "url_template": "https://github.com/Seafoam-Labs/Pori/archive/refs/tags/{tag}.tar.gz"
+    },
+    {
+      "name": "eurooffice",
+      "provider": "github",
+      "repository": "delmarguillen/euro-office-lite",
+      "source_file": "distro/packages/eurooffice/source.env",
+      "version_key": "EUROOFFICE_VERSION",
+      "package_version_key": "EUROOFFICE_VERSION",
+      "source_url_key": "EUROOFFICE_SOURCE_URL",
+      "checksum_key": "EUROOFFICE_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/delmarguillen/euro-office-lite/releases/download/v{version}/Euro-Office-Lite_{version}_amd64.deb",
+      "bump_pkgrel_path": "distro/packages/eurooffice/PKGBUILD",
+      "additional_sources": [
+        {
+          "source_url_key": "EUROOFFICE_LICENSE_URL",
+          "checksum_key": "EUROOFFICE_LICENSE_SHA256",
+          "url_template": "https://raw.githubusercontent.com/delmarguillen/euro-office-lite/{tag}/LICENSE"
+        }
+      ]
     },
     {
       "name": "swayimg",
@@ -185,30 +240,18 @@
       ]
     },
     {
-      "name": "paintfe",
+      "name": "kwim",
       "provider": "github",
-      "repository": "kylejckson/PaintFE",
-      "source_file": "distro/packages/paintfe/source.env",
-      "version_key": "PAINTFE_VERSION",
-      "package_version_key": "PAINTFE_VERSION",
-      "source_url_key": "PAINTFE_SOURCE_URL",
-      "checksum_key": "PAINTFE_SOURCE_SHA256",
+      "repository": "kewuaa/kwim",
+      "source_file": "distro/packages/kwim/source.env",
+      "version_key": "KWIM_VERSION",
+      "package_version_key": "KWIM_VERSION",
+      "source_url_key": "KWIM_SOURCE_URL",
+      "checksum_key": "KWIM_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
-      "url_template": "https://github.com/kylejckson/PaintFE/releases/download/v{version}/PaintFE-x86_64.AppImage",
-      "bump_pkgrel_path": "distro/packages/paintfe/PKGBUILD",
-      "additional_sources": [
-        {
-          "source_url_key": "PAINTFE_LICENSE_URL",
-          "checksum_key": "PAINTFE_LICENSE_SHA256",
-          "url_template": "https://raw.githubusercontent.com/kylejckson/PaintFE/{tag}/LICENSE.md"
-        },
-        {
-          "source_url_key": "PAINTFE_ICON_URL",
-          "checksum_key": "PAINTFE_ICON_SHA256",
-          "url_template": "https://raw.githubusercontent.com/kylejckson/PaintFE/{tag}/assets/icons/app_icon_256.png"
-        }
-      ]
+      "url_template": "https://github.com/kewuaa/kwim/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/kwim/PKGBUILD"
     },
     {
       "name": "kwm",
@@ -225,34 +268,6 @@
       "bump_pkgrel_path": "distro/packages/kwm/PKGBUILD"
     },
     {
-      "name": "kwim",
-      "provider": "github",
-      "repository": "kewuaa/kwim",
-      "source_file": "distro/packages/kwim/source.env",
-      "version_key": "KWIM_VERSION",
-      "package_version_key": "KWIM_VERSION",
-      "source_url_key": "KWIM_SOURCE_URL",
-      "checksum_key": "KWIM_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/kewuaa/kwim/archive/refs/tags/{tag}.tar.gz",
-      "bump_pkgrel_path": "distro/packages/kwim/PKGBUILD"
-    },
-    {
-      "name": "morghulis",
-      "provider": "github",
-      "repository": "ARKye03/morghulis",
-      "source_file": "distro/packages/morghulis/source.env",
-      "version_key": "MORGHULIS_VERSION",
-      "package_version_key": "MORGHULIS_VERSION",
-      "source_url_key": "MORGHULIS_SOURCE_URL",
-      "checksum_key": "MORGHULIS_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/ARKye03/morghulis/archive/refs/tags/{tag}.tar.gz",
-      "bump_pkgrel_path": "distro/packages/morghulis/PKGBUILD"
-    },
-    {
       "name": "tuxmanager",
       "provider": "github",
       "repository": "benapetr/TuxManager",
@@ -267,27 +282,6 @@
       "bump_pkgrel_path": "distro/packages/tuxmanager/PKGBUILD"
     },
     {
-      "name": "audionaut",
-      "provider": "github",
-      "repository": "kvoltmer/Audionaut",
-      "source_file": "distro/packages/audionaut/source.env",
-      "version_key": "AUDIONAUT_VERSION",
-      "package_version_key": "AUDIONAUT_VERSION",
-      "source_url_key": "AUDIONAUT_SOURCE_URL",
-      "checksum_key": "AUDIONAUT_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/kvoltmer/Audionaut/releases/download/v{version}/Audionaut-{version}-x86_64.AppImage",
-      "bump_pkgrel_path": "distro/packages/audionaut/PKGBUILD",
-      "additional_sources": [
-        {
-          "source_url_key": "AUDIONAUT_LICENSE_URL",
-          "checksum_key": "AUDIONAUT_LICENSE_SHA256",
-          "url_template": "https://raw.githubusercontent.com/kvoltmer/Audionaut/{tag}/LICENSE.md"
-        }
-      ]
-    },
-    {
       "name": "por-ai",
       "provider": "github",
       "repository": "narayanls/por-ai",
@@ -300,6 +294,160 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/narayanls/por-ai/releases/download/{tag}/por-ai-{version}-1-any.pkg.tar.zst",
       "bump_pkgrel_path": "distro/packages/por-ai/PKGBUILD"
+    },
+    {
+      "name": "shelly",
+      "provider": "github",
+      "repository": "Seafoam-Labs/Shelly-ALPM",
+      "source_file": "distro/packages/shelly/source.env",
+      "version_key": "SHELLY_VERSION",
+      "package_version_key": "SHELLY_VERSION",
+      "source_url_key": "SHELLY_SOURCE_URL",
+      "checksum_key": "SHELLY_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/Seafoam-Labs/Shelly-ALPM/releases/download/{tag}/Shelly-ALPM-linux-x64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/shelly/PKGBUILD"
+    },
+    {
+      "name": "alto",
+      "provider": "github",
+      "repository": "hwittenborn/alto",
+      "source_file": "distro/packages/alto/source.env",
+      "version_key": "ALTO_VERSION",
+      "package_version_key": "ALTO_VERSION",
+      "source_url_key": "ALTO_SOURCE_URL",
+      "checksum_key": "ALTO_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/hwittenborn/alto/releases/download/{tag}/alto_{version}_amd64.deb",
+      "bump_pkgrel_path": "distro/packages/alto/PKGBUILD"
+    },
+    {
+      "name": "tauridium",
+      "provider": "github",
+      "repository": "Gizmo091/Tauridium",
+      "source_file": "distro/packages/tauridium/source.env",
+      "version_key": "TAURIDIUM_VERSION",
+      "package_version_key": "TAURIDIUM_VERSION",
+      "source_url_key": "TAURIDIUM_SOURCE_URL",
+      "checksum_key": "TAURIDIUM_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/Gizmo091/Tauridium/releases/download/{tag}/Tauridium_{version}_amd64.deb",
+      "bump_pkgrel_path": "distro/packages/tauridium/PKGBUILD"
+    },
+    {
+      "name": "phinger-cursors",
+      "provider": "github",
+      "repository": "phisch/phinger-cursors",
+      "source_file": "distro/packages/phinger-cursors/source.env",
+      "version_key": "PHINGER_CURSORS_VERSION",
+      "package_version_key": "PHINGER_CURSORS_VERSION",
+      "source_url_key": "PHINGER_CURSORS_SOURCE_URL",
+      "checksum_key": "PHINGER_CURSORS_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/phisch/phinger-cursors/releases/download/{tag}/phinger-cursors-variants.tar.bz2",
+      "bump_pkgrel_path": "distro/packages/phinger-cursors/PKGBUILD"
+    },
+    {
+      "name": "paseo",
+      "provider": "github",
+      "repository": "getpaseo/paseo",
+      "source_file": "distro/packages/paseo/source.env",
+      "version_key": "PASEO_VERSION",
+      "package_version_key": "PASEO_VERSION",
+      "source_url_key": "PASEO_SOURCE_URL",
+      "checksum_key": "PASEO_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/getpaseo/paseo/releases/download/{tag}/Paseo-{version}-amd64.deb",
+      "bump_pkgrel_path": "distro/packages/paseo/PKGBUILD"
+    },
+    {
+      "name": "omp",
+      "provider": "github",
+      "repository": "can1357/oh-my-pi",
+      "source_file": "distro/packages/omp/source.env",
+      "version_key": "OMP_VERSION",
+      "package_version_key": "OMP_VERSION",
+      "source_url_key": "OMP_SOURCE_URL",
+      "checksum_key": "OMP_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/can1357/oh-my-pi/releases/download/{tag}/omp-linux-x64",
+      "bump_pkgrel_path": "distro/packages/omp/PKGBUILD"
+    },
+    {
+      "name": "pi",
+      "provider": "github",
+      "repository": "earendil-works/pi",
+      "source_file": "distro/packages/pi/source.env",
+      "version_key": "PI_VERSION",
+      "package_version_key": "PI_VERSION",
+      "source_url_key": "PI_SOURCE_URL",
+      "checksum_key": "PI_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/earendil-works/pi/releases/download/{tag}/pi-linux-x64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/pi/PKGBUILD"
+    },
+    {
+      "name": "rediwm",
+      "provider": "github",
+      "repository": "oxydizer/rediwm",
+      "source_file": "distro/packages/rediwm/source.env",
+      "version_key": "REDIWM_VERSION",
+      "package_version_key": "REDIWM_VERSION",
+      "source_url_key": "REDIWM_SOURCE_URL",
+      "checksum_key": "REDIWM_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/oxydizer/rediwm/releases/download/{tag}/rediwm-arch-x86_64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/rediwm/PKGBUILD"
+    },
+    {
+      "name": "venturi",
+      "provider": "github",
+      "repository": "VenturiVideo/Venturi",
+      "source_file": "distro/packages/venturi/source.env",
+      "version_key": "VENTURI_VERSION",
+      "package_version_key": "VENTURI_VERSION",
+      "source_url_key": "VENTURI_SOURCE_URL",
+      "checksum_key": "VENTURI_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/VenturiVideo/Venturi/releases/download/{tag}/Venturi-x86_64.AppImage",
+      "bump_pkgrel_path": "distro/packages/venturi/PKGBUILD"
+    },
+    {
+      "name": "ktailctl",
+      "provider": "github",
+      "repository": "f-koehler/KTailctl",
+      "source_file": "distro/packages/ktailctl/source.env",
+      "version_key": "KTAILCTL_VERSION",
+      "package_version_key": "KTAILCTL_VERSION",
+      "source_url_key": "KTAILCTL_SOURCE_URL",
+      "checksum_key": "KTAILCTL_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/f-koehler/KTailctl/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/ktailctl/PKGBUILD"
+    },
+    {
+      "name": "vengi-voxedit",
+      "provider": "github",
+      "repository": "vengi-voxel/vengi",
+      "source_file": "distro/packages/vengi-voxedit/source.env",
+      "version_key": "VENGI_VOXEDIT_VERSION",
+      "package_version_key": "VENGI_VOXEDIT_VERSION",
+      "source_url_key": "VENGI_VOXEDIT_SOURCE_URL",
+      "checksum_key": "VENGI_VOXEDIT_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/vengi-voxel/vengi/releases/download/{tag}/linux-appimage-voxedit.zip",
+      "bump_pkgrel_path": "distro/packages/vengi-voxedit/PKGBUILD"
     }
   ]
 }

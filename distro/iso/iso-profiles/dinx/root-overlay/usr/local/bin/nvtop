@@ -1,3 +1,12 @@
 #!/bin/sh
 set -eu
-exec /usr/local/bin/deetty -e nvtop "$@"
+if [ -t 0 ] && [ -t 1 ]; then
+  exec /usr/bin/nvtop "$@"
+fi
+if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
+  exec /usr/bin/nvtop "$@"
+fi
+if command -v qhostty >/dev/null 2>&1; then
+  exec qhostty -e /usr/bin/nvtop "$@"
+fi
+exec qterminal -e /usr/bin/nvtop "$@"

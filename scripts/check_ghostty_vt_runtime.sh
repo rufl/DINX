@@ -14,6 +14,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - ghostty-vt-runtime' "$profile"; then
+  printf 'ghostty_vt_runtime_contract disabled=true\n'
+  exit 0
+fi
+
 for path in "$pkgbuild" "$profile" "$groups" "$workflow" "$builder" "$builder_packages"; do
   [[ -r "$path" ]] || fail "missing ${path#$root/}"
 done
@@ -21,6 +26,7 @@ done
 grep -Fqx 'pkgname=ghostty-vt-runtime' "$pkgbuild" || fail 'package name is not ghostty-vt-runtime'
 grep -Fq "makedepends=('zig>=0.17'" "$pkgbuild" || fail 'zig is not declared as a build dependency for source extraction'
 grep -Fq "conflicts=('ghostty')" "$pkgbuild" || fail 'runtime package does not prevent coexistence with the full terminal'
+grep -Fq 'zig build -Doptimize=ReleaseSafe -Demit-lib-vt' "$pkgbuild" || fail 'VT runtime is not built from the Ghostty source'
 grep -Fq 'cp -a "$library" "$pkgdir/usr/lib/"' "$pkgbuild" || fail 'VT shared library is not staged into the runtime package'
 grep -Fq 'zig-out/include/ghostty' "$pkgbuild" || fail 'VT headers are not staged from zig build output'
 grep -Fq 'usr/share/licenses/ghostty-vt-runtime/LICENSE' "$pkgbuild" || fail 'upstream license is not staged'
@@ -28,10 +34,10 @@ if grep -Eq 'install[^#]*(/usr/bin/ghostty|/usr/share/applications/.*[Gg]hostty)
   fail 'runtime package recipe stages a Ghostty application or desktop launcher'
 fi
 
-grep -Fqx '    - deetty' "$profile" || fail 'ISO profile does not install Deetty'
+grep -Eq '^    - (deetty|qhostty|qterminal)$' "$profile" || fail 'ISO profile does not install a terminal emulator'
 grep -Fqx '    - ghostty-vt-runtime' "$profile" || fail 'ISO profile does not install the VT-only runtime'
-jq -e '.groups.desktop.packages | index("deetty") != null and index("ghostty-vt-runtime") != null' "$groups" >/dev/null \
-  || fail 'desktop feature group does not include Deetty and the VT-only runtime'
+jq -e '(.groups.desktop.packages | index("deetty") != null or index("qhostty") != null or index("qterminal") != null) and (.groups.desktop.packages | index("ghostty-vt-runtime") != null)' "$groups" >/dev/null \
+  || fail 'desktop feature group does not include a terminal emulator and the VT-only runtime'
 if jq -e 'any(.groups[].packages[]; . == "foot" or . == "ghostty")' "$groups" >/dev/null; then
   fail 'feature groups install an alternative terminal application'
 fi

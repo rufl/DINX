@@ -1,15 +1,13 @@
 # DINX shell defaults are deliberately small so recovery TTYs remain usable.
 # Fish is the DINX login shell; keep this POSIX fallback for recovery and non-Fish callers.
 export SHELL=/bin/fish
-export TERMINAL="${TERMINAL:-deetty}"
+export TERMINAL="${TERMINAL:-qhostty}"
 export EDITOR="${EDITOR:-dintor}"
 export VISUAL="${VISUAL:-$EDITOR}"
 export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-river}"
 export DINX_COLOR_SCHEME=dark
 export DINTOR_THEME=prefer-dark
-export ADW_COLOR_SCHEME_FORCE_DARK=1
-export GTK_THEME='DINX:dark'
 export QT_QPA_PLATFORMTHEME=qt6ct
 export QT_STYLE_OVERRIDE=fusion
-export XCURSOR_THEME="${XCURSOR_THEME:-Adwaita}"
+export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-dark}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"

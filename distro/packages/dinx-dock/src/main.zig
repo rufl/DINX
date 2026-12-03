@@ -1,484 +1,425 @@
-// SPDX-FileCopyrightText: 2026 DINX Contributors
-// SPDX-License-Identifier: Apache-2.0
 const std = @import("std");
-const c = @import("c");
+const qt6 = @import("libqt6zig");
+const KwmIpc = @import("kwm_ipc.zig");
 
-const allocator = std.heap.c_allocator;
-const log = std.log.scoped(.dinx_dock);
+const QApplication = qt6.QApplication;
+const QWidget = qt6.QWidget;
+const QHBoxLayout = qt6.QHBoxLayout;
+const QPushButton = qt6.QPushButton;
+const QIcon = qt6.QIcon;
+const QProcess = qt6.QProcess;
+const QTimer = qt6.QTimer;
+const QMenu = qt6.QMenu;
+const LayerShell = qt6.LayerShellQt__Shell;
+const LayerWindow = qt6.LayerShellQt__Window;
+const layer_enums = qt6.window_enums;
 
-/// GTK4 derives the Wayland app id and the window class from the program name
-/// for components that run without a GtkApplication, so prgname carries the id.
-const app_id = "com.dinx.Dock";
-const app_name = "DINX Dock";
-const shell_namespace = "dinx-dock";
-const css_class = "dinx-dock-button";
-const lock_name = "dinx-dock.lock";
-const config_limit: usize = 64 * 1024;
-const max_favorites: usize = 16;
-const default_icon_size: c_int = 32;
-const default_edge_margin: c_int = 8;
-const default_box_spacing: c_int = 8;
-const sighup: c_int = 1;
-/// Fallback when appearance.json is absent, unreadable or malformed.
-const default_edge: Edge = .left;
-
-const css =
-    \\window.dinx-dock { background: transparent; }
-    \\box.dinx-dock-box { background: alpha(@window_bg_color, 0.94); border: 1px solid alpha(@borders, 0.8); border-radius: 16px; padding: 8px; box-shadow: 0 6px 24px alpha(black, 0.35); }
-    \\button.dinx-dock-button { min-width: 44px; min-height: 44px; border-radius: 12px; padding: 6px; transition: 150ms ease; }
-    \\button.dinx-dock-button:hover { background: alpha(@accent_bg_color, 0.24); }
-    \\button.dinx-dock-button:active { background: alpha(@accent_bg_color, 0.4); }
-    \\button.dinx-dock-button.running { box-shadow: inset 0 -3px 0 @accent_bg_color; }
-    \\button.dinx-dock-button.running image { -gtk-icon-shadow: 0 0 8px alpha(@accent_bg_color, 0.75); }
-    \\
-;
-
-const Edge = enum {
-    none,
-    left,
-    right,
-    bottom,
-
-    fn parse(value: ?[]const u8) Edge {
-        const text = value orelse return default_edge;
-        if (std.mem.eql(u8, text, "none")) return .none;
-        if (std.mem.eql(u8, text, "left")) return .left;
-        if (std.mem.eql(u8, text, "right")) return .right;
-        if (std.mem.eql(u8, text, "bottom")) return .bottom;
-        return default_edge;
-    }
-
-    fn orientation(self: Edge) c.GtkOrientation {
-        return switch (self) {
-            .left, .right => c.GTK_ORIENTATION_VERTICAL,
-            .none, .bottom => c.GTK_ORIENTATION_HORIZONTAL,
-        };
-    }
-
-    /// The anchored edges of the strip: the configured edge plus the two cross
-    /// edges, which stretch it along the screen. The opposite edge stays
-    /// unanchored so the surface keeps its natural thickness.
-    fn anchors(self: Edge) [3]c.GtkLayerShellEdge {
-        return switch (self) {
-            .left => .{ c.GTK_LAYER_SHELL_EDGE_LEFT, c.GTK_LAYER_SHELL_EDGE_TOP, c.GTK_LAYER_SHELL_EDGE_BOTTOM },
-            .right => .{ c.GTK_LAYER_SHELL_EDGE_RIGHT, c.GTK_LAYER_SHELL_EDGE_TOP, c.GTK_LAYER_SHELL_EDGE_BOTTOM },
-            .bottom => .{ c.GTK_LAYER_SHELL_EDGE_BOTTOM, c.GTK_LAYER_SHELL_EDGE_LEFT, c.GTK_LAYER_SHELL_EDGE_RIGHT },
-            .none => unreachable,
-        };
-    }
+const desktop_ids = [_][]const u8{
+    "org.dinx.Deetty.desktop",
+    "pcmanfm-qt.desktop",
+    "firefox.desktop",
+    "zenkai.desktop",
 };
+const max_window_buttons = 64;
+const custom_context_menu: i32 = 3;
 
-const Config = struct {
-    version: ?i64 = null,
-    dock: ?[]const u8 = null,
-    favorites: ?[]const []const u8 = null,
-};
-
-/// The compiled list is the safe default. `appearance.json` may replace it
-/// with validated desktop-entry ids, preserving the rest of the first-run
-/// configuration.
-const Favorite = struct {
-    desktop_id: [:0]const u8,
-    fallback_icon: [*:0]const u8,
-};
-
-const default_favorites = [_]Favorite{
-    .{ .desktop_id = "org.dinx.Deetty.desktop", .fallback_icon = "utilities-terminal" },
-    .{ .desktop_id = "pcmanfm.desktop", .fallback_icon = "system-file-manager" },
-    .{ .desktop_id = "firefox.desktop", .fallback_icon = "web-browser" },
-    .{ .desktop_id = "org.dinx.Dintor.desktop", .fallback_icon = "text-editor" },
-    .{ .desktop_id = "octopi.desktop", .fallback_icon = "system-software-install" },
-    .{ .desktop_id = "dinxpanel.desktop", .fallback_icon = "org.dinx.DinxPanel" },
-};
-
-const max_favorites = 16;
-
-const Slot = struct {
-    favorite: usize,
-    info: ?*c.GAppInfo = null,
-    running: bool = false,
-};
-
-var active_favorites: [max_favorites]Favorite = undefined;
-var active_favorite_count: usize = 0;
-var owned_favorite_ids: [max_favorites][:0]u8 = undefined;
-var owned_favorite_id_count: usize = 0;
-var slots: [max_favorites]Slot = undefined;
-var slot_count: usize = 0;
-var icon_size: c_int = default_icon_size;
-var edge_margin: c_int = default_edge_margin;
-var box_spacing: c_int = default_box_spacing;
-var show_activity: bool = true;
-var session_io: std.Io = undefined;
-
-/// Absolute path of appearance.json, kept for the SIGHUP handler.
-var appearance_path: []const u8 = "";
-var main_loop: ?*c.GMainLoop = null;
-var current_edge: Edge = .none;
-var dock_window: ?*c.GtkWidget = null;
-var destroying: bool = false;
-/// Held open for the process lifetime on purpose: closing it would release the
-/// single-instance lock, and the kernel releases it even on a crash.
-var lock_fd: c_int = -1;
-
-/// Absolute environment values only: a relative or empty base has no safe
-/// meaning for a config directory, so the caller treats it as "no dock".
-fn envAbsolute(environ: *const std.process.Environ.Map, key: []const u8) ?[]const u8 {
-    const value = environ.get(key) orelse return null;
-    if (value.len == 0 or value[0] != '/') return null;
-    return value;
-}
-
-fn configHome(environ: *const std.process.Environ.Map, arena: std.mem.Allocator) []const u8 {
-    if (envAbsolute(environ, "XDG_CONFIG_HOME")) |path| return path;
-    const home = envAbsolute(environ, "HOME") orelse return "";
-    return std.fmt.allocPrint(arena, "{s}/.config", .{home}) catch "";
-}
-
-/// Records the absolute appearance.json path. Without an absolute config base
-/// there is no file to read, and the empty path then resolves as "config
-/// missing", which readEdge answers with the default placement.
-fn captureAppearancePath(environ: *const std.process.Environ.Map, arena: std.mem.Allocator) void {
-    const home = configHome(environ, arena);
-    if (home.len == 0) return;
-    appearance_path = std.fmt.allocPrint(arena, "{s}/dinx/appearance.json", .{home}) catch "";
-}
-
-fn readConfig() ?std.json.Parsed(Config) {
-    if (appearance_path.len == 0) return null;
-    const text = std.Io.Dir.cwd().readFileAlloc(session_io, appearance_path, allocator, .limited(config_limit)) catch return null;
-    defer allocator.free(text);
-    return std.json.parseFromSlice(
-        Config,
-        allocator,
-        text,
-        .{ .ignore_unknown_fields = true, .duplicate_field_behavior = .use_last },
-    ) catch null;
-}
-
-fn validDesktopId(id: []const u8) bool {
-    if (id.len < ".desktop".len or id.len > 127 or !std.mem.endsWith(u8, id, ".desktop")) return false;
-    for (id) |char| {
-        if (!std.ascii.isAlphanumeric(char) and char != '.' and char != '_' and char != '-') return false;
-    }
-    return true;
-}
-
-fn clearLoadedFavorites() void {
-    for (owned_favorite_ids[0..owned_favorite_id_count]) |id| allocator.free(id);
-    owned_favorite_id_count = 0;
-    active_favorite_count = 0;
-}
-
-fn appendFavorite(id: []const u8, fallback_icon: [*:0]const u8) void {
-    if (active_favorite_count >= active_favorites.len or !validDesktopId(id)) return;
-    for (active_favorites[0..active_favorite_count]) |favorite| {
-        if (std.mem.eql(u8, favorite.desktop_id, id)) return;
-    }
-    const owned = allocator.dupeSentinel(u8, id, 0) catch return;
-    owned_favorite_ids[owned_favorite_id_count] = owned;
-    owned_favorite_id_count += 1;
-    active_favorites[active_favorite_count] = .{ .desktop_id = owned, .fallback_icon = fallback_icon };
-    active_favorite_count += 1;
-}
-
-fn loadFavorites() void {
-    clearLoadedFavorites();
-    if (readConfig()) |parsed| {
-        defer parsed.deinit();
-        if (parsed.value.favorites) |configured| {
-            for (configured) |id| appendFavorite(id, "application-x-executable");
-        }
-    }
-    if (active_favorite_count == 0) {
-        for (default_favorites) |favorite| {
-            active_favorites[active_favorite_count] = favorite;
-            active_favorite_count += 1;
-        }
-    }
-}
-
-
-/// Reads `$XDG_CONFIG_HOME/dinx/appearance.json`.
-/// The dock is a core shell component, so a missing, unreadable or malformed
-/// state file falls back to the default placement instead of removing it: a
-/// recovery shell, a hand-deleted file or a truncated write must not silently
-/// leave the user without their launchers. Only an explicit `"none"` value,
-/// the answer the first-run wizard records when the owner chooses no dock,
-/// keeps the window unmapped.
-fn readEdge() Edge {
-    if (readConfig()) |parsed| {
-        defer parsed.deinit();
-        return Edge.parse(parsed.value.dock);
-    }
-    return default_edge;
-}
-
-/// Advisory `flock` on `$XDG_RUNTIME_DIR/dinx-dock.lock`. A lock file the dock
-/// cannot create or open is no reason to skip the panel, so only a lock held by
-/// another process counts as a second instance.
-fn otherInstanceHoldsLock(environ: *const std.process.Environ.Map, arena: std.mem.Allocator) bool {
-    const dir = envAbsolute(environ, "XDG_RUNTIME_DIR") orelse "/tmp";
-    // open() wants a sentinel slice: joinZ is not available in this toolchain,
-    // so the terminating byte is written explicitly.
-    const raw = std.fmt.allocPrint(arena, "{s}/{s}", .{ dir, lock_name }) catch return false;
-    const path = arena.alloc(u8, raw.len + 1) catch return false;
-    @memcpy(path[0..raw.len], raw);
-    path[raw.len] = 0;
-    const fd = c.open(path.ptr, c.O_RDWR | c.O_CREAT | c.O_CLOEXEC, @as(c_int, 0o600));
-    if (fd < 0) return false;
-    if (c.flock(fd, c.LOCK_EX | c.LOCK_NB) != 0) {
-        _ = c.close(fd);
-        return true;
-    }
-    lock_fd = fd;
-    return false;
-}
-
-/// Missing, hidden or unparsable desktop entries resolve to null and their
-/// button is simply left out: the dock never fails because an app is absent.
-fn resolveFavorites() void {
-    slot_count = 0;
-    for (active_favorites[0..active_favorite_count], 0..) |favorite, index| {
-        const app_info = c.g_desktop_app_info_new(favorite.desktop_id.ptr) orelse continue;
-        slots[slot_count] = .{ .favorite = index, .info = @ptrCast(app_info) };
-        slot_count += 1;
-    }
-}
-
-fn releaseFavorites() void {
-    for (slots[0..slot_count]) |*slot| {
-        if (slot.info) |info| c.g_object_unref(@ptrCast(info));
-        slot.* = .{ .favorite = 0 };
-    }
-    slot_count = 0;
-    clearLoadedFavorites();
-}
-
-fn makeButton(slot: *Slot) ?*c.GtkWidget {
-    const favorite = active_favorites[slot.favorite];
-    const info = slot.info orelse return null;
-    const button = c.gtk_button_new() orelse return null;
-    c.gtk_widget_add_css_class(button, css_class);
-    if (slot.running) c.gtk_widget_add_css_class(button, "running");
-
-    const image = if (c.g_app_info_get_icon(info)) |icon|
-        c.gtk_image_new_from_gicon(icon) orelse c.gtk_image_new_from_icon_name(favorite.fallback_icon)
-    else
-        c.gtk_image_new_from_icon_name(favorite.fallback_icon);
-    if (image) |widget| c.gtk_button_set_child(@ptrCast(button), widget);
-
-    // The tooltip is the entry Name resolved by GIO in the current locale,
-    // exactly as a desktop menu would show it.
-    const tooltip = c.g_app_info_get_display_name(info) orelse favorite.desktop_id.ptr;
-    c.gtk_widget_set_tooltip_text(button, tooltip);
-    if (slot.running) {
-        const running_tooltip = std.fmt.allocPrintSentinel(
-            allocator,
-            "Running: {s}",
-            .{std.mem.span(tooltip)},
-            0,
-        ) catch null;
-        if (running_tooltip) |text| c.gtk_widget_set_tooltip_text(button, text.ptr);
-    }
-
-    connect(button, "clicked", &onFavoriteClicked, slot);
-    return button;
-}
-
-/// Tiny style sheet and nothing else: colours and fonts come from the toolkit
-/// theme the session already chose, so the dock never forces a theme here.
-fn applyStyle() void {
-    const provider = c.gtk_css_provider_new() orelse return;
-    defer c.g_object_unref(@ptrCast(provider));
-    c.gtk_css_provider_load_from_data(provider, css.ptr, @intCast(css.len));
-    const display = c.gdk_display_get_default() orelse return;
-    c.gtk_style_context_add_provider_for_display(display, @ptrCast(provider), c.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-}
-
-/// Desktop entries do not expose a portable running-state API. Check the
-/// resolved executable name without a shell and refresh only when a state
-/// changes, so the dock remains stable while an app is open.
-fn checkRunningApps() void {
-    var changed = false;
-    for (slots[0..slot_count]) |*slot| {
-        const info = slot.info orelse continue;
-        const executable = c.g_app_info_get_executable(info) orelse continue;
-        const executable_path = std.mem.span(@as([*:0]const u8, @ptrCast(executable)));
-        const executable_name = std.fs.path.basename(executable_path);
-        var child = std.process.spawn(session_io, .{
-            .argv = &.{ "pgrep", "-x", executable_name },
-            .stdin = .ignore,
-            .stdout = .ignore,
-            .stderr = .ignore,
-        }) catch {
-            if (slot.running) {
-                slot.running = false;
-                changed = true;
-            }
-            continue;
-        };
-        const status = child.wait(session_io) catch {
-            if (slot.running) {
-                slot.running = false;
-                changed = true;
-            }
-            continue;
-        };
-        const running = status.success();
-        if (running != slot.running) {
-            slot.running = running;
-            changed = true;
-        }
-    }
-    if (changed and dock_window != null) {
-        destroyDock();
-        buildDock();
-    }
-}
-
-fn onTimeout(_: ?*anyopaque) callconv(.c) c.gboolean {
-    checkRunningApps();
-    return 1;
-}
-
-fn buildDock() void {
-    if (current_edge == .none) return;
-    const window = c.gtk_window_new() orelse return;
-    c.gtk_window_set_title(@ptrCast(window), app_name);
-
-    const box = c.gtk_box_new(current_edge.orientation(), box_spacing) orelse return;
-    c.gtk_widget_add_css_class(box, "dinx-dock-box");
-    c.gtk_widget_set_halign(box, c.GTK_ALIGN_CENTER);
-    c.gtk_widget_set_valign(box, c.GTK_ALIGN_CENTER);
-    for (slots[0..slot_count]) |*slot| {
-        const button = makeButton(slot) orelse continue;
-        c.gtk_box_append(@ptrCast(box), button);
-    }
-    if (c.gtk_widget_get_first_child(box) == null) {
-        c.gtk_window_destroy(@ptrCast(window));
-        log.warn("no favorite desktop entry resolved; staying hidden", .{});
-        return;
-    }
-    c.gtk_window_set_child(@ptrCast(window), box);
-
-    const gtk_window: *c.GtkWindow = @ptrCast(window);
-    c.gtk_layer_init_for_window(gtk_window);
-    c.gtk_layer_set_namespace(gtk_window, shell_namespace);
-    c.gtk_layer_set_layer(gtk_window, c.GTK_LAYER_SHELL_LAYER_TOP);
-    c.gtk_layer_set_keyboard_mode(gtk_window, c.GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
-    for ([_]c.GtkLayerShellEdge{
-        c.GTK_LAYER_SHELL_EDGE_LEFT,
-        c.GTK_LAYER_SHELL_EDGE_RIGHT,
-        c.GTK_LAYER_SHELL_EDGE_TOP,
-        c.GTK_LAYER_SHELL_EDGE_BOTTOM,
-    }) |edge| c.gtk_layer_set_margin(gtk_window, edge, edge_margin);
-    for (current_edge.anchors()) |edge| c.gtk_layer_set_anchor(gtk_window, edge, 1);
-    // kwm and river reserve the dock strip through the automatic exclusive zone.
-    c.gtk_layer_auto_exclusive_zone_enable(gtk_window);
-
-    connect(window, "destroy", &onWindowDestroyed, null);
-    dock_window = window;
-    c.gtk_window_present(@ptrCast(window));
-}
-
-fn destroyDock() void {
-    const window = dock_window orelse return;
-    dock_window = null;
-    destroying = true;
-    c.gtk_window_destroy(@ptrCast(window));
-    destroying = false;
-}
-
-fn quitLoop() void {
-    if (main_loop) |loop| c.g_main_loop_quit(loop);
-}
-
-fn onWindowDestroyed(_: ?*c.GtkWidget, _: ?*anyopaque) callconv(.c) void {
-    dock_window = null;
-    if (destroying) return;
-    // A compositor that drops the layer surface takes the dock with it: exit
-    // so the session supervisor, not a dead window, owns the next decision.
-    quitLoop();
-}
-
-fn onFavoriteClicked(_: ?*c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    const slot: *Slot = @ptrCast(@alignCast(data orelse return));
-    const info = slot.info orelse return;
-    var error_: ?*c.GError = null;
-    if (c.g_app_info_launch(info, null, null, &error_) == 0) {
-        const detail = if (error_) |e| std.mem.span(@as([*:0]const u8, @ptrCast(e.message))) else "launch failed";
-        log.warn("cannot launch {s}: {s}", .{ active_favorites[slot.favorite].desktop_id, detail });
-    }
-    if (error_) |e| c.g_error_free(e);
-}
-
-/// The first-run wizard and the dock-control helper signal the dock instead of
-/// restarting the session, so placement and favorite changes apply on the fly.
-fn onHangup(_: ?*anyopaque) callconv(.c) c.gboolean {
-    loadConfig();
-    const next = readEdge();
-    destroyDock();
-    releaseFavorites();
-    current_edge = next;
-    if (next == .none) {
-        log.info("dock disabled; exiting", .{});
-        quitLoop();
-        return 0;
-    }
-    loadFavorites();
-    resolveFavorites();
-    checkRunningApps();
-    buildDock();
-    if (dock_window == null) quitLoop();
-    return 1;
-}
-
-fn connect(instance: anytype, signal: [*:0]const u8, callback: anytype, data: ?*anyopaque) void {
-    _ = c.g_signal_connect_data(@ptrCast(instance), signal, @ptrCast(callback), data, null, 0);
-}
+var process_allocator: std.mem.Allocator = undefined;
+var desktop_paths: [desktop_ids.len]?[]const u8 = .{ null, null, null, null };
+var desktop_icons: [desktop_ids.len]?[]const u8 = .{ null, null, null, null };
+var kwm_socket_path: ?[:0]const u8 = null;
+var window_buttons: [max_window_buttons]?QPushButton = std.mem.zeroes([max_window_buttons]?QPushButton);
+var window_ids: [max_window_buttons]u64 = undefined;
+var window_count: usize = 0;
+var session_id: u64 = 0;
+var context_window_index: usize = 0;
+var launcher_buttons: [4]?QPushButton = std.mem.zeroes([4]?QPushButton);
+var dock_window: ?QWidget = null;
+var dock_layer: ?LayerWindow = null;
+var hide_timer: ?QTimer = null;
+var poll_timer: ?QTimer = null;
+var dock_expanded: bool = true;
+var auto_hide: bool = true;
+var dock_top: bool = false;
+var icon_size_px: c_int = 32;
 
 pub fn main(init: std.process.Init) !void {
-    const environ = init.environ_map;
-    const arena = init.arena.allocator();
-    session_io = init.io;
+    process_allocator = init.arena.allocator();
+    resolveDesktopEntries(init);
+    resolveKwmSocket(init);
+    LayerShell.useLayerShell();
 
-    // The placement answer is read before GTK opens a display: "no dock" must
-    // exit with status 0 even where no compositor exists at all.
-    captureAppearancePath(environ, arena);
-    loadConfig();
-    current_edge = readEdge();
+    const argv = try qt6.init(init.gpa, init.minimal.args);
+    defer qt6.deinit(init.gpa, argv);
+    var argc: i32 = @intCast(argv.len);
+    const qapp: QApplication = .new(init.arena.allocator(), &argc, argv);
+    defer qapp.delete();
 
-    c.g_set_prgname(app_id);
-    c.g_set_application_name(app_name);
-    if (c.gtk_init_check() == 0) {
-        log.warn("no display available; the dock needs a Wayland session", .{});
+    const window = QWidget.new2();
+    defer window.delete();
+
+    dock_window = window;
+    window.onEnterEvent(onDockEnter);
+    window.onLeaveEvent(onDockLeave);
+    window.setContextMenuPolicy(custom_context_menu);
+    window.onCustomContextMenuRequested(onDockContextMenu);
+
+    const layout = QHBoxLayout.new(window);
+    layout.setSpacing(6);
+    window.setLayout(layout);
+    window.setFixedHeight(62);
+    window.setStyleSheet(
+        "QWidget { background: rgba(20, 34, 40, 228); border: 1px solid rgba(105, 207, 193, 70); border-radius: 16px; }" ++
+        "QPushButton { color: #f1f7f5; background: rgba(35, 53, 59, 180); border: 1px solid rgba(58, 83, 87, 160); border-radius: 12px; padding: 6px; min-width: 46px; min-height: 46px; qproperty-iconSize: 32px 32px; }" ++
+        "QPushButton:hover { background: rgba(49, 94, 96, 220); border: 1px solid #69cfc1; }" ++
+        "QPushButton:pressed { background: #176964; }",
+    );
+    addLauncherButtons(window, layout);
+    const separator = QWidget.new(window);
+    separator.setFixedSize2(2, 32);
+    separator.setStyleSheet("background: rgba(105, 207, 193, 90); border-radius: 1px;");
+    layout.addWidget(separator);
+    addWindowButtons(window, layout);
+
+    const poll_timer_val = QTimer.new2(window);
+    poll_timer = poll_timer_val;
+    poll_timer_val.onTimeout(onKwmPoll);
+    poll_timer_val.start(2000);
+
+    const collapse_timer = QTimer.new2(window);
+    collapse_timer.setSingleShot(true);
+    collapse_timer.onTimeout(onHideTimer);
+    hide_timer = collapse_timer;
+
+    window.show();
+    const layer_window = LayerWindow.get(window.windowHandle());
+    dock_layer = layer_window;
+    layer_window.setAnchors(layer_enums.Anchor.AnchorBottom);
+    layer_window.setLayer(layer_enums.Layer.LayerTop);
+    layer_window.setExclusiveZone(70);
+    layer_window.setScope("dinx-dock");
+    layer_window.setKeyboardInteractivity(layer_enums.KeyboardInteractivity.KeyboardInteractivityOnDemand);
+
+    _ = QApplication.exec();
+}
+
+fn addLauncherButtons(window: QWidget, layout: QHBoxLayout) void {
+    const labels = [_][:0]const u8{ "Terminal", "Files", "Browser", "Apps" };
+    const terminal = QPushButton.new5("", window);
+    const files = QPushButton.new5("", window);
+    const browser = QPushButton.new5("", window);
+    const apps = QPushButton.new5("", window);
+    const buttons = [_]QPushButton{ terminal, files, browser, apps };
+
+    for (buttons, 0..) |button, index| {
+        launcher_buttons[index] = button;
+        button.setToolTip(labels[index]);
+        button.setContextMenuPolicy(custom_context_menu);
+        button.onCustomContextMenuRequested(onLauncherContextMenu);
+        if (index < desktop_icons.len) {
+            if (desktop_icons[index]) |icon_name| {
+                button.setIcon(QIcon.fromTheme(icon_name));
+            } else {
+                button.setText(labels[index]);
+            }
+        } else {
+            button.setText(labels[index]);
+        }
+    }
+    terminal.onClicked(onTerminalClicked);
+    files.onClicked(onFilesClicked);
+    browser.onClicked(onBrowserClicked);
+    apps.onClicked(onAppsClicked);
+
+    layout.addWidget(terminal);
+    layout.addWidget(files);
+    layout.addWidget(browser);
+    layout.addWidget(apps);
+}
+
+fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
+    dock_expanded = true;
+    if (hide_timer) |timer| timer.stop();
+    if (poll_timer) |timer| timer.start(2000);
+    onKwmPoll(undefined);
+    if (dock_window) |window| window.setFixedHeight(62);
+    if (dock_layer) |layer| layer.setExclusiveZone(70);
+    for (launcher_buttons) |maybe_button| {
+        if (maybe_button) |button| {
+            button.setVisible(true);
+        }
+    }
+    for (0..window_count) |index| {
+        if (window_buttons[index]) |button| {
+            button.setVisible(true);
+        }
+    }
+}
+
+fn onDockLeave(_: QWidget, _: qt6.QEvent) callconv(.c) void {
+    if (!auto_hide) return;
+    if (hide_timer) |timer| timer.start(500);
+}
+
+var context_launcher_index: usize = 0;
+
+fn onLauncherContextMenu(button: QPushButton, position: qt6.QPoint) callconv(.c) void {
+    for (launcher_buttons, 0..) |maybe_btn, index| {
+        const candidate = maybe_btn orelse continue;
+        if (candidate.ptr != button.ptr) continue;
+        context_launcher_index = index;
+        const menu = QMenu.new(button);
+        const launch_action = menu.addAction2("Launch");
+        launch_action.onTriggered(onLaunchContextAction);
+        const hide_label: [:0]const u8 = if (auto_hide) "Disable auto-hide" else "Enable auto-hide";
+        const toggle_action = menu.addAction2(hide_label);
+        toggle_action.onTriggered(onToggleAutoHide);
+        menu.popup(button.mapToGlobal2(position));
         return;
     }
-    if (c.gdk_display_get_default() == null or otherInstanceHoldsLock(environ, arena)) {
-        log.info("another dinx-dock is already running", .{});
-        return;
+}
+
+fn onLaunchContextAction(_: qt6.QAction) callconv(.c) void {
+    const labels = [_][]const u8{ "Terminal", "Files", "Browser", "Apps" };
+    if (context_launcher_index < labels.len) {
+        launch(labels[context_launcher_index], context_launcher_index);
+    }
+}
+
+fn onDockContextMenu(window: QWidget, position: qt6.QPoint) callconv(.c) void {
+    const menu = QMenu.new(window);
+    const label: [:0]const u8 = if (auto_hide) "Disable auto-hide" else "Enable auto-hide";
+    const toggle_action = menu.addAction2(label);
+    toggle_action.onTriggered(onToggleAutoHide);
+    const pos_label: [:0]const u8 = if (dock_top) "Move to bottom" else "Move to top";
+    const pos_action = menu.addAction2(pos_label);
+    pos_action.onTriggered(onTogglePosition);
+    const size_action = menu.addAction2("Cycle icon size (24 / 32 / 40px)");
+    size_action.onTriggered(onCycleIconSize);
+    if (window_count > 0) {
+        const close_all_action = menu.addAction2("Close all windows");
+        close_all_action.onTriggered(onCloseAllWindows);
+    }
+    const quit_action = menu.addAction2("Quit dock");
+    quit_action.onTriggered(onQuitDock);
+    menu.popup(window.mapToGlobal2(position));
+}
+
+fn onCloseAllWindows(_: qt6.QAction) callconv(.c) void {
+    const path = kwm_socket_path orelse return;
+    for (0..window_count) |index| {
+        KwmIpc.closeWindow(path, session_id, window_ids[index]) catch {};
+    }
+}
+
+fn onQuitDock(_: qt6.QAction) callconv(.c) void {
+    std.process.exit(0);
+}
+
+fn onCycleIconSize(_: qt6.QAction) callconv(.c) void {
+    icon_size_px = if (icon_size_px == 32) 40 else if (icon_size_px == 40) 24 else 32;
+    const dock_h: c_int = icon_size_px + 30;
+    if (dock_expanded) {
+        if (dock_window) |window| window.setFixedHeight(dock_h);
+        if (dock_layer) |layer| layer.setExclusiveZone(dock_h + 8);
+    }
+}
+
+fn onTogglePosition(_: qt6.QAction) callconv(.c) void {
+    dock_top = !dock_top;
+    if (dock_layer) |layer| {
+        if (dock_top) {
+            layer.setAnchors(layer_enums.Anchor.AnchorTop);
+        } else {
+            layer.setAnchors(layer_enums.Anchor.AnchorBottom);
+        }
+    }
+}
+
+fn onToggleAutoHide(_: qt6.QAction) callconv(.c) void {
+    auto_hide = !auto_hide;
+    if (!auto_hide) {
+        if (hide_timer) |timer| timer.stop();
+    if (poll_timer) |timer| timer.start(2000);
+    onKwmPoll(undefined);
+        onDockEnter(dock_window.?, undefined);
+    } else if (hide_timer) |timer| {
+        timer.start(500);
+    }
+}
+
+fn onHideTimer(_: QTimer) callconv(.c) void {
+    dock_expanded = false;
+    if (poll_timer) |timer| timer.stop();
+    for (launcher_buttons) |maybe_button| {
+        if (maybe_button) |button| button.setVisible(false);
+    }
+    for (window_buttons) |maybe_button| {
+        if (maybe_button) |button| button.setVisible(false);
+    }
+    if (dock_window) |window| window.setFixedHeight(4);
+    if (dock_layer) |layer| layer.setExclusiveZone(4);
+}
+fn addWindowButtons(window: QWidget, layout: QHBoxLayout) void {
+    for (0..max_window_buttons) |index| {
+        const button = QPushButton.new5("", window);
+        button.setMinimumSize2(72, 38);
+        button.setVisible(false);
+        button.onClicked(onWindowClicked);
+        button.setContextMenuPolicy(custom_context_menu);
+        button.onCustomContextMenuRequested(onWindowContextMenu);
+        layout.addWidget(button);
+        window_buttons[index] = button;
+    }
+}
+
+fn resolveKwmSocket(init: std.process.Init) void {
+    const runtime_dir = init.environ_map.get("XDG_RUNTIME_DIR") orelse return;
+    kwm_socket_path = std.fmt.allocPrintSentinel(process_allocator, "{s}/dinx-kwm.sock", .{runtime_dir}, 0) catch null;
+}
+
+fn resolveDesktopEntries(init: std.process.Init) void {
+    const home = init.environ_map.get("HOME") orelse return;
+    const data_home = init.environ_map.get("XDG_DATA_HOME") orelse "";
+    const user_data = if (data_home.len != 0) data_home else std.fmt.allocPrint(process_allocator, "{s}/.local/share", .{home}) catch return;
+    const bases = [_][]const u8{ user_data, "/usr/local/share", "/usr/share" };
+    for (desktop_ids, 0..) |desktop_id, index| {
+        for (bases) |base| {
+            const path = std.fmt.allocPrint(process_allocator, "{s}/applications/{s}", .{ base, desktop_id }) catch continue;
+            if (std.Io.Dir.access(.cwd(), init.io, path, .{})) |_| {
+                desktop_paths[index] = path;
+                desktop_icons[index] = readDesktopIcon(init, path);
+                break;
+            } else |_| {}
+        }
+    }
+}
+
+fn readDesktopIcon(init: std.process.Init, path: []const u8) ?[]const u8 {
+    const contents = std.Io.Dir.cwd().readFileAlloc(init.io, path, process_allocator, .limited(16 * 1024)) catch return null;
+    var lines = std.mem.splitScalar(u8, contents, '\n');
+    while (lines.next()) |line| {
+        if (std.mem.startsWith(u8, line, "Icon=") and line.len > 5) {
+            return process_allocator.dupe(u8, line[5..]) catch null;
+        }
+    }
+    return null;
+}
+
+fn onKwmPoll(_: QTimer) callconv(.c) void {
+    const path = kwm_socket_path orelse return;
+    const snapshot = KwmIpc.query(path) catch return;
+    session_id = snapshot.session_id;
+    window_count = @min(snapshot.count, max_window_buttons);
+    // Update running indicator on pinned launchers (Terminal, Files, Browser) only on state change.
+    const S = struct {
+        var last_state: [3]u8 = .{ 255, 255, 255 };
+    };
+    const launcher_app_ids = [_][]const u8{ "deetty", "pcmanfm-qt", "firefox" };
+    for (launcher_app_ids, 0..) |target_id, l_idx| {
+        const l_btn = launcher_buttons[l_idx] orelse continue;
+        var running = false;
+        var focused = false;
+        for (0..window_count) |w_idx| {
+            const app_id = snapshot.windows[w_idx].appId();
+            if (std.ascii.eqlIgnoreCase(app_id, target_id)) {
+                running = true;
+                if (snapshot.windows[w_idx].focused) focused = true;
+            }
+        }
+        const state: u8 = if (focused) 2 else if (running) 1 else 0;
+        if (S.last_state[l_idx] == state) continue;
+        S.last_state[l_idx] = state;
+        l_btn.setStyleSheet(if (focused)
+            "QPushButton { border-bottom: 3px solid #69cfc1; background: rgba(23, 105, 100, 200); }"
+        else if (running)
+            "QPushButton { border-bottom: 3px solid #69cfc1; }"
+        else
+            "");
     }
 
-    loadFavorites();
-    resolveFavorites();
-    checkRunningApps();
-    applyStyle();
-    buildDock();
-    if (dock_window == null) {
-        releaseFavorites();
+    for (0..max_window_buttons) |index| {
+        const button = window_buttons[index] orelse continue;
+        if (index >= window_count) {
+            button.setVisible(false);
+            continue;
+        }
+        const item = snapshot.windows[index];
+        window_ids[index] = item.id;
+        var label: [512]u8 = undefined;
+        const text = std.fmt.bufPrint(&label, "{s}{s}", .{
+            if (item.focused) "● " else "",
+            if (item.titleText().len != 0) item.titleText() else if (item.appId().len != 0) item.appId() else "Window",
+        }) catch "Window";
+        button.setToolTip(text);
+        if (item.appId().len != 0) {
+            button.setText("");
+            button.setIcon(QIcon.fromTheme(item.appId()));
+        } else {
+            button.setText(text);
+        }
+        button.setStyleSheet(if (item.focused)
+            "QPushButton { border: 2px solid #69cfc1; background: rgba(23, 105, 100, 210); }"
+        else
+            "");
+        button.setVisible(dock_expanded);
+    }
+}
+
+fn onWindowClicked(button: QPushButton) callconv(.c) void {
+    const path = kwm_socket_path orelse return;
+    for (0..window_count) |index| {
+        const candidate = window_buttons[index] orelse continue;
+        if (candidate.ptr == button.ptr) {
+            KwmIpc.focus(path, session_id, window_ids[index]) catch {};
+            return;
+        }
+    }
+}
+
+fn onWindowContextMenu(button: QPushButton, position: qt6.QPoint) callconv(.c) void {
+    for (0..window_count) |index| {
+        const candidate = window_buttons[index] orelse continue;
+        if (candidate.ptr != button.ptr) continue;
+        context_window_index = index;
+        const menu = QMenu.new(button);
+        const focus_action = menu.addAction2("Focus window");
+        focus_action.onTriggered(onFocusWindowAction);
+        const close_action = menu.addAction2("Close window");
+        close_action.onTriggered(onCloseWindowAction);
+        menu.popup(button.mapToGlobal2(position));
         return;
     }
+}
 
-    _ = c.g_unix_signal_add(sighup, &onHangup, null);
-    _ = c.g_timeout_add_seconds(5, &onTimeout, null);
+fn onFocusWindowAction(_: qt6.QAction) callconv(.c) void {
+    const path = kwm_socket_path orelse return;
+    if (context_window_index < window_count) {
+        KwmIpc.focus(path, session_id, window_ids[context_window_index]) catch {};
+    }
+}
 
-    const loop = c.g_main_loop_new(null, 0) orelse return error.MainLoopUnavailable;
-    main_loop = loop;
-    c.g_main_loop_run(loop);
-    c.g_main_loop_unref(loop);
-    main_loop = null;
-    destroyDock();
-    releaseFavorites();
-    if (lock_fd >= 0) _ = c.close(lock_fd);
+fn onCloseWindowAction(_: qt6.QAction) callconv(.c) void {
+    const path = kwm_socket_path orelse return;
+    if (context_window_index < window_count) {
+        KwmIpc.closeWindow(path, session_id, window_ids[context_window_index]) catch {};
+    }
+}
+
+fn launch(label: []const u8, index: usize) void {
+    const path = desktop_paths[index] orelse {
+        std.debug.print("desktop entry missing for {s}\n", .{label});
+        return;
+    };
+    const args: []const []const u8 = &.{ "launch", path };
+    if (QProcess.startDetached22(process_allocator, "gio", args)) std.debug.print("launched {s}\n", .{label}) else std.debug.print("failed to launch {s}\n", .{label});
+}
+
+fn onTerminalClicked(_: QPushButton) callconv(.c) void { launch("Terminal", 0); }
+fn onFilesClicked(_: QPushButton) callconv(.c) void { launch("Files", 1); }
+fn onBrowserClicked(_: QPushButton) callconv(.c) void { launch("Browser", 2); }
+fn onAppsClicked(_: QPushButton) callconv(.c) void {
+    const args: []const []const u8 = &.{};
+    if (!QProcess.startDetached22(process_allocator, "/usr/bin/zenkai", args)) {
+        launch("Apps", 3);
+    }
 }

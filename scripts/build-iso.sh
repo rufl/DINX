@@ -97,7 +97,12 @@ artools_initcpio_helper="$artools_lib_dir/iso/initcpio.sh"
   || fail "missing executable initramfs patcher: $repo_root/scripts/patch-artix-initcpio.sh"
 
 private_buildiso_dir=$(mktemp -d "${TMPDIR:-/tmp}/dinx-buildiso.XXXXXX")
-trap 'rm -rf -- "$private_buildiso_dir"' EXIT
+pacman_sync_overlay_parent="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/dinx/pacman-sync"
+trap 'rm -rf -- "$private_buildiso_dir" "$pacman_sync_overlay_parent"' EXIT
+if [[ -d /var/lib/pacman/sync ]]; then
+  mkdir -p "$pacman_sync_overlay_parent"
+  cp -a /var/lib/pacman/sync/*.db "$pacman_sync_overlay_parent/" 2>/dev/null || true
+fi
 private_artools_data="$private_buildiso_dir/data"
 mkdir "$private_artools_data"
 cp -a -- "$artools_data_dir/." "$private_artools_data/"

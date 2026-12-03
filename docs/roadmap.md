@@ -14,7 +14,7 @@ Tags `v0.1.0-alpha.12` and `alpha-latest` point to the same source commit, and t
 
 ## Product objective
 
-DINX aims to be a beginner-friendly, live-first Artix Linux desktop: boot straight into a usable River/KWM session without a live login prompt; provide a familiar desktop whose window placement the user can configure; include a focused set of everyday apps; and make installation approachable through Calamares guided/manual choices with swap optional. The design stays single-session and dinit-only: no systemd or UWSM. The distribution is delivered as one directly downloadable x86_64 ISO below GitHub's 2 GiB per-file limit.
+DINX aims to be a beginner-friendly, live-first Artix Linux desktop: boot straight into a usable River/KWM/Morghulis session without a live login prompt; provide a focused set of everyday apps including PCManFM and Mission Center; and make installation approachable through Calamares guided/manual choices with swap optional. The design stays single-session and dinit-only: no systemd or UWSM. The distribution is delivered as one directly downloadable x86_64 ISO below GitHub's 2 GiB per-file limit.
 
 Alpha 12 is an experimental milestone, not a blanket hardware-support claim. CI verified the graphical session in QEMU and the release workflow's install/recovery paths; physical-machine coverage and direct VirtualBox VMSVGA boot remain unqualified. Cross-toolkit window behavior is also a Beta gate, not a universal guarantee.
 
@@ -27,7 +27,7 @@ Alpha 12 is an experimental milestone, not a blanket hardware-support claim. CI 
 Implementation delivered:
 
 - the P0 ISO/VM foundation gate, signed package transaction path and recovery-TTY contract;
-- the direct River/KWM session, agreety through greetd, and dinit-only runtime with no systemd/UWSM;
+- the direct River/KWM/Morghulis session, `agreety` through greetd, and dinit-only runtime with no systemd/UWSM;
 - the Fish defaults, base package boundary and clean-build/VM smoke paths;
 - The live session starts River/KWM without asking for live credentials; installed systems use agreety and do not enable autologin. River/KWM is the only session, launched and supervised directly by dinit, with no systemd or UWSM payload.
 - The supervisor starts KWM as River's required `river-window-management-v1` implementation before any window maps. The packaged policy starts every new window floating and stacked, preserves geometry and disables auto-swallow; users can still opt into another layout in `~/.config/kwm/config.zon`. Compatibility with every GTK, Qt and XWayland app remains to be qualified.
@@ -69,8 +69,8 @@ P2 exit evidence:
 
 - the exact pinned upstream archive that supplies Deetty and Dintor is SHA-256 verified and built into the Artix `deetty` package;
 - the native Zig core qualifies PTY spawn/resize/exit, VT grid/title/paste, terminal-session exit, protocol/Unicode compatibility, allocator-accounted lifecycle and fairness under 30 panes with an 8 MiB paste;
-- the ReleaseSafe matrix qualifies actual tmux, a deterministic Zellij shim, real Nano/Less/Dialog, top/watch/whiptail/fzf/SQLite/the builder-only TUI system monitor/Bash/man/local SFTP, real Vim/btop, and the installed `info` command or its deterministic styled fallback for minimal/non-TTY surfaces;
-- the package is present in the ISO; `$TERMINAL`, shell defaults, `.desktop`, working-directory, River/KWM discovery and package-runtime contracts are verified;
+- the ReleaseSafe matrix qualifies actual tmux, a deterministic Zellij shim, real Nano/Less/Dialog, top/watch/whiptail/fzf/SQLite/Glances/Bash/man/local SFTP, real Vim/btop, and the installed `info` command or its deterministic styled fallback for minimal/non-TTY surfaces;
+- the package is present in the ISO; `$TERMINAL`, shell defaults, `.desktop`, working-directory, River/KWM/Morghulis discovery and package-runtime contracts are verified;
 - the final P0 workflow proves package creation, ISO generation, QEMU boot, graphical payload, persistent installation, recovery TTY, attestation and artifact upload.
 
 The pinned upstream source retains legacy internal module and resource names. They appear only where the patches and qualification fixtures must address those exact upstream inputs; installed package names and paths are Deetty/Dintor.
@@ -105,7 +105,7 @@ P3 release gate:
 - `PKGBUILD`, the ISO profile, `check_deetty_integration.sh` and `check-iso-content.sh` carry the same Dintor/LSP/Git/theme contract;
 - the P0 workflow remains the required package, ISO, QEMU, persistent-install, recovery and attestation gate.
 
-**Exit criterion:** met. A developer can work on Zig projects with the ISO's ZLS; C/C++ LSP is optional and requires `clangd`.
+**Exit criterion:** met. A developer can work on Zig projects with the optional DINX ZLS package; C/C++ LSP is optional and requires `clangd`.
 
 ## P4 — DinitUI
 
@@ -159,7 +159,7 @@ P3 release gate:
 - build metadata now binds the recorded ISO byte count and SHA-512 to the exact artifact checked by CI and the tagged release preflight;
 - metadata records the largest installed packages so size regressions have an actionable diagnostic;
 - the English and Portuguese qualification guides now include an installed-system checklist for display persistence, NTFS read/write, Pori, PCManFM, File Roller, GParted, recovery TTY and hardware behavior.
-- shipped River with the DINX `kwm` window manager and `kwim` input manager as the sole user session through direct DINX wrappers: live autologin and agreety launch `dinx-river-session`, `dinx-river-init` hands off to `dinx-session-supervisor river`, and the supervisor starts and monitors KWM plus the DINX user-session helpers from direct dinit process identity; KWM starts KWIM, and no upstream `uwsm` or systemd user units, systemd library or runtime are installed;
+- shipped River/KWM/Morghulis as the sole user session through direct DINX wrappers: live autologin and installed greetd launch the River session, the init wrapper starts the DINX user-session helpers and Morghulis, and no upstream `uwsm` or systemd user units, systemd library or runtime are installed;
 
 **Remaining release gates:**
 
@@ -179,8 +179,8 @@ P3 release gate:
 - Publish a physical compatibility matrix with exact hardware and tested firmware, GPU/display, network, audio, Bluetooth and suspend/resume results. Limit support claims to tested machines; qualify BC-250 only on detected, separately tested hardware.
 - Test guided and manual installation on disposable physical disks, including the supported UEFI/BIOS paths, first boot, recovery TTY and interrupted-install recovery. Keep swap optional; never require users to create it manually. Document Windows/BitLocker/hibernation boundaries and make no data-preservation claim beyond tested layouts.
 - Qualify the signed package-repository bootstrap, signature verification, installed-system updates and package recovery. Decide whether installed-ISO upgrades and filesystem rollback are supported; otherwise state that they remain unsupported and document the recovery/reinstall path.
-- Validate the base services and session on the declared machines: network, D-Bus, portals, polkit, PipeWire, GPU acceleration, display persistence, lock/idle and suspend/resume. Keep River/KWM as the only session, supervised directly by dinit; install no systemd or UWSM.
-- Verify GTK 3/4, Qt 6 and XWayland apps in the River/KWM session: decoration negotiation, minimize/maximize/close, dragging and custom-titlebar overlap. Record app-specific exceptions instead of claiming uniform behavior without evidence.
+- Validate the base services and session on the declared machines: network, D-Bus, portals, polkit, PipeWire, GPU acceleration, display persistence, lock/idle and suspend/resume. Keep River/KWM/Morghulis as the only session, supervised directly by dinit; install no systemd or UWSM.
+- Verify GTK 3/4, Qt 6 and XWayland apps in the River/KWM/Morghulis session: toolkit titlebar visibility, dragging, and client-surface behavior. Record app-specific exceptions instead of claiming uniform behavior without evidence.
 - Pass the existing P0 build, QEMU, Calamares, BIOS/UEFI, recovery, metadata and provenance gates. Keep the direct ISO below GitHub's [2 GiB release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) (`2,147,483,648` bytes); Alpha 12 measures 1,836,830,720 bytes. QEMU graphics passed; direct VirtualBox VMSVGA boot is not yet qualified.
 - Publish matching English and Brazilian Portuguese installation, compatibility, known-issues and recovery guidance with test evidence and explicit unsupported cases.
 

@@ -1,0 +1,38 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+wayland_display=${WAYLAND_DISPLAY:-wayland-0}
+runtime_dir=${XDG_RUNTIME_DIR:-}
+parent_pid=${DINX_GREETER_COMPOSITOR_PID:-}
+kwm_pid=''
+
+cleanup() {
+  if [ -n "$kwm_pid" ]; then
+    kill -TERM "$kwm_pid" 2>/dev/null || true
+    wait "$kwm_pid" 2>/dev/null || true
+  fi
+  if [ -n "$parent_pid" ] && [ "$parent_pid" != "$$" ]; then
+    kill -TERM "$parent_pid" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT HUP INT TERM
+
+if [ -n "$runtime_dir" ]; then
+  attempt=0
+  while [ "$attempt" -lt 150 ]; do
+    [ -S "$runtime_dir/$wayland_display" ] && break
+    attempt=$((attempt + 1))
+    sleep 0.1
+  done
+fi
+
+kwm >/dev/null 2>&1 &
+kwm_pid=$!
+
+if [ -n "${DINX_GREETER_FALLBACK_CMD:-}" ]; then
+  /usr/bin/dinx-greeter --cmd "$DINX_GREETER_FALLBACK_CMD" || true
+else
+  /usr/bin/dinx-greeter || true
+fi

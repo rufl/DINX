@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Import a Noctalia or iNiR colors.json into ~/.config/dinx/theme.json."""
+import json
+import os
+import sys
+from pathlib import Path
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        print("Usage: dinx-import-theme <path/to/colors.json>", file=sys.stderr)
+        return 1 if len(sys.argv) != 2 else 0
+
+    src = Path(sys.argv[1])
+    data = json.loads(src.read_text(encoding="utf-8"))
+    colors = data.get("colors", data)
+
+    def pick(*keys: str, default: str = "") -> str:
+        for k in keys:
+            v = colors.get(k)
+            if isinstance(v, str) and v:
+                return v
+        return default
+
+    bg = pick("background", "surface", "barBg", default="#141418")
+    theme = {
+        "barBg": pick("barBg", default=f"#e6{bg.lstrip('#')}" if bg.startswith("#") and len(bg) == 7 else bg),
+        "surface": pick("surface", "surface_container", "background", default="#1c1c22"),
+        "surfaceElevated": pick("surfaceElevated", "surface_container_high", "surface_container", default="#22222a"),
+        "surfaceHover": pick("surfaceHover", "surface_container_highest", default="#2e2e38"),
+        "accent": pick("accent", "primary", default="#5b8af5"),
+        "text": pick("text", "on_surface", "on_background", default="#f2f2f5"),
+        "textMuted": pick("textMuted", "on_surface_variant", default="#a0a0ad"),
+        "border": pick("border", "outline", "outline_variant", default="#2e2e38"),
+    }
+
+    cfg_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    out = cfg_home / "dinx" / "theme.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(theme, indent=2) + "\n", encoding="utf-8")
+    print(f"Imported theme to {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

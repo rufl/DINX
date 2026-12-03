@@ -9,11 +9,13 @@ source_checks=(
 )
 checks=(
   check_ghostty_vt_runtime.sh
+  check_firefox.sh
+  check_eurooffice.sh
   check_swayimg.sh
   check_package_managers.sh
+  check_river_session.sh
   check_desktop_packages.sh
-  check_pori_storage.sh
-  check_display_tools.sh
+  check_dinx_session.sh
   check_dinx_display_persistence.sh
   check_wizp_package.sh
   check_dinx_package_channel.sh
@@ -25,8 +27,8 @@ checks=(
   check_firewall_tools.sh
   check_dinitui.sh
   check_dinxpanel.sh
-  check_dinx_session.sh
-  check_dinx_graphics_profile.sh
+  check_redbean.sh
+  check_dinx_dock.sh
   check_dinx_live_autologin.sh
   check_dinx_doctor.sh
   check_install_lifecycle.sh
@@ -74,13 +76,14 @@ fi
 
 for smoke in \
   smoke_dinx_pacman_repo_priority.sh \
+  smoke_build_metadata.sh \
   smoke_dinx_display_persistence.sh \
-  smoke_dinx_session_supervisor.sh \
   smoke_dinx_qt_palette.sh \
   smoke_pori_mount_service.sh \
   smoke_pori_zig.sh \
   smoke_latest_alpha_alias.sh \
   smoke_pacman_local_install.sh \
+  smoke_dinx_dockctl.sh \
   smoke_cache_verified_download.sh \
   smoke_cache_verified_extract.sh \
   smoke_package_artifact_cache.sh \
@@ -95,5 +98,9 @@ printf 'dinx_contracts: run=test_initramfs_manifest.py\n'
 PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_initramfs_manifest.py"
 printf 'dinx_contracts: run=test_dinx_plymouth_screen.py\n'
 PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_dinx_plymouth_screen.py"
+printf 'dinx_contracts: run=test_installed_grub.py\n'
+PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_installed_grub.py"
+printf 'dinx_contracts: run=test_iso_qualification_host.py\n'
+PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_iso_qualification_host.py"
 printf 'dinx_contracts: all_static_and_fixture_checks_passed=true\n'
 

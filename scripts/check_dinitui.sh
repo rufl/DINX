@@ -21,6 +21,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - dinitui' "$profile"; then
+  printf 'dinitui_contract disabled=true\n'
+  exit 0
+fi
+
 for path in "$pkgbuild" "$backend" "$gpu" "$profiles" "$frontend" "$profile_conf" "$desktop" \
   "$readme" "$profile" "$workflow" "$qualification"; do
   [[ -r "$path" ]] || fail "missing $path"
@@ -45,7 +50,7 @@ grep -Fq 'Icon=org.dinx.DinitUI' "$desktop" || fail 'desktop launcher icon is mi
 grep -Fq '    - dinitui' "$profile" || fail 'DINX profile does not install dinitui'
 grep -Fq 'build_package dinitui' "$builder" || fail 'ISO builder does not build dinitui'
 grep -Fq 'pacman_install_local "$package_repo"/dinitui-*.pkg.tar.zst' "$builder" || fail 'builder does not install packaged DinitUI through the retry-safe helper'
-grep -Fq 'dinitui|dinxpanel|dinx-dock|dinx-first-run)' "$builder" || fail 'makepkg cleanup would remove checked-in Zig source trees'
+grep -Fq 'dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run)' "$builder" || fail 'makepkg cleanup would remove checked-in Zig source trees'
 grep -Fq 'DINITUI_BIN=/usr/bin/dinitui scripts/dinitui_dinit_qualification.sh' "$builder" || fail 'builder does not qualify the packaged DinitUI binary'
 grep -Fq 'std.process.run' "$backend" || fail 'DinitUI does not use argv-safe process execution'
 grep -Fq 'service-file discovery failed' "$frontend" || fail 'service-file discovery errors are not surfaced'

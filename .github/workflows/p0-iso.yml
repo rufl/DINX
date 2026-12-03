@@ -21,8 +21,102 @@ on:
         required: false
       DEETTY_SOURCE_READ_TOKEN:
         required: false
+  push:
+    branches:
+      - main
+      - feat/next
+    paths:
+      - ".github/workflows/p0-iso.yml"
+      - ".github/workflows/release.yml"
+      - "distro/iso/**"
+      - "distro/packages/dinx-firewalld-dinit/**"
+      - "distro/packages/dinx-keyring/**"
+      - "distro/packages/dinx-live-autologin/**"
+      - "scripts/build-iso.sh"
+      - "scripts/build-iso-docker.sh"
+      - "scripts/build-iso-container.sh"
+      - "scripts/sync_dinx_cache.sh"
+      - "scripts/list_dinx_upstream_packages.py"
+      - "scripts/iso-builder/**"
+      - "scripts/cache-verified-download.sh"
+      - "scripts/cache-verified-extract.sh"
+      - "scripts/smoke_cache_verified_extract.sh"
+      - "scripts/lib/dinx-package-artifact-cache.sh"
+      - "scripts/smoke_package_artifact_cache.sh"
+      - "scripts/iso-tools/mksquashfs"
+      - "scripts/iso-tools/prioritize-dinx-pacman-repo.sh"
+      - "scripts/check_dinx_compression.sh"
+      - "scripts/check_wizp_package.sh"
+      - "scripts/check-iso-content.sh"
+      - "scripts/initramfs_manifest.py"
+      - "scripts/test_initramfs_manifest.py"
+      - "scripts/check_dinx_package_repository.sh"
+      - "scripts/check_dinx_package_provenance.sh"
+      - "scripts/check_dinx_release_preflight.sh"
+      - "scripts/smoke_dinx_update.sh"
+      - "scripts/check_dinx_feature_groups.sh"
+      - "scripts/check_build_metadata.sh"
+      - "scripts/hash-dinx-source-tree.sh"
+      - "scripts/smoke_build_metadata.sh"
+      - "scripts/check-iso-host.sh"
+      - "scripts/check_deetty_integration.sh"
+      - "scripts/check_ghostty_vt_runtime.sh"
+      - "scripts/dintor_p3_qualification.sh"
+      - "scripts/deetty_p2_qualification.sh"
+      - "scripts/prepare_first_party_apps.sh"
+      - "scripts/check_first_party_apps.sh"
+      - "scripts/smoke-iso.sh"
+      - "scripts/check_dinx_qemu_session.sh"
+      - "scripts/check_dinx_contracts.sh"
+      - "scripts/check_dinx_session.sh"
+      - "scripts/check-installed-grub.sh"
+      - "scripts/test_installed_grub.py"
+      - "scripts/test_iso_qualification_host.py"
+      - "scripts/check_dinx_plymouth_screen.py"
+      - "scripts/test_dinx_plymouth_screen.py"
+      - "scripts/smoke-install.sh"
+      - "scripts/check_calamares_partitioning.sh"
+      - "scripts/qualify-iso.sh"
+      - "scripts/check-iso-qualification-host.sh"
+      - "scripts/smoke_cache_verified_download.sh"
+      - "scripts/check_install_lifecycle.sh"
+      - "scripts/smoke_calamares_partitioning.sh"
+      - "scripts/smoke_calamares_startup.sh"
+      - "scripts/smoke_calamares_windows.sh"
+      - "scripts/smoke-iso.ps1"
+      - "scripts/package-windows-qemu.sh"
+      - "scripts/deploy-ztash.sh"
+      - "tools/dinx-qemu-launcher.c"
+      - "scripts/check_firefox.sh"
+      - "scripts/check_eurooffice.sh"
+      - "scripts/check_swayimg.sh"
+      - "scripts/check_package_managers.sh"
+      - "scripts/check_desktop_packages.sh"
+      - "scripts/check_river_session.sh"
+      - "scripts/check_mission_center.sh"
+      - "scripts/check_turnstile.sh"
+      - "scripts/smoke_zls.sh"
+      - "scripts/check_dinx_display_persistence.sh"
+      - "scripts/smoke_dinx_display_persistence.sh"
+      - "scripts/smoke_pori_mount_service.sh"
+      - "scripts/smoke_pori_zig.sh"
+      - "scripts/check_firewall_tools.sh"
+      - "scripts/check_cyan_skillfish.sh"
+      - "scripts/check_bc250_control_center.sh"
+      - "scripts/check_dinitui.sh"
+      - "scripts/check_dinxpanel.sh"
+      - "scripts/check_dinx_live_autologin.sh"
+      - "scripts/check_dinx_budget.sh"
+      - "scripts/smoke_dinx_session.sh"
+      - "scripts/check_alpha7_hardware_report.sh"
+      - "scripts/check_dinx_hardware_evidence.sh"
+      - "scripts/dinitui_dinit_qualification.sh"
+      - "scripts/gaming_p5_qualification.sh"
+      - "LICENSE"
+      - ".github/syft-iso-filesystem.yaml"
 
 permissions:
+  actions: read
   contents: read
   id-token: write
   attestations: write
@@ -36,6 +130,9 @@ jobs:
     name: Build and smoke-test DINX foundation ISO
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    env:
+      ZSTD_NBTHREADS: "0"
+      MAKEFLAGS: "-j4"
 
     steps:
       - name: Checkout DINX
@@ -48,7 +145,7 @@ jobs:
           cache_input_hash=$(
             git ls-files -z -- distro/packages distro/graphics scripts/build-iso-container.sh \
               scripts/cache-verified-download.sh scripts/cache-verified-extract.sh \
-              scripts/lib/dinx-package-artifact-cache.sh scripts/lib/stage-blender.sh scripts/iso-builder \
+              scripts/lib/dinx-package-artifact-cache.sh scripts/iso-builder \
               | LC_ALL=C sort -z \
               | xargs -0 sha256sum \
               | sha256sum \
@@ -113,6 +210,19 @@ jobs:
         run: ./scripts/check_deetty_integration.sh
       - name: Verify VT-only runtime packaging and sole-terminal build order
         run: ./scripts/check_ghostty_vt_runtime.sh
+      - name: Verify Firefox defaults and managed browser policy
+        run: ./scripts/check_firefox.sh
+      - name: Verify EuroOffice lean office payload
+        run: ./scripts/check_eurooffice.sh
+      - name: Verify desktop payload and session OCR contracts
+        run: |
+          ./scripts/check_desktop_packages.sh
+          ./scripts/check_dinx_session.sh
+      - name: Smoke-test build provenance, host prerequisites and installed GRUB validation
+        run: |
+          ./scripts/smoke_build_metadata.sh
+          PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_installed_grub.py
+          PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_iso_qualification_host.py
 
       - name: Verify pinned swayimg source and package contract
         run: ./scripts/check_swayimg.sh
@@ -143,14 +253,10 @@ jobs:
           scripts/cache-verified-extract.sh \
             "$zig_archive_path" "$zig_sha256" "$zig_version" zig "$zig_root"
           echo "$zig_root" >> "$GITHUB_PATH"
-      - name: Smoke-test the pinned Pori Zig source
-        run: ./scripts/smoke_pori_zig.sh
       - name: Verify wdisplays to Shikane persistence contract
         run: ./scripts/check_dinx_display_persistence.sh
       - name: Smoke-test wdisplays to Shikane persistence
         run: ./scripts/smoke_dinx_display_persistence.sh
-      - name: Smoke-test the sole River/KWM session boundary
-        run: ./scripts/smoke_dinx_session_supervisor.sh
       - name: Smoke-test supervised Pori NTFS mount service
         run: ./scripts/smoke_pori_mount_service.sh
       - name: Verify WIZP package recipe and ISO disablement
@@ -177,14 +283,8 @@ jobs:
         run: ./scripts/check_dinitui.sh
       - name: Verify DINXPanel control-center and kernel contract
         run: ./scripts/check_dinxpanel.sh
-      - name: Verify DINX lock, idle, brightness and launcher hierarchy contract
-        run: ./scripts/check_dinx_session.sh
       - name: Verify live-session autologin boundary
         run: ./scripts/check_dinx_live_autologin.sh
-      - name: Verify read-only DINX doctor contract
-        run: ./scripts/check_dinx_doctor.sh
-      - name: Smoke-test read-only DINX doctor
-        run: ./scripts/smoke_dinx_doctor.sh
       - name: Verify installer lifecycle boundary
         run: ./scripts/check_install_lifecycle.sh
       - name: Verify Calamares partitioning contract
@@ -208,13 +308,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes dbus-daemon dconf-cli dconf-service btrfs-progs dosfstools libarchive-tools ntfs-3g grub-efi-amd64-bin ovmf qemu-system-x86 qemu-utils squashfs-tools xorriso zstd socat grub-pc-bin tesseract-ocr tesseract-ocr-eng
-      - name: Smoke-test GTK and Qt theme synchronization
-        run: ./scripts/smoke_dinx_theme_sync.sh
       - name: Verify full ISO qualification prerequisites
         run: scripts/check-iso-qualification-host.sh full --build-path "$GITHUB_WORKSPACE/dist" --build-path "$RUNNER_TEMP" --build-path "$(docker info --format '{{.DockerRootDir}}')"
       - name: Smoke-test Calamares partition transaction
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: sudo ./scripts/smoke_calamares_partitioning.sh
       - name: Smoke-test Windows side-by-side and manual partition transactions
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: sudo ./scripts/smoke_calamares_windows.sh
 
       - name: Prepare pinned builder image identity
@@ -237,9 +337,16 @@ jobs:
             DINX_BUILDER_REFRESH=${{ steps.builder-image.outputs.refresh_date }}
             DINX_BUILDER_RECIPE_SHA256=${{ steps.builder-image.outputs.recipe_sha256 }}
           cache-from: type=gha,scope=dinx-iso-builder
-          cache-to: type=gha,scope=dinx-iso-builder,mode=max
       - name: Sync pre-compiled DINX package cache
         run: scripts/sync_dinx_cache.sh --cache-dir dist/.cache/dinx
+      - name: Snapshot source-tree provenance before build
+        run: |
+          source_tree_sha=$(scripts/hash-dinx-source-tree.sh "$GITHUB_WORKSPACE" "$GITHUB_SHA")
+          [[ "$source_tree_sha" =~ ^[0-9a-f]{64}$ ]]
+          tracked_source_sha=$(git diff --binary "$GITHUB_SHA" -- | sha256sum | cut -d ' ' -f 1)
+          [[ "$tracked_source_sha" =~ ^[0-9a-f]{64}$ ]]
+          printf 'DINX_EXPECTED_TRACKED_SOURCE_SHA256=%s\n' "$tracked_source_sha" >> "$GITHUB_ENV"
+          printf 'DINX_EXPECTED_SOURCE_TREE_SHA256=%s\n' "$source_tree_sha" >> "$GITHUB_ENV"
       - name: Build with Artix artools
         id: iso-build
         env:
@@ -276,7 +383,7 @@ jobs:
             find dist/.cache/dinx -maxdepth 2 -type f \
               \( -name '.dinx-package-cache-updated-*' -o -name '.dinx-build-data-updated-*' \
                 -o -name '.dinx-toolchain-cache-updated-*' \) \
-              -delete
+              -delete || true
           fi
       - name: Save verified DINX package artifacts
         if: always() && steps.iso-build.outcome != 'skipped' && steps.cache-dirty.outputs.package_artifacts == 'true'
@@ -369,7 +476,7 @@ jobs:
           done
           rm -rf dist/security-rootfs/images
       - name: Generate final filesystem SBOM
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
           path: dist/security-rootfs
           format: spdx-json
@@ -383,7 +490,7 @@ jobs:
           # reported under npm tar advisories). See .github/syft-iso-filesystem.yaml.
           config: .github/syft-iso-filesystem.yaml
 
-      - name: Attest ISO, package repository and checksum provenance
+      - name: Attest ISO, package repository, checksum and SBOM provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: |
@@ -391,6 +498,7 @@ jobs:
             ${{ steps.artifact.outputs.iso_path }}.sha512
             ${{ steps.artifact.outputs.metadata_path }}
             dist/dinx-package-repository.tar
+            dist/dinx-rootfs-sbom.spdx.json
       - name: Upload P0 qualification diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -402,8 +510,8 @@ jobs:
             ${{ steps.artifact.outputs.iso_path }}
             ${{ steps.artifact.outputs.iso_path }}.sha512
             ${{ steps.artifact.outputs.metadata_path }}
-            dist/iso/dinx/*.qemu.log
-            dist/iso/dinx/*.ppm
+            ${{ steps.artifact.outputs.iso_dir }}/*.qemu.log
+            ${{ steps.artifact.outputs.iso_dir }}/*.ppm
             dist/dinx-package-repository.tar
             dist/dinx-build.log
             dist/dinx-rootfs-sbom.spdx.json

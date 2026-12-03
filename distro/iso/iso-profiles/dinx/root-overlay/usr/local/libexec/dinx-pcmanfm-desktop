@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-export QT_QPA_PLATFORM=wayland
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
 export XDG_CURRENT_DESKTOP=river
 export XDG_SESSION_DESKTOP=river
 
@@ -14,25 +14,37 @@ case "$desktop_dir" in
   *) desktop_dir=${HOME:-/tmp}/Desktop; mkdir -p -- "$desktop_dir" ;;
 esac
 
-# The GTK PCManFM desktop uses the X11 root window, which is not the River
-# desktop. Its Qt port uses Wayland layer-shell for icons and the context menu.
-# A separate profile preserves the user's file-manager preferences.
-profile_dir=${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/pcmanfm-qt/dinx
-mkdir -p -- "$profile_dir"
-if [ ! -e "$profile_dir/settings.conf" ]; then
-  umask 077
-  cat >"$profile_dir/settings.conf" <<'EOF'
-[Behavior]
-UseTrash=true
+# Desktop launchers (e.g. Install DINX) run on double-click instead of asking
+# "open or execute?", and icons never sit under the Redbean bar.
+config_home=${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}
+settings_dir=$config_home/pcmanfm-qt/dinx
+settings_file=$settings_dir/settings.conf
+mkdir -p -- "$settings_dir"
+[ -f "$settings_file" ] || : >"$settings_file"
 
-[Desktop]
-DesktopShortcuts=Home, Trash
-OpenWithDefaultFileManager=true
+ini_set() {
+  # ini_set SECTION KEY VALUE: replace or add KEY inside [SECTION].
+  awk -v sec="$1" -v key="$2" -v val="$3" '
+    function flush() { if (insec && !done) { print key "=" val; done = 1 } }
+    /^\[/ { flush(); insec = ($0 == "[" sec "]"); seen = seen || insec }
+    insec && index($0, key "=") == 1 { if (!done) print key "=" val; done = 1; next }
+    { print }
+    END { flush(); if (!seen) { print "[" sec "]"; print key "=" val } }
+  ' "$settings_file" >"$settings_file.tmp" && mv -- "$settings_file.tmp" "$settings_file"
+}
 
-[Volume]
-MountOnStartup=false
-MountRemovable=false
-AutoRun=false
-EOF
+panel_height=52
+base_margin=12
+top_margin=$base_margin
+bottom_margin=$base_margin
+if command -v redbeanctl >/dev/null 2>&1 &&
+   redbeanctl snapshot "" "All apps" 1 2>/dev/null | grep -Eq '"panelTop"[[:space:]]*:[[:space:]]*true'; then
+  top_margin=$((base_margin + panel_height))
+else
+  bottom_margin=$((base_margin + panel_height))
 fi
+
+ini_set Behavior QuickExec true
+ini_set Desktop WorkAreaMargins "$base_margin, $top_margin, $base_margin, $bottom_margin"
+
 exec pcmanfm-qt --desktop --profile=dinx

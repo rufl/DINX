@@ -1,18 +1,12 @@
-# SPDX-FileCopyrightText: 2026 DINX Contributors
 # SPDX-License-Identifier: Apache-2.0
 pkgname=dinx-dock
-pkgver=0.2.0
+pkgver=0.4.0
 pkgrel=1
-pkgdesc='DINX layer-shell dock for the River desktop'
+pkgdesc='DINX Qt6 KWM dock for River and Redbean'
 arch=(x86_64)
 url='https://github.com/rufl/DINX'
 license=(Apache-2.0)
-# gtk4 carries the UI and gio the desktop-entry resolution, gtk4-layer-shell
-# anchors the strip so kwm and river reserve its space, and the icon theme is
-# what makes the favorite buttons more than letters. Consumers: the session
-# supervisor starts dinx-dock after Morghulis, dinx-first-run writes the
-# placement it reads and signals it with SIGHUP.
-depends=(gtk4 gtk4-layer-shell hicolor-icon-theme jq)
+depends=(qt6-base qt6-wayland layer-shell-qt hicolor-icon-theme glib2 jq)
 makedepends=('zig>=0.17')
 source=()
 sha256sums=()
@@ -20,8 +14,12 @@ sha256sums=()
 build() {
   cd "$startdir"
   rm -rf "$srcdir/stage"
-  local -a zig_target_flags=(-Dcpu=baseline)
-  zig build "${zig_target_flags[@]}" -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
+  zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
+}
+
+check() {
+  cd "$startdir"
+  zig test src/kwm_ipc.zig
 }
 
 package() {

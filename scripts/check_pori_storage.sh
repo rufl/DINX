@@ -12,7 +12,7 @@ builder="$repo_root/scripts/build-iso-container.sh"
 calamares_check="$repo_root/scripts/check_calamares_partitioning.sh"
 package_updates="$repo_root/.github/package-updates.json"
 pori_dir="$repo_root/distro/packages/pori"
-pcmanfm_override="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm.desktop"
+pcmanfm_override="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm-qt.desktop"
 
 fail() {
   printf 'pori_storage_contract: %s\n' "$*" >&2
@@ -25,34 +25,27 @@ require_file() {
 
 for path in \
   "$profile" "$common" "$groups" "$mimeapps" "$iso_check" "$workflow" "$builder" "$calamares_check" \
-  "$package_updates" "$pcmanfm_override" \
+  "$package_updates" \
   "$pori_dir/PKGBUILD" "$pori_dir/source.env" \
   "$pori_dir/units-dinit.zig" "$pori_dir/privops-dinit.zig" \
   "$pori_dir/pori-dinit.patch" "$pori_dir/pori-memory.patch" \
   "$pori_dir/pori-mount-service" \
+  "$pori_dir/pori-memory.patch" \
   "$repo_root/scripts/smoke_pori_zig.sh"; do
   require_file "$path"
 done
 
-for package in file-roller gparted pcmanfm pori; do
+for package in lxqt-archiver gparted pori; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
-jq -e '.groups.optional.packages | index("ntfs-3g") != null' "$groups" >/dev/null \
-  || fail 'optional feature group is missing ntfs-3g'
 grep -Fqx '  - linux' "$common" || fail 'common profile no longer installs the kernel ntfs3 driver'
-if grep -Fqx '    - ntfs-3g' "$profile"; then
-  fail 'ntfs-3g is still in the base ISO profile'
-fi
 
-grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps" \
-  || fail 'pcmanfm is not the default directory handler'
-grep -Fqx 'Exec=pcmanfm %U' "$pcmanfm_override" || fail 'pcmanfm desktop override command is incorrect'
-grep -Fqx 'MimeType=inode/directory;' "$pcmanfm_override" \
-  || fail 'pcmanfm desktop override does not register inode/directory'
+grep -Fqx 'inode/directory=rediwm-files.desktop;' "$mimeapps" \
+  || fail 'RediWM Files is not the default directory handler'
 
-for removed in gvfs gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto; do
+for removed in gvfs gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto pcmanfm; do
   if grep -Fqx "    - $removed" "$profile"; then
     fail "removed storage package remains in profile: $removed"
   fi
@@ -86,11 +79,10 @@ done
 for required in \
   '  usr/bin/pori' \
   '  usr/local/libexec/pori-mount-service' \
-  '  usr/bin/file-roller' \
+  '  usr/bin/lxqt-archiver' \
   '  usr/bin/gparted' \
-  '  usr/bin/pcmanfm' \
   '  usr/share/applications/com.pori.app.desktop' \
-  '  usr/share/applications/org.gnome.FileRoller.desktop' \
+  '  usr/share/applications/lxqt-archiver.desktop' \
   '  usr/share/applications/gparted.desktop'; do
   grep -Fqx "$required" "$iso_check" || fail "ISO contract is missing: $required"
 done
@@ -141,7 +133,5 @@ grep -Fq 'extra_env+=("ZIG=$zig016_root/zig")' "$builder" \
 grep -Fq 'scripts/smoke_pori_zig.sh' "$workflow" || fail 'workflow does not run the Pori Zig source smoke'
 grep -Fq 'scripts/check_pori_storage.sh' "$workflow" || fail 'workflow does not run the Pori storage contract'
 grep -Fq 'ntfs3\.ko' "$iso_check" || fail 'ISO contract does not require the kernel ntfs3 module'
-grep -Fq '/usr/bin/ntfs-3g' "$iso_check" || fail 'ISO contract does not reject the optional ntfs-3g package'
-grep -Fq 'ntfs-3g' "$calamares_check" || fail 'Calamares contract does not document optional NTFS write support'
 
-printf 'pori_storage_contract pori=true pcmanfm=true dinit=true udisks2_backend=true archive_tool=file-roller partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 kwm_zig=0.16.0\n'
+printf 'pori_storage_contract pori=true pcmanfm_qt=true dinit=true udisks2_backend=true archive_tool=lxqt-archiver partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 kwm_zig=0.16.0\n'

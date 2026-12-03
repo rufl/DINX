@@ -9,8 +9,8 @@ live-session:
     - metalog
     - NetworkManager
     - greetd
+    - dinx-greeter
     - bluetoothd
-    - dinx-live-autologin
     - dinx-live-session
   user-services:
     - dbus
@@ -28,39 +28,33 @@ rootfs:
     - squashfs-tools
     - dinit
     - dinit-rc
-    - dinitui
-    - dinxpanel
     - dinx-keyring
     - dinx-plymouth-theme
     - tuxmanager
     - river
     - kwm
     - kwim
-    - morghulis
-    - dinx-dock
+    - rediwm
     - dinx-first-run
     - greetd-agreety
-    - pcmanfm
-    - pcmanfm-qt
-    - gvfs
     - e2fsprogs
     - efibootmgr
     - elogind
     - exfatprogs
     - ffmpeg
     - fish
-    - file-roller
+    - lxqt-archiver
     - flatpak
     - fuse2
-    - galculator
+    - qalculate-qt
     - gparted
-    - pixelorama
     - godot
+    - pixelorama
     - libdecor
-    - blender
     - libva
     - pori
     - greetd
+    - dinx-greeter
     - fwupd
     - linux-firmware-amdgpu
     - linux-firmware-intel
@@ -72,25 +66,33 @@ rootfs:
     - vulkan-tools
     - nano
     - tinyxxd
-    - deetty
-    - ghostty-vt-runtime
+    - qhostty
+    - qterminal
+    - fastfetch
+    - glances
     - qt6-wayland
+    - qt6-translations
     - qt6ct
-    - shikane
-    - wdisplays
-    - krita
     - adw-gtk-theme
     - dinx-gtk-themes
     - papirus-icon-theme
     - firefox
-    - paintfe
-    - eurooffice
-    - inkscape
+    - firefox-i18n-pt-br
+    - ibis-office
+    - beemodel
+    - rapidraw
+    - oxybrush
+    - vengi-voxedit
+    - waveedit
+    - qtractor
+    - venturi
+    - paint-software
     - dconf
     - gsettings-desktop-schemas
     - dinx-noto-latin
     - pipewire
     - pipewire-pulse
+    - pipewire-jack
     - zenity
     - polkit
     - lxqt-policykit
@@ -100,12 +102,14 @@ rootfs:
     - wayland
     - wireplumber
     - xdg-desktop-portal
+    - xdg-desktop-portal-gtk
     - xdg-desktop-portal-wlr
     - xorg-xwayland
     - bluez
     - blueman
     - bluez-utils
     - btop
+    - htop
     - brightnessctl
     - dialog
     - fzf
@@ -129,23 +133,27 @@ rootfs:
     - nm-connection-editor
     - nvtop
     - octopi
+    - shelly
     - pacman-contrib
     - paru
     - pciutils
-    - pwvucontrol
+    - pavucontrol-qt
     - rsync
     - gapless
-    - audionaut
     - por-ai
+    - alto
+    - tauridium
+    - phinger-cursors
+    - paseo
+    - pi
     - swayimg
-    - swayidle
-    - swaylock
-    - wlopm
     - haruna
     - upower
     - usbutils
     - wl-clipboard
     - os-prober
+    - tailscale
+    - ktailctl
   packages-init:
     dinit:
       - userspawn-dinit
@@ -161,6 +169,7 @@ rootfs:
       - artix-live-dinit
       - firewalld-dinit
       - dinx-firewalld-dinit
+      - tailscale-dinit
 livefs:
   packages:
     - artix-grub-live

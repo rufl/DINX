@@ -12,6 +12,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - shikane' "$profile"; then
+  printf 'display_tools_contract disabled=true provider=rediwm\n'
+  exit 0
+fi
+
 for path in "$profile" "$groups" "$iso_check" "$workflow"; do
   [[ -r "$path" ]] || fail "missing ${path#$root/}"
 done

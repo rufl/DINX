@@ -1,0 +1,192 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+state_home=${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}
+mkdir -p "$state_home/rediwm"
+exec >>"$state_home/rediwm/session.log" 2>&1
+
+export PATH="/usr/local/bin:$PATH"
+locale_charmap=$(locale charmap 2>/dev/null || true)
+case "$locale_charmap" in
+  *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
+  *)
+    unset LC_ALL
+    export LC_CTYPE=C.UTF-8
+    ;;
+esac
+export XDG_CURRENT_DESKTOP=rediwm
+export XDG_SESSION_DESKTOP=rediwm
+export XDG_SESSION_TYPE=wayland
+export TERMINAL="${TERMINAL:-qhostty}"
+export QT_QPA_PLATFORM='wayland;xcb'
+export GDK_BACKEND='wayland,x11'
+export SDL_VIDEODRIVER='wayland,x11'
+export QT_QPA_PLATFORMTHEME=qt6ct
+export QT_STYLE_OVERRIDE=fusion
+export QT_QUICK_CONTROLS_STYLE=Fusion
+export DINX_COLOR_SCHEME=dark
+export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
+export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-dark}"
+export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
+unset DISPLAY
+unset QT_WAYLAND_DISABLE_WINDOWDECORATION
+
+if [ -z "${LIBSEAT_BACKEND:-}" ]; then
+  if [ -S /run/seatd.sock ] \
+    && id -nG 2>/dev/null | tr ' ' '\n' | grep -qx seat; then
+    export LIBSEAT_BACKEND=seatd
+  else
+    export LIBSEAT_BACKEND=logind
+  fi
+fi
+
+graphics_profile=hardware
+if [ -x /usr/local/libexec/dinx-graphics-profile ] && [ -r /usr/local/libexec/dinx-graphics-environment.sh ]; then
+  graphics_profile=$(/usr/local/libexec/dinx-graphics-profile)
+  . /usr/local/libexec/dinx-graphics-environment.sh
+  dinx_apply_graphics_environment "$graphics_profile"
+fi
+
+# RediWM's scene renderer requires GLES2 (rejects pixman and vulkan).
+export WLR_RENDERER=gles2
+# Keep GTK4 on Cairo so memory stays bounded and software/VM compositors do not
+# disconnect GTK4 clients on DMABUF/Vulkan buffer imports.
+export GSK_RENDERER="${GSK_RENDERER:-cairo}"
+case "$graphics_profile" in
+  cpu|virtual-gl)
+    export WLR_RENDERER_ALLOW_SOFTWARE=1
+    export WLR_NO_HARDWARE_CURSORS=1
+    export LIBGL_ALWAYS_SOFTWARE=1
+    export XWAYLAND_NO_GLAMOR=1
+    export WEBKIT_DISABLE_DMABUF_RENDERER=1
+    ;;
+  legacy-gl)
+    export WLR_RENDERER_ALLOW_SOFTWARE=1
+    export WLR_NO_HARDWARE_CURSORS=1
+    ;;
+esac
+
+if [ "${DINX_LIVE_SESSION:-}" = 1 ] && [ -d /run/dinx-session ]; then
+  XDG_RUNTIME_DIR=/run/dinx-session
+  export XDG_RUNTIME_DIR
+  if [ -d "/run/user/$(id -u)" ]; then
+    export PIPEWIRE_RUNTIME_DIR="${PIPEWIRE_RUNTIME_DIR:-/run/user/$(id -u)}"
+    export PULSE_SERVER="${PULSE_SERVER:-unix:/run/user/$(id -u)/pulse/native}"
+  fi
+elif [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+  XDG_RUNTIME_DIR="/run/user/$(id -u)"
+  export XDG_RUNTIME_DIR
+fi
+mkdir -p "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/dconf"
+chmod 0700 "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/dconf"
+
+if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+  xdg-user-dirs-update || true
+fi
+
+config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
+if [ -n "${HOME:-}" ] && [ ! -e "$config_home/rediwm/config.toml" ] \
+  && [ -r /etc/skel/.config/rediwm/config.toml ]; then
+  install -Dm644 /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"
+fi
+if [ -n "${HOME:-}" ] && [ ! -e "$config_home/qt6ct/qt6ct.conf" ] \
+  && [ -r /etc/skel/.config/qt6ct/qt6ct.conf ]; then
+  install -Dm644 /etc/skel/.config/qt6ct/qt6ct.conf "$config_home/qt6ct/qt6ct.conf"
+fi
+if [ -n "${HOME:-}" ] && [ -x /usr/local/libexec/dinx-qt6ct-palette-seed ]; then
+  /usr/local/libexec/dinx-qt6ct-palette-seed \
+    "$config_home/qt6ct/colors/DINX.conf" \
+    /etc/skel/.config/qt6ct/colors/DINX.conf || true
+fi
+
+if [ "${DINX_LIVE_SESSION:-}" = "1" ] \
+  && [ -n "${HOME:-}" ] \
+  && [ -r "/etc/skel/Desktop/Install DINX.desktop" ]; then
+  desktop_dir=$(xdg-user-dir DESKTOP 2>/dev/null || printf '%s/Desktop' "$HOME")
+  case "$desktop_dir" in
+    /*)
+      mkdir -p -- "$desktop_dir"
+      installer_seed="/etc/skel/Desktop/Install DINX.desktop"
+      installer_desktop="$desktop_dir/Install DINX.desktop"
+      if [ ! -e "$installer_desktop" ]; then
+        installer_tmp="$desktop_dir/.Install DINX.desktop.tmp.$$"
+        if install -m755 "$installer_seed" "$installer_tmp"; then
+          mv -n -- "$installer_tmp" "$installer_desktop"
+        fi
+        rm -f -- "$installer_tmp"
+      fi
+      if [ -x /usr/local/libexec/dinx-approve-desktop-launcher ]; then
+        /usr/local/libexec/dinx-approve-desktop-launcher \
+          "$installer_desktop" "$installer_seed" || true
+      fi
+      ;;
+  esac
+elif [ -n "${HOME:-}" ]; then
+  desktop_dir=$(xdg-user-dir DESKTOP 2>/dev/null || printf '%s/Desktop' "$HOME")
+  case "$desktop_dir" in
+    /*) rm -f -- "$desktop_dir/Install DINX.desktop" ;;
+  esac
+  data_home=${XDG_DATA_HOME:-$HOME/.local/share}
+  applications_dir="$data_home/applications"
+  mkdir -p "$applications_dir"
+  installer_hidden="$applications_dir/dinx-installer.desktop"
+  installer_hidden_tmp="$applications_dir/.dinx-installer.desktop.tmp.$$"
+  (umask 022; printf '%s\n' \
+    '[Desktop Entry]' \
+    'Type=Application' \
+    'Name=Install DINX' \
+    'Name[pt_BR]=Instalar DINX' \
+    'Hidden=true' >"$installer_hidden_tmp")
+  mv -f -- "$installer_hidden_tmp" "$installer_hidden"
+fi
+
+if [ -x /usr/local/libexec/dinx-sync-session-theme ]; then
+  /usr/local/libexec/dinx-sync-session-theme >/dev/null 2>&1 || true
+fi
+
+# Launch polkit agent and first-run wizard once RediWM's Wayland socket is ready.
+(
+  attempt=0
+  while [ "$attempt" -lt 150 ]; do
+    for sock in "$XDG_RUNTIME_DIR"/wayland-*; do
+      if [ -S "$sock" ]; then
+        WAYLAND_DISPLAY=$(basename "$sock")
+        export WAYLAND_DISPLAY
+        break 2
+      fi
+    done
+    attempt=$((attempt + 1))
+    sleep 0.1
+  done
+  if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+      dbus-update-activation-environment \
+        WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP \
+        XDG_SESSION_TYPE XDG_RUNTIME_DIR DINX_COLOR_SCHEME ADW_DEBUG_COLOR_SCHEME \
+        GSK_RENDERER LIBGL_ALWAYS_SOFTWARE WEBKIT_DISABLE_DMABUF_RENDERER \
+        PIPEWIRE_RUNTIME_DIR PULSE_SERVER >/dev/null 2>&1 || true
+    fi
+    # Ensure PipeWire + WirePlumber + PipeWire-Pulse are running for audio apps (e.g. pavucontrol-qt).
+    pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
+    if command -v pipewire >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then
+      XDG_RUNTIME_DIR="$pw_runtime" pipewire >/dev/null 2>&1 &
+      sleep 0.3
+    fi
+    if command -v wireplumber >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1; then
+      XDG_RUNTIME_DIR="$pw_runtime" wireplumber >/dev/null 2>&1 &
+    fi
+    if command -v pipewire-pulse >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then
+      XDG_RUNTIME_DIR="$pw_runtime" pipewire-pulse >/dev/null 2>&1 &
+    fi
+    if command -v lxqt-policykit-agent >/dev/null 2>&1; then
+      lxqt-policykit-agent >/dev/null 2>&1 &
+    fi
+    if [ -x /usr/local/libexec/dinx-desktop-first-run ]; then
+      /usr/local/libexec/dinx-desktop-first-run >/dev/null 2>&1 || true
+    fi
+  fi
+) &
+
+exec /usr/local/bin/rediwm

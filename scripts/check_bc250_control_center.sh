@@ -62,7 +62,7 @@ for package in bc250-control-center cyan-skillfish-governor-smu cyan-skillfish-g
     || fail "ISO builder does not build the optional signed package: $package"
 done
 grep -Fq 'start_optional bc250 bc250-control-centerd' distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor \
-  || fail 'session daemon is not supervised when installed on detected hardware'
+  || fail 'River session does not supervise the optional BC-250 daemon'
 
 printf 'bc250_control_center_contract version=%s python=>=3.12 pyqt6=true iso=false signed_repository=true hardware_gate=pci-1002:13fe systemd=false source_sha256=%s\n' \
   "$BC250_CONTROL_CENTER_VERSION" "$BC250_CONTROL_CENTER_SOURCE_SHA256"

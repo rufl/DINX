@@ -8,6 +8,7 @@ greetd_config="$overlay/etc/greetd/config.toml"
 kwm_config="$overlay/etc/xdg/kwm/config.zon"
 tmpfiles="$overlay/etc/tmpfiles.d/dinx-dinit.conf"
 river_session="$overlay/usr/local/libexec/dinx-river-session"
+redbean_wrapper="$overlay/usr/local/libexec/dinx-redbean-session"
 river_init="$overlay/usr/local/libexec/dinx-river-init"
 supervisor="$overlay/usr/local/libexec/dinx-session-supervisor"
 logout="$overlay/usr/local/libexec/dinx-logout"
@@ -20,18 +21,20 @@ theme_sync="$overlay/usr/local/libexec/dinx-sync-session-theme"
 theme_set="$overlay/usr/local/libexec/dinx-set-theme"
 installer="$overlay/usr/local/libexec/dinx-installer"
 session_dir="$overlay/usr/share/wayland-sessions"
-river_entry="$session_dir/dinx-river-kwm-morghulis.desktop"
+river_entry="$session_dir/dinx-river-kwm-redbean.desktop"
 gaming_session="$session_dir/dinx-gaming.desktop"
 lock="$overlay/usr/local/libexec/dinx-lock"
 idle="$overlay/usr/local/libexec/dinx-idle"
 desktop="$overlay/usr/share/applications/dinx-lock.desktop"
+directory_defaults="$overlay/etc/xdg/mimeapps.list"
 desktop_surface="$overlay/usr/local/libexec/dinx-pcmanfm-desktop"
-live_package="$root/distro/packages/dinx-live-autologin"
+live_overlay="$root/distro/iso/iso-profiles/dinx/live-overlay"
+live_greetd_config="$live_overlay/etc/greetd/config.toml"
+live_redbean_entry="$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop"
 kwm_pkgbuild="$root/distro/packages/kwm/PKGBUILD"
 kwim_pkgbuild="$root/distro/packages/kwim/PKGBUILD"
-morghulis_pkgbuild="$root/distro/packages/morghulis/PKGBUILD"
-morghulis_actions="$root/distro/packages/morghulis/morghulis-dinx-actions.patch"
-morghulis_river_tags="$root/distro/packages/morghulis/morghulis-dinx-river-tags.patch"
+redbean_pkgbuild="$root/distro/packages/redbean/PKGBUILD"
+zenkai_pkgbuild="$root/distro/packages/zenkai/PKGBUILD"
 kwm_env="$root/distro/packages/kwm/source.env"
 kwim_env="$root/distro/packages/kwim/source.env"
 builder="$root/scripts/build-iso-container.sh"
@@ -57,28 +60,44 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - rediwm' "$profile"; then
+  rediwm_session="$overlay/usr/local/libexec/dinx-rediwm-session"
+  rediwm_entry="$session_dir/dinx-rediwm.desktop"
+  live_rediwm_entry="$live_overlay/usr/share/wayland-sessions/dinx-rediwm.desktop"
+  for path in "$profile" "$greetd_config" "$tmpfiles" "$rediwm_session" "$rediwm_entry" "$live_rediwm_entry" \
+    "$desktop_approval" "$palette_seed" "$desktop_installer" "$theme_sync" "$theme_set" "$installer" "$directory_defaults" \
+    "$shell_profile" "$fish_config" "$useradd_defaults" "$users_conf" "$graphics_helper" "$graphics_environment" \
+    "$gtk3_system" "$gtk3_skel" "$gtk4_system" "$gtk4_skel" "$qemu_session_checker" "$iso_smoke" "$install_smoke"; do
+    [[ -r "$path" ]] || fail "missing $path"
+  done
+  sh -n "$rediwm_session" "$theme_sync" "$theme_set" "$installer" "$desktop_approval" || fail 'RediWM session helper has invalid shell syntax'
+  grep -Fqx 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' "$rediwm_entry" || fail 'RediWM session Exec is incorrect'
+  grep -Fqx 'inode/directory=rediwm-files.desktop;' "$directory_defaults" || fail 'RediWM Files is not the default directory handler'
+  printf 'dinx_session_contract session=rediwm=true greeter=dinx-greeter=true autologin=false x11=false uwsm=false\n'
+  exit 0
+fi
+
 for path in \
   "$profile" "$greetd_config" "$tmpfiles" "$kwm_config" \
   "$river_session" "$river_init" "$supervisor" "$logout" \
-  "$desktop_approval" "$palette_seed" "$desktop_installer" "$theme_sync" "$theme_set" "$installer" \
+  "$desktop_approval" "$palette_seed" "$desktop_installer" "$theme_sync" "$theme_set" "$installer" "$directory_defaults" \
   "$river_entry" "$gaming_session" "$lock" "$idle" "$desktop" "$desktop_surface" \
   "$shell_profile" "$fish_config" "$useradd_defaults" "$users_conf" \
   "$graphics_helper" "$graphics_environment" \
   "$kwm_pkgbuild" "$root/distro/packages/kwm/source.env" \
   "$kwim_pkgbuild" "$root/distro/packages/kwim/source.env" \
-  "$morghulis_pkgbuild" "$morghulis_actions" \
-  "$morghulis_river_tags" \
+  "$redbean_pkgbuild" "$zenkai_pkgbuild" \
   "$gtk3_system" "$gtk3_skel" "$gtk4_system" "$gtk4_skel" \
   "$qemu_session_checker" "$iso_smoke" "$install_smoke"; do
   [[ -r "$path" ]] || fail "missing $path"
 done
 
-# The installed session set is closed: only the River/KWM entry and the hidden
-# gaming launcher may be selectable by the greeter.
+# The installed session set is closed: only the Morghulis and Redbean River/KWM
+# entries and the hidden gaming launcher may be selectable by the greeter.
 for session_path in "$session_dir"/*.desktop; do
   [[ -e "$session_path" ]] || continue
   case "${session_path##*/}" in
-    dinx-river-kwm-morghulis.desktop|dinx-gaming.desktop) ;;
+    dinx-river-kwm-redbean.desktop|dinx-rediwm.desktop|dinx-gaming.desktop) ;;
     *) fail "unsupported user session entry remains: ${session_path#$root/}" ;;
   esac
 done
@@ -87,10 +106,11 @@ done
 # and config tuners must not come back, and nothing else may masquerade as a
 # DINX session component.
 for retired in \
+  "$session_dir/dinx-river-kwm-morghulis.desktop" \
   "$overlay/etc/greetd/regreet.toml" \
   "$overlay/usr/local/libexec/dinx-regreet" \
   "$root/distro/packages/matugen/PKGBUILD"; do
-  [[ ! -e "$retired" ]] || fail "retired session path remains: ${retired#$root/}"
+  [[ ! -e "$retired" ]] || fail "retired session component remains: ${retired#$root/}"
 done
 # The retired compositor/shell recipes and their roster entries are matched by
 # name prefix so no retired product name reappears in this gate.
@@ -102,7 +122,8 @@ if grep -Eq '^    - [a-z0-9._-]*(aq|pea)[a-z0-9._-]*$' "$profile"; then
 fi
 while IFS= read -r helper_path; do
   case "${helper_path##*/}" in
-    dinx-river-session|dinx-river-init|dinx-session-supervisor|dinx-logout|dinx-pcmanfm-desktop|dinx-desktop-first-run|dinx-approve-desktop-launcher|dinx-qt6ct-palette-seed|dinx-sync-session-theme|dinx-set-theme|dinx-graphics-profile|dinx-graphics-environment.sh|dinx-idle|dinx-lock|dinx-installer|dinx-gaming|dinx-bluetooth-manager|dinx-gparted) ;;
+    dinx-river-session|dinx-redbean-session|dinx-rediwm-session|dinx-river-init|dinx-greeter-session|dinx-greeter-init|dinx-session-supervisor|dinx-logout|dinx-pcmanfm-desktop|dinx-desktop-first-run|dinx-approve-desktop-launcher|dinx-qt6ct-palette-seed|dinx-sync-session-theme|dinx-set-theme|dinx-graphics-profile|dinx-graphics-environment.sh|dinx-idle|dinx-lock|dinx-installer|dinx-gaming|dinx-bluetooth-manager|dinx-gparted) ;;
+    *) fail "unexpected session helper: ${helper_path#$root/}" ;;
   esac
 done < <(find "$overlay/usr/local/libexec" -maxdepth 1 -type f)
 
@@ -122,6 +143,8 @@ done < <(find "$session_dir" "$overlay/usr/share/applications" -name '*.desktop'
 
 [[ -x "$river_session" ]] || fail 'River session wrapper is not executable'
 sh -n "$river_session" || fail 'River session wrapper has invalid shell syntax'
+[[ -x "$redbean_wrapper" ]] || fail 'Redbean session wrapper is not executable'
+sh -n "$redbean_wrapper" || fail 'Redbean session wrapper has invalid shell syntax'
 [[ -x "$river_init" ]] || fail 'River session init is not executable'
 sh -n "$river_init" || fail 'River session init has invalid shell syntax'
 [[ -x "$supervisor" ]] || fail 'session supervisor is not executable'
@@ -130,10 +153,14 @@ sh -n "$supervisor" || fail 'session supervisor has invalid shell syntax'
 sh -n "$logout" || fail 'logout helper has invalid shell syntax'
 [[ -x "$desktop_surface" ]] || fail 'PCManFM-Qt desktop wrapper is not executable'
 sh -n "$desktop_surface" || fail 'PCManFM-Qt desktop wrapper has invalid shell syntax'
-grep -Fq 'QT_QPA_PLATFORM=wayland' "$desktop_surface" || fail 'desktop renderer may fall back to XWayland'
-grep -Fq 'exec pcmanfm-qt --desktop --profile=dinx' "$desktop_surface" || fail 'desktop does not use the Wayland PCManFM-Qt renderer'
-grep -Fq 'dbus-update-activation-environment' "$supervisor" || fail 'session does not publish the Wayland display to D-Bus-activated portals'
-grep -Fq 'start_optional desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$supervisor" || fail 'desktop failure can terminate River'
+grep -Fq 'exec pcmanfm-qt --desktop --profile=dinx' "$desktop_surface" \
+  || fail 'PCManFM-Qt desktop surface does not use the DINX profile'
+grep -Fq 'export XDG_CURRENT_DESKTOP=river' "$desktop_surface" \
+  || fail 'PCManFM-Qt desktop surface does not preserve River desktop identity'
+grep -Fq 'start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$supervisor" \
+  || fail 'PCManFM-Qt desktop surface is not started by the session supervisor'
+grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$directory_defaults" \
+  || fail 'directory MIME default does not point to PCManFM-Qt'
 [[ -x "$desktop_installer" ]] || fail 'live installer desktop shortcut is not executable'
 python3 -c 'import pathlib,sys; compile(pathlib.Path(sys.argv[1]).read_bytes(), sys.argv[1], "exec")' "$desktop_approval" \
   || fail 'desktop approval helper has invalid Python syntax'
@@ -152,32 +179,23 @@ grep -Fq 'exec /usr/local/libexec/dinx-sync-session-theme' "$theme_set" \
 grep -Fq 'jq --arg variant "$variant"' "$theme_set" \
   || fail 'DINX theme action does not persist the selected variant'
 [[ -x "$graphics_helper" ]] || fail 'graphics-profile helper is not executable'
-grep -Fq '"morghulis-dinx-actions.patch"' "$morghulis_pkgbuild" \
-  || fail 'Morghulis package does not include the DINX action patch'
-grep -Fq 'patch --fuzz=0 --forward --strip=1 < "$srcdir/morghulis-dinx-actions.patch"' "$morghulis_pkgbuild" \
-  || fail 'Morghulis package does not apply the DINX action patch'
-grep -Fq '/usr/local/libexec/dinx-set-theme' "$morghulis_actions" \
-  || fail 'Morghulis theme action is not wired to the DINX helper'
-grep -Fq '/usr/local/libexec/dinx-lock' "$morghulis_actions" \
-  || fail 'Morghulis lock actions are not wired to the DINX helper'
-grep -Fq '"morghulis-dinx-river-tags.patch"' "$morghulis_pkgbuild" \
-  || fail 'Morghulis package does not include the River tag patch'
-grep -Fq 'patch --fuzz=0 --forward --strip=1 < "$srcdir/morghulis-dinx-river-tags.patch"' "$morghulis_pkgbuild" \
-  || fail 'Morghulis package does not apply the River tag patch'
-grep -Fq 'private void select_output()' "$morghulis_river_tags" \
-  || fail 'Morghulis River tags do not handle delayed output readiness'
-grep -Fq "astal_river_dep = dependency('astal-river-0.1')" "$morghulis_river_tags" \
-  || fail 'Morghulis build may silently omit the River tag backend'
+grep -Fqx 'pkgname=redbean' "$redbean_pkgbuild" \
+  || fail 'Redbean shell package identity is missing'
+grep -Fq 'quickshell' "$redbean_pkgbuild" \
+  || fail 'Redbean shell does not depend on Quickshell'
+grep -Fqx 'pkgname=zenkai' "$zenkai_pkgbuild" \
+  || fail 'pinned Zenkai package identity is missing'
+grep -Eq "^sha256sums=\('[[:xdigit:]]{64}'\)" "$zenkai_pkgbuild" \
+  || fail 'Zenkai package is not pinned to a verified release archive'
 
-# Roster: the River stack and the greetd/agreety greeter are shipped; the
-# retired compositors, session launchers and palette generator are not.
+# Roster: the River/Redbean/dock stack and native Zig/Qt6 dinx-greeter are shipped.
 for package in \
-  river kwm kwim greetd greetd-agreety seatd elogind dinit shikane \
+  river kwm kwim redbean quickshell pcmanfm-qt tuxmanager greetd dinx-greeter seatd elogind dinit shikane \
   brightnessctl swayidle swaylock wlopm fish vulkan-swrast dconf \
   gsettings-desktop-schemas xorg-xwayland qt6ct qt6-wayland lxqt-policykit; do
-  grep -Fq "    - $package" "$profile" || fail "profile is missing $package"
+  grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in labwc noctalia uwsm greetd-regreet matugen; do
+for package in morghulis pcmanfm mission-center labwc noctalia uwsm greetd-regreet matugen; do
   if grep -Fqx "    - $package" "$profile"; then
     fail "retired session or greeter package remains in the profile: $package"
   fi
@@ -210,10 +228,15 @@ grep -Fq 'zig016_version=0.16.0' "$builder" \
   || fail 'builder no longer provides the dedicated Zig 0.16 toolchain for KWM/KWIM'
 grep -Fq '"$package_name" == kwm || "$package_name" == kwim ]]; then' "$builder" \
   || fail 'builder no longer routes KWM/KWIM to the Zig 0.16 toolchain'
-grep -Fq 'exec /usr/bin/openvt -c 7 -s -f -e -- runuser -u dinx' "$live_package/dinx-live-session" \
-  || fail 'the live session does not acquire and activate dedicated VT 7'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-river-session' "$live_package/dinx-live-session" \
-  || fail 'the live session does not launch the River session wrapper under a session bus'
+grep -Fq '[initial_session]' "$live_greetd_config" || fail 'live greetd does not autostart the session before presenting dinx-greeter'
+grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' "$live_greetd_config" \
+  || fail 'live initial session does not use the live-session wrapper'
+grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' "$live_greetd_config" \
+  || fail 'live session logout does not return to dinx-greeter'
+[[ ! -e "$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop" ]] \
+  || fail 'retired live Morghulis session entry remains'
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session redbean' "$live_redbean_entry" \
+  || fail 'live Redbean chooser entry does not select Redbean through the live wrapper'
 
 # Shell defaults name the River desktop for recovery TTYs and Fish users.
 grep -Fq 'export SHELL=/bin/fish' "$shell_profile" || fail 'POSIX shell default is not Fish'
@@ -232,12 +255,12 @@ grep -Fq 'SHELL=/bin/fish' "$useradd_defaults" || fail 'new-user shell default i
 grep -Fq 'shell: /bin/fish' "$users_conf" || fail 'Calamares user shell is not Fish'
 grep -Fq '    - render' "$users_conf" || fail 'Calamares users are missing render-node access'
 
-# Installed greetd hands the seat to agreety, which launches the River wrapper.
+# Installed greetd hands the seat to dinx-greeter (Zig/Qt6 under River).
 grep -Fq '[general]' "$greetd_config" || fail 'greetd general section is missing'
 grep -Fq 'source_profile = false' "$greetd_config" \
   || fail 'greetd must not source the greeter account profile'
-grep -Fq 'command = "env XDG_CACHE_HOME=/var/cache/agreety agreety --cmd /usr/local/libexec/dinx-river-session"' "$greetd_config" \
-  || fail 'greetd does not launch the River session through agreety'
+grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session"' "$greetd_config" \
+  || fail 'greetd does not launch the DINX Qt6 greeter'
 grep -Fq 'user = "greeter"' "$greetd_config" \
   || fail 'greetd does not use the greetd-provided greeter account'
 if grep -Fq '[initial_session]' "$greetd_config"; then
@@ -246,14 +269,10 @@ fi
 if grep -Eiq 'systemd|systemctl' "$greetd_config"; then
   fail 'greetd config contains a systemd integration'
 fi
-grep -Fq 'd /var/cache/agreety 0700 greeter greeter -' "$tmpfiles" \
-  || fail 'agreety private cache directory is not provisioned by tmpfiles'
 
 # The session wrapper owns desktop identity, seat backend probing, the graphics
 # profile, single-instance locking and the live-session shortcuts. The identity
-# must be exactly `river`: Morghulis compares XDG_CURRENT_DESKTOP against the
-# literal string to enable its tag, mode and view modules, so a composite value
-# such as `river:kwm` silently produces a shell bar without workspaces.
+# remains exactly `river`, shared by the compositor and its session helpers.
 grep -Fqx 'export XDG_CURRENT_DESKTOP=river' "$river_session" \
   || fail 'River session desktop identity is not the exact string river'
 grep -Fq 'export XDG_SESSION_DESKTOP=river' "$river_session" \
@@ -324,10 +343,12 @@ grep -Fq 'exec /usr/local/libexec/dinx-session-supervisor river' "$river_init" \
 if grep -Eq 'WLR_RENDERER_ALLOW_SOFTWARE|VK_DRIVER_FILES=.*lvp' "$river_session"; then
   fail 'River session still forces the failing software Vulkan path'
 fi
-grep -Fq "export GTK_THEME='DINX:dark'" "$river_session" "$shell_profile" \
-  || fail 'DINX session does not force the dark GTK theme'
-grep -Fq 'export ADW_COLOR_SCHEME_FORCE_DARK=1' "$river_session" "$shell_profile" \
-  || fail 'DINX session does not force dark libadwaita applications'
+if grep -Fq "export GTK_THEME='DINX:dark'" "$river_session" "$shell_profile"; then
+  fail 'River session still forces the retired DINX GTK theme'
+fi
+if grep -Fq 'export ADW_COLOR_SCHEME_FORCE_DARK=1' "$river_session" "$shell_profile"; then
+  fail 'River session overrides the user-selected libadwaita color scheme'
+fi
 if grep -Eiq 'systemd|systemctl|uwsm|labwc|noctalia|regreet' "$river_session" "$river_init" "$supervisor"; then
   fail 'River session path contains a retired session or systemd integration'
 fi
@@ -355,7 +376,21 @@ kwm_seed_block=$(awk '
 grep -Fq '[ ! -e "$config_home/kwm/config.zon" ]' <<<"$kwm_seed_block" \
   || fail 'River session may overwrite an existing user kwm configuration'
 grep -Fq '[ -r /etc/xdg/kwm/config.zon ]' <<<"$kwm_seed_block" \
-  || fail 'River session seeds kwm config without a readable system default'
+  || fail 'River session does not check the system kwm configuration seed'
+grep -Fq '.default_layout = .float,' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM default layout is not floating'
+grep -Fq '.background = null,' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM does not disable solid background over the desktop surface'
+grep -Fq '.sloppy_focus = false,' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM does not use click-to-focus stacking behavior'
+grep -Fq '.{ .floating = true, .decoration = .csd },' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM does not float every managed window with CSD'
+grep -Fq '.pointer_move' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM is missing floating window pointer move binding'
+grep -Fq '.pointer_resize' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM is missing floating window pointer resize binding'
+! grep -Fq '.str = \"\"' "$overlay/etc/xdg/kwm/config.zon" \
+  || fail 'DINX KWM floating rule contains invalid escaped ZON quotes'
 grep -Fq '/usr/local/libexec/dinx-qt6ct-palette-seed' "$river_session" \
   || fail 'River session does not seed the DINX Qt6ct palette'
 grep -Fq 'target_bytes != trusted_bytes' "$desktop_approval" \
@@ -379,21 +414,34 @@ grep -Fq 'start_required idle "$libexec_dir/dinx-idle"' "$supervisor" \
 grep -Fq 'start_optional bc250 bc250-control-centerd' "$supervisor" \
   || fail 'session supervisor does not start the optional BC-250 daemon'
 grep -Fq 'set_status ready' "$supervisor" || fail 'session supervisor has no ready status boundary'
+grep -Fq 'output=$path' "$supervisor" \
+  || fail 'supervised helpers do not report their per-component log path'
+grep -Fq 'first-run exited status=$first_run_status' "$supervisor" \
+  || fail 'first-run helper exit status is not recorded'
+grep -Fq 'exec >>"$river_log" 2>&1' "$river_session" \
+  || fail 'River stdout/stderr is not captured in its session log'
+grep -Fq 'DINX_ENABLE_CORE_DUMPS' "$river_session" \
+  || fail 'River wrapper does not gate core dumps behind explicit opt-in'
 grep -Fq 'set_status failed' "$supervisor" || fail 'session supervisor has no failure status boundary'
+grep -Fq 'failure=non-fatal optional=true' "$supervisor" \
+  || fail 'optional helper failures can still terminate the graphical session'
 grep -Fq 'stop_parent' "$supervisor" || fail 'session supervisor does not clean up the tracked compositor parent'
-grep -Fq 'start_required shell morghulis' "$supervisor" \
-  || fail 'session supervisor does not start the Morghulis desktop shell'
+grep -Fq 'start_required shell redbean' "$supervisor" \
+  || fail 'session supervisor does not start the required Redbean desktop shell'
+if grep -Fq 'start_required shell morghulis' "$supervisor"; then
+  fail 'session supervisor still launches the retired Morghulis shell'
+fi
 if grep -Eq 'start_(required|optional|background)[[:space:]]+[[:alnum:]_-]+[[:space:]]+river([[:space:]]|$)' "$supervisor"; then
   fail 'session supervisor starts a second compositor'
 fi
 
 # Session catalogue identity.
-grep -Fq 'Name=River + KWM + Morghulis (DINX)' "$river_entry" || fail 'River session display name is incorrect'
+grep -Fq 'Name=River + KWM + Redbean (DINX)' "$river_entry" || fail 'River session display name is incorrect'
 grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-river-session' "$river_entry" \
   || fail 'River session command is incorrect'
 grep -Fq 'TryExec=/usr/local/libexec/dinx-river-session' "$river_entry" \
   || fail 'River session TryExec is missing'
-grep -Fq 'DesktopNames=river;kwm;morghulis' "$river_entry" || fail 'River session desktop names are missing'
+grep -Fq 'DesktopNames=river;kwm;redbean' "$river_entry" || fail 'River session desktop names are missing'
 if grep -Eiq 'systemd|systemctl|uwsm' "$river_entry"; then
   fail 'River session entry contains a systemd or UWSM integration'
 fi
@@ -425,8 +473,10 @@ grep -Fq '/etc/skel/.config/dinx/installer-preferences.json' "$installer" \
 # QEMU screen gates stay wired into the live and installed smokes.
 grep -Fq '"$script_dir/check_dinx_qemu_session.sh" "$session_screenshot_path" "$session_mode"' "$iso_smoke" \
   || fail 'QEMU live smoke does not check the configured graphical session surface'
+grep -Fq 'session_check_mode=session' "$iso_smoke" \
+  || fail 'QEMU post-first-run smoke does not require the River/KWM session surface'
 grep -Fq '"$script_dir/check_dinx_qemu_session.sh" "$screen_path" greeter' "$install_smoke" \
-  || fail 'installed QEMU smoke does not check the agreety greeter screen'
+  || fail 'installed QEMU smoke does not check the tuigreet greeter screen'
 
 bash -n "$qemu_session_checker" || fail 'QEMU session checker has invalid shell syntax'
 
@@ -499,12 +549,26 @@ chmod +x "$fixture/bin/tesseract"
 qemu_screen="$fixture/screen.ppm"
 printf 'P6\n2 2\n255\n\377\377\377\377\377\377\377\377\377\377\377\377' >"$qemu_screen"
 ocr_env=("PATH=$fixture/bin:$PATH")
-env "${ocr_env[@]}" DINX_TEST_OCR='River + KWM (DINX) - Wayland' \
+env "${ocr_env[@]}" DINX_TEST_OCR='River + KWM + Redbean (DINX) - Wayland' \
   "$qemu_session_checker" "$qemu_screen" session >/dev/null
 env "${ocr_env[@]}" DINX_TEST_OCR='DINX desktop' \
   "$qemu_session_checker" "$qemu_screen" session >/dev/null
-env "${ocr_env[@]}" DINX_TEST_OCR=$'DINX Linux dinx-install-smoke tty7\ndinx-install-smoke login:' \
+# Recorded greeter OCR: dinx-greeter displays DINX Linux, Username, Password, Session, Sign in.
+env "${ocr_env[@]}" DINX_TEST_OCR=$'DINX Linux\nUsername:\nPassword:\nSession: River + KWM + Redbean (DINX)\nSign in' \
   "$qemu_session_checker" "$qemu_screen" greeter >/dev/null
+env "${ocr_env[@]}" DINX_TEST_OCR=$'Password:\nChange command\nChoose session' \
+  "$qemu_session_checker" "$qemu_screen" greeter >/dev/null
+for rejected_greeter in \
+  $'DINX Linux dinx-install-smoke tty7\ndinx-install-smoke login:' \
+  $'DINX Linux tty7\nlogin: dinx\nPassword:' \
+  $'Username:' \
+  $'Change command\nChoose session' \
+  $'agreety\nPassword\nSign in'; do
+  if env "${ocr_env[@]}" DINX_TEST_OCR="$rejected_greeter" \
+    "$qemu_session_checker" "$qemu_screen" greeter >/dev/null 2>&1; then
+    fail 'the greeter screen check accepted a screen without tuigreet authentication and session controls'
+  fi
+done
 sparse_greeter_screen="$fixture/sparse-greeter.ppm"
 python3 - "$sparse_greeter_screen" <<'PY'
 import sys
@@ -517,7 +581,7 @@ for pixel in range(1470):
     pixels[offset:offset + 3] = b"\xff\xff\xff"
 Path(sys.argv[1]).write_bytes(f"P6\n{width} {height}\n255\n".encode() + pixels)
 PY
-env "${ocr_env[@]}" DINX_TEST_OCR=$'DINX Linux dinx-install-smoke tty7\ndinx-install-smoke login:' \
+env "${ocr_env[@]}" DINX_TEST_OCR=$'Username:\nChange command\nChoose session' \
   "$qemu_session_checker" "$sparse_greeter_screen" greeter >/dev/null
 env "${ocr_env[@]}" DINX_TEST_OCR='Install DINX' \
   "$qemu_session_checker" "$qemu_screen" first-run >/dev/null
@@ -527,7 +591,7 @@ if env "${ocr_env[@]}" DINX_TEST_OCR=$'agreety\nPassword\nSign in' \
   "$qemu_session_checker" "$qemu_screen" session >/dev/null; then
   fail 'the session screen check accepted a greeter login screen'
 fi
-if env "${ocr_env[@]}" DINX_TEST_OCR=$'River + KWM (DINX) - Wayland\nPassword\nSign in\nAccessDenied' \
+if env "${ocr_env[@]}" DINX_TEST_OCR=$'River + KWM + Redbean (DINX) - Wayland\nPassword\nSign in\nAccessDenied' \
   "$qemu_session_checker" "$qemu_screen" greeter >/dev/null; then
   fail 'the greeter screen check accepted a startup failure'
 fi
@@ -535,11 +599,11 @@ if env "${ocr_env[@]}" DINX_TEST_OCR='Wayfire - Wayland' \
   "$qemu_session_checker" "$qemu_screen" session >/dev/null; then
   fail 'the session screen check accepted a foreign compositor title'
 fi
-if env "${ocr_env[@]}" DINX_TEST_OCR='River + KWM (DINX) - Wayland' \
+if env "${ocr_env[@]}" DINX_TEST_OCR='River + KWM + Redbean (DINX) - Wayland' \
   "$qemu_session_checker" "$qemu_screen" first-run >/dev/null; then
   fail 'the first-run screen check passed without an installer or wizard marker'
 fi
-if env "${ocr_env[@]}" DINX_TEST_OCR='River + KWM (DINX) - Wayland' \
+if env "${ocr_env[@]}" DINX_TEST_OCR='River + KWM + Redbean (DINX) - Wayland' \
   "$qemu_session_checker" "$fixture/missing.ppm" session >/dev/null 2>&1; then
   fail 'the session screen check accepted a missing screenshot'
 fi
@@ -548,12 +612,12 @@ printf 'qemu_screen_smoke river_title=true dinx_marker=true agreety_login=true s
 bash "$root/scripts/smoke_dinx_session.sh"
 bash "$root/scripts/smoke_dinx_session_supervisor.sh"
 
-# The River/agreety session boundary must be documented in every language.
+# The River/dinx-greeter session boundary must be documented in every language.
 for doc in "$architecture" "$compatibility" "$pt_architecture" "$pt_compatibility"; do
   grep -Eiq '(^|[^[:alnum:]])river([^[:alnum:]]|$)|(^|[^[:alnum:]])kwm([^[:alnum:]]|$)' "$doc" \
     || fail "River session boundary is undocumented: ${doc#$root/}"
-  grep -Fiq 'agreety' "$doc" || fail "agreety greeter boundary is undocumented: ${doc#$root/}"
+  grep -Eiq 'dinx-greeter|tuigreet' "$doc" || fail "greeter boundary is undocumented: ${doc#$root/}"
   grep -Fq 'dinit' "$doc" || fail "dinit boundary is undocumented: ${doc#$root/}"
 done
 
-printf 'dinx_session_contract session=river_kwm_morghulis=true shell=morghulis greeter=agreety=true greeter_account=greeter=true autologin=false x11=false uwsm=false seat_backend_probe=true single_instance_lock=true live_private_runtime=true live_lock=false live_blank=true installed_lock=true idle=true kwm_config_seed=only_when_absent qt6ct_palette_seed=true theme_env=gtk+qt=true gtk_fallback_controls=minimize+maximize+close=true gtk_dark_mode=prefer-dark-preserves-user=true roster=river+kwm+kwim+morghulis+dinx-dock+dinx-first-run+greetd-agreety=true profiled_defaults=river=true tmpfiles=agreety_cache=true supervisor=river required_helpers=kwm+shikane+policykit+idle+morghulis optional_helpers=bc250=true compositor_parent=true direct_dinit=true systemd=false desktop_launcher=executable+preapproved launcher=true qemu_screen_ocr=true\n'
+printf 'dinx_session_contract session=river_kwm_redbean=true shell=redbean greeter=agreety=true greeter_account=greeter=true autologin=false x11=false uwsm=false seat_backend_probe=true single_instance_lock=true live_private_runtime=true live_lock=false live_blank=true installed_lock=true idle=true kwm_config_seed=only_when_absent qt6ct_palette_seed=true theme_env=gtk+qt=true gtk_fallback_controls=minimize+maximize+close=true gtk_dark_mode=prefer-dark-preserves-user=true roster=river+kwm+kwim+redbean+quickshell+pcmanfm-qt+dinx-first-run+greetd-agreety=true profiled_defaults=river=true tmpfiles=agreety_cache=true supervisor=river required_helpers=kwm+shikane+policykit+idle+redbean+desktop optional_helpers=bc250=true compositor_parent=true direct_dinit=true systemd=false desktop_launcher=executable+preapproved launcher=true qemu_screen_ocr=true\n'

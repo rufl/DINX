@@ -1,0 +1,17 @@
+--- a/src/system/gpu/drmbackend.cpp
++++ b/src/system/gpu/drmbackend.cpp
+@@ -47,6 +47,7 @@ namespace
+             QStringLiteral("vmwgfx"),
+             QStringLiteral("vmware"),
++            QStringLiteral("vboxvideo"),
+             QStringLiteral("vkms"),
+             QStringLiteral("vgem"),
+             QStringLiteral("virtio_gpu"),
+             QStringLiteral("virtio"),
+             QStringLiteral("hyperv_drm"),
+             QStringLiteral("simpledrm"),
+             QStringLiteral("bochs-drm"),
+             QStringLiteral("bochs_drm"),
+             QStringLiteral("bochs"),
+             QStringLiteral("qxl")
+         };

@@ -1,6 +1,7 @@
-# SPDX-License-Identifier: Apache-2.0
-# Live boot starts the River/KWM session directly under dinit; greetd
-# stays installed-only. This unit shadows the real greetd service in the
-# livefs overlay so nothing pulls the display manager into the live boot.
-type = scripted
-command = /bin/true
+# greetd starts the live initial_session, then returns to tuigreet when the
+# selected River session exits.
+type             = process
+command          = /usr/bin/greetd
+smooth-recovery  = true
+restart-delay    = 7
+depends-on       = login.target

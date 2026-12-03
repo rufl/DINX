@@ -132,8 +132,40 @@ PY
     text=$(tesseract "$enlarged" - -l "$ocr_language" --psm 11 2>/dev/null || true)
   fi
   rm -f -- "$enlarged"
-  if [[ -z "${text//[[:space:]]/}" ]]; then
+  if ! grep -Eiq '[[:alpha:]]{3,}' <<<"$text"; then
     text=$(tesseract "$frame" - -l "$ocr_language" --psm 6 2>/dev/null || true)
+  fi
+  if ! grep -Eiq '[[:alpha:]]{3,}' <<<"$text"; then
+    local dark_pgm="$frame.dark.pgm"
+    if python3 - "$frame" "$dark_pgm" <<'PY' 2>/dev/null
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1]).read_bytes()
+parts = data.split(b'\n', 3)
+if len(parts) != 4 or parts[0].strip() != b'P6':
+    sys.exit(1)
+width, height = map(int, parts[1].split())
+if int(parts[2]) != 255 or len(parts[3]) != width * height * 3:
+    sys.exit(1)
+mv = memoryview(parts[3])
+out = bytearray(width * height)
+for idx in range(width * height):
+    off = idx * 3
+    peak = mv[off]
+    if mv[off + 1] > peak:
+        peak = mv[off + 1]
+    if mv[off + 2] > peak:
+        peak = mv[off + 2]
+    out[idx] = 0 if peak >= 96 else 255
+with Path(sys.argv[2]).open('wb') as handle:
+    handle.write(f'P5\n{width} {height}\n255\n'.encode())
+    handle.write(out)
+PY
+    then
+      text=$(tesseract "$dark_pgm" - -l "$ocr_language" --psm 6 2>/dev/null || true)
+    fi
+    rm -f -- "$dark_pgm"
   fi
   printf '%s' "$text"
 }
@@ -161,13 +193,9 @@ monitor_send 'sendkey down'
 sleep 1
 monitor_send 'sendkey ret'
 
-# The compatibility session must reach the graphical shell: the River/KWM +
-# Morghulis desktop, whose compositor window is titled "River + KWM +
-# Morghulis (DINX)" and whose shell surfaces (Morghulis NavBar, dinx-dock) or
-# the DINX first-run wizard identify it. This mirrors the marker vocabulary in
-# check_dinx_qemu_session.sh. A getty frame (`dinxlive login:`, `tty1`) proves
-# the session failed to start and must not pass, so require a positive marker
-# and reject the text login.
+# The compatibility session must reach the River/KWM + Redbean desktop.
+# Redbean's panel or the DINX first-run wizard identifies the graphical shell;
+# a getty frame proves the session failed and must not pass.
 ready=false
 session_text=
 session_deadline=$((SECONDS + session_wait))
@@ -176,7 +204,7 @@ while (( SECONDS < session_deadline )); do
   monitor_send "screendump $session_frame"
   [[ -s "$session_frame" ]] || continue
   session_text=$(ocr_frame "$session_frame")
-  if grep -Eiq '(^|[^[:alnum:]_])(River|KWM|Morghulis|DINX|Idioma|Language)([^[:alnum:]_]|$)' <<<"$session_text" \
+  if grep -Eiq '(^|[^[:alnum:]_])(River|KWM|Redbean|DINX|Idioma|Language)([^[:alnum:]_]|$)' <<<"$session_text" \
     && ! grep -Eiq 'login[[:space:]]*:|tty[[:space:]]*[0-9]|password' <<<"$session_text"; then
     ready=true
     break

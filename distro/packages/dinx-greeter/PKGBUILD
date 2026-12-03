@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=dinx-greeter
+pkgver=0.1.0
+pkgrel=4
+pkgdesc='Native Zig and Qt6/LayerShellQt Wayland greeter for greetd on DINX Linux'
+arch=(x86_64)
+url='https://github.com/rufl/DINX'
+license=(Apache-2.0)
+depends=(qt6-base qt6-wayland layer-shell-qt greetd river elogind)
+makedepends=('zig>=0.17')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir"
+  rm -rf "$srcdir/stage"
+  zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
+}
+
+check() {
+  cd "$startdir"
+  zig test -lc src/greetd_ipc.zig
+}
+
+package() {
+  cd "$startdir"
+  install -Dm755 "$srcdir/stage/bin/dinx-greeter" "$pkgdir/usr/bin/dinx-greeter"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/dinx-greeter/README.md"
+  install -Dm644 "$startdir/../../../LICENSE" "$pkgdir/usr/share/licenses/dinx-greeter/LICENSE"
+}

@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=unityhub
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${UNITYHUB_VERSION:?missing UNITYHUB_VERSION}"
+: "${UNITYHUB_SOURCE_URL:?missing UNITYHUB_SOURCE_URL}"
+: "${UNITYHUB_SOURCE_SHA256:?missing UNITYHUB_SOURCE_SHA256}"
+pkgver="${UNITYHUB_VERSION}"
+pkgrel=1
+pkgdesc="Unity Hub standalone application for managing Unity projects and installations"
+arch=('x86_64')
+url='https://unity.com/'
+license=('custom')
+depends=('gtk3' 'libnotify' 'nss' 'libxss' 'libxtst' 'libdrm' 'xdg-utils' 'libxcb' 'at-spi2-core' 'util-linux-libs' 'libsecret' 'zip' 'unzip' 'tar' 'cpio')
+options=('!strip' '!debug')
+source=("unityhub_${pkgver}_amd64.deb::${UNITYHUB_SOURCE_URL}")
+sha256sums=("${UNITYHUB_SOURCE_SHA256}")
+
+package() {
+  bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  install -dm755 "$pkgdir/usr/bin"
+  if [[ -e "$pkgdir/usr/lib/unityhub/unityhub" ]]; then
+    ln -sf "/usr/lib/unityhub/unityhub" "$pkgdir/usr/bin/unityhub"
+  elif [[ -e "$pkgdir/opt/unityhub/unityhub" ]]; then
+    ln -sf "/opt/unityhub/unityhub" "$pkgdir/usr/bin/unityhub"
+  fi
+}

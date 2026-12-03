@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=ktailctl
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${KTAILCTL_VERSION:?missing KTAILCTL_VERSION}"
+: "${KTAILCTL_SOURCE_URL:?missing KTAILCTL_SOURCE_URL}"
+: "${KTAILCTL_SOURCE_SHA256:?missing KTAILCTL_SOURCE_SHA256}"
+pkgver="${KTAILCTL_VERSION}"
+pkgrel=1
+pkgdesc="GUI to monitor and manage Tailscale on your Linux desktop"
+arch=('x86_64')
+url='https://github.com/f-koehler/KTailctl'
+license=('GPL-3.0-or-later')
+depends=(
+  'glibc'
+  'hicolor-icon-theme'
+  'kconfig'
+  'kcoreaddons'
+  'kdbusaddons'
+  'kguiaddons'
+  'ki18n'
+  'kiconthemes'
+  'kirigami'
+  'kirigami-addons'
+  'knotifications'
+  'kwindowsystem'
+  'qqc2-desktop-style'
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-svg'
+  'tailscale'
+)
+makedepends=('breeze-icons' 'cmake' 'extra-cmake-modules' 'go' 'ninja')
+source=("KTailctl-${pkgver}.tar.gz::${KTAILCTL_SOURCE_URL}")
+sha256sums=("${KTAILCTL_SOURCE_SHA256}")
+
+build() {
+  cd "KTailctl-${pkgver}"
+  cmake -B build -G Ninja \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DKTAILCTL_FLATPAK_BUILD=OFF \
+    -DKTAILCTL_ENABLE_TESTS=OFF
+  cmake --build build --parallel
+}
+
+package() {
+  cd "KTailctl-${pkgver}"
+  DESTDIR="$pkgdir" cmake --install build
+}

@@ -1,6 +1,7 @@
 # Zig
 .zig-cache/
 zig-out/
+zig-pkg/
 
 # DINX build artifacts
 build/
@@ -17,11 +18,15 @@ dist/
 !/distro/packages/dinitui/src/
 !/distro/packages/dinxpanel/src/
 !/distro/packages/dinx-dock/src/
+!/distro/packages/dinx-greeter/src/
 !/distro/packages/dinx-first-run/src/
+!/distro/packages/redbean/src/
 /distro/packages/dinitui/src/stage/
 /distro/packages/dinxpanel/src/stage/
 /distro/packages/dinx-dock/src/stage/
+/distro/packages/dinx-greeter/src/stage/
 /distro/packages/dinx-first-run/src/stage/
+/distro/packages/redbean/src/stage/
 /distro/packages/*/pkg/
 /distro/packages/*/*.pkg.tar.zst
 /distro/packages/*/*.pkg.tar.zst.sig
@@ -42,3 +47,5 @@ coverage/
 *.pem
 *.p12
 *.pfx
+
+__pycache__/

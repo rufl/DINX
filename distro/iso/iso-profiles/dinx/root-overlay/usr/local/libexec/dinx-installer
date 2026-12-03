@@ -23,13 +23,13 @@ runtime_dir=${XDG_RUNTIME_DIR:-}
 wayland_display=${WAYLAND_DISPLAY:-}
 dbus_address=${DBUS_SESSION_BUS_ADDRESS:-}
 [ -n "$runtime_dir" ] && [ -d "$runtime_dir" ] \
-    || fail 'The River Wayland session has no valid XDG_RUNTIME_DIR. Log into the live desktop and retry.'
+    || fail 'The River/KWM/Redbean Wayland session has no valid XDG_RUNTIME_DIR. Log into the live desktop and retry.'
 command -v pgrep >/dev/null 2>&1 || fail 'pgrep is unavailable, so the live polkit authorization agent cannot be checked.'
 if ! pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1; then
     fail 'The lxqt-policykit-agent is not running in this session. Wait for the desktop to finish starting, then retry.'
 fi
 [ -n "$wayland_display" ] \
-    || fail 'WAYLAND_DISPLAY is missing. Launch Install DINX from the River desktop session.'
+    || fail 'WAYLAND_DISPLAY is missing. Launch Install DINX from the River/KWM/Redbean desktop session.'
 case "$wayland_display" in
     /*) socket=$wayland_display ;;
     *) socket=$runtime_dir/$wayland_display ;;
@@ -40,8 +40,8 @@ esac
     || fail 'DBUS_SESSION_BUS_ADDRESS is missing. The session D-Bus and polkit authorization agent must be running.'
 preferences=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/dinx/installer-preferences.json
 if command -v jq >/dev/null 2>&1 && [ -r "$preferences" ]; then
-    locale=$(jq -er '.locale | select(. == "en_US.UTF-8" or . == "pt_BR.UTF-8" or . == "fr_FR.UTF-8" or . == "de_DE.UTF-8" or . == "nl_NL.UTF-8" or . == "da_DK.UTF-8" or . == "pt_PT.UTF-8" or . == "es_ES.UTF-8" or . == "it_IT.UTF-8" or . == "en_GB.UTF-8" or . == "uk_UA.UTF-8" or . == "ja_JP.UTF-8" or . == "zh_CN.UTF-8" or . == "zh_TW.UTF-8")' "$preferences") || locale=
-    timezone=$(jq -er '.timezone | select(. == "America/New_York" or . == "America/Chicago" or . == "America/Denver" or . == "America/Los_Angeles" or . == "America/Anchorage" or . == "Pacific/Honolulu" or . == "America/Sao_Paulo" or . == "America/Manaus" or . == "America/Rio_Branco" or . == "America/Noronha" or . == "Europe/Paris" or . == "Europe/Berlin" or . == "Europe/Amsterdam" or . == "Europe/Copenhagen" or . == "Europe/Lisbon" or . == "Atlantic/Madeira" or . == "Atlantic/Azores" or . == "Europe/Madrid" or . == "Atlantic/Canary" or . == "Europe/Rome" or . == "Europe/London" or . == "Europe/Kyiv" or . == "Asia/Tokyo" or . == "Asia/Shanghai" or . == "Asia/Urumqi" or . == "Asia/Taipei")' "$preferences") || timezone=
+    locale=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\\.UTF-8$"))' "$preferences") || locale=
+    timezone=$(jq -er '.timezone | select(test("^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$"))' "$preferences") || timezone=
     keyboard=$(jq -er '.keyboard | select(. == "us" or . == "br" or . == "fr" or . == "de" or . == "nl" or . == "dk" or . == "pt" or . == "es" or . == "it" or . == "gb" or . == "ua" or . == "jp" or . == "cn" or . == "tw")' "$preferences") || keyboard=
 else
     locale=${LANG:-}
@@ -57,17 +57,20 @@ if [ -r "$preferences" ]; then
 fi
 
 
+effective_locale=${locale:-C.UTF-8}
 output=$(pkexec env \
     XDG_RUNTIME_DIR="$runtime_dir" \
     WAYLAND_DISPLAY="$wayland_display" \
     DBUS_SESSION_BUS_ADDRESS="$dbus_address" \
-    LANG="$locale" \
+    LANG="$effective_locale" \
     LANGUAGE="${LANGUAGE:-}" \
-    LC_ALL="$locale" \
+    LC_ALL="$effective_locale" \
     TZ="$timezone" \
     XKB_DEFAULT_LAYOUT="$keyboard" \
     XDG_SESSION_TYPE=wayland \
     QT_QPA_PLATFORM=wayland \
+    ${LIBGL_ALWAYS_SOFTWARE:+LIBGL_ALWAYS_SOFTWARE="$LIBGL_ALWAYS_SOFTWARE"} \
+    ${GSK_RENDERER:+GSK_RENDERER="$GSK_RENDERER"} \
     calamares 2>&1)
 status=$?
 if [ "$status" -ne 0 ]; then

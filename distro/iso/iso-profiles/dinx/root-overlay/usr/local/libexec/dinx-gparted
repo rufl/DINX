@@ -61,4 +61,6 @@ pkexec env \
     DBUS_SESSION_BUS_ADDRESS="$dbus_address" \
     XDG_SESSION_TYPE=wayland \
     GDK_BACKEND=wayland \
+    ${LIBGL_ALWAYS_SOFTWARE:+LIBGL_ALWAYS_SOFTWARE="$LIBGL_ALWAYS_SOFTWARE"} \
+    ${GSK_RENDERER:+GSK_RENDERER="$GSK_RENDERER"} \
     /usr/bin/gparted "$@"

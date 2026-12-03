@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=beemodel
+pkgver=1.3.1
+pkgrel=1
+pkgdesc='BeeModel 3D modeling application'
+arch=('x86_64')
+url='https://github.com/bartbeecoders/beemodel'
+license=('MIT')
+depends=('glibc' 'libglvnd' 'libx11' 'wayland')
+options=('!strip' '!debug')
+source=("beemodel-${pkgver}-linux-x86_64.tar.gz::https://github.com/bartbeecoders/beemodel/releases/download/v${pkgver}/beemodel-${pkgver}-linux-x86_64.tar.gz")
+sha256sums=('991d9c24f38f658df187db1e8f4675aace3c8efe4c655d7d8cfb47eb5f51204d')
+
+package() {
+  install -dm755 "$pkgdir/opt/beemodel"
+  cp -a "$srcdir"/* "$pkgdir/opt/beemodel/"
+  rm -f "$pkgdir/opt/beemodel/beemodel-${pkgver}-linux-x86_64.tar.gz"
+  local bin_path
+  bin_path=$(find "$pkgdir/opt/beemodel" -maxdepth 3 -type f -name 'beemodel*' -executable | head -n1)
+  install -dm755 "$pkgdir/usr/bin"
+  if [ -n "$bin_path" ]; then
+    ln -sf "/opt/beemodel/${bin_path#$pkgdir/opt/beemodel/}" "$pkgdir/usr/bin/beemodel"
+  fi
+  install -dm755 "$pkgdir/usr/share/applications"
+  cat > "$pkgdir/usr/share/applications/beemodel.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=BeeModel
+Comment=3D modeling application
+Exec=/usr/bin/beemodel %f
+Icon=applications-graphics
+Terminal=false
+Categories=Graphics;3DGraphics;
+EOF
+}

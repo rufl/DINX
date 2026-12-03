@@ -296,7 +296,7 @@ trap finish EXIT
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
                 case "$package_name" in
-                  dinitui|dinxpanel|dinx-dock|dinx-first-run)
+                  dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run)
                     # These packages build directly from checked-in source trees.
                     ;;
                   *)
@@ -315,6 +315,8 @@ trap finish EXIT
                   extra_env+=(CARGO_BUILD_JOBS=1)
                 fi
                 if [[ "$package_name" == kwm || "$package_name" == kwim ]]; then
+                  extra_env+=("ZIG=$zig016_root/zig")
+                elif [[ "$package_name" == qhostty ]]; then
                   extra_env+=("ZIG=$zig016_root/zig")
                 elif [[ "$package_name" == pori ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
@@ -432,24 +434,6 @@ trap finish EXIT
                   declare -f build_package; } | sha256sum
               )
               package_cache_recipe_sha256=${package_cache_recipe_sha256%% *}
-              build_package ghostty-vt-runtime
-              ghostty_vt_package=$(find "$package_repo" -maxdepth 1 -type f -name 'ghostty-vt-runtime-*.pkg.tar.zst' -print -quit)
-              [[ -n "$ghostty_vt_package" ]]
-              pacman -Rdd --noconfirm ghostty
-              pacman_install_local "$ghostty_vt_package"
-              scripts/check_ghostty_vt_runtime.sh "$ghostty_vt_package"
-              source /workspace/distro/packages/deetty/source.env
-              [[ -n "$DEETTY_VERSION" ]]
-              icon_svg=/tmp/dinx-dintor-icon.svg
-              icon_png=/usr/share/icons/hicolor/128x128/apps/org.dinx.Dintor.png
-              tar -xOf \
-                "/workspace/distro/packages/deetty/deetty-${DEETTY_VERSION}.tar.gz" \
-                "deetty-${DEETTY_VERSION}/resources/com.deetty.NoctEd.svg" \
-                > "$icon_svg"
-              mkdir -p "$(dirname "$icon_png")"
-              rsvg-convert -w 128 -h 128 -o "$icon_png" "$icon_svg"
-              gtk-update-icon-cache -f /usr/share/icons/hicolor
-              rm -f "$icon_svg"
               # Artix btop ships file capabilities. The disposable builder's restricted makepkg
               # environment rejects that executable; the ISO installs its own btop package.
               btop_path=$(command -v btop)
@@ -461,43 +445,26 @@ trap finish EXIT
                 printf 'build-iso-container: could not clear builder btop file capabilities: %s\n' "$btop_path" >&2
                 exit 1
               }
-              build_package deetty
-              pacman_install_local "$package_repo"/deetty-*.pkg.tar.zst
               build_package paru
-              build_package dinitui
-              pacman_install_local "$package_repo"/dinitui-*.pkg.tar.zst
-              DINITUI_BIN=/usr/bin/dinitui scripts/dinitui_dinit_qualification.sh
               build_package calamares
               pacman_install_local "$package_repo"/calamares-*.pkg.tar.zst
               if pacman -Qq plasma-integration >/dev/null 2>&1; then
                 pacman -Rns --noconfirm plasma-integration
               fi
               scripts/smoke_calamares_startup.sh
-              build_package dinxpanel
-              pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
-              build_package shikane
-              pacman_install_local "$package_repo"/shikane-*.pkg.tar.zst
-              pacman_sync_install wdisplays qt6ct
+              pacman_sync_install qt6ct qt6-wayland layer-shell-qt
               build_package kwm
               build_package kwim
               pacman_install_local \
                 "$package_repo"/kwm-*.pkg.tar.zst \
                 "$package_repo"/kwim-*.pkg.tar.zst
-              # Morghulis desktop shell chain. Each step is installed locally before the
-              # next builds, because astal-tray resolves appmenu-glib-translator and
-              # Morghulis resolves the astal libraries through pkg-config at build time.
-              # blueprint-compiler is not in the builder image manifest and makepkg runs
-              # --nodeps, so morghulis would fail at meson setup without it here.
-              pacman_sync_install \
-                vala gobject-introspection glib2-devel dart-sass json-glib \
-                networkmanager wireplumber gsound libportal \
-                blueprint-compiler
-              build_package appmenu-glib-translator
-              pacman_install_local "$package_repo"/appmenu-glib-translator-*.pkg.tar.zst
-              build_package astal
-              pacman_install_local "$package_repo"/astal-*.pkg.tar.zst
-              build_package morghulis
-              pacman_install_local "$package_repo"/morghulis-*.pkg.tar.zst
+              build_package ibis-office
+              build_package beemodel
+              build_package rapidraw
+              build_package oxybrush
+              build_package vengi-voxedit
+              build_package waveedit
+              build_package dinx-greeter
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
               # explicitly because makepkg runs --nodeps.
               pacman_sync_install \
@@ -535,15 +502,11 @@ trap finish EXIT
                 pacman_install_local "$package_repo/$blender_package"
                 printf 'dinx-build-timing phase=blender-source-bootstrap package=%s\n' "$blender_package"
               fi
-              # First-party desktop shell components: the layer-shell dock and the
-              # GTK4 first-run wizard. Both build from checked-in Zig sources with
-              # the builder's Zig 0.17 toolchain, so no upstream download happens.
-              build_package dinx-dock
+              # The first-run wizard is built from checked-in sources.
               build_package dinx-first-run
-              pacman_install_local \
-                "$package_repo"/dinx-dock-*.pkg.tar.zst \
-                "$package_repo"/dinx-first-run-*.pkg.tar.zst
+              pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori
+              pacman_install_local "$package_repo"/pori-*.pkg.tar.zst
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good
               build_package dinx-noto-latin
               build_package dinx-gtk-themes
@@ -555,7 +518,7 @@ trap finish EXIT
               live_autologin_service=$(bsdtar -xOf "$live_autologin_package" \
                 etc/dinit.d/dinx-live-autologin)
               live_session_service=$(bsdtar -xOf "$live_autologin_package" \
-                etc/dinit.d/dinx-live-session)
+                etc/dinit.d/dinx-live-session 2>/dev/null || true)
               ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
               ! grep -Fq 'waits-for = firewalld' <<<"$live_session_service"
               build_package swayimg
@@ -567,9 +530,17 @@ trap finish EXIT
               firewalld_boot_package_manifest=$(bsdtar -tvf "$firewalld_boot_package")
               grep -Fq 'etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld' <<<"$firewalld_boot_package_manifest"
               build_package patchy
-              build_package audionaut
               build_package por-ai
-              build_package paintfe
+              build_package qhostty
+              build_package shelly
+              build_package alto
+              build_package tauridium
+              build_package phinger-cursors
+              build_package paseo
+              build_package pi
+              build_package rediwm
+              build_package venturi
+              build_package paint-software
               build_package pixelorama
               # Build Haruna against its Artix runtime/build dependencies. Artix does not package it.
               pacman_sync_install \
@@ -578,6 +549,10 @@ trap finish EXIT
                 kitemmodels kservice kwindowsystem mpvqt qqc2-desktop-style \
                 qt6-5compat qt6-declarative
               build_package haruna
+              pacman_sync_install \
+                go breeze-icons kdbusaddons kguiaddons kiconthemes \
+                kirigami-addons knotifications qt6-svg
+              build_package ktailctl
               eurooffice_stage_dir=$(scripts/lib/stage-eurooffice.sh)
               [[ -n "$eurooffice_stage_dir" ]] || {
                 printf 'build-iso-container: EuroOffice staging is required by the DINX profile\n' >&2

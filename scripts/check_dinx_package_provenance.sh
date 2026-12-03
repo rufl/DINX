@@ -9,7 +9,7 @@ fail() {
   exit 1
 }
 
-local_packages=(dinitui dinxpanel dinx-dock dinx-first-run dinx-firewalld-dinit ghostty-vt-runtime wizp wizp-lean)
+local_packages=(dinitui dinxpanel redbean dinx-dock dinx-greeter dinx-first-run dinx-firewalld-dinit ghostty-vt-runtime wizp wizp-lean)
 contains_local_package() {
   local candidate=$1
   local package
@@ -40,7 +40,7 @@ for pkgbUILD in distro/packages/*/PKGBUILD; do
       wizp|wizp-lean) contract=scripts/check_wizp_package.sh ;;
       ghostty-vt-runtime) contract=scripts/check_ghostty_vt_runtime.sh ;;
       dinx-firewalld-dinit) contract=scripts/check_firewall_tools.sh ;;
-      dinx-dock) contract=scripts/check_dinx_dock.sh ;;
+      redbean|dinx-dock) contract=scripts/check_dinx_dock.sh ;;
       dinx-first-run) contract=scripts/check_dinx_first_run.sh ;;
     esac
     [[ -x "$contract" ]] || fail "$package is missing its executable qualification contract: $contract"
@@ -251,7 +251,7 @@ for required in \
   '^[[:space:]]*DownloadUser[[:space:]]*=' \
   'printf "snapshot=%s\n" "$package_repository_snapshot"' \
   'local -a makepkg_options=(--nodeps --nocheck --noconfirm)' \
-  'dinitui|dinxpanel|dinx-dock|dinx-first-run' \
+  'dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run' \
   'makepkg_options+=(--clean)' \
   'source /workspace/scripts/lib/pacman-local-install.sh' \
   'source /workspace/scripts/lib/dinx-package-artifact-cache.sh' \
@@ -270,9 +270,7 @@ for required in \
   'build_package dinx-noto-latin' \
   'build_package dinx-plymouth-theme' \
   'build_package patchy' \
-  'build_package paintfe' \
   'build_package pixelorama' \
-  'build_package audionaut' \
   '--sign --key' \
   'dinx_invalidate_pacman_package_cache "$package_repo" /var/cache/pacman/pkg' \
   'pacman-key --init' \

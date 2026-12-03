@@ -26,7 +26,7 @@
 
 | If you want to… | Go to |
 |---|---|
-| Download the latest direct ISO (Alpha 0.16) | [Direct ISO](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) · [Alpha 0.16 release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16) · [All releases](https://github.com/rufl/DINX/releases) |
+| Download the latest direct ISO (Alpha 0.17) | [Direct ISO](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) · [Alpha 0.17 release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.17) · [All releases](https://github.com/rufl/DINX/releases) |
 | Verify and install the ISO | [Installation guide](docs/install.md) |
 | See what CI actually proved | [P0 build status](docs/p0-build.md) |
 | Understand compatibility and limits | [Compatibility](docs/compatibility.md) · [Roadmap](docs/roadmap.md) |
@@ -51,50 +51,37 @@
 DINX is an Artix distribution for a small, legible and controllable desktop session:
 
 - **Artix Linux + dinit** as the base, without replacing the init system with systemd;
-- **River + KWM** as the only user session, started directly over dinit; **agreety** under greetd is the login UI, and kwim manages the input devices;
-- **DinitUI** and **DINXPanel** (system control center) for service, hardware, driver and kernel profiles;
-- **Calamares** for experimental installation, **GParted** for separate partition editing and **Pori** for persistent disks and mounts through dinit;
-- **PCManFM** (Artix package) as the default file manager and **File Roller** for archives;
-- **Firefox** (Artix package) as the browser and default HTML/HTTP/HTTPS handler;
-- **EuroOffice** as the office and PDF suite (documents, spreadsheets, presentations; default `application/pdf` and OOXML handler), consumed from the `office` branch's lean `eurooffice/v*` releases;
-- **PaintFE** (Rust raster editor), **Krita**, **Inkscape**, **Godot**, **Pixelorama**, **Patchy** and **Blender** (3D suite) for creation; **Audionaut** (multitrack audio studio) for advanced audio; **Por-AI** for AI chat (OpenRouter/Maritaca);
-- **Haruna** (video) and **Gapless** (music) with GStreamer codecs; **Swayimg** as the image viewer;
-- **wdisplays + Shikane** for configuring Wayland displays and reapplying the layout across sessions;
+- **RediWM** as the all-in-one Zig Wayland compositor and desktop shell (panel, start menu with the DINX emblem, built-in `rediwm-files` file manager, settings, system monitor, text editor, PDF viewer and media player), started directly over dinit; `greetd` uses `dinx-greeter` (with `pt-BR`, `pt-PT` and `es` translations) for login;
+- **Qhostty** (native Qt6 frontend for the Ghostty core) and **QTerminal** as terminals, alongside **btop**, **htop**, **top**, **nvtop**, **glances** and **fastfetch**;
+- **TuxManager**, **Octopi**, **Shelly** and **Paru** for dinit services, hardware, drivers, kernels and package management;
+- **Calamares** for experimental installation, **GParted** for separate partition editing, **Pori** for persistent disks and mounts through dinit, and **LXQt Archiver** for archive management;
+- **Firefox** (with `pt-BR` language pack), **Ibis Office** (dark mode), **Tauridium**, **Alto** and **Por-AI** for web, office, cloud sync and AI chat;
+- **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **RapiDraw**, **Venturi**, **WaveEdit**, **Qtractor**, **Haruna**, **Gapless**, **Swayimg** and **Patchy** for 2D/3D/voxel/audio/video creation and media;
+- **Tailscale + KTailctl** (dinit service disabled by default) for on-demand mesh VPN;
 - the kernel **ntfs3** module for NTFS read/write support in the live ISO and installed system;
-- **Mesa/RADV and VM graphics:** qualification on default VGA and Virtio-VGA in QEMU; direct VirtualBox boot still needs qualification. See the [install guide](docs/install.md);
+- **Mesa/RADV and VM graphics:** qualification on default VGA and Virtio-VGA in QEMU, with automatic graphics-profile detection (`LIBGL_ALWAYS_SOFTWARE=1`, `GSK_RENDERER=cairo` and `WEBKIT_DISABLE_DMABUF_RENDERER=1` on VMs without a dedicated GPU); direct VirtualBox boot still needs formal qualification. See the [install guide](docs/install.md);
 - **DINX Gaming** keeps its manual launcher hidden; the gaming stack (Gamescope, Steam, GameMode, MangoHud, 32-bit) is opt-in after installation.
 
-Upstream binary apps (**PaintFE, Patchy**) are **repacked as pre-extracted `/opt/<package>/` trees** at build time (`scripts/lib/repack-appimage.sh`): ELF stripped where safe, locales trimmed to en/pt, and launchers exec `AppRun` directly — no FUSE and no per-launch tmpfs extraction. The final SquashFS uses **xz + x86 BCJ, 1 MiB blocks/dictionary (the builder's squashfs-tools maximum) and 4 compression threads** to keep the direct ISO below GitHub's 2 GiB per-asset limit.
+`dinx-doctor` produces a read-only report of the session, dinit, storage/display paths and DINX packages. It does not start services, mount devices, perform package transactions or access the network. Set `DINX_DOCTOR_QUERY_DINIT=1` only when you also want it to query the user dinit socket. The `scripts/check_dinx_doctor.sh` and `scripts/smoke_dinx_doctor.sh` contracts enforce this boundary.
 
-`dinx-doctor` produces a read-only report of the session, dinit, storage/display paths and DINX packages. It does not start services, mount devices, perform package transactions or access the network.
+## Session stack (Alpha 0.17 / `feat/next`)
 
-BC-250 software is not installed in the generic ISO; its packages are in the signed DINX repository and should only be installed after confirming PCI ID `1002:13fe`.
+**RediWM** is the default Wayland desktop for both live and installed sessions (`dinx-rediwm.desktop`), with `dinx-greeter` through `greetd` (no systemd, `systemctl` or UWSM). Retired shell and desktop components (`redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `dinitui`, `dinxpanel`, `eurooffice`, `losslesscut`, `audionaut`, `omp`, `unityhub`) were removed or disabled from the base ISO to keep the image lean and cohesive (`132/145` rootfs packages).
 
 ## Current state
 
 | Item | Status |
 |---|---|
-| Direct ISO (rolling alias) | [`dinx-latest-x86_64.iso`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) (Alpha 0.16), 2,133,706,752 bytes, with [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) |
-| Latest release | [Alpha 0.16 (`v0.1.0-alpha.16`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16): first ISO with **EuroOffice**, direct download below the 2 GiB limit |
-| Previous releases | [Alpha 0.14](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.14) and [Alpha 0.15](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.15) (split ISO parts, older roster) |
+| Direct ISO (rolling alias) | [`dinx-latest-x86_64.iso`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) (Alpha 0.17), with [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) |
+| Latest release | [Alpha 0.17 (`v0.1.0-alpha.17`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.17): **RediWM** primary desktop, **Qhostty**, **Godot**, **Vengi VoxEdit**, **htop**, **Tailscale + KTailctl**, `pt-BR`/`pt-PT`/`es` localization, and full Wayland/VM runtime fixes |
+| Previous releases | [Alpha 0.16](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16), [Alpha 0.15](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.15) and [Alpha 0.14](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.14) |
 | Base | Artix Linux x86_64 with dinit |
 | Next milestone | System Beta 0.1: planned, not released, and undated |
 | Gaming qualification | Separate P5 track; not complete |
-## Morghulis — session shell
 
-**Morghulis** is the DINX Wayland desktop shell for the River + KWM session. It is built on **Astal** with **GTK4/libadwaita** and compiles without **libgtop** (dropped from the Artix repos in 2026); uptime is read from `/proc/uptime` via a DINX patch.
+## RediWM — compositor and session shell
 
-| Item | Status |
-|------|--------|
-| Pinned version | `0.14.0` (`MORGHULIS_VERSION` in `distro/packages/morghulis/source.env`) |
-| Source pin | `archive/refs/tags/v0.14.0.tar.gz` (tag archive, not the release asset; the published release asset has no `meson.build`) |
-| libgtop dependency | Made optional (`required: false`) and removed from runtime use |
-| ISO build | Passes P0 stage 60 (`dinx-build-timing package=morghulis exit_status=0`) |
-| Session role | Status bar (NavBar), runner, quick menu, OSD and power menu; KWM is built with `-Dbar=false` so its own bar is not used |
-| Bar anchor | Controlled by GSettings key `com.arkye.morghulis navbar-anchor`, written by the first-run wizard and reapplied on SIGHUP |
-| Theme fallback | `dinx-river-session` exports `DINX_COLOR_SCHEME=dark` and `DINTOR_THEME=prefer-dark` as recovery defaults |
-
-There is no package called "redbean" in the DINX tree; the session shell is **Morghulis** above.
+**RediWM** is an all-in-one Wayland compositor and desktop shell written in Zig on `wlroots 0.20`, unifying the panel, start menu (branded with the DINX `D` emblem), file manager (`rediwm-files` as the default `inode/directory` handler), settings, system monitor, text editor, PDF viewer and media player into a single lightweight stack. `dinx-rediwm-session` automatically applies `WLR_RENDERER=gles2`, UTF-8 locale fallback (`C.UTF-8`), `GSK_RENDERER=cairo`, `QT_QUICK_CONTROLS_STYLE=Fusion`, and VM software rendering (`LIBGL_ALWAYS_SOFTWARE=1`, `WEBKIT_DISABLE_DMABUF_RENDERER=1`).
 
 The [GitHub release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) is **2 GiB** (`2,147,483,648` bytes). ISOs above it use the split delivery (`.iso.part-*` + `.iso.parts.json`); the rolling direct-ISO alias only advances when a release qualifies with a single image below the limit. [Full criteria in the roadmap](docs/roadmap.md).
 
@@ -108,7 +95,7 @@ The [GitHub release-asset limit](https://docs.github.com/en/repositories/releasi
    ```
 
 3. Write the verified ISO to the whole USB device — not a partition — and boot in UEFI mode.
-4. The live image opens directly in `River + KWM (DINX)`; it does not request a username or password. Installed login and Calamares autologin remain disabled.
+4. The live image opens directly in `RediWM (DINX)`; it does not request a username or password. Installed login uses `dinx-greeter` and Calamares autologin remains disabled.
 
 Read the [installation guide](docs/install.md) before touching a disk. Windows Fast Startup and hibernation must be disabled before mounting a shared NTFS volume.
 

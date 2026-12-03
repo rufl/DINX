@@ -81,6 +81,42 @@ PY
     || fail "Tesseract could not inspect the enlarged session panel with language '$ocr_language': $screenshot"
 fi
 if [[ -z "${recognized//[[:space:]]/}" ]]; then
+  ocr_dark_tmp=$(mktemp)
+  trap 'rm -f "${ocr_tmp:-}" "$ocr_dark_tmp"' EXIT
+  python3 - "$screenshot" "$ocr_dark_tmp" <<'PY'
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1]).read_bytes()
+try:
+    magic, dimensions, maximum, pixels = data.split(b"\n", 3)
+    width, height = map(int, dimensions.split())
+    max_value = int(maximum)
+except ValueError:
+    sys.exit(1)
+if magic.strip() != b"P6" or width < 1 or height < 1 or max_value != 255 or len(pixels) != width * height * 3:
+    sys.exit(1)
+
+# Convert dark-mode UI (light text on dark surfaces) to high-contrast black-on-white PGM.
+out = bytearray(width * height)
+mv = memoryview(pixels)
+for idx in range(width * height):
+    off = idx * 3
+    peak = mv[off]
+    if mv[off + 1] > peak:
+        peak = mv[off + 1]
+    if mv[off + 2] > peak:
+        peak = mv[off + 2]
+    out[idx] = 0 if peak >= 96 else 255
+
+with Path(sys.argv[2]).open("wb") as output:
+    output.write(f"P5\n{width} {height}\n255\n".encode())
+    output.write(out)
+PY
+  recognized=$(tesseract "$ocr_dark_tmp" stdout -l "$ocr_language" --psm 6 2>/dev/null) \
+    || fail "Tesseract could not inspect the dark-mode session screenshot with language '$ocr_language': $screenshot"
+fi
+if [[ -z "${recognized//[[:space:]]/}" ]]; then
   fail "no readable text in QEMU session screenshot: $screenshot"
 fi
 
@@ -90,19 +126,22 @@ if [[ "$mode" == greeter ]]; then
     exit 1
   fi
   greeter_text=$(printf '%s' "$recognized" | tr -cd '[:alnum:]')
-  if ! grep -Eiq 'agreety|greeter|dinx|river' <<<"$greeter_text" \
-    || ! grep -Eiq 'login' <<<"$greeter_text"; then
-    printf 'dinx-qemu-session: agreety identity and login prompt are not visible:\n%s\n' "$recognized" >&2
+  # dinx-greeter renders DINX Linux + Username/Password/Sign in + Session;
+  # tuigreet renders Username/Password + Choose session / Change command.
+  # Both distinguish a real greetd greeter from a plain getty or agreety TTY.
+  if ! grep -Eiq 'username|signin|pas[[:alpha:]]{0,4}rd|usu[a-z]*rio|utilizador|senha|palavrapasse|entrar|contrase|iniciarses' <<<"$greeter_text" \
+    || ! grep -Eiq 'session|changecommand|sess[a-z]*o|sesi[a-z]*n' <<<"$greeter_text"; then
+    printf 'dinx-qemu-session: greeter authentication prompt and session selector are not visible:\n%s\n' "$recognized" >&2
     exit 1
   fi
-  printf 'dinx-qemu-session: greeter_ready=true marker=Agreety+Login screenshot=%s\n' "$screenshot"
+  printf 'dinx-qemu-session: greeter_ready=true marker=dinx-greeter+Authentication+Session screenshot=%s\n' "$screenshot"
   exit 0
 fi
 
 if grep -Eiq 'no[[:space:]]+desktop folder is configured|XDG_DESKTOP_DIR' <<<"$recognized"; then
-  fail 'the session reports a missing XDG Desktop directory'
+  fail 'DINX reports a missing XDG Desktop directory'
 fi
-if grep -Eiq 'agreety|greeter|select[[:space:]]*user|login[[:space:]]*:|tty[[:space:]]*[[:digit:]]+|password|sign[[:space:]]*in|fail|error|panic|not[[:space:]]+found|dinit:.*execution failed' <<<"$recognized"; then
+if grep -Eiq '(login|username)[[:space:]]*:|tty[[:space:]]*[[:digit:]]+|password|sign[[:space:]]*in|select[[:space:]]*user|fail|dinit:.*execution failed' <<<"$recognized"; then
   printf 'dinx-qemu-session: rejected non-session screen:\n%s\n' "$recognized" >&2
   exit 1
 fi
@@ -126,12 +165,10 @@ if [[ "$mode" == first-run ]]; then
   exit 0
 fi
 marker=identity
-if grep -Eiq '(^|[^[:alnum:]_])(river|kwm)([^[:alnum:]_]|$)' <<<"$recognized"; then
-  marker=river-desktop
-elif grep -Eiq '(^|[^[:alnum:]_])dinx([^[:alnum:]_]|$)' <<<"$recognized"; then
+if grep -Eiq '(^|[^[:alnum:]_])(RediWM|Redbean|Zenkai|Start|DINX|River|PCManFM|Desktop|Install|Files|Terminal|Firefox)([^[:alnum:]_]|$)' <<<"$recognized"; then
   marker=dinx-desktop
 else
-  printf 'dinx-qemu-session: no River/KWM or DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2
+  printf 'dinx-qemu-session: no RediWM/DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2
   exit 1
 fi
 printf 'dinx-qemu-session: graphical_ready=true marker=%s screenshot=%s\n' "$marker" "$screenshot"

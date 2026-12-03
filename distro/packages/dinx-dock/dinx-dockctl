@@ -6,7 +6,7 @@ set -eu
 config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
 config_dir=$config_home/dinx
 config=$config_dir/appearance.json
-defaults='["org.dinx.Deetty.desktop","pcmanfm.desktop","firefox.desktop","org.dinx.Dintor.desktop","octopi.desktop","dinxpanel.desktop"]'
+defaults='["org.dinx.Deetty.desktop","pcmanfm-qt.desktop","firefox.desktop","org.dinx.Dintor.desktop","octopi.desktop","dinxpanel.desktop"]'
 
 usage() {
     printf '%s\n' \
@@ -33,7 +33,16 @@ ensure_config() {
 }
 
 reload() {
-    pkill -HUP -x dinx-dock 2>/dev/null || true
+    if pkill -HUP -x dinx-dock 2>/dev/null; then
+        return
+    fi
+    edge=$(jq -r '.dock // "left"' "$config" 2>/dev/null) || edge=left
+    case $edge in
+        left|right|bottom) ;;
+        none) return ;;
+        *) edge=left ;;
+    esac
+    dinx-dock </dev/null >/dev/null 2>&1 &
 }
 
 write_config() {
@@ -49,7 +58,7 @@ command=${1:-}
 case $command in
     list)
         if [ -r "$config" ]; then
-            jq -r --argjson defaults "$defaults" '(.favorites // $defaults)[]' "$config"
+            jq -r --argjson defaults "$defaults" 'if (.favorites | type) == "array" and (.favorites | length) > 0 then .favorites[] else $defaults[] end' "$config"
         else
             jq -r '.[]' <<EOF
 $defaults
@@ -64,6 +73,11 @@ EOF
             write_config --argjson defaults "$defaults" --arg id "$id" \
                 '(.favorites // $defaults) as $current | .favorites = (if any($current[]; . == $id) then $current else $current + [$id] end)'
         else
+            if jq -e --argjson defaults "$defaults" --arg id "$id" \
+                '(.favorites // $defaults) as $current | (($current | length) == 1) and ($current[0] == $id)' "$config" >/dev/null; then
+                printf '%s\n' 'dinx-dockctl: cannot remove the final favorite; use set-edge none to disable the dock' >&2
+                exit 1
+            fi
             write_config --argjson defaults "$defaults" --arg id "$id" \
                 '(.favorites // $defaults) as $current | .favorites = [$current[] | select(. != $id)]'
         fi

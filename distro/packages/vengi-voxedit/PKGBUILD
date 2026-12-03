@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=vengi-voxedit
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${VENGI_VOXEDIT_VERSION:?missing VENGI_VOXEDIT_VERSION}"
+: "${VENGI_VOXEDIT_SOURCE_URL:?missing VENGI_VOXEDIT_SOURCE_URL}"
+: "${VENGI_VOXEDIT_SOURCE_SHA256:?missing VENGI_VOXEDIT_SOURCE_SHA256}"
+pkgver="${VENGI_VOXEDIT_VERSION}"
+pkgrel=2
+pkgdesc='Vengi VoxEdit — open-source MagicaVoxel-compatible 3D voxel editor and animator'
+arch=('x86_64')
+url='https://vengi-voxel.github.io/vengi/'
+license=('MIT')
+depends=('glibc' 'gcc-libs' 'libglvnd' 'libx11' 'wayland' 'hicolor-icon-theme')
+options=('!strip' '!debug')
+source=("vengi-voxedit-${pkgver}.zip::${VENGI_VOXEDIT_SOURCE_URL}")
+sha256sums=("${VENGI_VOXEDIT_SOURCE_SHA256}")
+
+package() {
+  local appimage
+  appimage=$(find "$srcdir" -maxdepth 2 -type f -name 'voxedit-*.AppImage' | head -n1)
+  [[ -n "$appimage" ]] || { printf 'vengi-voxedit: AppImage not found in archive\n' >&2; return 1; }
+  bash "$startdir/../../../scripts/lib/repack-appimage.sh" \
+    "$appimage" "$pkgdir/opt/vengi-voxedit" --strip --trim-locales
+  chmod -R a+rX "$pkgdir/opt/vengi-voxedit"
+  [[ -f "$pkgdir/opt/vengi-voxedit/usr/bin/vengi-voxedit" ]] \
+    && chmod 0755 "$pkgdir/opt/vengi-voxedit/usr/bin/vengi-voxedit"
+  install -dm755 "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/vengi-voxedit" <<'EOF'
+#!/bin/sh
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland,x11}"
+export XDG_DATA_DIRS="/opt/vengi-voxedit/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+exec /opt/vengi-voxedit/AppRun "$@"
+EOF
+  chmod 0755 "$pkgdir/usr/bin/vengi-voxedit"
+  if [[ -r "$pkgdir/opt/vengi-voxedit/usr/share/icons/hicolor/128x128/apps/voxedit-icon.png" ]]; then
+    install -Dm644 "$pkgdir/opt/vengi-voxedit/usr/share/icons/hicolor/128x128/apps/voxedit-icon.png" \
+      "$pkgdir/usr/share/icons/hicolor/128x128/apps/voxedit-icon.png"
+  fi
+  if [[ -r "$pkgdir/opt/vengi-voxedit/usr/share/applications/com.github.vengi.voxedit.desktop" ]]; then
+    install -Dm644 "$pkgdir/opt/vengi-voxedit/usr/share/applications/com.github.vengi.voxedit.desktop" \
+      "$pkgdir/usr/share/applications/com.github.vengi.voxedit.desktop"
+  fi
+}

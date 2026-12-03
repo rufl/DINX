@@ -6,11 +6,11 @@ profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 feature_groups="$root/distro/iso/iso-profiles/dinx/feature-groups.json"
 iso_check="$root/scripts/check-iso-content.sh"
 mimeapps="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/xdg/mimeapps.list"
-file_roller_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/org.gnome.FileRoller.desktop"
+file_roller_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/lxqt-archiver.desktop"
 file_roller_mime_cache="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/mimeinfo.cache"
 bluetooth_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-bluetooth-manager"
-pcmanfm_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm.desktop"
-retired_overrides=(qps.desktop org.aqueous.Phyto.desktop com.shellyorg.shelly.desktop org.aqueous.Dome.desktop)
+pcmanfm_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm-qt.desktop"
+retired_overrides=(qps.desktop org.aqueous.Phyto.desktop org.aqueous.Dome.desktop pcmanfm.desktop)
 local_apps="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications"
 calamares_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/calamares.desktop"
 dinx_installer="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/dinx-installer.desktop"
@@ -27,23 +27,25 @@ fail() {
   printf 'desktop_packages_contract: FAIL: %s\n' "$1" >&2
   exit 1
 }
-[[ -r "$godot_settings" ]] || fail 'Godot editor settings are missing'
-grep -Fq 'interface/editor/display_scale = 2' "$godot_settings" \
-  || fail 'Godot editor display scale is not fixed at 100%'
-grep -Fq 'interface/editor/custom_display_scale = 1.0' "$godot_settings" \
-  || fail 'Godot editor custom display scale is not 100%'
-[[ -x "$godot_launcher" ]] || fail 'Godot launcher wrapper is missing or not executable'
-grep -Fq -- '--display-driver wayland' "$godot_launcher" \
-  || fail 'Godot launcher does not select the decorated Wayland path'
+if grep -Fqx '    - godot' "$profile"; then
+  [[ -r "$godot_settings" ]] || fail 'Godot editor settings are missing'
+  grep -Fq 'interface/editor/display_scale = 2' "$godot_settings" \
+    || fail 'Godot editor display scale is not fixed at 100%'
+  grep -Fq 'interface/editor/custom_display_scale = 1.0' "$godot_settings" \
+    || fail 'Godot editor custom display scale is not 100%'
+  [[ -x "$godot_launcher" ]] || fail 'Godot launcher wrapper is missing or not executable'
+  grep -Fq -- '--display-driver wayland' "$godot_launcher" \
+    || fail 'Godot launcher does not select the decorated Wayland path'
+fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 grep -Fqx 'Name=Display Settings' "$display_launcher" || fail 'Display launcher English name is incorrect'
 grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher does not use the persistence wrapper'
 
-for package in firewalld firewall-config file-roller fwupd galculator gapless gparted haruna flatpak paintfe krita inkscape godot pixelorama patchy pori shikane udisks2 udisks2-btrfs wdisplays firefox eurooffice papirus-icon-theme tuxmanager; do
+for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gapless gparted haruna flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in pcmanfm pcmanfm-qt gvfs blender audionaut octopi pacman-contrib libdecor; do
+for package in octopi pacman-contrib libdecor rediwm; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -61,7 +63,7 @@ for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-s
   fi
 done
 for retired in vlc vlc-cli wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto floorp topgrade \
-  qps glances sane blockbench transit zenkai phyto dome shelly seafoam-settings; do
+  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm; do
   # glances stays in scripts/iso-builder/packages.txt for the builder-only Deetty P2
   # qualification; it must not be selected for the ISO itself.
   if grep -Fqx "    - $retired" "$profile" || grep -Fq "\"$retired\"" "$feature_groups"; then
@@ -73,8 +75,8 @@ for retired_override in "${retired_overrides[@]}"; do
     fail "retired $retired_override desktop override remains in the ISO overlay"
   fi
 done
-for retired_recipe in blockbench transit phyto dome shelly seafoam-settings zenkai; do
-  if [[ -e "$root/distro/packages/$retired_recipe" ]]; then
+for retired_recipe in blockbench transit phyto dome seafoam-settings; do
+  if [[ -e "$root/distro/packages/$retired_recipe/PKGBUILD" ]]; then
     fail "retired $retired_recipe package recipe remains in the tree"
   fi
 done
@@ -109,22 +111,16 @@ done
 for mime in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do
   grep -Fqx "$mime=firefox.desktop;" "$mimeapps" || fail "Firefox is not the default handler for $mime"
 done
-grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
-grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps" || fail 'pcmanfm is not the default directory handler'
+if grep -Fqx '    - eurooffice' "$profile"; then
+  grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
+fi
+grep -Fqx 'inode/directory=rediwm-files.desktop;' "$mimeapps" || fail 'RediWM Files is not the default directory handler'
+if grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps"; then
+  fail 'retired GTK PCManFM remains the default directory handler'
+fi
 if grep -Fq 'org.aqueous.Phyto.desktop' "$mimeapps"; then
   fail 'MIME defaults retain the retired Phyto directory handler'
 fi
-[[ -r "$pcmanfm_override" ]] || fail 'the pcmanfm file manager desktop override is missing'
-grep -Fqx 'Exec=pcmanfm %U' "$pcmanfm_override" || fail 'the pcmanfm desktop override command is incorrect'
-grep -Fqx 'TryExec=pcmanfm' "$pcmanfm_override" || fail 'the pcmanfm desktop override prerequisite is incorrect'
-grep -Fqx 'MimeType=inode/directory;' "$pcmanfm_override" || fail 'the pcmanfm desktop override does not register inode/directory'
-if grep -Eq '^(Hidden|NoDisplay)=true$' "$pcmanfm_override"; then
-  fail 'the pcmanfm desktop override is hidden'
-fi
-grep -Fq 'start_optional desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor" \
-  || fail 'the DINX session supervisor does not start the Wayland desktop surface as an optional helper'
-grep -Fq 'exec pcmanfm-qt --desktop --profile=dinx' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-pcmanfm-desktop" \
-  || fail 'the desktop surface is not rendered by PCManFM-Qt'
 if grep -Fq 'floorp.desktop\|onlyoffice.desktop' "$mimeapps"; then
   fail 'MIME defaults retain a retired browser or office desktop entry'
 fi
@@ -137,7 +133,7 @@ fi
 if [[ -e "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/org.kde.kolourpaint.desktop" ]]; then
   fail 'retired KolourPaint desktop override remains in the ISO overlay'
 fi
-for package in patchy paintfe; do
+for package in patchy; do
   launcher="$root/distro/packages/$package/$package.desktop"
   [[ -r "$launcher" ]] || fail "$package desktop launcher is missing"
   grep -Fqx '[Desktop Entry]' "$launcher" || fail "$package desktop launcher has no entry header"
@@ -158,6 +154,7 @@ for package in patchy paintfe; do
   fi
   grep -Fq "build_package $package" "$root/scripts/build-iso-container.sh" || fail "ISO builder does not build $package"
 done
+if grep -Fqx '    - paintfe' "$profile"; then
 paintfe_launcher="$root/distro/packages/paintfe/paintfe"
 [[ -x "$paintfe_launcher" ]] || fail 'PaintFE launcher is missing or not executable'
 sh -n "$paintfe_launcher" || fail 'PaintFE launcher has invalid shell syntax'
@@ -237,6 +234,7 @@ if grep -Eq '^(Hidden|NoDisplay)=true$' "$pixelorama_desktop"; then
   fail 'Pixelorama desktop entry is hidden'
 fi
 grep -Fq 'build_package pixelorama' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Pixelorama'
+if grep -Fqx '    - audionaut' "$profile"; then
 audionaut_source="$root/distro/packages/audionaut/source.env"
 audionaut_recipe="$root/distro/packages/audionaut/PKGBUILD"
 audionaut_launcher="$root/distro/packages/audionaut/audionaut"
@@ -269,7 +267,9 @@ if grep -Eq '^(Hidden|NoDisplay)=true$' "$audionaut_desktop"; then
   fail 'Audionaut desktop entry is hidden'
 fi
 grep -Fq 'build_package audionaut' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Audionaut'
+fi
 
+fi
 octopi_dir="$root/distro/packages/octopi"
 octopi_recipe="$octopi_dir/PKGBUILD"
 octopi_source="$octopi_dir/source.env"
@@ -287,7 +287,7 @@ grep -Eq '^[[:space:]]*polkit([[:space:]]|$)' "$octopi_recipe" \
   || fail 'Octopi package does not depend on polkit for pkexec elevation'
 grep -Fq 'build_package octopi' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Octopi'
 
-# Blender is generated on the blender branch and consumed from a verified pin.
+# Blender is generated on the branch and consumed from a verified pin.
 blender_dir="$root/distro/packages/blender"
 blender_recipe="$blender_dir/PKGBUILD"
 blender_source="$blender_dir/source.env"
@@ -337,14 +337,11 @@ fi
 grep -Fq 'packed_tag=$(gh api' "$root/distro/graphics/blender/detect-release.sh" \
   || fail 'Blender detector does not compare published package releases'
 
-if grep -RqF 'shelly' "$root/distro/packages/dinxpanel/src/main.zig" "$root/distro/packages/dinx-dock/src/main.zig"; then
-  fail 'the retired Shelly package manager still backs DINXPanel or the DINX dock'
-fi
-grep -Fq '"octopi.desktop"' "$root/distro/packages/dinx-dock/src/main.zig" || fail 'DINX dock does not favourite octopi.desktop'
-grep -Fq '"pcmanfm.desktop"' "$root/distro/packages/dinx-dock/src/main.zig" || fail 'DINX dock does not favourite pcmanfm.desktop'
+grep -Fq '"octopi.desktop"' "$root/distro/packages/redbean/src/main.zig" || fail 'Redbean does not offer octopi.desktop'
+grep -Fq '"pcmanfm-qt.desktop"' "$root/distro/packages/redbean/src/main.zig" || fail 'Redbean does not pin pcmanfm-qt.desktop'
 grep -Fq '"octopi"' "$root/distro/packages/dinxpanel/src/main.zig" || fail 'DINXPanel does not launch Octopi as the package manager'
 grep -Fq '"checkupdates"' "$root/distro/packages/dinxpanel/src/main.zig" || fail 'DINXPanel does not use checkupdates from pacman-contrib'
-for artix_only in pcmanfm pacman-contrib; do
+for artix_only in pcmanfm-qt pacman-contrib quickshell; do
   if [[ -e "$root/distro/packages/$artix_only" ]]; then
     fail "$artix_only must ship from the Artix repository, not a local DINX recipe"
   fi
@@ -359,6 +356,6 @@ grep -Fq 'theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not persist the dark Office theme'
 grep -Fq -- '--theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not pass the dark theme to DesktopEditors'
-printf 'desktop_packages_contract pcmanfm=true blender=true audionaut=true octopi=true pacman-contrib=true directory_handler=pcmanfm.desktop retired_appimage=false\n'
+printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=rediwm-files.desktop retired_appimage=false\n'
 
 

@@ -474,6 +474,9 @@ trap finish EXIT
               pacman_install_local "$package_repo"/octopi-*.pkg.tar.zst
               build_package tuxmanager
               pacman_install_local "$package_repo"/tuxmanager-*.pkg.tar.zst
+              pacman_sync_install \
+                pipewire-jack alsa-lib libsndfile libvorbis libogg libsamplerate
+              build_package qtractor
               # Blender packages are generated on the blender branch and pinned on main.
               # Bootstrap builds keep the old source recipe until the first generated
               # release has been published and pinned.

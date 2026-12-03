@@ -448,6 +448,20 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/vengi-voxel/vengi/releases/download/{tag}/linux-appimage-voxedit.zip",
       "bump_pkgrel_path": "distro/packages/vengi-voxedit/PKGBUILD"
+    },
+    {
+      "name": "qtractor",
+      "provider": "github",
+      "repository": "rncbc/qtractor",
+      "source_file": "distro/packages/qtractor/source.env",
+      "version_key": "QTRACTOR_VERSION",
+      "package_version_key": "QTRACTOR_VERSION",
+      "source_url_key": "QTRACTOR_SOURCE_URL",
+      "checksum_key": "QTRACTOR_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/rncbc/qtractor/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/qtractor/PKGBUILD"
     }
   ]
 }

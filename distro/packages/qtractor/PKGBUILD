@@ -30,7 +30,7 @@ depends=(
   'zlib'
 )
 makedepends=('cmake' 'ninja' 'pkgconf' 'qt6-tools' 'ladspa' 'lv2' 'lilv')
-source=("qtractor-${pkgver}.tar.gz::${QTRACTOR_SOURCE_URL}")
+source=("qtractor-${pkgver}-sf.tar.gz::${QTRACTOR_SOURCE_URL}")
 sha256sums=("${QTRACTOR_SOURCE_SHA256}")
 
 prepare() {

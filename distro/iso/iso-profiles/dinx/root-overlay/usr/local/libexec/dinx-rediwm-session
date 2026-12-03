@@ -168,6 +168,13 @@ fi
         GSK_RENDERER LIBGL_ALWAYS_SOFTWARE WEBKIT_DISABLE_DMABUF_RENDERER \
         PIPEWIRE_RUNTIME_DIR PULSE_SERVER >/dev/null 2>&1 || true
     fi
+    case "$graphics_profile" in
+      cpu|virtual-gl)
+        if command -v dconf >/dev/null 2>&1; then
+          dconf write /org/gnome/desktop/interface/enable-animations false >/dev/null 2>&1 || true
+        fi
+        ;;
+    esac
     # Ensure PipeWire + WirePlumber + PipeWire-Pulse are running for audio apps (e.g. pavucontrol-qt).
     pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
     if command -v pipewire >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then

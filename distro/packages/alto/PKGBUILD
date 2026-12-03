@@ -8,16 +8,22 @@ source_env="$startdir/source.env"
 : "${ALTO_SOURCE_URL:?missing ALTO_SOURCE_URL}"
 : "${ALTO_SOURCE_SHA256:?missing ALTO_SOURCE_SHA256}"
 pkgver="${ALTO_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Alto desktop application"
 arch=('x86_64')
 url='https://github.com/hwittenborn/alto'
 license=('GPL-3.0-or-later')
-depends=('glibc' 'gtk3' 'nss' 'alsa-lib')
+depends=('glibc' 'gtk3' 'nss' 'alsa-lib' 'at-spi2-core' 'libcups' 'libdrm' 'libnotify' 'libsecret' 'libxcb' 'libxkbcommon' 'mesa' 'xdg-utils')
 options=('!strip' '!debug')
 source=("alto_${pkgver}_amd64.deb::${ALTO_SOURCE_URL}")
 sha256sums=("${ALTO_SOURCE_SHA256}")
 
 package() {
   bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  rm -f "$pkgdir/usr/bin/alto"
+  cat > "$pkgdir/usr/bin/alto" <<'EOF'
+#!/bin/sh
+exec /usr/lib/alto/alto --ozone-platform-hint=auto --no-sandbox "$@"
+EOF
+  chmod 0755 "$pkgdir/usr/bin/alto"
 }

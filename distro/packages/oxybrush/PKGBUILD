@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=oxybrush
 pkgver=4.2.4
-pkgrel=1
+pkgrel=2
 pkgdesc='OxyBrush digital painting and sculpting application'
 arch=('x86_64')
 url='https://github.com/crisprintsstuff/OxyBrush'
 license=('GPL-3.0-or-later')
-depends=('glibc' 'libglvnd' 'libx11' 'wayland')
+depends=('glibc' 'libglvnd' 'libx11' 'wayland' 'libxkbcommon' 'hicolor-icon-theme')
 options=('!strip' '!debug')
 source=("OxyBrush-${pkgver}-linux-x86_64.tar.gz::https://github.com/crisprintsstuff/OxyBrush/releases/download/v${pkgver}/OxyBrush-${pkgver}-linux-x86_64.tar.gz")
 sha256sums=('47dbdb8bbc547fedc5342d1896a689d296227631f75ffc52eda13151ba628fdc')
@@ -16,11 +16,19 @@ package() {
   install -dm755 "$pkgdir/opt/oxybrush"
   cp -a "$srcdir"/* "$pkgdir/opt/oxybrush/"
   rm -f "$pkgdir/opt/oxybrush/OxyBrush-${pkgver}-linux-x86_64.tar.gz"
-  local bin_path
-  bin_path=$(find "$pkgdir/opt/oxybrush" -maxdepth 3 -type f -iname '*oxybrush*' -executable | head -n1)
+  local bin_path cli_path icon_path
+  bin_path=$(find "$pkgdir/opt/oxybrush" -maxdepth 3 -type f -name 'oxybrush' -executable | head -n1)
+  cli_path=$(find "$pkgdir/opt/oxybrush" -maxdepth 3 -type f -name 'oxybrush-cli' -executable | head -n1)
+  icon_path=$(find "$pkgdir/opt/oxybrush" -maxdepth 3 -type f -name 'oxybrush.png' | head -n1)
   install -dm755 "$pkgdir/usr/bin"
   if [ -n "$bin_path" ]; then
     ln -sf "/opt/oxybrush/${bin_path#$pkgdir/opt/oxybrush/}" "$pkgdir/usr/bin/oxybrush"
+  fi
+  if [ -n "$cli_path" ]; then
+    ln -sf "/opt/oxybrush/${cli_path#$pkgdir/opt/oxybrush/}" "$pkgdir/usr/bin/oxybrush-cli"
+  fi
+  if [ -n "$icon_path" ]; then
+    install -Dm644 "$icon_path" "$pkgdir/usr/share/icons/hicolor/256x256/apps/oxybrush.png"
   fi
   install -dm755 "$pkgdir/usr/share/applications"
   cat > "$pkgdir/usr/share/applications/oxybrush.desktop" <<'EOF'
@@ -29,7 +37,7 @@ Type=Application
 Name=OxyBrush
 Comment=Digital painting and sculpting application
 Exec=/usr/bin/oxybrush %f
-Icon=applications-graphics
+Icon=oxybrush
 Terminal=false
 Categories=Graphics;2DGraphics;
 EOF

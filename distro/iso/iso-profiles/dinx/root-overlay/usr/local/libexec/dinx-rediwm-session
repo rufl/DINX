@@ -8,6 +8,14 @@ mkdir -p "$state_home/rediwm"
 exec >>"$state_home/rediwm/session.log" 2>&1
 
 export PATH="/usr/local/bin:$PATH"
+locale_charmap=$(locale charmap 2>/dev/null || true)
+case "$locale_charmap" in
+  *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
+  *)
+    unset LC_ALL
+    export LC_CTYPE=C.UTF-8
+    ;;
+esac
 export XDG_CURRENT_DESKTOP=rediwm
 export XDG_SESSION_DESKTOP=rediwm
 export XDG_SESSION_TYPE=wayland
@@ -41,8 +49,17 @@ fi
 
 # RediWM's scene renderer requires GLES2 (rejects pixman and vulkan).
 export WLR_RENDERER=gles2
+# Keep GTK4 on Cairo so memory stays bounded and software/VM compositors do not
+# disconnect GTK4 clients on DMABUF/Vulkan buffer imports.
+export GSK_RENDERER="${GSK_RENDERER:-cairo}"
 case "$graphics_profile" in
-  cpu|virtual-gl|legacy-gl)
+  cpu|virtual-gl)
+    export WLR_RENDERER_ALLOW_SOFTWARE=1
+    export WLR_NO_HARDWARE_CURSORS=1
+    export LIBGL_ALWAYS_SOFTWARE=1
+    export WEBKIT_DISABLE_DMABUF_RENDERER=1
+    ;;
+  legacy-gl)
     export WLR_RENDERER_ALLOW_SOFTWARE=1
     export WLR_NO_HARDWARE_CURSORS=1
     ;;
@@ -145,6 +162,7 @@ fi
       dbus-update-activation-environment \
         WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP \
         XDG_SESSION_TYPE XDG_RUNTIME_DIR DINX_COLOR_SCHEME ADW_DEBUG_COLOR_SCHEME \
+        GSK_RENDERER LIBGL_ALWAYS_SOFTWARE WEBKIT_DISABLE_DMABUF_RENDERER \
         PIPEWIRE_RUNTIME_DIR PULSE_SERVER >/dev/null 2>&1 || true
     fi
     # Ensure PipeWire + WirePlumber + PipeWire-Pulse are running for audio apps (e.g. pavucontrol-qt).

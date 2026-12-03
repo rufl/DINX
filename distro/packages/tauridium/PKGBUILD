@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${TAURIDIUM_SOURCE_URL:?missing TAURIDIUM_SOURCE_URL}"
 : "${TAURIDIUM_SOURCE_SHA256:?missing TAURIDIUM_SOURCE_SHA256}"
 pkgver="${TAURIDIUM_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Lightweight Tauri-based web app hub and workspace manager"
 arch=('x86_64')
 url='https://github.com/Gizmo091/Tauridium'
@@ -20,4 +20,12 @@ sha256sums=("${TAURIDIUM_SOURCE_SHA256}")
 
 package() {
   bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  install -dm755 "$pkgdir/usr/lib/tauridium"
+  mv "$pkgdir/usr/bin/tauridium" "$pkgdir/usr/lib/tauridium/tauridium"
+  cat > "$pkgdir/usr/bin/tauridium" <<'EOF'
+#!/bin/sh
+export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
+exec /usr/lib/tauridium/tauridium "$@"
+EOF
+  chmod 0755 "$pkgdir/usr/bin/tauridium"
 }

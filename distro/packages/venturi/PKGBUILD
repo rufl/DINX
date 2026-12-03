@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${VENTURI_SOURCE_URL:?missing VENTURI_SOURCE_URL}"
 : "${VENTURI_SOURCE_SHA256:?missing VENTURI_SOURCE_SHA256}"
 pkgver="${VENTURI_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc="Linux-first, performance oriented minimal video editor"
 arch=('x86_64')
 url='https://venturivideo.github.io/Venturi/'
@@ -23,7 +23,7 @@ source=(
 )
 sha256sums=(
   "${VENTURI_SOURCE_SHA256}"
-  '3f664780471e0a65659def135276e34667511ad435a042411d8ad713b991e868'
+  'a9f8d2580ddc2feb776020f02d3358a8c9342359e0ff6ead2f63b54583aff265'
   '4fa8f8ca1137ded21ad6a253b4ce53a5408563a6520e53f2d3a67fb6b74e0634'
 )
 

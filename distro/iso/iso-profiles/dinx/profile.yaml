@@ -84,6 +84,7 @@ rootfs:
     - oxybrush
     - vengi-voxedit
     - waveedit
+    - qtractor
     - venturi
     - paint-software
     - dconf
@@ -91,6 +92,7 @@ rootfs:
     - dinx-noto-latin
     - pipewire
     - pipewire-pulse
+    - pipewire-jack
     - zenity
     - polkit
     - lxqt-policykit

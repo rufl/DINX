@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=4
+pkgrel=5
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/oxydizer/rediwm'
@@ -91,6 +91,9 @@ package() {
     rm -rf "$pkgdir/usr/local/share/icons/phinger-cursors-"*
     # DINX ships its own greeter session entry (dinx-rediwm.desktop).
     rm -rf "$pkgdir/usr/local/share/wayland-sessions"
+    # Dintor is DINX's primary text editor; disable RediWM's built-in editor.
+    rm -f "$pkgdir/usr/local/share/applications/rediwm-editor.desktop" \
+      "$pkgdir/usr/local/bin/rediwm-editor"
     # Polkit actions must live under /usr/share/polkit-1/actions.
     if [[ -d "$pkgdir/usr/local/share/polkit-1/actions" ]]; then
       install -dm755 "$pkgdir/usr/share/polkit-1/actions"

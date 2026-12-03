@@ -462,6 +462,34 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/rncbc/qtractor/archive/refs/tags/{tag}.tar.gz",
       "bump_pkgrel_path": "distro/packages/qtractor/PKGBUILD"
+    },
+    {
+      "name": "mydia",
+      "provider": "github",
+      "repository": "getmydia/mydia",
+      "source_file": "distro/packages/mydia/source.env",
+      "version_key": "MYDIA_VERSION",
+      "package_version_key": "MYDIA_VERSION",
+      "source_url_key": "MYDIA_SOURCE_URL",
+      "checksum_key": "MYDIA_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/getmydia/mydia/releases/download/{tag}/mydia-player-linux-{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/mydia/PKGBUILD"
+    },
+    {
+      "name": "rufin",
+      "provider": "github",
+      "repository": "rufin-app/rufin",
+      "source_file": "distro/packages/rufin/source.env",
+      "version_key": "RUFIN_VERSION",
+      "package_version_key": "RUFIN_VERSION",
+      "source_url_key": "RUFIN_SOURCE_URL",
+      "checksum_key": "RUFIN_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/rufin-app/rufin/releases/download/{tag}/rufin-{version}-archlinux-x86_64.tar.zst",
+      "bump_pkgrel_path": "distro/packages/rufin/PKGBUILD"
     }
   ]
 }

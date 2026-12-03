@@ -58,7 +58,6 @@ case "$graphics_profile" in
   cpu|virtual-gl)
     export WLR_RENDERER_ALLOW_SOFTWARE=1
     export WLR_NO_HARDWARE_CURSORS=1
-    export WLR_DRM_NO_ATOMIC=1
     export LIBGL_ALWAYS_SOFTWARE=1
     export XWAYLAND_NO_GLAMOR=1
     export WEBKIT_DISABLE_DMABUF_RENDERER=1

@@ -6,7 +6,7 @@ source_env="$startdir/source.env"
 : "${PAINT_SOFTWARE_SOURCE_URL:?missing PAINT_SOFTWARE_SOURCE_URL}"
 : "${PAINT_SOFTWARE_SOURCE_SHA256:?missing PAINT_SOFTWARE_SOURCE_SHA256}"
 pkgver="$PAINT_SOFTWARE_VERSION"
-pkgrel=3
+pkgrel=4
 pkgdesc='Open-source Paint.NET clone for Linux (C++/Qt6) — layers, effects, plugins'
 arch=('x86_64')
 url='https://github.com/Univers4craft/paint.software'
@@ -36,7 +36,7 @@ package() {
   mv "$pkgdir/usr/bin/paintdotnet" "$pkgdir/usr/lib/paint-software/paintdotnet"
   cat > "$pkgdir/usr/bin/paintdotnet" <<'EOF'
 #!/bin/sh
-export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb;wayland}"
+export QT_QPA_PLATFORM='xcb;wayland'
 exec /usr/lib/paint-software/paintdotnet "$@"
 EOF
   chmod 0755 "$pkgdir/usr/bin/paintdotnet"

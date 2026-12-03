@@ -1,3 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  exec /opt/pixelorama/Pixelorama.x86_64 --display-driver wayland "$@"
+fi
 exec /opt/pixelorama/Pixelorama.x86_64 "$@"

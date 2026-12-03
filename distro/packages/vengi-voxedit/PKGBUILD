@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${VENGI_VOXEDIT_SOURCE_URL:?missing VENGI_VOXEDIT_SOURCE_URL}"
 : "${VENGI_VOXEDIT_SOURCE_SHA256:?missing VENGI_VOXEDIT_SOURCE_SHA256}"
 pkgver="${VENGI_VOXEDIT_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Vengi VoxEdit — open-source MagicaVoxel-compatible 3D voxel editor and animator'
 arch=('x86_64')
 url='https://vengi-voxel.github.io/vengi/'
@@ -30,6 +30,8 @@ package() {
   install -dm755 "$pkgdir/usr/bin"
   cat > "$pkgdir/usr/bin/vengi-voxedit" <<'EOF'
 #!/bin/sh
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland,x11}"
+export XDG_DATA_DIRS="/opt/vengi-voxedit/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 exec /opt/vengi-voxedit/AppRun "$@"
 EOF
   chmod 0755 "$pkgdir/usr/bin/vengi-voxedit"

@@ -77,7 +77,10 @@ rootfs:
     - dinx-gtk-themes
     - papirus-icon-theme
     - firefox
+    - firefox-i18n-en-gb
+    - firefox-i18n-es-es
     - firefox-i18n-pt-br
+    - firefox-i18n-pt-pt
     - ladybird
     - ibis-office
     - beemodel

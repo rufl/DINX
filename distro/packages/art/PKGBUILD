@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${ART_SOURCE_URL:?missing ART_SOURCE_URL}"
 : "${ART_SOURCE_SHA256:?missing ART_SOURCE_SHA256}"
 pkgver="${ART_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='ART — Another RawTherapee, open-source RAW photo processor'
 arch=('x86_64')
 url='https://artraweditor.github.io/'
@@ -30,11 +30,17 @@ package() {
 
   install -dm755 "$pkgdir/opt/art" "$pkgdir/usr/bin" "$pkgdir/usr/share/applications"
   cp -a "$root_dir/." "$pkgdir/opt/art/"
+  # Drop optional external imageio helper bundle (~187 MiB, includes bundled Python3)
+  # and strip debug info from bundled ELF binaries/libraries (~439 MiB -> ~240 MiB).
+  rm -rf "$pkgdir/opt/art/imageio"
+  find "$pkgdir/opt/art" -type f \( -name '*.bin' -o -name '*.so*' \) \
+    -exec strip --strip-unneeded {} + 2>/dev/null || true
   chmod -R a+rX "$pkgdir/opt/art"
   chmod 0755 "$pkgdir/opt/art/ART" "$pkgdir/opt/art/ART-cli"
 
   cat > "$pkgdir/usr/bin/ART" <<'EOF'
 #!/bin/sh
+export ART_MKDESKTOP=no
 exec /opt/art/ART "$@"
 EOF
   chmod 0755 "$pkgdir/usr/bin/ART"

@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${TAURIDIUM_SOURCE_URL:?missing TAURIDIUM_SOURCE_URL}"
 : "${TAURIDIUM_SOURCE_SHA256:?missing TAURIDIUM_SOURCE_SHA256}"
 pkgver="${TAURIDIUM_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc="Lightweight Tauri-based web app hub and workspace manager"
 arch=('x86_64')
 url='https://github.com/Gizmo091/Tauridium'
@@ -25,6 +25,8 @@ package() {
   cat > "$pkgdir/usr/bin/tauridium" <<'EOF'
 #!/bin/sh
 export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
+export GTK_CSD=0
+export GDK_BACKEND="x11,wayland"
 exec /usr/lib/tauridium/tauridium "$@"
 EOF
   chmod 0755 "$pkgdir/usr/bin/tauridium"

@@ -82,6 +82,7 @@ rootfs:
     - beemodel
     - rapidraw
     - oxybrush
+    - vengi-voxedit
     - waveedit
     - venturi
     - paint-software
@@ -106,6 +107,7 @@ rootfs:
     - blueman
     - bluez-utils
     - btop
+    - htop
     - brightnessctl
     - dialog
     - fzf

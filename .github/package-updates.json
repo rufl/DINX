@@ -434,6 +434,20 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/f-koehler/KTailctl/archive/refs/tags/{tag}.tar.gz",
       "bump_pkgrel_path": "distro/packages/ktailctl/PKGBUILD"
+    },
+    {
+      "name": "vengi-voxedit",
+      "provider": "github",
+      "repository": "vengi-voxel/vengi",
+      "source_file": "distro/packages/vengi-voxedit/source.env",
+      "version_key": "VENGI_VOXEDIT_VERSION",
+      "package_version_key": "VENGI_VOXEDIT_VERSION",
+      "source_url_key": "VENGI_VOXEDIT_SOURCE_URL",
+      "checksum_key": "VENGI_VOXEDIT_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/vengi-voxel/vengi/releases/download/{tag}/linux-appimage-voxedit.zip",
+      "bump_pkgrel_path": "distro/packages/vengi-voxedit/PKGBUILD"
     }
   ]
 }

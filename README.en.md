@@ -56,7 +56,7 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 - **TuxManager**, **Octopi**, **Shelly** and **Paru** for dinit services, hardware, drivers, kernels and package management;
 - **Calamares** for experimental installation, **GParted** for separate partition editing, **Pori** for persistent disks and mounts through dinit, and **LXQt Archiver** for archive management;
 - **Firefox** (with `pt-BR` language pack), **Ibis Office** (dark mode), **Tauridium**, **DucksDrive** and **Por-AI** for web, office, cloud sync and AI chat;
-- **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **RapiDraw**, **Venturi**, **WaveEdit**, **Qtractor**, **Haruna**, **Gapless**, **Swayimg** and **Patchy** for 2D/3D/voxel/audio/video creation and media;
+- **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **RapiDraw**, **Venturi**, **WaveEdit**, **Qtractor**, **Mydia**, **Rufin**, **Dintor** (default text editor), **Swayimg** and **Patchy** for 2D/3D/voxel/audio/video creation, editing and media;
 - **Tailscale + KTailctl** (dinit service disabled by default) for on-demand mesh VPN;
 - the kernel **ntfs3** module for NTFS read/write support in the live ISO and installed system;
 - **Mesa/RADV and VM graphics:** qualification on default VGA and Virtio-VGA in QEMU, with automatic graphics-profile detection (`LIBGL_ALWAYS_SOFTWARE=1`, `GSK_RENDERER=cairo` and `WEBKIT_DISABLE_DMABUF_RENDERER=1` on VMs without a dedicated GPU); direct VirtualBox boot still needs formal qualification. See the [install guide](docs/install.md);

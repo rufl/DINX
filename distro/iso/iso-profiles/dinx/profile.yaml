@@ -139,15 +139,16 @@ rootfs:
     - pciutils
     - pavucontrol-qt
     - rsync
-    - gapless
+    - rufin
     - por-ai
     - ducksdrive
     - tauridium
     - phinger-cursors
     - paseo
     - pi
+    - dintor
     - swayimg
-    - haruna
+    - mydia
     - upower
     - usbutils
     - wl-clipboard

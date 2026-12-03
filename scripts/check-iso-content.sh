@@ -347,8 +347,9 @@ required_paths=(
   usr/bin/rsync
   usr/bin/nm-connection-editor
   usr/bin/swayimg
-  usr/bin/haruna
-  usr/bin/g4music
+  usr/bin/mydia
+  usr/bin/rufin
+  usr/bin/dintor
   usr/bin/qalculate-qt
   usr/bin/paru
   usr/bin/checkupdates
@@ -365,13 +366,10 @@ required_paths=(
   usr/lib/firefox/firefox
   usr/lib/firefox/distribution/policies.json
   usr/share/applications/firefox.desktop
-  usr/share/applications/org.kde.haruna.desktop
-  usr/share/licenses/haruna/LICENSE
-  usr/share/applications/com.github.neithern.g4music.desktop
+  usr/share/applications/mydia.desktop
+  usr/share/applications/app.rufin.rufin.desktop
+  usr/share/applications/org.dinx.Dintor.desktop
   usr/share/applications/io.github.Qalculate.qalculate-qt.desktop
-  usr/share/licenses/gapless/COPYING
-  usr/share/dbus-1/services/com.github.neithern.g4music.service
-  usr/share/glib-2.0/schemas/com.github.neithern.g4music.gschema.xml
   usr/share/glib-2.0/schemas/gschemas.compiled
   usr/share/applications/swayimg.desktop
   usr/bin/firewall-cmd
@@ -419,8 +417,6 @@ required_paths=(
   usr/local/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/local/share/applications/gparted.desktop
   usr/local/share/applications/swayimg.desktop
-  usr/local/share/applications/com.github.neithern.g4music.desktop
-  usr/local/share/applications/org.kde.haruna.desktop
   usr/local/share/applications/blueman-manager.desktop
   usr/local/libexec/dinx-bluetooth-manager
   usr/local/share/applications/nm-connection-editor.desktop
@@ -521,7 +517,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in haruna octopi rediwm dinx-first-run tuxmanager; do
+for package in mydia rufin dintor octopi rediwm dinx-first-run tuxmanager; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -1017,8 +1013,9 @@ if grep -Eiq 'systemd|systemctl' <<<"$root_greetd_config"; then
 fi
 
 grep -Fq '/usr/share/applications/swayimg.desktop' <<<"$manifest" || fail 'Swayimg desktop entry is not in the ISO payload'
-grep -Fq 'org.kde.haruna.desktop' <<<"$manifest" || fail 'Haruna desktop entry is not in the ISO payload'
-grep -Fq 'com.github.neithern.g4music.desktop' <<<"$manifest" || fail 'Gapless desktop entry is not in the ISO payload'
+grep -Fq 'mydia.desktop' <<<"$manifest" || fail 'Mydia desktop entry is not in the ISO payload'
+grep -Fq 'app.rufin.rufin.desktop' <<<"$manifest" || fail 'Rufin desktop entry is not in the ISO payload'
+grep -Fq 'org.dinx.Dintor.desktop' <<<"$manifest" || fail 'Dintor desktop entry is not in the ISO payload'
 grep -Fq 'io.github.Qalculate.qalculate-qt.desktop' <<<"$manifest" || fail 'Qalculate desktop entry is not in the ISO payload'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
 gtk3_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-3.0/settings.ini)
@@ -1186,22 +1183,18 @@ if grep -Fq 'application/epub+zip=' <<<"$mimeapps_config"; then
 fi
 grep -Fq 'image/png=swayimg.desktop;' <<<"$mimeapps_config" || fail 'Swayimg is not the default PNG handler'
 for video_mime in video/mp4 video/mpeg video/webm video/x-matroska; do
-  grep -Fq "$video_mime=org.kde.haruna.desktop;" <<<"$mimeapps_config" \
-    || fail "Haruna is not the default video handler for $video_mime"
+  grep -Fq "$video_mime=mydia.desktop;" <<<"$mimeapps_config" \
+    || fail "Mydia is not the default video handler for $video_mime"
 done
 for audio_mime in audio/mpeg audio/x-mpeg audio/x-mp3 audio/ogg audio/x-vorbis audio/x-vorbis+ogg audio/x-opus+ogg audio/flac audio/x-flac audio/wav audio/x-wav; do
-  grep -Fq "$audio_mime=com.github.neithern.g4music.desktop;" <<<"$mimeapps_config" \
-    || fail "Gapless is not the default audio handler for $audio_mime"
+  grep -Fq "$audio_mime=app.rufin.rufin.desktop;" <<<"$mimeapps_config" \
+    || fail "Rufin is not the default audio handler for $audio_mime"
 done
+grep -Fq 'text/plain=org.dinx.Dintor.desktop;' <<<"$mimeapps_config" \
+  || fail 'Dintor is not the default text/plain handler'
 if grep -Fq 'strawberry' <<<"$mimeapps_config"; then
   fail 'retired Strawberry handlers remain in the ISO'
 fi
-gapless_schema=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/glib-2.0/schemas/com.github.neithern.g4music.gschema.xml)
-grep -A2 -F '<key name="gapless-playback" type="b">' <<<"$gapless_schema" \
-  | grep -Fq '<default>true</default>' || fail 'Gapless gapless playback is not enabled by default'
-gapless_dbus=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dbus-1/services/com.github.neithern.g4music.service)
-grep -Fq 'Name=com.github.neithern.g4music' <<<"$gapless_dbus" || fail 'Gapless D-Bus activation name is missing'
-grep -Fq 'Exec=/usr/bin/g4music --gapplication-service' <<<"$gapless_dbus" || fail 'Gapless D-Bus activation command is missing'
 for archive_mime in application/zip application/x-7z-compressed application/vnd.rar application/x-tar application/gzip application/x-bzip2 application/x-xz application/zstd; do
   grep -Fq "$archive_mime=lxqt-archiver.desktop;" <<<"$mimeapps_config" || fail "File Roller is not the default archive handler for $archive_mime"
 done
@@ -1459,8 +1452,6 @@ done <<'EOF'
 usr/local/share/applications/io.github.Qalculate.qalculate-qt.desktop|Calculator|Calculadora|qalculate-qt
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
 usr/local/share/applications/swayimg.desktop|Image Viewer|Visualizador de Imagens|swayimg %F
-usr/local/share/applications/com.github.neithern.g4music.desktop|Music Player|Tocador de Música|g4music %U
-usr/local/share/applications/org.kde.haruna.desktop|Media Player|Tocador de Mídia|haruna %U
 usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/local/libexec/dinx-bluetooth-manager
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor
 usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt

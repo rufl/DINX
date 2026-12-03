@@ -42,7 +42,7 @@ sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syn
 grep -Fqx 'Name=Display Settings' "$display_launcher" || fail 'Display launcher English name is incorrect'
 grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher does not use the persistence wrapper'
 
-for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gapless gparted haruna flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme tuxmanager; do
+for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt rufin gparted mydia dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 for package in octopi pacman-contrib libdecor rediwm; do
@@ -99,15 +99,22 @@ grep -Fqx 'BackgroundNormal=11,13,18' "$haruna_scheme" || fail 'DINX KDE color s
 grep -Fq 'pkgver="$HARUNA_VERSION"' "$haruna_recipe" || fail 'Haruna package version is not wired to source.env'
 grep -Fq '${HARUNA_SOURCE_URL}' "$haruna_recipe" || fail 'Haruna source URL is not wired to source.env'
 grep -Fq '"$HARUNA_SOURCE_SHA256"' "$haruna_recipe" || fail 'Haruna checksum is not wired to source.env'
-grep -Fq 'build_package haruna' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Haruna'
+if grep -Fqx '    - haruna' "$profile"; then
+  grep -Fq 'build_package haruna' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Haruna'
+  for mime in video/mp4 video/mpeg video/webm video/x-matroska; do
+    grep -Fqx "$mime=org.kde.haruna.desktop;" "$mimeapps" || fail "Haruna is not the default video handler for $mime"
+  done
+else
+  grep -Fq 'build_package mydia' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Mydia'
+  for mime in video/mp4 video/mpeg video/webm video/x-matroska; do
+    grep -Fqx "$mime=mydia.desktop;" "$mimeapps" || fail "Mydia is not the default video handler for $mime"
+  done
+fi
 for dependency in ffmpeg mpvqt qt6-base qt6-declarative; do
   grep -Fqx "  $dependency" "$haruna_recipe" || fail "Haruna dependency is missing: $dependency"
 done
 grep -Fqx 'makedepends=(extra-cmake-modules)' "$haruna_recipe" || fail 'Haruna extra-cmake-modules build dependency is missing'
 grep -Fqx 'extra-cmake-modules' "$root/scripts/iso-builder/packages.txt" || fail "Artix builder omits Haruna's build dependency"
-for mime in video/mp4 video/mpeg video/webm video/x-matroska; do
-  grep -Fqx "$mime=org.kde.haruna.desktop;" "$mimeapps" || fail "Haruna is not the default video handler for $mime"
-done
 for mime in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do
   grep -Fqx "$mime=firefox.desktop;" "$mimeapps" || fail "Firefox is not the default handler for $mime"
 done

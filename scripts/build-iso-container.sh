@@ -318,7 +318,7 @@ trap finish EXIT
                   extra_env+=("ZIG=$zig016_root/zig")
                 elif [[ "$package_name" == qhostty ]]; then
                   extra_env+=("ZIG=$zig016_root/zig")
-                elif [[ "$package_name" == pori ]]; then
+                elif [[ "$package_name" == pori || "$package_name" == dintor ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
                 elif [[ "$package_name" == wizp-lean ]]; then
                   extra_env+=("WIZP_PACKAGE_DIR=/tmp/dinx-wizp-lean-package")
@@ -525,7 +525,10 @@ trap finish EXIT
               ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
               ! grep -Fq 'waits-for = firewalld' <<<"$live_session_service"
               build_package swayimg
-              build_package gapless
+              build_package rufin
+              build_package mydia
+              pacman_sync_install gtksourceview4
+              build_package dintor
               build_package dinx-keyring
               build_package dinx-firewalld-dinit
               firewalld_boot_package=$(find "$package_repo" -maxdepth 1 -type f -name 'dinx-firewalld-dinit-*.pkg.tar.zst' -print -quit)
@@ -545,14 +548,10 @@ trap finish EXIT
               build_package venturi
               build_package paint-software
               build_package pixelorama
-              # Build Haruna against its Artix runtime/build dependencies. Artix does not package it.
+              # Install KDE/Qt6 build dependencies for KTailctl.
               pacman_sync_install \
-                extra-cmake-modules ffmpeg kcolorscheme kconfig kcoreaddons kcrash \
-                kdeclarative kdsingleapplication kfilemetadata ki18n kio kirigami \
-                kitemmodels kservice kwindowsystem mpvqt qqc2-desktop-style \
-                qt6-5compat qt6-declarative
-              build_package haruna
-              pacman_sync_install \
+                extra-cmake-modules kconfig kcoreaddons ki18n kirigami \
+                kwindowsystem qt6-declarative \
                 go breeze-icons kdbusaddons kguiaddons kiconthemes \
                 kirigami-addons knotifications qt6-svg
               build_package ktailctl

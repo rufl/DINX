@@ -55,7 +55,7 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 - **Qhostty** (native Qt6 frontend for the Ghostty core) and **QTerminal** as terminals, alongside **btop**, **htop**, **top**, **nvtop**, **glances** and **fastfetch**;
 - **TuxManager**, **Octopi**, **Shelly** and **Paru** for dinit services, hardware, drivers, kernels and package management;
 - **Calamares** for experimental installation, **GParted** for separate partition editing, **Pori** for persistent disks and mounts through dinit, and **LXQt Archiver** for archive management;
-- **Firefox** (with `pt-BR` language pack), **Ibis Office** (dark mode), **Tauridium**, **DucksDrive** and **Por-AI** for web, office, cloud sync and AI chat;
+- **Firefox** (with `pt-BR` language pack), **Ladybird** (alternative browser), **Ibis Office** (dark mode), **Tauridium**, **DucksDrive** and **Por-AI** for web, office, cloud sync and AI chat;
 - **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **ART**, **Venturi**, **WaveEdit**, **Qtractor**, **Mydia**, **Top Player**, **Rufin**, **Dintor** (default text editor), **Swayimg** and **Patchy** for 2D/3D/voxel/audio/video creation, editing and media;
 - **Tailscale + KTailctl** (dinit service disabled by default) for on-demand mesh VPN;
 - the kernel **ntfs3** module for NTFS read/write support in the live ISO and installed system;

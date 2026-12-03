@@ -19,6 +19,7 @@ MANUAL_SOURCE_PINS = {
     "blender",
     "deetty",
     "dinx-gtk-themes",
+    "ladybird",
     "octopi",
     "paint-software",
     "qhostty",

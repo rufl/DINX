@@ -490,6 +490,34 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/rufin-app/rufin/releases/download/{tag}/rufin-{version}-archlinux-x86_64.tar.zst",
       "bump_pkgrel_path": "distro/packages/rufin/PKGBUILD"
+    },
+    {
+      "name": "top-player",
+      "provider": "github",
+      "repository": "Henok-Enyew/top-player-linux",
+      "source_file": "distro/packages/top-player/source.env",
+      "version_key": "TOP_PLAYER_VERSION",
+      "package_version_key": "TOP_PLAYER_VERSION",
+      "source_url_key": "TOP_PLAYER_SOURCE_URL",
+      "checksum_key": "TOP_PLAYER_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/Henok-Enyew/top-player-linux/releases/download/{tag}/top-player-{version}-1-x86_64.pkg.tar.zst",
+      "bump_pkgrel_path": "distro/packages/top-player/PKGBUILD"
+    },
+    {
+      "name": "art",
+      "provider": "github",
+      "repository": "artraweditor/ART",
+      "source_file": "distro/packages/art/source.env",
+      "version_key": "ART_VERSION",
+      "package_version_key": "ART_VERSION",
+      "source_url_key": "ART_SOURCE_URL",
+      "checksum_key": "ART_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "",
+      "url_template": "https://github.com/artraweditor/ART/releases/download/{tag}/ART-{version}-linux64.tar.xz",
+      "bump_pkgrel_path": "distro/packages/art/PKGBUILD"
     }
   ]
 }

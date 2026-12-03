@@ -13,7 +13,94 @@ installer_preferences=$config_home/dinx/installer-preferences.json
 marker=$state_home/dinx/desktop-first-run-complete
 wizard=${DINX_FIRST_RUN_COMMAND:-/usr/bin/dinx-first-run}
 theme_sync=${DINX_THEME_SYNC_HELPER:-/usr/local/libexec/dinx-sync-session-theme}
+rediwm_config=$config_home/rediwm/config.toml
 session_env=$runtime_dir/dinx-session.env
+
+set_rediwm_value() {
+    file=$1
+    section=$2
+    key=$3
+    value=$4
+    if [ -L "$file" ]; then
+        printf 'dinx-desktop-first-run: preserving user-managed RediWM symlink: %s\n' "$file" >&2
+        return 0
+    fi
+    if [ -e "$file" ] && [ ! -f "$file" ]; then
+        printf 'dinx-desktop-first-run: RediWM config is not a regular file: %s\n' "$file" >&2
+        return 0
+    fi
+    file_dir=${file%/*}
+    mkdir -p "$file_dir"
+    chmod 700 "$file_dir"
+    if [ ! -e "$file" ]; then
+        : >"$file"
+        chmod 600 "$file"
+    fi
+    file_tmp=$file.tmp.$$
+    file_mode=$(stat -c '%a' -- "$file" 2>/dev/null || printf '600')
+    if ! awk -v section="$section" -v key="$key" -v value="$value" '
+      function section_name(line, name) {
+        name = line
+        sub(/^\[/, "", name)
+        sub(/\][[:space:]]*$/, "", name)
+        return name
+      }
+      /^\[[^]]+\][[:space:]]*$/ {
+        if (in_section && !written) print key " = " value
+        in_section = (section_name($0) == section)
+        if (in_section) found_section = 1
+        print
+        next
+      }
+      in_section && $0 ~ "^[[:space:]]*" key "[[:space:]]*=" {
+        if (!written) print key " = " value
+        written = 1
+        next
+      }
+      { print }
+      END {
+        if (in_section && !written) print key " = " value
+        if (!found_section) {
+          if (NR > 0) print ""
+          print "[" section "]"
+          print key " = " value
+        }
+      }
+    ' "$file" >"$file_tmp"; then
+        rm -f -- "$file_tmp"
+        return 0
+    fi
+    chmod "$file_mode" "$file_tmp" && mv -f -- "$file_tmp" "$file" || rm -f -- "$file_tmp"
+}
+
+apply_rediwm_settings() {
+    if ! command -v jq >/dev/null 2>&1 || [ ! -r "$appearance" ]; then
+        return 0
+    fi
+    locale_value=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\\.UTF-8$"))' "$appearance" 2>/dev/null) || locale_value=en_US.UTF-8
+    timezone_value=$(jq -er '.timezone | select(test("^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$"))' "$appearance" 2>/dev/null) || timezone_value=America/New_York
+    keyboard_value=$(jq -er '.keyboard | select(. == "us" or . == "br" or . == "fr" or . == "de" or . == "nl" or . == "dk" or . == "pt" or . == "es" or . == "it" or . == "gb" or . == "ua" or . == "jp" or . == "cn" or . == "tw")' "$appearance" 2>/dev/null) || keyboard_value=us
+    variant_value=$(jq -er '.variant | select(. == "dark" or . == "light")' "$appearance" 2>/dev/null) || variant_value=dark
+    corners_value=$(jq -er '.corners | select(. == "rounded" or . == "square")' "$appearance" 2>/dev/null) || corners_value=rounded
+    bar_value=$(jq -er '.bar | select(. == "top" or . == "bottom")' "$appearance" 2>/dev/null) || bar_value=bottom
+    if [ "$variant_value" = light ]; then rediwm_dark=false; else rediwm_dark=true; fi
+    if [ "$corners_value" = square ]; then
+        rediwm_radius=0
+        rediwm_border_radius=0
+    else
+        rediwm_radius=5
+        rediwm_border_radius=10
+    fi
+    set_rediwm_value "$rediwm_config" theme radius "$rediwm_radius.0"
+    set_rediwm_value "$rediwm_config" compositor desktop_mode '"classic"'
+    set_rediwm_value "$rediwm_config" compositor dark_mode "$rediwm_dark"
+    set_rediwm_value "$rediwm_config" compositor border_radius "$rediwm_border_radius"
+    set_rediwm_value "$rediwm_config" compositor taskbar_position "\"$bar_value\""
+    set_rediwm_value "$rediwm_config" region language "\"$locale_value\""
+    set_rediwm_value "$rediwm_config" region formats "\"$locale_value\""
+    set_rediwm_value "$rediwm_config" region timezone "\"$timezone_value\""
+    set_rediwm_value "$rediwm_config" input xkb_layout "\"$keyboard_value\""
+}
 
 run_wizard() {
     if [ -e "$marker" ]; then
@@ -107,5 +194,6 @@ seed_installer_preferences
 if [ -x "$theme_sync" ]; then
     "$theme_sync" >/dev/null 2>&1 || true
 fi
+apply_rediwm_settings
 
 exit 0

@@ -19,11 +19,11 @@ esac
 export XDG_CURRENT_DESKTOP=rediwm
 export XDG_SESSION_DESKTOP=rediwm
 export XDG_SESSION_TYPE=wayland
-export TERMINAL="${TERMINAL:-qhostty}"
+export TERMINAL="${TERMINAL:-qterminal}"
 export EDITOR="${EDITOR:-dintor}"
 export VISUAL="${VISUAL:-$EDITOR}"
 export DINTOR_THEME="${DINTOR_THEME:-prefer-dark}"
-export QT_QPA_PLATFORM='wayland;xcb'
+export QT_QPA_PLATFORM="xcb;wayland"
 export GDK_BACKEND='wayland,x11'
 export SDL_VIDEODRIVER='wayland,x11'
 export QT_QPA_PLATFORMTHEME=qt6ct
@@ -70,6 +70,9 @@ case "$graphics_profile" in
     export WLR_NO_HARDWARE_CURSORS=1
     ;;
 esac
+# Paint.software needs xcb;wayland so floating tool/layer/palette panels stay inside
+# the main window instead of detaching as separate XWayland toplevels.
+export PAINT_SOFTWARE_QT_QPA_PLATFORM="${PAINT_SOFTWARE_QT_QPA_PLATFORM:-xcb;wayland}"
 
 if [ "${DINX_LIVE_SESSION:-}" = 1 ] && [ -d /run/dinx-session ]; then
   XDG_RUNTIME_DIR=/run/dinx-session

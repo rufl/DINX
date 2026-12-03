@@ -626,6 +626,29 @@ fn applyFirstRunTheme() void {
         c.adw_style_manager_get_default(),
         c.ADW_COLOR_SCHEME_FORCE_DARK,
     );
+
+    // Keep the setup window visually native to RediWM instead of flashing the
+    // unrelated light Adwaita palette before the user's selection is saved.
+    const rediwm_css =
+        \\* { font-family: "Manrope"; }
+        \\window, .background { background-color: #090b18; color: #eef1fb; }
+        \\headerbar { background-color: #0f1326; color: #eef1fb; border-color: rgba(255,255,255,0.09); box-shadow: none; }
+        \\label { color: #eef1fb; }
+        \\button, dropdown, entry { background-color: #151b35; color: #eef1fb; border-color: rgba(255,255,255,0.09); border-radius: 5px; }
+        \\button:hover, dropdown:hover, entry:focus { background-color: #20294b; }
+        \\button.suggested-action { background-color: #5eead4; color: #0a0e22; }
+        \\button.suggested-action:hover { background-color: #8af3e4; }
+    ;
+    const provider = c.gtk_css_provider_new() orelse return;
+    c.gtk_css_provider_load_from_data(provider, rediwm_css.ptr, -1);
+    if (c.gdk_display_get_default()) |display| {
+        c.gtk_style_context_add_provider_for_display(
+            display,
+            @ptrCast(provider),
+            c.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
+    }
+    c.g_object_unref(@ptrCast(provider));
 }
 
 

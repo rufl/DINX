@@ -2,11 +2,15 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # DINX First Run
 
-`dinx-first-run` is the DINX desktop first-run setup wizard: one GTK4/libadwaita
-window that collects language, location, appearance, bar and dock choices on the
-first login and turns them into the per-user files the DINX session reads. The
-session glue `/usr/local/libexec/dinx-desktop-first-run` starts it once per
-account; `dinx-sync-session-theme` and the Calamares wrapper consume its output.
+`dinx-first-run` is the DINX desktop first-run setup wizard: one compact
+GTK4/libadwaita window styled with RediWM's dark navy/teal palette. It collects
+language, location, appearance and taskbar position on the first login and
+writes the per-user files consumed by RediWM and the DINX session. The session
+glue `/usr/local/libexec/dinx-desktop-first-run` starts it once per account;
+`dinx-sync-session-theme` and the Calamares wrapper consume its output.
+
+The wizard deliberately selects RediWM's `classic` desktop mode: DINX uses
+floating windows, so the first-run flow does not expose tiling/canvas choices.
 
 ## Behavior
 
@@ -29,14 +33,12 @@ parents `chmod 700`):
   by `dinx-sync-session-theme`;
 - `$XDG_CONFIG_HOME/dinx/installer-preferences.json` — the installer subset,
   created only when missing because Calamares reads it;
-- `$XDG_CONFIG_HOME/morghulis/main.css` — five dock-safe shell lines; the GTK
-  theme family itself belongs to `gtk-theme-name` and is applied by
-  `dinx-sync-session-theme`.
+- `$XDG_CONFIG_HOME/rediwm/config.toml` — RediWM's locale, keyboard,
+  dark-mode, corner-radius, floating `classic` mode and taskbar position.
 
-Best-effort shell settings follow the selection: the Morghulis `navbar-anchor`
-gsetting (only when the `com.arkye.morghulis` schema and key exist, so a missing
-schema cannot crash the wizard), a `pkill -HUP dinx-dock` reload, and the
-`prefer-dark`/`prefer-light` dconf color scheme when the `dconf` binary exists.
+Best-effort toolkit settings follow the selection: the RediWM palette is used
+for the wizard itself, `dinx-sync-session-theme` updates GTK/Qt, and the
+`prefer-dark`/`prefer-light` dconf color scheme is written when `dconf` exists.
 
 ## CLI
 

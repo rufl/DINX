@@ -6,7 +6,4 @@ fi
 if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
   exec /usr/bin/btop "$@"
 fi
-if command -v qhostty >/dev/null 2>&1; then
-  exec qhostty -e /usr/bin/btop "$@"
-fi
 exec qterminal -e /usr/bin/btop "$@"

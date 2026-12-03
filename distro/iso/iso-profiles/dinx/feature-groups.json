@@ -104,8 +104,6 @@
         "nano",
         "nm-connection-editor",
         "nvtop",
-        "qhostty",
-        "qterminal",
         "fastfetch",
         "glances",
         "openssh",
@@ -136,9 +134,7 @@
         "tmux",
         "upower",
         "usbutils",
-        "mydia",
         "top-player",
-        "wl-clipboard",
         "udisks2",
         "udisks2-btrfs",
         "paint-software",
@@ -151,7 +147,6 @@
         "qt6-translations",
         "dinx-greeter",
         "tailscale",
-        "ktailctl"
       ]
     },
     "gaming": {

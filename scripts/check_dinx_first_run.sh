@@ -11,12 +11,13 @@ theme_sync="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/di
 supervisor="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 kwm_config="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/xdg/kwm/config.zon"
+rediwm_config="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml"
 fail() {
   printf 'dinx_first_run_contract: %s\n' "$*" >&2
   exit 1
 }
 
-for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$supervisor" "$profile" "$kwm_config"; do
+for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$supervisor" "$profile" "$kwm_config" "$rediwm_config"; do
   [[ -r "$path" ]] || fail "missing input: $path"
 done
 
@@ -29,15 +30,20 @@ grep -Fq 'install -Dm755 "$srcdir/stage/bin/dinx-first-run" "$pkgdir/usr/bin/din
 grep -Fqx 'Exec=dinx-first-run' "$desktop" || fail 'first-run desktop entry launch command is incorrect'
 grep -Fqx 'NoDisplay=true' "$desktop" || fail 'first-run must not appear in the application menu'
 
-# The GTK4 wizard persists appearance and installer inputs for the Qt6 shell,
-# without configuring the retired GTK shell or its separate dock.
+# The GTK4 wizard persists appearance and installer inputs for RediWM and the
+# Qt6 session, without configuring the retired GTK shell or a separate dock.
 grep -Fq 'dinx/appearance.json' "$frontend" || fail 'first-run does not write the shared appearance file'
 grep -Fq 'installer-preferences.json' "$frontend" || fail 'first-run does not persist Calamares installer preferences'
 grep -Fq 'desktop-first-run-complete' "$frontend" || fail 'first-run has no completion marker'
 grep -Fq 'const Bar = enum { top, bottom };' "$frontend" \
-  || fail 'first-run does not offer top and bottom Redbean bar placements'
+  || fail 'first-run does not offer top and bottom RediWM taskbar placements'
 grep -Fq 'bar: Bar = .bottom' "$frontend" || fail 'first-run default bar placement is not bottom'
-grep -Fq '"bar":"{s}"' "$frontend" || fail 'first-run does not persist Redbean bar placement in appearance.json'
+grep -Fq '"bar":"{s}"' "$frontend" || fail 'first-run does not persist taskbar placement in appearance.json'
+grep -Fq 'rediwm/config.toml' "$glue" || fail 'first-run does not configure RediWM'
+grep -Fq 'set_rediwm_value' "$glue" || fail 'first-run RediWM configuration is not atomic'
+grep -Fq 'desktop_mode' "$glue" && grep -Fq 'classic' "$glue" \
+  || fail 'first-run does not keep RediWM in floating classic mode'
+grep -Fq 'taskbar_position' "$glue" || fail 'first-run does not persist RediWM taskbar placement'
 if grep -Eiq 'com\.arkye\.morghulis|navbar-anchor|dinx-dock' "$frontend"; then
   fail 'first-run still configures the retired shell or dock'
 fi
@@ -45,6 +51,8 @@ fi
 # user's appearance choice is committed.
 grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK' "$frontend" \
   || fail 'first-run does not force the dark libadwaita scheme at startup'
+grep -Fq '#090b18' "$frontend" || fail 'first-run does not use the RediWM background palette'
+grep -Fq '#5eead4' "$frontend" || fail 'first-run does not use the RediWM accent palette'
 grep -Fq '    .width = 0,' "$kwm_config" \
   || fail 'KWM window border must be disabled so GTK rounded borders are not wrapped by a square compositor border'
 grep -Fq '0x3a4352ff' "$kwm_config" \
@@ -89,4 +97,4 @@ grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the
 grep -Fq 'dinx-desktop-first-run' "$supervisor" || fail 'the supervisor does not run the first-run glue'
 grep -Fq '    - dinx-first-run' "$profile" || fail 'the DINX profile does not install dinx-first-run'
 
-printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=true installer_preferences=true marker=true redbean_bar=appearance_json theme_variant=true glue=locale+sync supervisor_hook=true systemd=false\n'
+printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true rediwm=true appearance=true installer_preferences=true marker=true taskbar=appearance_json theme_variant=true rediwm_config=true floating_classic=true glue=locale+sync supervisor_hook=true systemd=false\n'

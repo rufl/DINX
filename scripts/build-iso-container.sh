@@ -475,7 +475,7 @@ trap finish EXIT
               build_package tuxmanager
               pacman_install_local "$package_repo"/tuxmanager-*.pkg.tar.zst
               pacman_sync_install \
-                alsa-lib ladspa libsndfile libvorbis libogg libsamplerate
+                alsa-lib ladspa lv2 lilv libsndfile libvorbis libogg libsamplerate
               build_package qtractor
               # Blender packages are generated on the blender branch and pinned on main.
               # Bootstrap builds keep the old source recipe until the first generated

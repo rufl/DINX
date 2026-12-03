@@ -23,20 +23,23 @@ depends=(
   'libsndfile'
   'libvorbis'
   'libxcb'
+  'lilv'
   'pipewire-jack'
   'qt6-base'
   'qt6-svg'
   'zlib'
 )
-makedepends=('cmake' 'ninja' 'pkgconf' 'qt6-tools' 'ladspa')
+makedepends=('cmake' 'ninja' 'pkgconf' 'qt6-tools' 'ladspa' 'lv2' 'lilv')
 source=("qtractor-${pkgver}.tar.gz::${QTRACTOR_SOURCE_URL}")
 sha256sums=("${QTRACTOR_SOURCE_SHA256}")
 
 prepare() {
   cd "qtractor-${pkgver}"
-  if ! grep -Fq '#include "qtractorPlugin.h"' src/qtractorEngineCommand.cpp; then
-    sed -i '1i #include "qtractorPlugin.h"' src/qtractorEngineCommand.cpp
-  fi
+  for src_file in src/qtractorEngineCommand.cpp src/qtractorInstrumentMenu.cpp; do
+    if ! grep -Fq '#include "qtractorPlugin.h"' "$src_file"; then
+      sed -i '1i #include "qtractorPlugin.h"' "$src_file"
+    fi
+  done
 }
 
 build() {
@@ -46,11 +49,11 @@ build() {
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCONFIG_QT6=ON \
     -DCONFIG_LADSPA=ON \
+    -DCONFIG_LV2=ON \
+    -DCONFIG_LILV=ON \
     -DCONFIG_VST2=OFF \
     -DCONFIG_VST3=OFF \
     -DCONFIG_CLAP=OFF \
-    -DCONFIG_LV2=OFF \
-    -DCONFIG_LILV=OFF \
     -DCONFIG_SUIL=OFF \
     -DCONFIG_LIBRUBBERBAND=OFF \
     -DCONFIG_LIBAUBIO=OFF \

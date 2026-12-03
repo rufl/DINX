@@ -141,7 +141,7 @@ rootfs:
     - rsync
     - gapless
     - por-ai
-    - alto
+    - ducksdrive
     - tauridium
     - phinger-cursors
     - paseo

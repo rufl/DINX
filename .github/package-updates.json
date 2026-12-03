@@ -310,18 +310,18 @@
       "bump_pkgrel_path": "distro/packages/shelly/PKGBUILD"
     },
     {
-      "name": "alto",
+      "name": "ducksdrive",
       "provider": "github",
-      "repository": "hwittenborn/alto",
-      "source_file": "distro/packages/alto/source.env",
-      "version_key": "ALTO_VERSION",
-      "package_version_key": "ALTO_VERSION",
-      "source_url_key": "ALTO_SOURCE_URL",
-      "checksum_key": "ALTO_SOURCE_SHA256",
+      "repository": "Patopatetico2-lab/ducksdrive",
+      "source_file": "distro/packages/ducksdrive/source.env",
+      "version_key": "DUCKSDRIVE_VERSION",
+      "package_version_key": "DUCKSDRIVE_VERSION",
+      "source_url_key": "DUCKSDRIVE_SOURCE_URL",
+      "checksum_key": "DUCKSDRIVE_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
-      "url_template": "https://github.com/hwittenborn/alto/releases/download/{tag}/alto_{version}_amd64.deb",
-      "bump_pkgrel_path": "distro/packages/alto/PKGBUILD"
+      "url_template": "https://github.com/Patopatetico2-lab/ducksdrive/releases/download/{tag}/ducksdrive-{version}-1-any.pkg.tar.zst",
+      "bump_pkgrel_path": "distro/packages/ducksdrive/PKGBUILD"
     },
     {
       "name": "tauridium",

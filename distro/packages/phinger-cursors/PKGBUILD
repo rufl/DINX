@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${PHINGER_CURSORS_SOURCE_URL:?missing PHINGER_CURSORS_SOURCE_URL}"
 : "${PHINGER_CURSORS_SOURCE_SHA256:?missing PHINGER_CURSORS_SOURCE_SHA256}"
 pkgver="${PHINGER_CURSORS_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Most likely the most over-engineered cursor theme"
 arch=('any')
 url='https://github.com/phisch/phinger-cursors'
@@ -21,4 +21,7 @@ sha256sums=("${PHINGER_CURSORS_SOURCE_SHA256}")
 package() {
   install -dm755 "$pkgdir/usr/share/icons"
   bsdtar -xf "$srcdir/phinger-cursors-${pkgver}.tar.bz2" -C "$pkgdir/usr/share/icons"
+  # Keep standard dark/light themes and drop left-handed variants (~18 MiB saved).
+  rm -rf "$pkgdir/usr/share/icons/phinger-cursors-dark-left" \
+    "$pkgdir/usr/share/icons/phinger-cursors-light-left"
 }

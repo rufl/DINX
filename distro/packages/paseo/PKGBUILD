@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${PASEO_SOURCE_URL:?missing PASEO_SOURCE_URL}"
 : "${PASEO_SOURCE_SHA256:?missing PASEO_SOURCE_SHA256}"
 pkgver="${PASEO_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Agentic development environment and orchestration tool for AI coding agents"
 arch=('x86_64')
 url='https://paseo.sh'
@@ -20,4 +20,13 @@ sha256sums=("${PASEO_SOURCE_SHA256}")
 
 package() {
   bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+  # Trim Chromium third-party license dump (~20 MiB) and non-en/pt/es locales (~8 MiB).
+  rm -f "$pkgdir/opt/Paseo/LICENSES.chromium.html"
+  if [[ -d "$pkgdir/opt/Paseo/locales" ]]; then
+    find "$pkgdir/opt/Paseo/locales" -maxdepth 1 -type f -name '*.pak' \
+      ! -name 'en-US.pak' ! -name 'en-GB.pak' \
+      ! -name 'pt-BR.pak' ! -name 'pt-PT.pak' \
+      ! -name 'es.pak' ! -name 'es-419.pak' \
+      -delete 2>/dev/null || true
+  fi
 }

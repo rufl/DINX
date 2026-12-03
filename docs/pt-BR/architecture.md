@@ -16,13 +16,13 @@
 
 ```text
 Aplicativos DINX
-  Deetty · Dintor · DinitUI · DINXPanel · Seafoam Settings · Mission Center · ZLS
+  Qhostty · QTerminal · TuxManager · Pori · Octopi · Shelly · dinx-greeter · dinx-first-run
 
 Contratos compartilhados
-  Tema DINX estático · XDG · .desktop · $TERMINAL · D-Bus padrão
+  Temas Orchis/Skeuos GTK + qt6ct · XDG · .desktop · $TERMINAL · D-Bus padrão
 
 Sessão do desktop
-  Wayland · River · KWM · Morghulis · PCManFM
+  Wayland · RediWM (compositor, painel, menu inicial, rediwm-files, configurações, monitor, editor, PDF, player)
 
 Fundação
   Artix Linux · dinit · kernel · Mesa/Vulkan · PipeWire · D-Bus · portais · polkit
@@ -36,12 +36,11 @@ Release e validação
 O alvo é Artix Linux com dinit em x86_64. A imagem base fornece:
 
 - ISO inicializável e caminho de instalação documentado;
-- login gráfico com TTY de recuperação;
+- login gráfico (`dinx-greeter` via `greetd`) com TTY de recuperação;
 - rede, PipeWire, D-Bus, portais, polkit e gráficos acelerados;
 - Pori para discos/montagens sobre UDisks2, com serviços persistentes dinit em `/etc/dinit.d`;
-- PCManFM como gerenciador de arquivos nativo, handler padrão de diretórios e desktop;
-- File Roller para abrir/criar/extrair arquivos compactados e GParted para particionamento independente;
-- `wdisplays` e `shikane` para configuração Wayland e reaplicação de layouts;
+- RediWM como compositor Wayland, painel, menu inicial, gerenciador de arquivos `rediwm-files` (handler padrão de `inode/directory`), configurações, monitor de sistema, editor, PDF e player integrados;
+- LXQt Archiver para abrir/criar/extrair arquivos compactados e GParted para particionamento independente;
 - manifestos que identificam cada entrada específica da DINX;
 - snapshot reproduzível em ambiente de build limpo.
 

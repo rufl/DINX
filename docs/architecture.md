@@ -16,13 +16,13 @@
 
 ```text
 DINX applications
-  Deetty · Dintor · DinitUI · DINXPanel · Seafoam Settings · Mission Center · ZLS (optional package)
+  Qhostty · QTerminal · TuxManager · Pori · Octopi · Shelly · dinx-greeter · dinx-first-run
 
 Shared integration contracts
-  Dinx Theme · XDG paths · .desktop metadata · $TERMINAL · standard D-Bus adapters
+  Orchis/Skeuos GTK + qt6ct themes · XDG paths · .desktop metadata · $TERMINAL · standard D-Bus adapters
 
 Desktop session
-  Wayland · River · KWM · Morghulis · PCManFM
+  Wayland · RediWM (compositor, panel, start menu, rediwm-files, settings, monitor, editor, PDF, player)
 
 Operating-system foundation
   Artix Linux · dinit · kernel · Mesa/Vulkan · PipeWire · D-Bus · portals · polkit
@@ -36,10 +36,10 @@ Release and validation
 The first target is Artix Linux with dinit on x86_64. The base image must provide:
 
 - a bootable ISO and a documented installation path;
-- graphical login with a recovery TTY;
+- graphical login (`dinx-greeter` via `greetd`) with a recovery TTY;
 - networking, PipeWire, D-Bus, portals, polkit and accelerated graphics;
 - Pori manages disks and mounts through UDisks2, with persistent dinit services under `/etc/dinit.d`;
-- PCManFM provides native file management and is the default directory handler and desktop; DINX includes File Roller for archive actions and GParted for standalone partition editing, while `wdisplays` and `shikane` cover Wayland display setup; Thunar, GVFS, Tumbler and KDE Partition Manager remain omitted;
+- RediWM provides the Wayland compositor, panel, start menu, built-in `rediwm-files` file manager (default `inode/directory` handler), settings, system monitor, editor, PDF viewer and media player; DINX includes LXQt Archiver for archive actions and GParted for standalone partition editing; Thunar, GVFS, Tumbler and KDE Partition Manager remain omitted;
 - package manifests that identify every DINX-specific input;
 - a known-good snapshot that can be reproduced from a clean build environment.
 

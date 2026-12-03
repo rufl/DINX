@@ -85,6 +85,7 @@ rootfs:
     - oxybrush
     - vengi-voxedit
     - waveedit
+    - altered-editor
     - qtractor
     - venturi
     - paint-software

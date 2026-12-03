@@ -518,6 +518,20 @@
       "tag_prefix": "",
       "url_template": "https://github.com/artraweditor/ART/releases/download/{tag}/ART-{version}-linux64.tar.xz",
       "bump_pkgrel_path": "distro/packages/art/PKGBUILD"
+    },
+    {
+      "name": "altered-editor",
+      "provider": "github",
+      "repository": "geekcastradio/altered-audio-editor",
+      "source_file": "distro/packages/altered-editor/source.env",
+      "version_key": "ALTERED_EDITOR_VERSION",
+      "package_version_key": "ALTERED_EDITOR_VERSION",
+      "source_url_key": "ALTERED_EDITOR_SOURCE_URL",
+      "checksum_key": "ALTERED_EDITOR_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/geekcastradio/altered-audio-editor/releases/download/{tag}/Altered-Audio-Editor-{tag}-linux-amd64.deb",
+      "bump_pkgrel_path": "distro/packages/altered-editor/PKGBUILD"
     }
   ]
 }

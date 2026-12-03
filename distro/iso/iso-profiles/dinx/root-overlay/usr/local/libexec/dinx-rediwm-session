@@ -94,6 +94,26 @@ if [ -n "${HOME:-}" ] && [ ! -e "$config_home/rediwm/config.toml" ] \
   && [ -r /etc/skel/.config/rediwm/config.toml ]; then
   install -Dm644 /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"
 fi
+
+is_vm=false
+case "$graphics_profile" in
+  cpu|virtual-gl) is_vm=true ;;
+esac
+if [ "$is_vm" = false ]; then
+  dmi_info=$(cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/board_vendor 2>/dev/null || true)
+  case "$dmi_info" in
+    *VirtualBox*|*innotek*|*Oracle*|*QEMU*|*KVM*|*VMware*|*VMW*|*Bochs*|*Parallels*|*Xen*|*Microsoft\ Corporation*Virtual*)
+      is_vm=true
+      ;;
+  esac
+fi
+if [ "$is_vm" = false ] && [ -r /proc/cpuinfo ] && grep -qw hypervisor /proc/cpuinfo 2>/dev/null; then
+  is_vm=true
+fi
+if [ "$is_vm" = true ] && [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] \
+  && ! grep -q '^\[animations\]' "$config_home/rediwm/config.toml" 2>/dev/null; then
+  printf '\n[animations]\nspeed = 0.5\n' >> "$config_home/rediwm/config.toml"
+fi
 if [ -n "${HOME:-}" ] && [ ! -e "$config_home/qt6ct/qt6ct.conf" ] \
   && [ -r /etc/skel/.config/qt6ct/qt6ct.conf ]; then
   install -Dm644 /etc/skel/.config/qt6ct/qt6ct.conf "$config_home/qt6ct/qt6ct.conf"

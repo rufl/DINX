@@ -538,6 +538,7 @@ trap finish EXIT
               grep -Fq 'etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld' <<<"$firewalld_boot_package_manifest"
               build_package patchy
               build_package ladybird
+              build_package altered-editor
               build_package por-ai
               build_package qhostty
               build_package shelly

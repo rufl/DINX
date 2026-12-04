@@ -97,6 +97,34 @@ if [ -n "${HOME:-}" ] && [ ! -e "$config_home/rediwm/config.toml" ] \
   && [ -r /etc/skel/.config/rediwm/config.toml ]; then
   install -Dm644 /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"
 fi
+# Repair the invalid RediWM config shipped before the desktop section used
+# "enabled". Keep the user's region and other settings intact.
+rediwm_config="$config_home/rediwm/config.toml"
+if [ -f "$rediwm_config" ] && [ ! -L "$rediwm_config" ] \
+  && grep -Fqx 'start_button_icon = "/usr/share/dinx/branding/dinx-ray-mark.svg"' "$rediwm_config" \
+  && grep -Fqx '[shadow]' "$rediwm_config" \
+  && grep -Eq '^show_icons[[:space:]]*=' "$rediwm_config"; then
+  if rediwm_tmp=$(mktemp "$config_home/rediwm/.config.toml.XXXXXX"); then
+    if awk '
+    /^\[[^]]+\][[:space:]]*$/ {
+      if (section == "desktop" && !desktop_enabled) print "enabled = true"
+      section = $0 == "[shadow]" ? "shadow" : ($0 == "[desktop]" ? "desktop" : "other")
+      desktop_enabled = 0
+      if (section != "shadow") print
+      next
+    }
+    section == "shadow" { next }
+    section == "desktop" && /^[[:space:]]*(show_icons|desktop_folder|icon_size|labels_below_icon|fit_to_grid|wrap_to_next_column)[[:space:]]*=/ { next }
+    section == "desktop" && /^[[:space:]]*enabled[[:space:]]*=/ { desktop_enabled = 1 }
+    { print }
+    END { if (section == "desktop" && !desktop_enabled) print "enabled = true" }
+    ' "$rediwm_config" >"$rediwm_tmp" \
+      && chmod --reference="$rediwm_config" "$rediwm_tmp"; then
+      mv -f -- "$rediwm_tmp" "$rediwm_config" || true
+    fi
+    rm -f -- "$rediwm_tmp"
+  fi
+fi
 
 is_vm=false
 case "$graphics_profile" in

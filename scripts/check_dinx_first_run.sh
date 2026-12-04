@@ -20,6 +20,28 @@ fail() {
 for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$supervisor" "$profile" "$kwm_config" "$rediwm_config"; do
   [[ -r "$path" ]] || fail "missing input: $path"
 done
+# RediWM rejects the whole file when any section/key is unknown. A syntactically
+# valid but unsupported desktop/shadow block silently loses the locale and logo.
+python3 - "$rediwm_config" "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/dinx/branding/dinx-ray-mark.svg" <<'PY' \
+  || fail 'RediWM seed config cannot load the DINX menu icon and desktop settings'
+import pathlib
+import sys
+import tomllib
+
+config = tomllib.loads(pathlib.Path(sys.argv[1]).read_text())
+supported = {
+    "theme": {"start_button_icon", "radius", "shadow_size", "shadow_offset_y"},
+    "compositor": {"desktop_mode", "taskbar_position", "dock_enabled"},
+    "desktop": {"enabled"},
+}
+if set(config) != set(supported) or any(set(config[k]) - v for k, v in supported.items()):
+    raise SystemExit("unsupported RediWM section or setting")
+if config["theme"]["start_button_icon"] != "/usr/share/dinx/branding/dinx-ray-mark.svg":
+    raise SystemExit("start menu icon path differs from the packaged asset")
+if not pathlib.Path(sys.argv[2]).is_file() or config["desktop"]["enabled"] is not True:
+    raise SystemExit("DINX icon missing or RediWM desktop disabled")
+PY
+
 
 # Package identity: an in-tree Zig app with the toolkit deps the wizard needs.
 grep -Fqx 'pkgname=dinx-first-run' "$pkgbuild" || fail 'PKGBUILD package name is not dinx-first-run'

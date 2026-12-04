@@ -4,22 +4,12 @@
 [theme]
 start_button_icon = "/usr/share/dinx/branding/dinx-ray-mark.svg"
 radius = 5.0
+shadow_size = 0.0
+shadow_offset_y = 0.0
 
 [compositor]
 desktop_mode = "classic"
 taskbar_position = "bottom"
 dock_enabled = false
-[shadow]
-enable = false
-opacity = 0.0
-blur_size = 0
-color = "#000000"
-offset_x = 0
-offset_y = 0
 [desktop]
-show_icons = true
-desktop_folder = "Desktop"
-icon_size = 48
-labels_below_icon = true
-fit_to_grid = true
-wrap_to_next_column = true
+enabled = true

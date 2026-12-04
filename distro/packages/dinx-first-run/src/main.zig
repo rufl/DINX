@@ -27,6 +27,7 @@ const Language = enum {
     zh_cn,
     zh_tw,
 };
+const language_count = @typeInfo(Language).@"enum".field_names.len;
 // Country, time zone and locale choices come from the same system databases
 // Calamares reads (tzdata's iso3166.tab/zone.tab and glibc's SUPPORTED list).
 // Languages stay restricted to the EuroOffice lean set above, so locales are
@@ -688,6 +689,10 @@ const App = struct {
     locale_dropdown: ?*c.GtkDropDown = null,
     country_dropdown: ?*c.GtkDropDown = null,
     tz_dropdown: ?*c.GtkDropDown = null,
+    active_language: Language = .pt_br,
+    locale_selections: [language_count]c.guint = @splat(0),
+    locale_models: [language_count]?*c.GtkStringList = @splat(null),
+    zone_models: []?*c.GtkStringList = &.{},
     programmatic: bool = false,
     tz_touched: bool = false,
     theme_dropdown: ?*c.GtkDropDown = null,
@@ -827,14 +832,18 @@ const App = struct {
         c.gtk_box_append(@ptrCast(page), button);
     }
 
-    fn setStrings(dropdown: *c.GtkDropDown, items: []const [:0]const u8) void {
-        const model = c.gtk_drop_down_get_model(dropdown) orelse return;
-        const list: *c.GtkStringList = @ptrCast(model);
+    fn setStrings(list: *c.GtkStringList, items: []const [:0]const u8) void {
         const array = allocator.alloc(?[*:0]const u8, items.len + 1) catch return;
         defer allocator.free(array);
         for (items, 0..) |item, index| array[index] = item.ptr;
         array[items.len] = null;
-        c.gtk_string_list_splice(list, 0, c.g_list_model_get_n_items(model), @ptrCast(array.ptr));
+        c.gtk_string_list_splice(list, 0, c.g_list_model_get_n_items(@ptrCast(list)), @ptrCast(array.ptr));
+    }
+
+    fn stringList(items: []const [:0]const u8) ?*c.GtkStringList {
+        const list = c.gtk_string_list_new(null) orelse return null;
+        setStrings(list, items);
+        return list;
     }
 
     fn enableSearch(dropdown: *c.GtkDropDown) void {
@@ -843,38 +852,60 @@ const App = struct {
         c.gtk_drop_down_set_enable_search(dropdown, 1);
     }
 
-    /// Locales follow the chosen language (default first, then the family).
+    /// Keep a model and selected row per language; switching back restores
+    /// the user's locale without rebuilding the popup's rows.
     fn refreshLocales(self: *App) void {
         const locale_dd = self.locale_dropdown orelse return;
         const language_dd = self.language_dropdown orelse return;
         const language = languageFromIndex(c.gtk_drop_down_get_selected(language_dd));
-        const list = localesFor(language) catch return;
-        defer allocator.free(list);
+        if (language != self.active_language) {
+            const previous = c.gtk_drop_down_get_selected(locale_dd);
+            if (previous != c.GTK_INVALID_LIST_POSITION) {
+                self.locale_selections[@intFromEnum(self.active_language)] = previous;
+            }
+        }
+        const index = @intFromEnum(language);
+        if (self.locale_models[index] == null) {
+            const items = localesFor(language) catch return;
+            defer allocator.free(items);
+            self.locale_models[index] = stringList(items) orelse return;
+        }
         self.programmatic = true;
-        setStrings(locale_dd, list);
-        c.gtk_drop_down_set_selected(locale_dd, 0);
+        c.gtk_drop_down_set_model(locale_dd, @ptrCast(self.locale_models[index].?));
+        c.gtk_drop_down_set_selected(locale_dd, self.locale_selections[index]);
         self.programmatic = false;
+        self.active_language = language;
     }
 
-    /// Time zones follow the chosen country.
+    /// Swap cached country models instead of splicing rows on every choice.
     fn refreshZones(self: *App, preferred: ?[]const u8) void {
         const country_dd = self.country_dropdown orelse return;
         const zone_dd = self.tz_dropdown orelse return;
         const country_index: usize = @intCast(c.gtk_drop_down_get_selected(country_dd));
-        if (country_index >= countries.len) return;
+        if (country_index >= countries.len or country_index >= self.zone_models.len) return;
         const code = countries[country_index].code;
-        var list: std.ArrayList([:0]const u8) = .empty;
-        defer list.deinit(allocator);
-        var selected: c.guint = 0;
-        for (zones) |zone| {
-            if (!std.mem.eql(u8, &zone.code, &code)) continue;
-            if (preferred) |name| {
-                if (std.mem.eql(u8, name, zone.tz)) selected = @intCast(list.items.len);
+        if (self.zone_models[country_index] == null) {
+            var items: std.ArrayList([:0]const u8) = .empty;
+            defer items.deinit(allocator);
+            for (zones) |zone| {
+                if (std.mem.eql(u8, &zone.code, &code)) items.append(allocator, zone.tz) catch return;
             }
-            list.append(allocator, zone.tz) catch return;
+            self.zone_models[country_index] = stringList(items.items) orelse return;
+        }
+        var selected: c.guint = 0;
+        if (preferred) |name| {
+            var position: c.guint = 0;
+            for (zones) |zone| {
+                if (!std.mem.eql(u8, &zone.code, &code)) continue;
+                if (std.mem.eql(u8, name, zone.tz)) {
+                    selected = position;
+                    break;
+                }
+                position += 1;
+            }
         }
         self.programmatic = true;
-        setStrings(zone_dd, list.items);
+        c.gtk_drop_down_set_model(zone_dd, @ptrCast(self.zone_models[country_index].?));
         c.gtk_drop_down_set_selected(zone_dd, selected);
         self.programmatic = false;
     }
@@ -930,6 +961,7 @@ const App = struct {
         self.addLabel(language_page, "Região e formatos / Locale");
         self.locale_dropdown = self.addDropdown(language_page, &empty_strings);
         if (self.locale_dropdown) |dropdown| enableSearch(dropdown);
+        self.active_language = self.selections.language;
         self.refreshLocales();
         if (self.language_dropdown) |dropdown| connect(dropdown, "notify::selected", &onLanguageChanged, self);
         self.addButton(language_page, "Continuar / Continue", &onLanguageContinue);
@@ -937,6 +969,8 @@ const App = struct {
         // P2 location.
         const location_page = self.makePage("location", "Localização / Location") orelse return;
         loadData();
+        self.zone_models = allocator.alloc(?*c.GtkStringList, countries.len) catch &.{};
+        @memset(self.zone_models, null);
         self.addLabel(location_page, "País / Country");
         self.country_dropdown = self.addDropdown(location_page, &empty_strings);
         self.addLabel(location_page, "Fuso horário / Time zone");
@@ -944,13 +978,19 @@ const App = struct {
         if (self.country_dropdown) |dropdown| {
             enableSearch(dropdown);
             var labels: std.ArrayList([:0]const u8) = .empty;
-            defer labels.deinit(allocator);
+            defer {
+                for (labels.items) |label| allocator.free(label);
+                labels.deinit(allocator);
+            }
             for (countries) |country| {
                 const label = std.fmt.allocPrintSentinel(allocator, "{s} ({s})", .{ country.name, country.code }, 0) catch continue;
-                labels.append(allocator, label) catch continue;
+                labels.append(allocator, label) catch {
+                    allocator.free(label);
+                    continue;
+                };
             }
             self.programmatic = true;
-            setStrings(dropdown, labels.items);
+            if (c.gtk_drop_down_get_model(dropdown)) |model| setStrings(@ptrCast(model), labels.items);
             self.programmatic = false;
             connect(dropdown, "notify::selected", &onCountryChanged, self);
         }

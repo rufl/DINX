@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${RAPIDRAW_SOURCE_URL:?missing RAPIDRAW_SOURCE_URL}"
 : "${RAPIDRAW_SOURCE_SHA256:?missing RAPIDRAW_SOURCE_SHA256}"
 pkgver="${RAPIDRAW_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc='RapidRAW GPU-accelerated RAW photo editor'
 arch=('x86_64')
 url='https://github.com/CyberTimon/RapidRAW'
@@ -43,6 +43,9 @@ package() {
   cat > "$pkgdir/usr/bin/RapidRAW" <<'EOF'
 #!/bin/sh
 export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
+if [ "${LIBGL_ALWAYS_SOFTWARE:-}" = "1" ]; then
+  export WEBKIT_DISABLE_COMPOSITING_MODE="${WEBKIT_DISABLE_COMPOSITING_MODE:-1}"
+fi
 exec /usr/lib/RapidRAW/RapidRAW.bin "$@"
 EOF
   chmod 0755 "$pkgdir/usr/bin/RapidRAW"

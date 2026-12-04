@@ -91,6 +91,7 @@ rootfs:
     - qtractor
     - venturi
     - paint-software
+    - haruna
     - dconf
     - gsettings-desktop-schemas
     - dinx-noto-latin

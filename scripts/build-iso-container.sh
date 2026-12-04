@@ -316,8 +316,6 @@ trap finish EXIT
                 fi
                 if [[ "$package_name" == kwm || "$package_name" == kwim ]]; then
                   extra_env+=("ZIG=$zig016_root/zig")
-                elif [[ "$package_name" == qhostty ]]; then
-                  extra_env+=("ZIG=$zig016_root/zig")
                 elif [[ "$package_name" == pori || "$package_name" == dintor ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
                 elif [[ "$package_name" == wizp-lean ]]; then
@@ -526,7 +524,7 @@ trap finish EXIT
               ! grep -Fq 'waits-for = firewalld' <<<"$live_session_service"
               build_package swayimg
               build_package rufin
-              build_package mydia
+              build_package haruna
               build_package top-player
               pacman_sync_install gtksourceview4
               build_package dintor
@@ -540,7 +538,6 @@ trap finish EXIT
               build_package ladybird
               build_package altered-editor
               build_package por-ai
-              build_package qhostty
               build_package shelly
               build_package ducksdrive
               build_package tauridium
@@ -551,13 +548,6 @@ trap finish EXIT
               build_package venturi
               build_package paint-software
               build_package pixelorama
-              # Install KDE/Qt6 build dependencies for KTailctl.
-              pacman_sync_install \
-                extra-cmake-modules kconfig kcoreaddons ki18n kirigami \
-                kwindowsystem qt6-declarative \
-                go breeze-icons kdbusaddons kguiaddons kiconthemes \
-                kirigami-addons knotifications qt6-svg
-              build_package ktailctl
               eurooffice_stage_dir=$(scripts/lib/stage-eurooffice.sh)
               [[ -n "$eurooffice_stage_dir" ]] || {
                 printf 'build-iso-container: EuroOffice staging is required by the DINX profile\n' >&2

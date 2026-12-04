@@ -347,7 +347,7 @@ required_paths=(
   usr/bin/rsync
   usr/bin/nm-connection-editor
   usr/bin/swayimg
-  usr/bin/mydia
+  usr/bin/haruna
   usr/bin/rufin
   usr/bin/dintor
   usr/bin/qalculate-qt
@@ -366,7 +366,7 @@ required_paths=(
   usr/lib/firefox/firefox
   usr/lib/firefox/distribution/policies.json
   usr/share/applications/firefox.desktop
-  usr/share/applications/mydia.desktop
+  usr/share/applications/org.kde.haruna.desktop
   usr/share/applications/app.rufin.rufin.desktop
   usr/share/applications/org.dinx.Dintor.desktop
   usr/share/applications/io.github.Qalculate.qalculate-qt.desktop
@@ -517,7 +517,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in mydia rufin dintor octopi rediwm dinx-first-run tuxmanager; do
+for package in haruna rufin dintor octopi rediwm dinx-first-run tuxmanager; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -736,7 +736,7 @@ while IFS= read -r desktop_path; do
   [[ -n "$desktop_path" ]] || continue
   desktop_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${desktop_path#squashfs-root/}")
   if grep -Eq '^Categories=.*TerminalEmulator(;|$)' <<<"$desktop_config" \
-    && ! grep -Eq '^(Exec|TryExec)=(deetty|qhostty|qterminal|/usr/bin/deetty|/usr/bin/qhostty|/usr/bin/qterminal)([[:space:]]|$)' <<<"$desktop_config"; then
+    && ! grep -Eq '^(Exec|TryExec)=(/usr/bin/)?qterminal([[:space:]]|$)' <<<"$desktop_config"; then
     fail "terminal-emulator desktop entry does not launch an approved terminal: ${desktop_path#squashfs-root/}"
   fi
 done <<<"$terminal_desktops"
@@ -1013,7 +1013,7 @@ if grep -Eiq 'systemd|systemctl' <<<"$root_greetd_config"; then
 fi
 
 grep -Fq '/usr/share/applications/swayimg.desktop' <<<"$manifest" || fail 'Swayimg desktop entry is not in the ISO payload'
-grep -Fq 'mydia.desktop' <<<"$manifest" || fail 'Mydia desktop entry is not in the ISO payload'
+grep -Fq 'org.kde.haruna.desktop' <<<"$manifest" || fail 'Haruna desktop entry is not in the ISO payload'
 grep -Fq 'app.rufin.rufin.desktop' <<<"$manifest" || fail 'Rufin desktop entry is not in the ISO payload'
 grep -Fq 'org.dinx.Dintor.desktop' <<<"$manifest" || fail 'Dintor desktop entry is not in the ISO payload'
 grep -Fq 'io.github.Qalculate.qalculate-qt.desktop' <<<"$manifest" || fail 'Qalculate desktop entry is not in the ISO payload'
@@ -1158,14 +1158,14 @@ grep -Fq 'wlopm --on "*"' <<<"$idle_wrapper" || fail 'DINX live idle manager doe
 lock_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/dinx-lock.desktop)
 grep -Fq 'Exec=/usr/local/libexec/dinx-lock' <<<"$lock_desktop" || fail 'DINX lock launcher is missing'
 shell_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/profile.d/dinx.sh)
-grep -Fq 'export TERMINAL="${TERMINAL:-qhostty}"' <<<"$shell_config" || fail 'DINX shell does not default to Qhostty'
+grep -Fq 'export TERMINAL="${TERMINAL:-qterminal}"' <<<"$shell_config" || fail 'DINX shell does not default to QTerminal'
 grep -Fq 'EDITOR=' <<<"$shell_config" || fail 'DINX shell editor default is missing'
 grep -Fq 'QT_QPA_PLATFORMTHEME=' <<<"$shell_config" || fail 'Qt6ct session integration is missing'
 grep -Fq 'DINX_COLOR_SCHEME=' <<<"$shell_config" || fail 'DINX color scheme session integration is missing'
 grep -Fq 'export SHELL=/bin/fish' <<<"$shell_config" || fail 'DINX POSIX shell default is not Fish'
 fish_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/fish/config.fish)
 grep -Fq 'set -gx SHELL /bin/fish' <<<"$fish_config" || fail 'DINX Fish shell default is missing'
-grep -Fq 'set -gx TERMINAL qhostty' <<<"$fish_config" || fail 'DINX Fish does not default to Qhostty'
+grep -Fq 'set -gx TERMINAL qterminal' <<<"$fish_config" || fail 'DINX Fish does not default to QTerminal'
 useradd_defaults=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/default/useradd)
 grep -Fq 'SHELL=/bin/fish' <<<"$useradd_defaults" || fail 'new-user shell default is not Fish'
 users_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/users.conf)
@@ -1183,8 +1183,8 @@ if grep -Fq 'application/epub+zip=' <<<"$mimeapps_config"; then
 fi
 grep -Fq 'image/png=swayimg.desktop;' <<<"$mimeapps_config" || fail 'Swayimg is not the default PNG handler'
 for video_mime in video/mp4 video/mpeg video/webm video/x-matroska; do
-  grep -Fq "$video_mime=mydia.desktop;" <<<"$mimeapps_config" \
-    || fail "Mydia is not the default video handler for $video_mime"
+  grep -Fq "$video_mime=org.kde.haruna.desktop;" <<<"$mimeapps_config" \
+    || fail "Haruna is not the default video handler for $video_mime"
 done
 for audio_mime in audio/mpeg audio/x-mpeg audio/x-mp3 audio/ogg audio/x-vorbis audio/x-vorbis+ogg audio/x-opus+ogg audio/flac audio/x-flac audio/wav audio/x-wav; do
   grep -Fq "$audio_mime=app.rufin.rufin.desktop;" <<<"$mimeapps_config" \

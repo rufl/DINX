@@ -34,9 +34,9 @@ if grep -Eq 'install[^#]*(/usr/bin/ghostty|/usr/share/applications/.*[Gg]hostty)
   fail 'runtime package recipe stages a Ghostty application or desktop launcher'
 fi
 
-grep -Eq '^    - (deetty|qhostty|qterminal)$' "$profile" || fail 'ISO profile does not install a terminal emulator'
+grep -Fqx '    - qterminal' "$profile" || fail 'ISO profile does not install QTerminal'
 grep -Fqx '    - ghostty-vt-runtime' "$profile" || fail 'ISO profile does not install the VT-only runtime'
-jq -e '(.groups.desktop.packages | index("deetty") != null or index("qhostty") != null or index("qterminal") != null) and (.groups.desktop.packages | index("ghostty-vt-runtime") != null)' "$groups" >/dev/null \
+jq -e '(.groups.desktop.packages | index("qterminal") != null) and (.groups.desktop.packages | index("ghostty-vt-runtime") != null)' "$groups" >/dev/null \
   || fail 'desktop feature group does not include a terminal emulator and the VT-only runtime'
 if jq -e 'any(.groups[].packages[]; . == "foot" or . == "ghostty")' "$groups" >/dev/null; then
   fail 'feature groups install an alternative terminal application'

@@ -677,6 +677,63 @@ fn languageIndex(language: Language) c.guint {
     return @intCast(@intFromEnum(language));
 }
 
+const SoftwareChoice = struct {
+    const Kind = enum { language, locale, country, zone, theme };
+    const Row = struct { widget: *c.GtkListBoxRow, folded: [*c]u8 };
+
+    kind: Kind,
+    app: ?*App = null,
+    list: ?*c.GtkListBox = null,
+    search: ?*c.GtkSearchEntry = null,
+    query: [*c]u8 = null,
+    rows: std.ArrayList(Row) = .empty,
+    selected_index: c.guint = 0,
+
+    fn append(self: *SoftwareChoice, name: [*:0]const u8) void {
+        const list = self.list orelse return;
+        const widget = c.gtk_list_box_row_new() orelse return;
+        const label = c.gtk_label_new(name) orelse return;
+        c.gtk_label_set_xalign(@ptrCast(label), 0);
+        c.gtk_widget_set_margin_start(label, 10);
+        c.gtk_widget_set_margin_end(label, 10);
+        c.gtk_widget_set_margin_top(label, 5);
+        c.gtk_widget_set_margin_bottom(label, 5);
+        c.gtk_list_box_row_set_child(@ptrCast(widget), label);
+        const folded = c.g_utf8_casefold(name, -1);
+        self.rows.append(allocator, .{ .widget = @ptrCast(widget), .folded = folded }) catch {
+            c.g_free(@ptrCast(folded));
+            c.g_object_unref(@ptrCast(widget));
+            return;
+        };
+        c.gtk_list_box_append(list, widget);
+    }
+
+    fn replace(self: *SoftwareChoice, names: []const [:0]const u8) void {
+        const list = self.list orelse return;
+        if (self.search) |search| c.gtk_editable_set_text(@ptrCast(search), "");
+        for (self.rows.items) |row| {
+            c.gtk_list_box_remove(list, @ptrCast(row.widget));
+            c.g_free(@ptrCast(row.folded));
+        }
+        self.rows.clearRetainingCapacity();
+        for (names) |name| self.append(name.ptr);
+    }
+
+    fn select(self: *SoftwareChoice, index: c.guint) void {
+        self.selected_index = index;
+        if (self.list) |list| {
+            const position: usize = @intCast(index);
+            if (position < self.rows.items.len) c.gtk_list_box_select_row(list, self.rows.items[position].widget);
+        }
+    }
+
+    fn selected(self: *SoftwareChoice, dropdown: ?*c.GtkDropDown) c.guint {
+        if (self.list != null) return self.selected_index;
+        if (dropdown) |widget| return c.gtk_drop_down_get_selected(widget);
+        return c.GTK_INVALID_LIST_POSITION;
+    }
+};
+
 const App = struct {
     application: *c.AdwApplication,
     io: std.Io,
@@ -686,9 +743,15 @@ const App = struct {
     window_ready: bool = false,
     stack: ?*c.GtkStack = null,
     language_dropdown: ?*c.GtkDropDown = null,
+    software_display: bool = false,
     locale_dropdown: ?*c.GtkDropDown = null,
     country_dropdown: ?*c.GtkDropDown = null,
     tz_dropdown: ?*c.GtkDropDown = null,
+    language_list: SoftwareChoice = .{ .kind = .language },
+    locale_list: SoftwareChoice = .{ .kind = .locale },
+    country_list: SoftwareChoice = .{ .kind = .country },
+    zone_list: SoftwareChoice = .{ .kind = .zone },
+    theme_list: SoftwareChoice = .{ .kind = .theme },
     active_language: Language = .pt_br,
     locale_selections: [language_count]c.guint = @splat(0),
     locale_models: [language_count]?*c.GtkStringList = @splat(null),
@@ -701,37 +764,35 @@ const App = struct {
     bar_top_button: ?*c.GtkCheckButton = null,
     bar_bottom_button: ?*c.GtkCheckButton = null,
 
+    fn selectedLanguage(self: *App) Language {
+        return languageFromIndex(self.language_list.selected(self.language_dropdown));
+    }
+
     /// Reads the live widget state into the selection record.
     fn collect(self: *App) void {
-        if (self.language_dropdown) |dropdown| {
-            const chosen = languageFromIndex(c.gtk_drop_down_get_selected(dropdown));
-            if (chosen != self.selections.language) self.selections.locale_override = null;
-            self.selections.language = chosen;
-        }
-        if (self.locale_dropdown) |dropdown| {
+        const chosen = self.selectedLanguage();
+        if (chosen != self.selections.language) self.selections.locale_override = null;
+        self.selections.language = chosen;
+        if (self.locale_dropdown != null or self.locale_list.list != null) {
             if (localesFor(self.selections.language)) |list| {
                 defer allocator.free(list);
-                const index: usize = @intCast(c.gtk_drop_down_get_selected(dropdown));
+                const index: usize = @intCast(self.locale_list.selected(self.locale_dropdown));
                 if (index < list.len) self.selections.locale_override = list[index];
             } else |_| {}
         }
-        if (self.country_dropdown) |country_dd| {
-            if (self.tz_dropdown) |zone_dd| {
-                const country_index: usize = @intCast(c.gtk_drop_down_get_selected(country_dd));
-                const zone_index: usize = @intCast(c.gtk_drop_down_get_selected(zone_dd));
-                if (country_index < countries.len) {
-                    if (zoneAt(countries[country_index].code, zone_index)) |zone| self.selections.tz = zone;
-                }
+        if (self.country_dropdown != null or self.country_list.list != null) {
+            const country_index: usize = @intCast(self.country_list.selected(self.country_dropdown));
+            const zone_index: usize = @intCast(self.zone_list.selected(self.tz_dropdown));
+            if (country_index < countries.len) {
+                if (zoneAt(countries[country_index].code, zone_index)) |zone| self.selections.tz = zone;
             }
         }
-        if (self.theme_dropdown) |dropdown| {
-            self.selections.theme = switch (c.gtk_drop_down_get_selected(dropdown)) {
-                1 => .skeuos,
-                2 => .fluent,
-                3 => .jasper,
-                else => .orchis,
-            };
-        }
+        self.selections.theme = switch (self.theme_list.selected(self.theme_dropdown)) {
+            1 => .skeuos,
+            2 => .fluent,
+            3 => .jasper,
+            else => .orchis,
+        };
         if (self.dark_button) |sw| {
             self.selections.variant = if (c.gtk_switch_get_active(sw) != 0) .dark else .light;
         }
@@ -855,36 +916,73 @@ const App = struct {
     /// Keep a model and selected row per language; switching back restores
     /// the user's locale without rebuilding the popup's rows.
     fn refreshLocales(self: *App) void {
-        const locale_dd = self.locale_dropdown orelse return;
-        const language_dd = self.language_dropdown orelse return;
-        const language = languageFromIndex(c.gtk_drop_down_get_selected(language_dd));
+        if (self.locale_dropdown == null and self.locale_list.list == null) return;
+        const language = self.selectedLanguage();
         if (language != self.active_language) {
-            const previous = c.gtk_drop_down_get_selected(locale_dd);
+            const previous = self.locale_list.selected(self.locale_dropdown);
             if (previous != c.GTK_INVALID_LIST_POSITION) {
                 self.locale_selections[@intFromEnum(self.active_language)] = previous;
             }
         }
         const index = @intFromEnum(language);
-        if (self.locale_models[index] == null) {
+        if (self.locale_dropdown != null and self.locale_models[index] == null) {
             const items = localesFor(language) catch return;
             defer allocator.free(items);
             self.locale_models[index] = stringList(items) orelse return;
         }
         self.programmatic = true;
-        c.gtk_drop_down_set_model(locale_dd, @ptrCast(self.locale_models[index].?));
-        c.gtk_drop_down_set_selected(locale_dd, self.locale_selections[index]);
+        if (self.locale_dropdown) |dropdown| c.gtk_drop_down_set_model(dropdown, @ptrCast(self.locale_models[index].?));
+        if (self.locale_list.list != null) {
+            const items = localesFor(language) catch return;
+            defer allocator.free(items);
+            self.locale_list.replace(items);
+        }
+        if (self.locale_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, self.locale_selections[index]);
+        self.locale_list.select(self.locale_selections[index]);
         self.programmatic = false;
         self.active_language = language;
     }
 
+    /// Software display sessions keep choices on the existing window surface
+    /// instead of creating and animating GTK dropdown popovers. The location
+    /// lists retain the same case-insensitive Unicode search as GTK dropdowns.
+    fn addSoftwareChoice(self: *App, page: *c.GtkWidget, choice: *SoftwareChoice, searchable: bool, height: c_int) void {
+        const container = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 4) orelse return;
+        const scroll = c.gtk_scrolled_window_new() orelse return;
+        c.gtk_widget_set_vexpand(scroll, 1);
+        c.gtk_widget_set_size_request(scroll, -1, height);
+        c.gtk_scrolled_window_set_policy(@ptrCast(scroll), c.GTK_POLICY_NEVER, c.GTK_POLICY_AUTOMATIC);
+        const widget = c.gtk_list_box_new() orelse return;
+        choice.app = self;
+        choice.list = @ptrCast(widget);
+        c.gtk_list_box_set_selection_mode(choice.list.?, c.GTK_SELECTION_SINGLE);
+        c.gtk_list_box_set_filter_func(choice.list.?, &onChoiceFilter, @ptrCast(choice), null);
+        _ = c.g_signal_connect_data(@ptrCast(widget), "row-selected", @ptrCast(&onSoftwareChoiceSelected), @ptrCast(choice), null, 0);
+        if (searchable) {
+            const search = c.gtk_search_entry_new() orelse return;
+            choice.search = @ptrCast(search);
+            c.gtk_search_entry_set_placeholder_text(choice.search, "Search / Buscar");
+            _ = c.g_signal_connect_data(@ptrCast(search), "search-changed", @ptrCast(&onChoiceSearchChanged), @ptrCast(choice), null, 0);
+            c.gtk_box_append(@ptrCast(container), search);
+        }
+        c.gtk_scrolled_window_set_child(@ptrCast(scroll), widget);
+        c.gtk_box_append(@ptrCast(container), scroll);
+        c.gtk_box_append(@ptrCast(page), container);
+    }
+
+    fn addSoftwareStrings(choice: *SoftwareChoice, strings: []const ?[*:0]const u8) void {
+        for (strings) |name| choice.append(name orelse break);
+        choice.select(0);
+    }
+
     /// Swap cached country models instead of splicing rows on every choice.
     fn refreshZones(self: *App, preferred: ?[]const u8) void {
-        const country_dd = self.country_dropdown orelse return;
-        const zone_dd = self.tz_dropdown orelse return;
-        const country_index: usize = @intCast(c.gtk_drop_down_get_selected(country_dd));
+        if (self.country_dropdown == null and self.country_list.list == null) return;
+        if (self.tz_dropdown == null and self.zone_list.list == null) return;
+        const country_index: usize = @intCast(self.country_list.selected(self.country_dropdown));
         if (country_index >= countries.len or country_index >= self.zone_models.len) return;
         const code = countries[country_index].code;
-        if (self.zone_models[country_index] == null) {
+        if (self.tz_dropdown != null and self.zone_models[country_index] == null) {
             var items: std.ArrayList([:0]const u8) = .empty;
             defer items.deinit(allocator);
             for (zones) |zone| {
@@ -905,19 +1003,29 @@ const App = struct {
             }
         }
         self.programmatic = true;
-        c.gtk_drop_down_set_model(zone_dd, @ptrCast(self.zone_models[country_index].?));
-        c.gtk_drop_down_set_selected(zone_dd, selected);
+        if (self.tz_dropdown) |dropdown| c.gtk_drop_down_set_model(dropdown, @ptrCast(self.zone_models[country_index].?));
+        if (self.zone_list.list != null) {
+            var items: std.ArrayList([:0]const u8) = .empty;
+            defer items.deinit(allocator);
+            for (zones) |zone| {
+                if (std.mem.eql(u8, &zone.code, &code)) items.append(allocator, zone.tz) catch return;
+            }
+            self.zone_list.replace(items.items);
+        }
+        if (self.tz_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, selected);
+        self.zone_list.select(selected);
         self.programmatic = false;
     }
 
     fn selectTimezone(self: *App, name: []const u8) void {
-        const country_dd = self.country_dropdown orelse return;
+        if (self.country_dropdown == null and self.country_list.list == null) return;
         for (zones) |zone| {
             if (!std.mem.eql(u8, zone.tz, name)) continue;
             for (countries, 0..) |country, index| {
                 if (!std.mem.eql(u8, &country.code, &zone.code)) continue;
                 self.programmatic = true;
-                c.gtk_drop_down_set_selected(country_dd, @intCast(index));
+                if (self.country_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, @intCast(index));
+                self.country_list.select(@intCast(index));
                 self.programmatic = false;
                 self.refreshZones(name);
                 return;
@@ -956,14 +1064,25 @@ const App = struct {
         // P1 language.
         const language_page = self.makePage("language", "Idioma / Language") orelse return;
         self.addLabel(language_page, "Idioma do sistema / System language");
-        self.language_dropdown = self.addDropdown(language_page, &language_strings);
-        if (self.language_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, languageIndex(self.selections.language));
+        if (self.software_display) {
+            self.addSoftwareChoice(language_page, &self.language_list, false, 110);
+            addSoftwareStrings(&self.language_list, &language_strings);
+            self.language_list.select(languageIndex(self.selections.language));
+        } else {
+            self.language_dropdown = self.addDropdown(language_page, &language_strings);
+            if (self.language_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, languageIndex(self.selections.language));
+        }
         self.addLabel(language_page, "Região e formatos / Locale");
-        self.locale_dropdown = self.addDropdown(language_page, &empty_strings);
-        if (self.locale_dropdown) |dropdown| enableSearch(dropdown);
+        if (self.software_display) {
+            self.addSoftwareChoice(language_page, &self.locale_list, true, 90);
+        } else {
+            self.locale_dropdown = self.addDropdown(language_page, &empty_strings);
+            if (self.locale_dropdown) |dropdown| enableSearch(dropdown);
+        }
         self.active_language = self.selections.language;
         self.refreshLocales();
         if (self.language_dropdown) |dropdown| connect(dropdown, "notify::selected", &onLanguageChanged, self);
+        // Software selections use onSoftwareChoiceSelected for all five lists.
         self.addButton(language_page, "Continuar / Continue", &onLanguageContinue);
 
         // P2 location.
@@ -972,28 +1091,37 @@ const App = struct {
         self.zone_models = allocator.alloc(?*c.GtkStringList, countries.len) catch &.{};
         @memset(self.zone_models, null);
         self.addLabel(location_page, "País / Country");
-        self.country_dropdown = self.addDropdown(location_page, &empty_strings);
+        if (self.software_display) {
+            self.addSoftwareChoice(location_page, &self.country_list, true, 92);
+        } else {
+            self.country_dropdown = self.addDropdown(location_page, &empty_strings);
+        }
         self.addLabel(location_page, "Fuso horário / Time zone");
-        self.tz_dropdown = self.addDropdown(location_page, &empty_strings);
+        if (self.software_display) {
+            self.addSoftwareChoice(location_page, &self.zone_list, true, 92);
+        } else {
+            self.tz_dropdown = self.addDropdown(location_page, &empty_strings);
+        }
+        if (self.country_dropdown) |dropdown| enableSearch(dropdown);
+        var labels: std.ArrayList([:0]const u8) = .empty;
+        defer {
+            for (labels.items) |label| allocator.free(label);
+            labels.deinit(allocator);
+        }
+        for (countries) |country| {
+            const label = std.fmt.allocPrintSentinel(allocator, "{s} ({s})", .{ country.name, country.code }, 0) catch continue;
+            labels.append(allocator, label) catch {
+                allocator.free(label);
+                continue;
+            };
+        }
+        self.programmatic = true;
         if (self.country_dropdown) |dropdown| {
-            enableSearch(dropdown);
-            var labels: std.ArrayList([:0]const u8) = .empty;
-            defer {
-                for (labels.items) |label| allocator.free(label);
-                labels.deinit(allocator);
-            }
-            for (countries) |country| {
-                const label = std.fmt.allocPrintSentinel(allocator, "{s} ({s})", .{ country.name, country.code }, 0) catch continue;
-                labels.append(allocator, label) catch {
-                    allocator.free(label);
-                    continue;
-                };
-            }
-            self.programmatic = true;
             if (c.gtk_drop_down_get_model(dropdown)) |model| setStrings(@ptrCast(model), labels.items);
-            self.programmatic = false;
             connect(dropdown, "notify::selected", &onCountryChanged, self);
         }
+        if (self.country_list.list != null) self.country_list.replace(labels.items);
+        self.programmatic = false;
         if (self.tz_dropdown) |dropdown| {
             enableSearch(dropdown);
             connect(dropdown, "notify::selected", &onZoneChanged, self);
@@ -1004,8 +1132,13 @@ const App = struct {
         // P3 appearance.
         const appearance_page = self.makePage("appearance", "Aparência / Appearance") orelse return;
         self.addLabel(appearance_page, "Tema / Theme");
-        self.theme_dropdown = self.addDropdown(appearance_page, &theme_strings);
-        if (self.theme_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, 0);
+        if (self.software_display) {
+            self.addSoftwareChoice(appearance_page, &self.theme_list, false, 125);
+            addSoftwareStrings(&self.theme_list, &theme_strings);
+        } else {
+            self.theme_dropdown = self.addDropdown(appearance_page, &theme_strings);
+            if (self.theme_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, 0);
+        }
         self.dark_button = self.addSwitch(appearance_page, "Tema escuro / Dark theme", true);
         self.corners_button = self.addSwitch(appearance_page, "Cantos arredondados / Rounded corners", true);
         self.addButton(appearance_page, "Continuar / Continue", &onAppearanceContinue);
@@ -1077,6 +1210,45 @@ fn onCloseRequest(_: *c.GtkWindow, data: ?*anyopaque) callconv(.c) c.gboolean {
 
 fn onLanguageChanged(_: *c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.c) void {
     asApp(data).refreshLocales();
+}
+
+fn onChoiceFilter(row: [*c]c.GtkListBoxRow, data: ?*anyopaque) callconv(.c) c.gboolean {
+    const choice: *SoftwareChoice = @ptrCast(@alignCast(data));
+    const query = choice.query;
+    if (query == null or query[0] == 0) return 1;
+    for (choice.rows.items) |item| {
+        if (item.widget == row) return if (item.folded != null and c.g_strstr_len(item.folded, -1, query) != null) 1 else 0;
+    }
+    return 0;
+}
+
+fn onChoiceSearchChanged(_: *c.GtkSearchEntry, data: ?*anyopaque) callconv(.c) void {
+    const choice: *SoftwareChoice = @ptrCast(@alignCast(data));
+    if (choice.query != null) c.g_free(@ptrCast(choice.query));
+    choice.query = c.g_utf8_casefold(c.gtk_editable_get_text(@ptrCast(choice.search.?)), -1);
+    c.gtk_list_box_invalidate_filter(choice.list.?);
+}
+
+fn onSoftwareChoiceSelected(_: *c.GtkListBox, row: ?*c.GtkListBoxRow, data: ?*anyopaque) callconv(.c) void {
+    const choice: *SoftwareChoice = @ptrCast(@alignCast(data));
+    const app = choice.app.?;
+    const selected = row orelse return;
+    for (choice.rows.items, 0..) |item, index| {
+        if (item.widget == selected) {
+            choice.selected_index = @intCast(index);
+            break;
+        }
+    }
+    if (app.programmatic) return;
+    switch (choice.kind) {
+        .language => app.refreshLocales(),
+        .country => {
+            app.tz_touched = true;
+            app.refreshZones(null);
+        },
+        .zone => app.tz_touched = true,
+        .locale, .theme => {},
+    }
 }
 
 fn onCountryChanged(_: *c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.c) void {
@@ -1153,6 +1325,12 @@ pub fn main(init: std.process.Init) !void {
         finishOk();
     }
 
+    // Both DINX software-display paths are identifiable in the session
+    // environment: RediWM forces Mesa software GL and River uses Pixman.
+    const software_display =
+        std.mem.eql(u8, init.environ_map.get("LIBGL_ALWAYS_SOFTWARE") orelse "", "1") or
+        std.mem.eql(u8, init.environ_map.get("WLR_RENDERER") orelse "", "pixman");
+
     const paths = resolvePaths(init.environ_map) orelse finishOk();
     if (pathExists(io, paths.marker)) finishOk();
 
@@ -1161,6 +1339,7 @@ pub fn main(init: std.process.Init) !void {
         .application = undefined,
         .io = io,
         .paths = paths,
+        .software_display = software_display,
     };
 
     // A preset means unattended setup: apply it and leave without a display.

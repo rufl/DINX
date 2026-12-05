@@ -52,3 +52,4 @@ package() {
     -C "$pkgdir"
   patch --batch --forward --fuzz=0 --strip=1 --directory="$pkgdir" \
     < "$srcdir/por-ai-model-list.patch"
+}

@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${POR_AI_SOURCE_URL:?missing POR_AI_SOURCE_URL}"
 : "${POR_AI_SOURCE_SHA256:?missing POR_AI_SOURCE_SHA256}"
 pkgver="${POR_AI_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Chat privado com modelos do OpenRouter (GTK4/Adwaita)"
 arch=('any')
 url='https://github.com/narayanls/por-ai'
@@ -33,9 +33,16 @@ optdepends=(
   'hunspell-es_es: Spanish spell checking'
 )
 options=('!strip')
+makedepends=('patch')
 noextract=("por-ai-${pkgver}-1-any.pkg.tar.zst")
-source=("por-ai-${pkgver}-1-any.pkg.tar.zst::${POR_AI_SOURCE_URL}")
-sha256sums=("${POR_AI_SOURCE_SHA256}")
+source=(
+  "por-ai-${pkgver}-1-any.pkg.tar.zst::${POR_AI_SOURCE_URL}"
+  'por-ai-model-list.patch'
+)
+sha256sums=(
+  "${POR_AI_SOURCE_SHA256}"
+  'cc1327ff591509751867a5a98e6074a451509667b9ae45671dec5832fc112e67'
+)
 
 package() {
   bsdtar -xf "$srcdir/por-ai-${pkgver}-1-any.pkg.tar.zst" \
@@ -43,4 +50,5 @@ package() {
     --exclude='.MTREE' \
     --exclude='.PKGINFO' \
     -C "$pkgdir"
-}
+  patch --batch --forward --fuzz=0 --strip=1 --directory="$pkgdir" \
+    < "$srcdir/por-ai-model-list.patch"

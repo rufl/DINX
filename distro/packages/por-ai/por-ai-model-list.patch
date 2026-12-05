@@ -1,0 +1,47 @@
+--- a/usr/share/por-ai/ui/window.py
++++ b/usr/share/por-ai/ui/window.py
+@@ -1676,27 +1676,43 @@
+         scroller.set_child(self._model_listbox)
+         box.append(scroller)
++
++        self._model_results_label = Gtk.Label()
++        self._model_results_label.set_xalign(0.0)
++        self._model_results_label.set_wrap(True)
++        self._model_results_label.add_css_class("dim-label")
++        self._model_results_label.set_margin_top(4)
++        box.append(self._model_results_label)
+ 
+         popover.set_child(box)
+         self._populate_model_listbox(self._model_list)
+         return popover
+ 
+     def _populate_model_listbox(self, models: List[str]) -> None:
+         """Limpa e repovoa a ListBox com os modelos dados."""
+         child = self._model_listbox.get_first_child()
+         while child is not None:
+             nxt = child.get_next_sibling()
+             self._model_listbox.remove(child)
+             child = nxt
+-        for model_id in models:
++        max_results = 80
++        for model_id in models[:max_results]:
+             row = Gtk.ListBoxRow()
+             row.set_name(model_id)
+             label = Gtk.Label(label=model_id)
+             label.set_xalign(0.0)
+             label.set_margin_start(8)
+             label.set_margin_end(8)
+             label.set_margin_top(4)
+             label.set_margin_bottom(4)
+             row.set_child(label)
+             self._model_listbox.insert(row, -1)
++        if len(models) > max_results:
++            self._model_results_label.set_text(
++                _("Mostrando {shown} de {total} modelos; refine a busca.").format(
++                    shown=max_results, total=len(models)
++                )
++            )
++        else:
++            self._model_results_label.set_text("")
+ 
+     def _on_model_popover_show(self, _popover) -> None:

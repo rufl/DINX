@@ -30,6 +30,7 @@ on:
       - ".github/workflows/release.yml"
       - "distro/iso/**"
       - "distro/packages/pori/**"
+      - "distro/packages/por-ai/**"
       - "distro/packages/rapidraw/**"
       - "distro/packages/dinx-firewalld-dinit/**"
       - "distro/packages/dinx-keyring/**"

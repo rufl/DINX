@@ -6,17 +6,11 @@ Milestones are capability gates, not calendar promises.
 
 ## Current status
 
-**Published system release:** [DINX v0.1.0-alpha.12](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.12), built from `56a814575e33bfae6215993972784f11b7dae215` by [release workflow #41197618617](https://github.com/rufl/DINX/actions/runs/41197618617). The measured ISO is 1,836,830,720 bytes (below GitHub's 2 GiB per-asset limit); [download the rolling ISO](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) and [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512).
+**Published system release:** [DINX v0.1.0-alpha.18](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.18), on commit `45ab40c696ee6929c4af5a2aab260593781ddad7`; P0 run [47554258087](https://github.com/rufl/DINX/actions/runs/47554258087) in progress. Download the [rolling ISO](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) and [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512).
 
 **Next system release:** Beta 0.1 is planned, not released, and has no date. It is a physical-hardware, installation, update and recovery qualification milestone; see the exit gates below. The P5 gaming qualification remains separate and does not imply that Beta 0.1 is gaming-ready.
 
-Tags `v0.1.0-alpha.12` and `alpha-latest` point to the same source commit, and their ISO assets and SHA-512 checksums match. The tagged workflow is the evidence for the published artifact; subsequent documentation-only commits on `main` do not change it.
-
-## Product objective
-
-DINX aims to be a beginner-friendly, live-first Artix Linux desktop: boot straight into a usable River/KWM/Morghulis session without a live login prompt; provide a focused set of everyday apps including PCManFM and Mission Center; and make installation approachable through Calamares guided/manual choices with swap optional. The design stays single-session and dinit-only: no systemd or UWSM. The distribution is delivered as one directly downloadable x86_64 ISO below GitHub's 2 GiB per-file limit.
-
-Alpha 12 is an experimental milestone, not a blanket hardware-support claim. CI verified the graphical session in QEMU and the release workflow's install/recovery paths; physical-machine coverage and direct VirtualBox VMSVGA boot remain unqualified. Cross-toolkit window behavior is also a Beta gate, not a universal guarantee.
+Alpha 18 is an experimental milestone, not a blanket hardware-support claim. CI verified the graphical session in QEMU and the release workflow's install/recovery paths; physical-machine coverage and direct VirtualBox VMSVGA boot remain unqualified. Cross-toolkit window behavior is also a Beta gate, not a universal guarantee.
 
 ## P0 — foundation
 

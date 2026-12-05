@@ -6,9 +6,9 @@
 
 The current DINX image is a **live validation ISO with an experimental disk installer**. Calamares installs from the ISO root filesystem without requiring a network connection; it creates the user, configures dinit and GRUB, and removes the live-only packages. This guide covers the safe download, verification, boot and experimental installation paths. It does not promise production hardware support, installed-ISO upgrades, filesystem rollback or data preservation.
 
-The latest published release is **Alpha 0.16** ([v0.1.0-alpha.16](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16)), also available via the rolling [`dinx-latest-x86_64.iso`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) alias (2,133,706,752 bytes, with [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512)). Beta 0.1 is a planned, undated system-qualification milestone; see the [roadmap](roadmap.md).
+The latest published release is **Alpha 0.18** ([v0.1.0-alpha.18](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.18)), also available via the rolling [`dinx-latest-x86_64.iso`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) alias (with [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512)). Beta 0.1 is a planned, undated system-qualification milestone; see the [roadmap](roadmap.md).
 
-The earlier post-Alpha-10 main P0 run [40894570770](https://github.com/rufl/DINX/actions/runs/40894570770) passed its build, QEMU, installation and recovery gates but did not change the tagged ISO. Alpha 12 was published later; the current shared qualifier tests default VGA and Virtio-VGA. QEMU 11.1.2/KVM with `vmware-svga` stalls in early udev when `vmwgfx` loads, so this emulator path is not a VirtualBox pass; direct VBox boot remains unqualified.
+P0 run [47554258087](https://github.com/rufl/DINX/actions/runs/47554258087) is in progress for Alpha 18. The shared qualifier tests default VGA and Virtio-VGA; QEMU 11.1.2/KVM with `vmware-svga` stalls in early udev when `vmwgfx` loads and is not a VirtualBox pass; direct VBox boot remains unqualified.
 
 Pori is the dinit storage tool. Use it to inspect disks and create persistent mount services under `/etc/dinit.d`; use File Roller to open, create and extract archives, GParted to edit partitions outside the installer, and Calamares for the final partitioning and installation transaction.
 
@@ -27,7 +27,7 @@ The current alpha has no signed bootloader, no supported Secure Boot path and no
 
 ## 1. Obtain the ISO artifact
 
-The latest published system alpha (**Alpha 0.16**) has a direct ISO and matching SHA-512 checksum in its [tagged release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16) and via the [`alpha-latest`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) alias. Use that release as the primary download. P0 workflow artifacts are temporary fallbacks retained for seven days and replaced by later runs.
+The latest published system alpha (**Alpha 0.18**) has a direct ISO and matching SHA-512 checksum in its [tagged release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.18) and via the [`alpha-latest`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) alias. Use that release as the primary download. P0 workflow artifacts are temporary fallbacks retained for seven days and replaced by later runs.
 
 ### Tagged alpha release
 

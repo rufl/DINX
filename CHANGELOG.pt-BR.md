@@ -2,6 +2,9 @@
 
 Este arquivo registra as mudanças importantes da DINX em linguagem direta. Ele não afirma que o roadmap terminou; a evidência de qualificação e os metadados do release são a fonte de verdade.
 
+## v0.1.0-alpha.18 (2026-12-05)
+- Corrigir persistência de configurações do RediWM: `desktop_mode = "classic"` na configuração padrão e no glue de primeira execução era um valor de enum inválido que fazia o compositor descartar o caminho do arquivo de configuração ao iniciar. Todas as gravações do painel de Configurações (idioma, formato do relógio, região, etc.) falhavam silenciosamente até um login após a primeira execução. O padrão agora usa `canvas`; um helper de migração corrige instalações existentes e o glue de primeira execução não sobrescreve mais as preferências definidas pelo usuário em logins subsequentes.
+
 ## v0.1.0-alpha.17 (2026-12-03)
 - Migrar o desktop Wayland padrão da live e do sistema instalado para o **RediWM** (`dinx-rediwm-session` + `dinx-rediwm.desktop`, com `rediwm-files` como handler padrão de `inode/directory`, emblema `D` da DINX no menu inicial, `WLR_RENDERER=gles2` e login via `dinx-greeter`). Remover `redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `ghostty-vt-runtime`, `dinitui`, `dinxpanel`, `shikane`, `wdisplays`, `swayidle`, `swaylock`, `wlopm`, `losslesscut`, `audionaut`, `omp` e `unityhub` do roster da ISO.
 - Manter o wizard compacto de primeira execução visualmente alinhado ao tema azul-marinho/teal do RediWM. Persistir locale, teclado, modo claro/escuro, cantos e posição da barra na configuração do RediWM, forçar o modo flutuante `classic` e não expor escolhas de tiling/canvas.

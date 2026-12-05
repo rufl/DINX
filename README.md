@@ -26,7 +26,7 @@
 
 | Você quer… | Vá para |
 |---|---|
-| Baixar a ISO direta mais recente (Alpha 0.17) | [ISO direta](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) · [Release Alpha 0.17](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.17) · [Todas as releases](https://github.com/rufl/DINX/releases) |
+| Baixar a ISO direta mais recente (Alpha 0.18) | [ISO direta](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) · [Release Alpha 0.18](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.18) · [Todas as releases](https://github.com/rufl/DINX/releases) |
 | Verificar e instalar a ISO | [Guia de instalação](docs/pt-BR/install.md) |
 | Ver o que o CI realmente provou | [Status do build P0](docs/pt-BR/p0-build.md) |
 | Entender compatibilidade e limites | [Compatibilidade](docs/pt-BR/compatibility.md) · [Roadmap](docs/pt-BR/roadmap.md) |
@@ -64,7 +64,7 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 
 `dinx-doctor` produz um relatório somente leitura da sessão, do dinit, dos caminhos de armazenamento/display e dos pacotes DINX. Defina `DINX_DOCTOR_QUERY_DINIT=1` somente quando também quiser consultar o socket do dinit do usuário. Ele não inicia serviços, monta dispositivos, executa transações de pacotes nem acessa a rede. Os contratos `scripts/check_dinx_doctor.sh` e `scripts/smoke_dinx_doctor.sh` verificam esse limite.
 
-## Pilha da sessão (Alpha 0.17 / `feat/next`)
+## Pilha da sessão (Alpha 0.18 / `feat/next`)
 
 O **RediWM** é o desktop Wayland padrão da live e do sistema instalado (`dinx-rediwm.desktop`), com o `dinx-greeter` via `greetd` (sem systemd, `systemctl` ou UWSM). Os componentes legados (`redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `dinitui`, `dinxpanel`, `eurooffice`, `losslesscut`, `audionaut`, `omp`, `unityhub`) foram removidos ou aposentados da ISO base para manter a imagem enxuta e coesa (`132/145` pacotes no rootfs).
 
@@ -72,9 +72,9 @@ O **RediWM** é o desktop Wayland padrão da live e do sistema instalado (`dinx-
 
 | Item | Estado |
 |---|---|
-| ISO direta (alias rolante) | [`dinx-latest-x86_64.iso`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) (Alpha 0.17), com [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) |
-| Release mais recente | [Alpha 0.17 (`v0.1.0-alpha.17`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.17): **RediWM** como desktop padrão, **Qhostty**, **Godot**, **Vengi VoxEdit**, **htop**, **Tailscale + KTailctl**, traduções `pt-BR`/`pt-PT`/`es` e correções completas de runtime Wayland/VM |
-| Releases anteriores | [Alpha 0.16](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16), [Alpha 0.15](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.15) e [Alpha 0.14](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.14) |
+| ISO direta (alias rolante) | [`dinx-latest-x86_64.iso`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) (Alpha 0.18), com [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) |
+| Release mais recente | [Alpha 0.18 (`v0.1.0-alpha.18`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.18): corrige persistência de configurações do RediWM após relogin (modo `desktop_mode` inválido causava perda de preferências no painel de configurações) |
+| Releases anteriores | [Alpha 0.17](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.17), [Alpha 0.16](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16) e [Alpha 0.15](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.15) |
 | Base | Artix Linux x86_64 com dinit |
 | Próximo marco | Beta 0.1 do sistema: planejada, ainda não publicada e sem data |
 | Qualificação gaming | P5 separada da beta do sistema; ainda não concluída |

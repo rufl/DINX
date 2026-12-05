@@ -6,17 +6,11 @@ Os marcos são gates de capacidade, não promessas de calendário.
 
 ## Estado atual
 
-**Release de sistema publicado:** [DINX v0.1.0-alpha.12](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.12), gerada a partir de `56a814575e33bfae6215993972784f11b7dae215` pelo [workflow de release #41197618617](https://github.com/rufl/DINX/actions/runs/41197618617). A ISO medida tem 1.836.830.720 bytes (abaixo do limite de 2 GiB por arquivo do GitHub); [baixe a ISO pelo link permanente](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) e o [checksum SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512).
+**Release de sistema publicado:** [DINX v0.1.0-alpha.18](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.18), no commit `45ab40c696ee6929c4af5a2aab260593781ddad7`; execução P0 [47554258087](https://github.com/rufl/DINX/actions/runs/47554258087) em andamento. [Baixe a ISO pelo link permanente](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) e o [checksum SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512).
 
 **Próximo release de sistema:** Beta 0.1 está planejada, ainda não foi publicada e não tem data. É um marco de qualificação de hardware físico, instalação, atualização e recuperação; veja os critérios de saída abaixo. A qualificação gaming P5 continua separada e não significa que a Beta 0.1 esteja pronta para jogos.
 
-As tags `v0.1.0-alpha.12` e `alpha-latest` apontam para o mesmo commit-fonte, e os arquivos ISO e checksums SHA-512 são iguais. O workflow com tag é a evidência do artefato publicado; commits posteriores somente de documentação na `main` não alteram esse artefato.
-
-## Objetivo do produto
-
-A DINX busca ser um desktop Artix Linux amigável para iniciantes e pensado para iniciar pela sessão live: entrar direto em River/KWM/Morghulis sem pedir login na live; oferecer um conjunto focado de aplicativos cotidianos, incluindo PCManFM e Mission Center; e simplificar a instalação pelo Calamares, com opções guiada ou manual e swap opcional. O desenho permanece de sessão única e somente dinit: sem systemd ou UWSM. A distribuição é entregue em uma ISO x86_64 para download direto, abaixo do limite de 2 GiB por arquivo do GitHub.
-
-A Alpha 12 é um marco experimental, não uma afirmação geral de suporte a hardware. O CI verificou a sessão gráfica no QEMU e os caminhos de instalação/recuperação do workflow; a cobertura em máquinas físicas e o boot direto no VirtualBox VMSVGA continuam sem qualificação. O comportamento entre todos os toolkits também é um gate da Beta, não uma garantia universal.
+A Alpha 18 é um marco experimental, não uma afirmação geral de suporte a hardware. O CI verificou a sessão gráfica no QEMU e os caminhos de instalação/recuperação do workflow; a cobertura em máquinas físicas e o boot direto no VirtualBox VMSVGA continuam sem qualificação. O comportamento entre todos os toolkits também é um gate da Beta, não uma garantia universal.
 
 ## P0 — fundação
 

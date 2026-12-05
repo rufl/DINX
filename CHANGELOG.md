@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.1.0-alpha.18 (2026-12-05)
+- Fix RediWM settings persistence: `desktop_mode = "classic"` in the seed config and first-run glue was an invalid enum value that caused the compositor to discard its config path at startup. All Settings panel saves (language, clock format, region, etc.) failed silently until a login after first-run. The seed now uses `canvas`; a migration helper repairs existing installs, and the first-run glue no longer overwrites user-set preferences on subsequent logins.
+
 ## v0.1.0-alpha.17 (2026-12-03)
 - Switch the primary live and installed Wayland desktop to **RediWM** (`dinx-rediwm-session` + `dinx-rediwm.desktop`, with built-in `rediwm-files` as the default `inode/directory` handler, DINX `D` emblem in the start menu, `WLR_RENDERER=gles2`, and `dinx-greeter` login). Retire `redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `ghostty-vt-runtime`, `dinitui`, `dinxpanel`, `shikane`, `wdisplays`, `swayidle`, `swaylock`, `wlopm`, `losslesscut`, `audionaut`, `omp`, and `unityhub` from the ISO roster.
 - Keep the compact first-run wizard visually aligned with RediWM's navy/teal theme. Persist its locale, keyboard, dark/light choice, corner style and taskbar position into RediWM's line-based config, force floating `classic` desktop mode, and make the setup screen skip tiling/canvas choices.

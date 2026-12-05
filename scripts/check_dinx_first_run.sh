@@ -8,6 +8,8 @@ frontend="$pkgdir/src/main.zig"
 desktop="$pkgdir/resources/dinx-first-run.desktop"
 glue="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-desktop-first-run"
 theme_sync="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-sync-session-theme"
+session="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
+migrate="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-config-migrate"
 supervisor="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 kwm_config="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/xdg/kwm/config.zon"
@@ -17,7 +19,7 @@ fail() {
   exit 1
 }
 
-for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$supervisor" "$profile" "$kwm_config" "$rediwm_config"; do
+for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$supervisor" "$session" "$migrate" "$profile" "$kwm_config" "$rediwm_config"; do
   [[ -r "$path" ]] || fail "missing input: $path"
 done
 # RediWM rejects the whole file when any section/key is unknown. A syntactically
@@ -108,6 +110,32 @@ grep -Fq 'c.adw_application_window_set_content(window, toolbar);' "$frontend" \
 # The session glue runs the wizard once, applies locale, then syncs the toolkits,
 # and it must never be able to abort the session.
 sh -n "$glue" || fail 'first-run glue has invalid shell syntax'
+sh -n "$session" || fail 'RediWM session has invalid shell syntax'
+sh -n "$migrate" || fail 'RediWM config migration helper has invalid shell syntax'
+migration_tmp=$(mktemp -d)
+trap 'rm -rf -- "$migration_tmp"' EXIT
+cat >"$migration_tmp/config.toml" <<'TOML'
+[theme]
+radius = 5.0
+[shadow]
+enable = true
+size = 8.0
+[desktop]
+show_icons = true
+[region]
+locale = "pt_BR.UTF-8"
+TOML
+"$migrate" "$migration_tmp/config.toml" || fail 'RediWM migration failed on legacy config'
+if grep -Fqx '[shadow]' "$migration_tmp/config.toml" \
+  || grep -Eq '^[[:space:]]*show_icons[[:space:]]*=' "$migration_tmp/config.toml"; then
+  fail 'RediWM migration left unsupported legacy keys in the config'
+fi
+grep -Fqx 'enabled = true' "$migration_tmp/config.toml" \
+  || fail 'RediWM migration did not enable the desktop'
+grep -Fqx 'locale = "pt_BR.UTF-8"' "$migration_tmp/config.toml" \
+  || fail 'RediWM migration lost the saved locale'
+grep -Fq 'start_button_icon = "/usr/share/dinx/branding/dinx-ray-mark.svg"' "$migration_tmp/config.toml" \
+  || fail 'RediWM migration did not restore the DINX menu icon'
 grep -Fq 'DINX_FIRST_RUN_COMMAND' "$glue" || fail 'first-run glue does not allow overriding the wizard command'
 grep -Fq 'dinx-sync-session-theme' "$glue" || fail 'first-run glue does not run the theme synchronizer'
 if ! grep -Fq "GTK_THEME='Orchis-Dark'" "$glue" \

@@ -1,0 +1,48 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+rediwm_config=${1:?usage: dinx-rediwm-config-migrate CONFIG}
+[ -f "$rediwm_config" ] && [ ! -L "$rediwm_config" ] || exit 0
+
+# RediWM rejects the whole file when any section/key is unknown. The old seed
+# used an unsupported [shadow] section regardless of its values; old desktop
+# keys are unsupported too. Repair before the settings UI attempts any save.
+if ! grep -Fqx '[shadow]' "$rediwm_config" \
+  && ! { grep -Fqx '[desktop]' "$rediwm_config" \
+    && grep -Eq '^[[:space:]]*(show_icons|desktop_folder|icon_size|labels_below_icon|fit_to_grid|wrap_to_next_column)[[:space:]]*=' "$rediwm_config"; }; then
+  exit 0
+fi
+
+config_dir=$(dirname -- "$rediwm_config")
+rediwm_tmp=$(mktemp "$config_dir/.config.toml.XXXXXX") || exit 1
+if awk -v logo='/usr/share/dinx/branding/dinx-ray-mark.svg' '
+function finish_section() {
+  if (section == "desktop" && !desktop_enabled) print "enabled = true"
+  if (section == "theme" && !theme_icon) print "start_button_icon = \"" logo "\""
+}
+/^\[[^]]+\][[:space:]]*$/ {
+  finish_section()
+  section = $0 == "[shadow]" ? "shadow" : ($0 == "[desktop]" ? "desktop" : ($0 == "[theme]" ? "theme" : "other"))
+  if (section == "theme") theme_seen = 1
+  desktop_enabled = theme_icon = 0
+  if (section != "shadow") print
+  next
+}
+section == "shadow" { next }
+section == "desktop" && /^[[:space:]]*(show_icons|desktop_folder|icon_size|labels_below_icon|fit_to_grid|wrap_to_next_column)[[:space:]]*=/ { next }
+section == "desktop" && /^[[:space:]]*enabled[[:space:]]*=/ { desktop_enabled = 1 }
+section == "theme" && /^[[:space:]]*start_button_icon[[:space:]]*=/ { theme_icon = 1 }
+{ print }
+END {
+  finish_section()
+  if (!theme_seen) print "\n[theme]\nstart_button_icon = \"" logo "\""
+}
+' "$rediwm_config" >"$rediwm_tmp" \
+  && chmod --reference="$rediwm_config" "$rediwm_tmp"; then
+  mv -f -- "$rediwm_tmp" "$rediwm_config"
+else
+  rm -f -- "$rediwm_tmp"
+  exit 1
+fi

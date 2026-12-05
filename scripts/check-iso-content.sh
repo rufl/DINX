@@ -392,6 +392,7 @@ required_paths=(
   etc/dconf/db/local.d/99-dinx-dark
   usr/share/wayland-sessions/dinx-rediwm.desktop
   usr/local/libexec/dinx-rediwm-session
+  usr/local/libexec/dinx-rediwm-config-migrate
   usr/local/libexec/dinx-idle
   usr/local/libexec/dinx-lock
   usr/bin/dbus-send

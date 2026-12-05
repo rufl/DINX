@@ -38,6 +38,8 @@ supported = {
 }
 if set(config) != set(supported) or any(set(config[k]) - v for k, v in supported.items()):
     raise SystemExit("unsupported RediWM section or setting")
+if config["compositor"]["desktop_mode"] != "canvas":
+    raise SystemExit("RediWM desktop_mode must default to canvas")
 if config["theme"]["start_button_icon"] != "/usr/share/dinx/branding/dinx-ray-mark.svg":
     raise SystemExit("start menu icon path differs from the packaged asset")
 if not pathlib.Path(sys.argv[2]).is_file() or config["desktop"]["enabled"] is not True:
@@ -65,8 +67,6 @@ grep -Fq 'bar: Bar = .bottom' "$frontend" || fail 'first-run default bar placeme
 grep -Fq '"bar":"{s}"' "$frontend" || fail 'first-run does not persist taskbar placement in appearance.json'
 grep -Fq 'rediwm/config.toml' "$glue" || fail 'first-run does not configure RediWM'
 grep -Fq 'set_rediwm_value' "$glue" || fail 'first-run RediWM configuration is not atomic'
-grep -Fq 'desktop_mode' "$glue" && grep -Fq 'classic' "$glue" \
-  || fail 'first-run does not keep RediWM in floating classic mode'
 grep -Fq 'taskbar_position' "$glue" || fail 'first-run does not persist RediWM taskbar placement'
 if grep -Eiq 'com\.arkye\.morghulis|navbar-anchor|dinx-dock' "$frontend"; then
   fail 'first-run still configures the retired shell or dock'
@@ -112,30 +112,65 @@ grep -Fq 'c.adw_application_window_set_content(window, toolbar);' "$frontend" \
 sh -n "$glue" || fail 'first-run glue has invalid shell syntax'
 sh -n "$session" || fail 'RediWM session has invalid shell syntax'
 sh -n "$migrate" || fail 'RediWM config migration helper has invalid shell syntax'
-migration_tmp=$(mktemp -d)
-trap 'rm -rf -- "$migration_tmp"' EXIT
-cat >"$migration_tmp/config.toml" <<'TOML'
-[theme]
-radius = 5.0
-[shadow]
-enable = true
-size = 8.0
-[desktop]
-show_icons = true
-[region]
-locale = "pt_BR.UTF-8"
-TOML
-"$migrate" "$migration_tmp/config.toml" || fail 'RediWM migration failed on legacy config'
-if grep -Fqx '[shadow]' "$migration_tmp/config.toml" \
-  || grep -Eq '^[[:space:]]*show_icons[[:space:]]*=' "$migration_tmp/config.toml"; then
-  fail 'RediWM migration left unsupported legacy keys in the config'
-fi
-grep -Fqx 'enabled = true' "$migration_tmp/config.toml" \
-  || fail 'RediWM migration did not enable the desktop'
-grep -Fqx 'locale = "pt_BR.UTF-8"' "$migration_tmp/config.toml" \
-  || fail 'RediWM migration lost the saved locale'
-grep -Fq 'start_button_icon = "/usr/share/dinx/branding/dinx-ray-mark.svg"' "$migration_tmp/config.toml" \
-  || fail 'RediWM migration did not restore the DINX menu icon'
+python3 - "$migrate" "$glue" "$rediwm_config" <<'PY' || fail 'RediWM settings do not survive migration or another login'
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+migrate, glue, seed = map(Path, sys.argv[1:])
+with tempfile.TemporaryDirectory() as work:
+    home = Path(work)
+    config = home / ".config/rediwm/config.toml"
+    config.parent.mkdir(parents=True)
+    legacy_mode = '[compositor] # desktop\n  desktop_mode = "classic" # floating\n'
+    region = '[region]\nlanguage = "pt_BR.UTF-8"\n'
+    for legacy in (
+        legacy_mode + region + '[[outputs]]\nname = "HEADLESS-1"\nscale = 2\n',
+        '[shadow]\nenable = true\nsize = 8.0\n[desktop]\nshow_icons = true\n' + legacy_mode + region,
+    ):
+        config.write_text(legacy)
+        subprocess.run([migrate, config], check=True)
+        migrated = config.read_text()
+        data = tomllib.loads(migrated)
+        assert data["compositor"]["desktop_mode"] == "canvas"
+        assert data["region"]["language"] == "pt_BR.UTF-8"
+        assert data["theme"]["start_button_icon"] == "/usr/share/dinx/branding/dinx-ray-mark.svg"
+        assert "shadow" not in data
+        if "[desktop]" in legacy:
+            assert data["desktop"] == {"enabled": True}
+        else:
+            assert data["outputs"] == [{"name": "HEADLESS-1", "scale": 2}]
+        subprocess.run([migrate, config], check=True)
+        assert config.read_text() == migrated
+
+    config.write_text(seed.read_text().replace('"canvas"', '"workspaces"'))
+    appearance = home / ".config/dinx/appearance.json"
+    appearance.parent.mkdir()
+    appearance.write_text(json.dumps({
+        "language": "pt-BR", "locale": "pt_BR.UTF-8", "timezone": "America/Sao_Paulo",
+        "keyboard": "br", "variant": "dark", "corners": "rounded", "bar": "top",
+    }))
+    env = dict(os.environ, HOME=work, XDG_CONFIG_HOME=str(home / ".config"),
+               XDG_STATE_HOME=str(home / ".state"), XDG_RUNTIME_DIR=work,
+               DINX_FIRST_RUN_COMMAND="/bin/true", DINX_THEME_SYNC_HELPER="/dev/null")
+    subprocess.run([glue], env=env, check=True)
+    initial = config.read_text()
+    data = tomllib.loads(initial)
+    assert data["region"]["language"] == "pt_BR.UTF-8"
+    assert data["compositor"]["taskbar_position"] == "top"
+    assert data["compositor"]["desktop_mode"] == "workspaces"
+
+    saved = initial.replace('language = "pt_BR.UTF-8"', 'language = "en_US.UTF-8"')
+    saved = saved.replace('taskbar_position = "top"', 'taskbar_position = "bottom"')
+    config.write_text(saved)
+    subprocess.run([migrate, config], check=True)
+    subprocess.run([glue], env=env, check=True)
+    assert config.read_text() == saved
+PY
 grep -Fq 'DINX_FIRST_RUN_COMMAND' "$glue" || fail 'first-run glue does not allow overriding the wizard command'
 grep -Fq 'dinx-sync-session-theme' "$glue" || fail 'first-run glue does not run the theme synchronizer'
 if ! grep -Fq "GTK_THEME='Orchis-Dark'" "$glue" \
@@ -147,4 +182,4 @@ grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the
 grep -Fq 'dinx-desktop-first-run' "$supervisor" || fail 'the supervisor does not run the first-run glue'
 grep -Fq '    - dinx-first-run' "$profile" || fail 'the DINX profile does not install dinx-first-run'
 
-printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true rediwm=true appearance=true installer_preferences=true marker=true taskbar=appearance_json theme_variant=true rediwm_config=true floating_classic=true glue=locale+sync supervisor_hook=true systemd=false\n'
+printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true rediwm=true appearance=true installer_preferences=true marker=true taskbar=appearance_json theme_variant=true rediwm_config=true settings_persist=true glue=locale+sync supervisor_hook=true systemd=false\n'

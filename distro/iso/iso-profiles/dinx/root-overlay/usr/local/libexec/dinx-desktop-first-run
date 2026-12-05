@@ -92,7 +92,6 @@ apply_rediwm_settings() {
         rediwm_border_radius=10
     fi
     set_rediwm_value "$rediwm_config" theme radius "$rediwm_radius.0"
-    set_rediwm_value "$rediwm_config" compositor desktop_mode '"classic"'
     set_rediwm_value "$rediwm_config" compositor dark_mode "$rediwm_dark"
     set_rediwm_value "$rediwm_config" compositor border_radius "$rediwm_border_radius"
     set_rediwm_value "$rediwm_config" compositor taskbar_position "\"$bar_value\""
@@ -118,6 +117,8 @@ run_wizard() {
         wizard_status=$?
         printf 'dinx-desktop-first-run: wizard exited status=%s (non-fatal)\n' "$wizard_status" >&2
     fi
+    # Apply the initial RediWM choices once. Settings owns this file after setup.
+    apply_rediwm_settings
     marker_dir=${marker%/*}
     if ! mkdir -p "$marker_dir"; then
         return 0
@@ -194,6 +195,5 @@ seed_installer_preferences
 if [ -x "$theme_sync" ]; then
     "$theme_sync" >/dev/null 2>&1 || true
 fi
-apply_rediwm_settings
 
 exit 0

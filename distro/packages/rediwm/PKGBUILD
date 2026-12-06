@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=6
+pkgrel=7
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/oxydizer/rediwm'
@@ -55,7 +55,6 @@ depends=(
   'xdg-desktop-portal-wlr'
   'xorg-xwayland'
 )
-makedepends=('python')
 optdepends=('squashfs-tools: browse SquashFS archives in rediwm-files')
 options=('!strip' '!debug')
 noextract=("rediwm-${pkgver}-arch-x86_64.tar.gz")
@@ -78,19 +77,6 @@ package() {
     cp -a "$root_dir/bin/." "$pkgdir/usr/local/bin/"
     chmod 0755 "$pkgdir/usr/local/bin/"*
     ln -sf /usr/local/bin/rediwm "$pkgdir/usr/bin/rediwm"
-    # Rename "RediWM Settings" window title to "Settings" (fixed 16-byte in-place patch).
-    python3 - "$pkgdir/usr/local/bin/rediwm" <<'EOF'
-import pathlib, sys
-p = pathlib.Path(sys.argv[1])
-orig = b"RediWM Settings\x00"
-repl = b"Settings" + b"\x00" * 8
-data = bytearray(p.read_bytes())
-if data.count(orig) != 1:
-    sys.exit(f"rediwm: expected 1 occurrence of {orig!r}, found {data.count(orig)}")
-idx = data.index(orig)
-data[idx:idx + len(orig)] = repl
-p.write_bytes(data)
-EOF
   fi
   if [[ -d "$root_dir/lib" ]]; then
     install -dm755 "$pkgdir/usr/local/lib"

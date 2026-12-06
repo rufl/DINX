@@ -404,7 +404,7 @@
       "checksum_key": "REDIWM_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
-      "url_template": "https://github.com/oxydizer/rediwm/releases/download/{tag}/rediwm-arch-x86_64.tar.gz",
+      "url_template": "https://github.com/rufl/rediwm/releases/download/{tag}/rediwm-arch-x86_64.tar.gz",
       "bump_pkgrel_path": "distro/packages/rediwm/PKGBUILD"
     },
     {

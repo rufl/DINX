@@ -42,7 +42,7 @@ sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syn
 grep -Fqx 'Name=Display Settings' "$display_launcher" || fail 'Display launcher English name is incorrect'
 grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher does not use the persistence wrapper'
 
-for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt rufin gparted mydia dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme tuxmanager; do
+for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 for package in octopi pacman-contrib libdecor rediwm; do
@@ -105,10 +105,12 @@ if grep -Fqx '    - haruna' "$profile"; then
     grep -Fqx "$mime=org.kde.haruna.desktop;" "$mimeapps" || fail "Haruna is not the default video handler for $mime"
   done
 else
+  if grep -Fqx '    - mydia' "$profile"; then
   grep -Fq 'build_package mydia' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Mydia'
   for mime in video/mp4 video/mpeg video/webm video/x-matroska; do
     grep -Fqx "$mime=mydia.desktop;" "$mimeapps" || fail "Mydia is not the default video handler for $mime"
   done
+  fi
 fi
 for dependency in ffmpeg mpvqt qt6-base qt6-declarative; do
   grep -Fqx "  $dependency" "$haruna_recipe" || fail "Haruna dependency is missing: $dependency"

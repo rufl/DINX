@@ -84,6 +84,8 @@ rootfs:
     - ladybird
     - ibis-office
     - beemodel
+    - arandu
+    - qbittorrent
     - rapidraw
     - oxybrush
     - vengi-voxedit

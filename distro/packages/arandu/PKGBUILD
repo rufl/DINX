@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${ARANDU_SOURCE_URL:?missing ARANDU_SOURCE_URL}"
 : "${ARANDU_SOURCE_SHA256:?missing ARANDU_SOURCE_SHA256}"
 pkgver="${ARANDU_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc="Llama.cpp launcher with integrated Hugging Face"
 arch=('x86_64')
 url='https://github.com/fredconex/Arandu'
@@ -20,6 +20,13 @@ sha256sums=("${ARANDU_SOURCE_SHA256}")
 
 build() {
   cd "$srcdir/Arandu-arandu-v${pkgver}/backend"
+  if ! grep -q '^nix ' Cargo.toml; then
+    cat >> Cargo.toml <<'CARGO_EOF'
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.29", features = ["signal"] }
+CARGO_EOF
+  fi
   cargo build --release
 }
 

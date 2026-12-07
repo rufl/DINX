@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Tessel (DINX)
+Comment=All-in-one Zig Wayland compositor and desktop shell
+Exec=dbus-run-session /usr/local/libexec/dinx-tessel-session
+TryExec=/usr/local/libexec/dinx-tessel-session
+Type=Application
+DesktopNames=tessel

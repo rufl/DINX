@@ -146,7 +146,7 @@ fn matchLocale(raw: []const u8) ?UiStrings {
 
 var g_allocator: std.mem.Allocator = undefined;
 var g_socket_path: []const u8 = "";
-var g_fallback_cmd: []const u8 = "/usr/local/libexec/dinx-rediwm-session";
+var g_fallback_cmd: []const u8 = "/usr/local/libexec/dinx-tessel-session";
 var g_sessions: [max_sessions]SessionEntry = undefined;
 var g_session_count: usize = 0;
 
@@ -427,7 +427,7 @@ fn loadSessions(io: std.Io) void {
 }
 
 fn isPrimarySession(s: SessionEntry) bool {
-    return std.mem.indexOf(u8, s.exec, "dinx-rediwm-session") != null or
+    return std.mem.indexOf(u8, s.exec, "dinx-tessel-session") != null or
         std.mem.indexOf(u8, s.name, "RediWM") != null;
 }
 

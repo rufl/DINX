@@ -394,20 +394,6 @@
       "bump_pkgrel_path": "distro/packages/pi/PKGBUILD"
     },
     {
-      "name": "rediwm",
-      "provider": "github",
-      "repository": "oxydizer/rediwm",
-      "source_file": "distro/packages/rediwm/source.env",
-      "version_key": "REDIWM_VERSION",
-      "package_version_key": "REDIWM_VERSION",
-      "source_url_key": "REDIWM_SOURCE_URL",
-      "checksum_key": "REDIWM_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/rufl/rediwm/releases/download/{tag}/rediwm-arch-x86_64.tar.gz",
-      "bump_pkgrel_path": "distro/packages/rediwm/PKGBUILD"
-    },
-    {
       "name": "venturi",
       "provider": "github",
       "repository": "VenturiVideo/Venturi",

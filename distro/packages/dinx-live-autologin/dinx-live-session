@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 
-shell=rediwm
+shell=tessel
 [ "$#" -le 1 ] || {
   printf '%s\n' 'usage: dinx-live-session' >&2
   exit 64
@@ -10,4 +10,4 @@ shell=rediwm
 export DINX_LIVE_SESSION=1
 export DINX_SHELL=$shell
 export XDG_RUNTIME_DIR=/run/dinx-session
-exec dbus-run-session /usr/local/libexec/dinx-rediwm-session
+exec dbus-run-session /usr/local/libexec/dinx-tessel-session

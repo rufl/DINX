@@ -34,7 +34,7 @@ rootfs:
     - river
     - kwm
     - kwim
-    - rediwm
+    - tessel-desktop
     - dinx-first-run
     - greetd-agreety
     - e2fsprogs

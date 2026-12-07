@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=RediWM (DINX)
+Name=Tessel (DINX)
 Comment=All-in-one Zig Wayland compositor and desktop shell
 Exec=/usr/local/libexec/dinx-live-session
 TryExec=/usr/local/libexec/dinx-live-session
 Type=Application
-DesktopNames=rediwm
+DesktopNames=tessel

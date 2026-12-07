@@ -4,8 +4,8 @@
 set -eu
 
 state_home=${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}
-mkdir -p "$state_home/rediwm"
-exec >>"$state_home/rediwm/session.log" 2>&1
+mkdir -p "$state_home/tessel-session-launch"
+exec >>"$state_home/tessel-session-launch/session.log" 2>&1
 
 export PATH="/usr/local/bin:$PATH"
 locale_charmap=$(locale charmap 2>/dev/null || true)
@@ -16,8 +16,8 @@ case "$locale_charmap" in
     export LC_CTYPE=C.UTF-8
     ;;
 esac
-export XDG_CURRENT_DESKTOP=rediwm
-export XDG_SESSION_DESKTOP=rediwm
+export XDG_CURRENT_DESKTOP=tessel-session-launch
+export XDG_SESSION_DESKTOP=tessel-session-launch
 export XDG_SESSION_TYPE=wayland
 export TERMINAL="${TERMINAL:-qhostty}"
 export EDITOR="${EDITOR:-dintor}"
@@ -90,9 +90,9 @@ if command -v xdg-user-dirs-update >/dev/null 2>&1; then
 fi
 
 config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
-if [ -n "${HOME:-}" ] && [ ! -e "$config_home/rediwm/config.toml" ] \
-  && [ -r /etc/skel/.config/rediwm/config.toml ]; then
-  install -Dm644 /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"
+if [ -n "${HOME:-}" ] && [ ! -e "$config_home/tessel-session-launch/config.toml" ] \
+  && [ -r /etc/skel/.config/tessel-session-launch/config.toml ]; then
+  install -Dm644 /etc/skel/.config/tessel-session-launch/config.toml "$config_home/tessel-session-launch/config.toml"
 fi
 
 is_vm=false
@@ -110,9 +110,9 @@ fi
 if [ "$is_vm" = false ] && [ -r /proc/cpuinfo ] && grep -qw hypervisor /proc/cpuinfo 2>/dev/null; then
   is_vm=true
 fi
-if [ "$is_vm" = true ] && [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] \
-  && ! grep -q '^\[animations\]' "$config_home/rediwm/config.toml" 2>/dev/null; then
-  printf '\n[animations]\nspeed = 0.5\n' >> "$config_home/rediwm/config.toml"
+if [ "$is_vm" = true ] && [ -n "${HOME:-}" ] && [ -w "$config_home/tessel-session-launch/config.toml" ] \
+  && ! grep -q '^\[animations\]' "$config_home/tessel-session-launch/config.toml" 2>/dev/null; then
+  printf '\n[animations]\nspeed = 0.5\n' >> "$config_home/tessel-session-launch/config.toml"
 fi
 if [ -n "${HOME:-}" ] && [ ! -e "$config_home/qt6ct/qt6ct.conf" ] \
   && [ -r /etc/skel/.config/qt6ct/qt6ct.conf ]; then
@@ -219,4 +219,4 @@ fi
   fi
 ) &
 
-exec /usr/local/bin/rediwm
+exec /usr/local/bin/tessel-session-launch

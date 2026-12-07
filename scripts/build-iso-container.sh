@@ -460,6 +460,7 @@ trap finish EXIT
                 "$package_repo"/kwim-*.pkg.tar.zst
               build_package ibis-office
               build_package beemodel
+              build_package arandu
               build_package rapidraw
               build_package oxybrush
               build_package vengi-voxedit

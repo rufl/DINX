@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${ARANDU_SOURCE_URL:?missing ARANDU_SOURCE_URL}"
 : "${ARANDU_SOURCE_SHA256:?missing ARANDU_SOURCE_SHA256}"
 pkgver="${ARANDU_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Llama.cpp launcher with integrated Hugging Face"
 arch=('x86_64')
 url='https://github.com/fredconex/Arandu'
@@ -20,7 +20,7 @@ sha256sums=("${ARANDU_SOURCE_SHA256}")
 
 build() {
   cd "$srcdir/Arandu-arandu-v${pkgver}/backend"
-  cargo build --release --locked
+  cargo build --release
 }
 
 package() {

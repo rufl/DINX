@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${ARANDU_SOURCE_URL:?missing ARANDU_SOURCE_URL}"
 : "${ARANDU_SOURCE_SHA256:?missing ARANDU_SOURCE_SHA256}"
 pkgver="${ARANDU_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc="Llama.cpp launcher with integrated Hugging Face"
 arch=('x86_64')
 url='https://github.com/fredconex/Arandu'
@@ -27,6 +27,12 @@ build() {
 nix = { version = "0.29", features = ["signal"] }
 CARGO_EOF
   fi
+  # reqwest 0.13 defaults to rustls/aws-lc-rs, whose aws-lc-sys 0.47 native
+  # symbols (aws_lc_0_47_0_*) fail to link in the artools container. Use the
+  # system OpenSSL provider instead; keep the remaining upstream defaults.
+  sed -i -E 's|^reqwest = .*|reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream", "native-tls", "charset", "http2", "system-proxy"] }|' Cargo.toml
+  grep -Fq '"native-tls"' Cargo.toml \
+    || { printf 'PKGBUILD: failed to switch reqwest to native-tls\n' >&2; return 1; }
   cargo build --release
 }
 

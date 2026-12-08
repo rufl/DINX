@@ -39,9 +39,8 @@ gtk4_settings="$overlay/etc/skel/.config/gtk-4.0/settings.ini"
 system_gtk3="$overlay/etc/xdg/gtk-3.0/settings.ini"
 system_gtk4="$overlay/etc/xdg/gtk-4.0/settings.ini"
 dconf_dark="$overlay/etc/dconf/db/local.d/99-dinx-dark"
-session_wrapper="$overlay/usr/local/libexec/dinx-river-session"
+session_wrapper="$overlay/usr/local/libexec/dinx-tessel-session"
 theme_sync="$overlay/usr/local/libexec/dinx-sync-session-theme"
-kwm_config="$overlay/etc/xdg/kwm/config.zon"
 gtk_themes_pkgbuild="$repo_root/distro/packages/dinx-gtk-themes/PKGBUILD"
 patchy_launcher="$repo_root/distro/packages/patchy/patchy"
 patchy_force_darkest="$repo_root/distro/packages/patchy/patchy-force-darkest"
@@ -245,16 +244,16 @@ fi
 # --- fixed dark session defaults ----------------------------------------------
 grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$profile_shell" || fail 'DINX color scheme environment contract is missing'
 grep -Fqx 'export DINTOR_THEME=prefer-dark' "$profile_shell" || fail 'DINX editor dark scheme contract is missing'
-grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$session_wrapper" || fail 'River session does not export the DINX dark scheme'
-grep -Fqx 'export DINTOR_THEME=prefer-dark' "$session_wrapper" || fail 'River session does not export the dark editor scheme'
+grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$session_wrapper" || fail 'Tessel session does not export the DINX dark scheme'
+grep -Fq 'export DINTOR_THEME="${DINTOR_THEME:-prefer-dark}"' "$session_wrapper" || fail 'Tessel session does not default the dark editor scheme'
 if grep -Eq 'ADW_COLOR_SCHEME_FORCE_DARK|GTK_THEME=' "$session_wrapper" "$profile_shell"; then
   fail 'session defaults override the selected GTK theme or libadwaita color scheme'
 fi
-grep -Fqx 'export QT_QPA_PLATFORMTHEME=qt6ct' "$session_wrapper" || fail 'River session does not force Qt6ct for GUI apps'
-grep -Fq 'qt6ct/qt6ct.conf' "$session_wrapper" || fail 'River session does not seed the Qt6ct config for existing users'
-grep -Fq 'qt6ct/colors/DINX.conf' "$session_wrapper" || fail 'River session does not seed the DINX Qt palette for existing users'
+grep -Fqx 'export QT_QPA_PLATFORMTHEME=qt6ct' "$session_wrapper" || fail 'Tessel session does not force Qt6ct for GUI apps'
+grep -Fq 'qt6ct/qt6ct.conf' "$session_wrapper" || fail 'Tessel session does not seed the Qt6ct config for existing users'
+grep -Fq 'qt6ct/colors/DINX.conf' "$session_wrapper" || fail 'Tessel session does not seed the DINX Qt palette for existing users'
 grep -Fq 'dinx-qt6ct-palette-seed' "$session_wrapper" \
-  || fail 'River session does not safely migrate the stock Qt6ct palette'
+  || fail 'Tessel session does not safely migrate the stock Qt6ct palette'
 [[ -x "$qt_palette_seed" ]] || fail 'Qt6ct palette seed helper is not executable'
 sh -n "$qt_palette_seed" || fail 'Qt6ct palette seed helper has invalid shell syntax'
 grep -Fq 'if [ -L "$target" ]; then' "$qt_palette_seed" \
@@ -262,7 +261,7 @@ grep -Fq 'if [ -L "$target" ]; then' "$qt_palette_seed" \
 grep -Fq 'install -Dm644 "$seed" "$target"' "$qt_palette_seed" \
   || fail 'Qt6ct palette seed helper does not install the DINX palette'
 if grep -Fq 'preferences.json' "$session_wrapper"; then
-  fail 'River session still reads a saved shell theme selection'
+  fail 'Tessel session still reads a saved shell theme selection'
 fi
 grep -Fq 'color_scheme_path=~/.config/qt6ct/colors/DINX.conf' "$qt" || fail 'Qt6ct does not consume DINX colors'
 grep -Fq 'custom_palette=true' "$qt" || fail 'Qt6ct does not enable the DINX custom palette'
@@ -452,8 +451,6 @@ done
 if rg -n 'GTK_THEME=DINX|DINX:dark' "$overlay/usr/local" "$repo_root/distro/packages/patchy" >/dev/null; then
   fail 'a launcher still forces the removed DINX GTK theme'
 fi
-grep -Fq '    .width = 0,' "$kwm_config" \
-  || fail 'KWM compositor border must be disabled for rounded GTK client borders'
 grep -Fq "background: ${dark_token[mSurface]}" "$calamares" || fail 'Calamares surface does not use DINX background'
 grep -Fq "background: ${dark_token[mSurfaceVariant]}" "$calamares" || fail 'Calamares control surface does not use DINX panel'
 grep -Fq "background: ${dark_token[mHover]}" "$calamares" || fail 'Calamares hover state does not use DINX hover'
@@ -490,4 +487,4 @@ grep -Fq "background: ${dark_token[mSurface]}" "$dinxpanel_source" || fail 'DINX
 grep -Fq "color: ${dark_token[mOnSurface]}" "$dinxpanel_source" || fail 'DINXPanel output text does not use DINX foreground'
 grep -Fq "background-color: ${dark_token[mPrimary]}" "$dinxpanel_source" || fail 'DINXPanel action does not use DINX primary'
 grep -Fq "color: ${dark_token[mOnPrimary]}" "$dinxpanel_source" || fail 'DINXPanel action text does not use DINX on-primary'
-printf 'dinx_theme_contract session=river appearance_selectable=true orchis_dark_default=true palette=true gtk_package=true qt=true qt_palette=true qt_session_seed=true dconf_scheme=true theme_sync_input=appearance.json theme_families=Skeuos+Orchis+Fluent+Jasper patchy_darkest=true swayimg=true haruna_dark=true no_pearl=true grub=true calamares=true branding=true wordmark_d_geometry=true ascii_logo=true boot_mark=true\n'
+printf 'dinx_theme_contract session=tessel appearance_selectable=true orchis_dark_default=true palette=true gtk_package=true qt=true qt_palette=true qt_session_seed=true dconf_scheme=true theme_sync_input=appearance.json theme_families=Skeuos+Orchis+Fluent+Jasper patchy_darkest=true swayimg=true haruna_dark=true no_pearl=true grub=true calamares=true branding=true wordmark_d_geometry=true ascii_logo=true boot_mark=true\n'

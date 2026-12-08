@@ -114,6 +114,31 @@ if [ "$is_vm" = true ] && [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config
   && ! grep -q '^\[animations\]' "$config_home/rediwm/config.toml" 2>/dev/null; then
   printf '\n[animations]\nspeed = 0.5\n' >> "$config_home/rediwm/config.toml"
 fi
+if [ "$graphics_profile" = legacy-gl ] && [ -n "${HOME:-}" ] \
+  && [ -w "$config_home/rediwm/config.toml" ] \
+  && ! grep -q 'DINX legacy-GL performance' "$config_home/rediwm/config.toml" 2>/dev/null \
+  && ! grep -q '^desktop_mode' "$config_home/rediwm/config.toml" 2>/dev/null; then
+  # Pre-GCN radeon (e.g. E-350/HD 6310): the canvas/panorama camera, spring
+  # animations, glass backdrop blur and night-light gamma commits are
+  # unaffordable on r600 and starve the legacy page-flip queue. Remove this
+  # block from config.toml to restore stock behaviour.
+  printf '%s\n' \
+    '' \
+    '# DINX legacy-GL performance defaults. Delete this block to restore.' \
+    '[compositor]' \
+    'desktop_mode = "classic"' \
+    'renderer = "gles2"' \
+    'mini_map_enabled = false' \
+    'inactive_dim = false' \
+    'drag_feedback = false' \
+    '[animations]' \
+    'enabled = false' \
+    '[night_light]' \
+    'enabled = false' \
+    '[theme]' \
+    'glass = "rgba(15,19,38,1)"' \
+    >>"$config_home/rediwm/config.toml"
+fi
 if [ -n "${HOME:-}" ] && [ ! -e "$config_home/qt6ct/qt6ct.conf" ] \
   && [ -r /etc/skel/.config/qt6ct/qt6ct.conf ]; then
   install -Dm644 /etc/skel/.config/qt6ct/qt6ct.conf "$config_home/qt6ct/qt6ct.conf"

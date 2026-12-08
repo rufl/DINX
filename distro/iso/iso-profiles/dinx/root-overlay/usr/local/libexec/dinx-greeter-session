@@ -17,8 +17,8 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-export XDG_CURRENT_DESKTOP=river
-export XDG_SESSION_DESKTOP=river
+export XDG_CURRENT_DESKTOP=tessel-session-launch
+export XDG_SESSION_DESKTOP=tessel-session-launch
 export XDG_SESSION_TYPE=wayland
 export QT_QPA_PLATFORM=wayland
 export QT_QPA_PLATFORMTHEME=qt6ct
@@ -55,9 +55,6 @@ export XDG_CONFIG_HOME="$greeter_home/config"
 export XDG_CACHE_HOME="$greeter_home/cache"
 export XDG_STATE_HOME="$greeter_home/state"
 
-if [ -r /etc/xdg/kwm/config.zon ]; then
-  install -Dm644 /etc/xdg/kwm/config.zon "$XDG_CONFIG_HOME/kwm/config.zon"
-fi
 if [ -r /etc/skel/.config/qt6ct/qt6ct.conf ]; then
   install -Dm644 /etc/skel/.config/qt6ct/qt6ct.conf "$XDG_CONFIG_HOME/qt6ct/qt6ct.conf"
 fi
@@ -67,4 +64,7 @@ if [ -x /usr/local/libexec/dinx-qt6ct-palette-seed ]; then
     /etc/skel/.config/qt6ct/colors/DINX.conf || true
 fi
 
-exec river -c /usr/local/libexec/dinx-greeter-init
+mkdir -p "$XDG_CONFIG_HOME/tessel-wc"
+printf '%s\n' '#!/bin/sh' 'exec /usr/local/libexec/dinx-greeter-init' >"$XDG_CONFIG_HOME/tessel-wc/autostart"
+chmod +x "$XDG_CONFIG_HOME/tessel-wc/autostart"
+exec tessel-wc

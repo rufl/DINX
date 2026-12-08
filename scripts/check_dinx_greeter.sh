@@ -38,12 +38,12 @@ grep -Fq 'start_session' "$pkg/src/greetd_ipc.zig" || fail 'greetd start_session
 grep -Fq 'GREETD_SOCK' "$pkg/src/main.zig" || fail 'GREETD_SOCK binding is missing'
 grep -Fq '/usr/share/wayland-sessions' "$pkg/src/main.zig" || fail 'session discovery is missing'
 grep -Fq 'LayerOverlay' "$pkg/src/main.zig" || fail 'LayerShell overlay placement is missing'
-grep -Fq 'exec river -c /usr/local/libexec/dinx-greeter-init' "$session_wrapper" || fail 'greeter session does not launch River'
+grep -Fq 'exec tessel-wc' "$session_wrapper" || fail 'greeter session does not launch tessel-wc'
 grep -Fq '/usr/bin/dinx-greeter' "$init_wrapper" || fail 'greeter init does not launch dinx-greeter'
 grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session"' "$root_greetd" || fail 'installed greetd config does not run dinx-greeter-session'
 grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' "$live_greetd" || fail 'live greetd fallback does not run dinx-greeter-session'
 grep -Fqx '    - dinx-greeter' "$profile" || fail 'dinx-greeter is missing from profile.yaml'
-jq -e '.groups.foundation.packages | index("dinx-greeter") != null' "$groups" >/dev/null || fail 'dinx-greeter is missing from foundation feature group'
+jq -e '.groups.desktop.packages | index("dinx-greeter") != null' "$groups" >/dev/null || fail 'dinx-greeter is missing from desktop feature group'
 grep -Fq 'build_package dinx-greeter' "$builder" || fail 'ISO builder does not build dinx-greeter'
 
 if command -v zig >/dev/null 2>&1; then

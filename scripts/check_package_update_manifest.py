@@ -15,6 +15,8 @@ MANIFEST = ROOT / ".github/package-updates.json"
 # version bumps would orphan those changes, so it is bumped deliberately.
 # WIZP lean is pinned to a reviewed source commit because its Electrobun/CEF
 # ABI must remain aligned with the EuroOffice runtime.
+# Tessel-desktop is pinned to a reviewed upstream commit (tagless 0.1.0.f5aa02c);
+# automated release bumps do not apply, so it is bumped deliberately.
 MANUAL_SOURCE_PINS = {
     "blender",
     "deetty",
@@ -25,6 +27,7 @@ MANUAL_SOURCE_PINS = {
     "qhostty",
     "unityhub",
     "wizp-lean",
+    "tessel-desktop",
 }
 
 

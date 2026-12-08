@@ -20,7 +20,7 @@ builder="$root/scripts/build-iso-container.sh"
 
 fail() { printf 'river_session_contract: FAIL: %s\n' "$1" >&2; exit 1; }
 if ! grep -Fqx '    - redbean' "$profile"; then
-  printf 'river_session_contract disabled=true primary=rediwm\n'
+  printf 'river_session_contract disabled=true primary=tessel-desktop\n'
   exit 0
 fi
 for package in river kwm kwim redbean quickshell pcmanfm-qt pori tuxmanager; do

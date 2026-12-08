@@ -1,5 +1,0 @@
-# SPDX-FileCopyrightText: 2026 DINX Contributors
-# SPDX-License-Identifier: Apache-2.0
-
-[theme]
-start_button_icon = "/usr/share/dinx/branding/dinx-ray-mark.svg"

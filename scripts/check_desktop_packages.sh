@@ -45,7 +45,7 @@ grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher do
 for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt rufin gparted mydia dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in octopi pacman-contrib libdecor rediwm; do
+for package in octopi pacman-contrib libdecor tessel-desktop; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -121,7 +121,7 @@ done
 if grep -Fqx '    - eurooffice' "$profile"; then
   grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
 fi
-grep -Fqx 'inode/directory=rediwm-files.desktop;' "$mimeapps" || fail 'RediWM Files is not the default directory handler'
+grep -Fqx 'inode/directory=org.tessel.Files.desktop;' "$mimeapps" || fail 'Tessel Files is not the default directory handler'
 if grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps"; then
   fail 'retired GTK PCManFM remains the default directory handler'
 fi
@@ -363,6 +363,6 @@ grep -Fq 'theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not persist the dark Office theme'
 grep -Fq -- '--theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not pass the dark theme to DesktopEditors'
-printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=rediwm-files.desktop retired_appimage=false\n'
+printf 'desktop_packages_contract tessel=true blender=true octopi=true pacman-contrib=true directory_handler=org.tessel.Files.desktop retired_appimage=false\n'
 
 

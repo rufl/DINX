@@ -314,9 +314,7 @@ trap finish EXIT
                 if [[ "$package_name" == cyan-skillfish-governor-smu ]]; then
                   extra_env+=(CARGO_BUILD_JOBS=1)
                 fi
-                if [[ "$package_name" == kwm || "$package_name" == kwim ]]; then
-                  extra_env+=("ZIG=$zig016_root/zig")
-                elif [[ "$package_name" == qhostty ]]; then
+                if [[ "$package_name" == qhostty ]]; then
                   extra_env+=("ZIG=$zig016_root/zig")
                 elif [[ "$package_name" == pori || "$package_name" == dintor ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
@@ -453,11 +451,6 @@ trap finish EXIT
               fi
               scripts/smoke_calamares_startup.sh
               pacman_sync_install qt6ct qt6-wayland layer-shell-qt
-              build_package kwm
-              build_package kwim
-              pacman_install_local \
-                "$package_repo"/kwm-*.pkg.tar.zst \
-                "$package_repo"/kwim-*.pkg.tar.zst
               build_package ibis-office
               build_package beemodel
               build_package rapidraw
@@ -547,7 +540,7 @@ trap finish EXIT
               build_package phinger-cursors
               build_package paseo
               build_package pi
-              build_package rediwm
+              build_package tessel-desktop
               build_package venturi
               build_package paint-software
               build_package pixelorama

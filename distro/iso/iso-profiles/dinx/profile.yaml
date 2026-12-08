@@ -31,9 +31,6 @@ rootfs:
     - dinx-keyring
     - dinx-plymouth-theme
     - tuxmanager
-    - river
-    - kwm
-    - kwim
     - tessel-desktop
     - dinx-first-run
     - greetd-agreety

@@ -1,5 +1,5 @@
 [Default Applications]
-inode/directory=rediwm-files.desktop;
+inode/directory=org.tessel.Files.desktop;
 text/html=firefox.desktop;
 application/xhtml+xml=firefox.desktop;
 x-scheme-handler/http=firefox.desktop;

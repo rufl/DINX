@@ -16,7 +16,7 @@ live_overlay="$root/distro/iso/iso-profiles/dinx/live-overlay"
 root_greetd_service="$root_overlay/etc/dinit.d/greetd"
 live_greetd="$live_overlay/etc/dinit.d/greetd"
 live_greetd_config="$live_overlay/etc/greetd/config.toml"
-live_rediwm="$live_overlay/usr/share/wayland-sessions/dinx-rediwm.desktop"
+live_tessel="$live_overlay/usr/share/wayland-sessions/dinx-tessel.desktop"
 live_policy="$live_overlay/etc/polkit-1/rules.d/00-dinx-live-passwordless.rules"
 root_policy="$root_overlay/etc/polkit-1/rules.d/00-dinx-live-passwordless.rules"
 service="$package_dir/dinx-live-autologin.service"
@@ -29,7 +29,7 @@ fail() {
 }
 
 for path in "$profile" "$root_greetd" "$users_conf" "$wrapper" "$session_launcher" "$service" "$root_ro" "$root_rw" "$pkgbuild" "$workflow" \
-  "$live_overlay/etc/default/grub" "$live_overlay/etc/hostname" "$live_policy" "$live_greetd" "$live_greetd_config" "$live_rediwm" \
+  "$live_overlay/etc/default/grub" "$live_overlay/etc/hostname" "$live_policy" "$live_greetd" "$live_greetd_config" "$live_tessel" \
   "$live_overlay/etc/dinit.d/seatd" \
   "$root_greetd_service"; do
   [[ -r "$path" ]] || fail "missing $path"
@@ -93,8 +93,8 @@ grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/li
   || fail 'live greetd logout does not return to dinx-greeter'
 [[ ! -e "$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop" ]] \
   || fail 'retired live Morghulis session entry remains'
-grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' "$live_rediwm" \
-  || fail 'live RediWM session entry is incorrect'
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' "$live_tessel" \
+  || fail 'live Tessel session entry is incorrect'
 grep -Fqx 'type             = process' "$live_greetd" \
   || fail 'live greetd service is not a process service'
 grep -Fqx 'command          = /usr/bin/greetd' "$live_greetd" \
@@ -139,8 +139,8 @@ grep -Fq 'before = login.target' "$service" || fail 'live autologin service does
 
 grep -Fq 'DINX_LIVE_SESSION=1' "$session_launcher" \
   || fail 'live session launcher does not mark the session as live'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-rediwm-session' "$session_launcher" \
-  || fail 'live session launcher does not start the RediWM session under a session bus'
+grep -Fq 'dbus-run-session /usr/local/libexec/dinx-tessel-session' "$session_launcher" \
+  || fail 'live session launcher does not start the Tessel session under a session bus'
 grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' "$session_launcher" \
   || fail 'live session launcher does not select the private runtime dir'
 grep -Fqx 'type = process' "$live_overlay/etc/dinit.d/seatd" \

@@ -60,6 +60,23 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - tessel-desktop' "$profile"; then
+  tessel_session="$overlay/usr/local/libexec/dinx-tessel-session"
+  tessel_entry="$session_dir/dinx-tessel.desktop"
+  live_tessel_entry="$live_overlay/usr/share/wayland-sessions/dinx-tessel.desktop"
+  for path in "$profile" "$greetd_config" "$tmpfiles" "$tessel_session" "$tessel_entry" "$live_tessel_entry" \
+    "$desktop_approval" "$palette_seed" "$desktop_installer" "$theme_sync" "$theme_set" "$installer" "$directory_defaults" \
+    "$shell_profile" "$fish_config" "$useradd_defaults" "$users_conf" "$graphics_helper" "$graphics_environment" \
+    "$gtk3_system" "$gtk3_skel" "$gtk4_system" "$gtk4_skel" "$qemu_session_checker" "$iso_smoke" "$install_smoke"; do
+    [[ -r "$path" ]] || fail "missing $path"
+  done
+  sh -n "$tessel_session" "$theme_sync" "$theme_set" "$installer" "$desktop_approval" || fail 'Tessel session helper has invalid shell syntax'
+  grep -Fqx 'Exec=dbus-run-session /usr/local/libexec/dinx-tessel-session' "$tessel_entry" || fail 'Tessel session Exec is incorrect'
+  grep -Fqx 'inode/directory=org.tessel.Files.desktop;' "$directory_defaults" || fail 'Tessel Files is not the default directory handler'
+  printf 'dinx_session_contract session=tessel=true greeter=dinx-greeter=true autologin=false x11=false uwsm=false\n'
+  exit 0
+fi
+
 if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - rediwm' "$profile"; then
   rediwm_session="$overlay/usr/local/libexec/dinx-rediwm-session"
   rediwm_entry="$session_dir/dinx-rediwm.desktop"

@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${TESSEL_DESKTOP_SOURCE_URL:?missing TESSEL_DESKTOP_SOURCE_URL}"
 : "${TESSEL_DESKTOP_SOURCE_SHA256:?missing TESSEL_DESKTOP_SOURCE_SHA256}"
 pkgver="${TESSEL_DESKTOP_VERSION}"
-pkgrel=5
+pkgrel=6
 pkgdesc="Wayland desktop environment written in Rust using labwc/tessel-wc"
 arch=('x86_64')
 url='https://github.com/GloriousEggroll/tessel-desktop'
@@ -22,6 +22,8 @@ depends=(
   'gtk4-layer-shell'
   'gtksourceview5'
   'libinih'
+  'libdisplay-info'
+  'libliftoff'
   'lcms2'
   'libdrm'
   'libinput'
@@ -57,6 +59,19 @@ package() {
   cd "$srcdir/tessel-desktop-${TESSEL_DESKTOP_COMMIT}"
   DESTDIR="$pkgdir" meson install -C build-wc
   DESTDIR="$pkgdir" meson install -C build-portal
+  # build-wc statically links its wlroots fallback subproject, but meson
+  # install still drops the subprojects' headers/libs/.pc files into /usr,
+  # colliding with the system wlroots0.20/libdisplay-info/libliftoff
+  # packages in the ISO rootfs transaction. Keep only tessel's payload.
+  rm -rf "$pkgdir/usr/include/wlroots-0.20" \
+    "$pkgdir/usr/include/libdisplay-info" \
+    "$pkgdir/usr/include/libliftoff.h" \
+    "$pkgdir/usr/lib/libdisplay-info.so"* \
+    "$pkgdir/usr/lib/libliftoff.so"* \
+    "$pkgdir/usr/lib/pkgconfig/libdisplay-info.pc" \
+    "$pkgdir/usr/lib/pkgconfig/libliftoff.pc" \
+    "$pkgdir/usr/lib/pkgconfig/wlroots-0.20.pc" \
+    "$pkgdir/usr/bin/di-edid-decode"
   install -dm755 "$pkgdir/usr/bin"
   find "${CARGO_TARGET_DIR:-target}/release" -maxdepth 1 -type f -executable -name 'tessel-*' -exec install -Dm755 {} "$pkgdir/usr/bin/" \;
 }

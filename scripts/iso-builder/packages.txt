@@ -43,6 +43,7 @@ gtk4-layer-shell
 hunspell
 jq
 gtksourceview4
+gtksourceview5
 vte3
 ghostty
 zig

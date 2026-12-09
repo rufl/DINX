@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${TESSEL_DESKTOP_SOURCE_URL:?missing TESSEL_DESKTOP_SOURCE_URL}"
 : "${TESSEL_DESKTOP_SOURCE_SHA256:?missing TESSEL_DESKTOP_SOURCE_SHA256}"
 pkgver="${TESSEL_DESKTOP_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc="Wayland desktop environment written in Rust using labwc/tessel-wc"
 arch=('x86_64')
 url='https://github.com/GloriousEggroll/tessel-desktop'
@@ -58,5 +58,5 @@ package() {
   DESTDIR="$pkgdir" meson install -C build-wc
   DESTDIR="$pkgdir" meson install -C build-portal
   install -dm755 "$pkgdir/usr/bin"
-  find target/release -maxdepth 1 -type f -executable -name 'tessel-*' -exec install -Dm755 {} "$pkgdir/usr/bin/" \;
+  find "${CARGO_TARGET_DIR:-target}/release" -maxdepth 1 -type f -executable -name 'tessel-*' -exec install -Dm755 {} "$pkgdir/usr/bin/" \;
 }

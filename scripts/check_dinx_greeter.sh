@@ -39,8 +39,12 @@ grep -Fqx '    - rediwm-dm' <<<"$live_services" || fail 'live session profile do
 # Installed rediwm-dm launches the built-in RediWM greeter on VT7.
 grep -Fqx 'vt = 7' "$root_dm_config" || fail 'installed rediwm-dm does not use VT7'
 grep -Fqx 'greeter_user = rediwm-greeter' "$root_dm_config" || fail 'installed rediwm-dm greeter user is not greeter'
-grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$root_dm_config" \
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' "$root_dm_config" \
   || fail 'installed rediwm-dm does not launch the RediWM greeter'
+grep -Fqx 'export WLR_RENDERER_ALLOW_SOFTWARE=1' "$overlay/usr/local/libexec/rediwm-greeter-launch" \
+  || fail 'greeter launcher does not permit software rendering on VMs without hardware GL'
+grep -Fqx '  XDG_RUNTIME_DIR=/var/lib/rediwm-greeter/runtime' "$overlay/usr/local/libexec/rediwm-greeter-launch" \
+  || fail 'greeter launcher does not provision a runtime dir (no logind session for the greeter)'
 ! grep -Fq 'autologin_user' "$root_dm_config" || fail 'installed rediwm-dm enables autologin'
 grep -Fqx 'type             = process' "$root_dm_service" || fail 'installed rediwm-dm service is not a process service'
 grep -Fqx 'command          = /usr/local/bin/rediwm-dm' "$root_dm_service" || fail 'installed rediwm-dm service command is incorrect'
@@ -49,14 +53,14 @@ grep -Fqx 'depends-on       = login.target' "$root_dm_service" || fail 'installe
 # Live rediwm-dm autologins once, then returns to the greeter after logout.
 grep -Fqx 'autologin_user = dinx' "$live_dm_config" || fail 'live rediwm-dm does not autologin dinx'
 grep -Fqx 'autologin_session = dinx-rediwm' "$live_dm_config" || fail 'live rediwm-dm autologin session is not dinx-rediwm'
-grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$live_dm_config" \
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' "$live_dm_config" \
   || fail 'live rediwm-dm does not launch the RediWM greeter'
 grep -Fqx 'command          = /usr/local/bin/rediwm-dm' "$live_dm_service" || fail 'live rediwm-dm service command is incorrect'
-
 # PAM services are hardcoded in rediwm-dm (rediwm-greeter / rediwm-dm /
 # rediwm-dm-autologin); the greeter service admits only its own account.
 grep -Fq 'u      rediwm-greeter' "$sysusers" || fail 'sysusers does not provision the rediwm-greeter account'
 grep -Fq 'm      rediwm-greeter  seat' "$sysusers" || fail 'sysusers does not add rediwm-greeter to the seat group (seatd denies the greeter seat)'
+grep -Fq 'm      rediwm-greeter  video' "$sysusers" || fail 'sysusers does not add rediwm-greeter to the video group (EGL cannot open the DRM node)'
 grep -Fq 'user = rediwm-greeter' "$pam_greeter" || fail 'greeter PAM does not pin the greeter user'
 grep -Fq 'pam_permit.so' "$pam_greeter" || fail 'greeter PAM does not permit the greeter account'
 grep -Fq 'pam_deny.so' "$pam_greeter" || fail 'greeter PAM does not deny other accounts'

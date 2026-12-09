@@ -233,7 +233,7 @@ grep -Fq '"$package_name" == kwm || "$package_name" == kwim ]]; then' "$builder"
 grep -Fqx 'autologin_user = dinx' "$live_greetd_config" || fail 'live rediwm-dm does not autologin the live user'
 grep -Fqx 'autologin_session = dinx-rediwm' "$live_greetd_config" \
   || fail 'live rediwm-dm autologin does not select the DINX RediWM session'
-grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$live_greetd_config" \
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' "$live_greetd_config" \
   || fail 'live session logout does not return to the RediWM greeter'
 [[ ! -e "$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop" ]] \
   || fail 'retired live Morghulis session entry remains'
@@ -259,7 +259,7 @@ grep -Fq '    - render' "$users_conf" || fail 'Calamares users are missing rende
 
 # Installed rediwm-dm hands the seat to the built-in RediWM greeter.
 grep -Fqx 'vt = 7' "$greetd_config" || fail 'rediwm-dm does not use VT7'
-grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$greetd_config" \
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' "$greetd_config" \
   || fail 'rediwm-dm does not launch the RediWM greeter'
 grep -Fqx 'greeter_user = rediwm-greeter' "$greetd_config" \
   || fail 'rediwm-dm does not use the greeter account'

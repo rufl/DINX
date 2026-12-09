@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Launcher for the RediWM greeter (rediwm-dm greeter_command).
+#
+# The greeter compositor must also start on VMs without hardware GL
+# (QEMU std VGA/bochs), where wlroots refuses the software EGL device
+# unless told otherwise. WLR_RENDERER_ALLOW_SOFTWARE only permits the
+# software fallback; it never forces it on real hardware.
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+#
+# rediwm-dm spawns the greeter without a logind session, so no
+# XDG_RUNTIME_DIR is provisioned for it; the compositor then fails with
+# SocketCreateFailed. Fall back to a runtime dir inside the greeter home
+# (pre-created 0700 by tmpfiles.d) and let wlroots create its socket there.
+if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
+  XDG_RUNTIME_DIR=/var/lib/rediwm-greeter/runtime
+  export XDG_RUNTIME_DIR
+fi
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 0700 "$XDG_RUNTIME_DIR"
+exec /usr/local/bin/rediwm --greeter

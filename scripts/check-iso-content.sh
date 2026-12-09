@@ -153,7 +153,7 @@ grep -Fqx 'autologin_user = dinx' <<<"$live_dm_config" || fail 'live rediwm-dm d
 grep -Fqx 'autologin_session = dinx-rediwm' <<<"$live_dm_config" \
   || fail 'live rediwm-dm autologin does not select the DINX RediWM session'
 grep -Fqx 'greeter_user = rediwm-greeter' <<<"$live_dm_config" || fail 'live rediwm-dm does not use the greeter account'
-grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' <<<"$live_dm_config" \
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' <<<"$live_dm_config" \
   || fail 'live rediwm-dm does not launch the RediWM greeter after logout'
 live_rediwm=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
 grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$live_rediwm" \
@@ -242,6 +242,8 @@ required_paths=(
   etc/pam.d/rediwm-greeter
   usr/local/bin/rediwm-dm
   usr/local/bin/rediwm
+  usr/share/xkeyboard-config-2/rules/evdev
+  usr/local/libexec/rediwm-greeter-launch
   etc/dinit.d/dinx-plymouth-quit
   etc/dinit.d/boot.d/dinx-plymouth-quit
   etc/dinit.d/dinx-keyring-bootstrap
@@ -1026,7 +1028,7 @@ done
 root_dm_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/rediwm/dm.conf)
 grep -Fqx 'vt = 7' <<<"$root_dm_config" \
   || fail 'installed rediwm-dm does not use the dedicated VT, separate from tty1 getty'
-grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' <<<"$root_dm_config" \
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' <<<"$root_dm_config" \
   || fail 'installed rediwm-dm does not launch the RediWM greeter'
 grep -Fqx 'greeter_user = rediwm-greeter' <<<"$root_dm_config" \
   || fail 'installed rediwm-dm does not use the greeter account'
@@ -1582,7 +1584,7 @@ live_dm_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" e
 grep -Fqx 'autologin_user = dinx' <<<"$live_dm_config" || fail 'live rediwm-dm does not autologin the live user'
 grep -Fqx 'autologin_session = dinx-rediwm' <<<"$live_dm_config" \
   || fail 'live rediwm-dm autologin does not select the DINX RediWM session'
-grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' <<<"$live_dm_config" \
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' <<<"$live_dm_config" \
   || fail 'live rediwm-dm does not start the greeter after logout'
 entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
 grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$entry" \

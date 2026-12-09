@@ -46,6 +46,7 @@
         "xdg-desktop-portal",
         "xdg-desktop-portal-gtk",
         "xdg-desktop-portal-wlr",
+        "xkeyboard-config",
         "xorg-xwayland"
       ]
     },

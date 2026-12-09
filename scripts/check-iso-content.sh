@@ -155,9 +155,15 @@ grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' <<<"$live_greetd_con
 grep -Fq '[default_session]' <<<"$live_greetd_config" || fail 'live greetd has no post-logout greeter'
 grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
   || fail 'live logout does not return to dinx-greeter'
-live_rediwm=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
-grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$live_rediwm" \
-  || fail 'live RediWM session does not launch through the live wrapper'
+if profile_has_package tessel-desktop; then
+  live_tessel=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-tessel.desktop)
+  grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$live_tessel" \
+    || fail 'live Tessel session does not launch through the live wrapper'
+else
+  live_rediwm=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
+  grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$live_rediwm" \
+    || fail 'live RediWM session does not launch through the live wrapper'
+fi
 live_greetd_unit=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/greetd)
 grep -Fqx 'type             = process' <<<"$live_greetd_unit" || fail 'live dinit does not supervise greetd'
 grep -Fqx 'command          = /usr/bin/greetd' <<<"$live_greetd_unit" || fail 'live greetd service is not active'
@@ -181,8 +187,13 @@ live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs
   || fail 'live preparation must not be called from the River launcher'
 ! grep -Fq '/usr/local/libexec/dinx-plymouth-quit' <<<"$live_session_launcher" \
   || fail 'Plymouth handoff must not be called from the River launcher'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$live_session_launcher" \
-  || fail 'live session launcher does not start the RediWM session'
+if profile_has_package tessel-desktop; then
+  grep -Fq 'dbus-run-session /usr/local/libexec/dinx-tessel-session' <<<"$live_session_launcher" \
+    || fail 'live session launcher does not start the Tessel session'
+else
+  grep -Fq 'dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$live_session_launcher" \
+    || fail 'live session launcher does not start the RediWM session'
+fi
 root_greetd_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/greetd)
 grep -Eq '^command[[:space:]]*=[[:space:]]*/usr/bin/greetd$' <<<"$root_greetd_service" \
   || fail 'installed greetd service command is incorrect'
@@ -269,14 +280,9 @@ required_paths=(
   usr/local/bin/haruna
   usr/share/color-schemes/DINXDark.colors
   etc/dinit.d/bluetoothd
-  usr/bin/river
-  usr/bin/kwm
-  usr/bin/kwim
-  usr/local/bin/rediwm
   usr/bin/dinx-first-run
   usr/share/applications/dinx-first-run.desktop
   usr/local/libexec/dinx-desktop-first-run
-  etc/xdg/kwm/config.zon
   usr/local/libexec/dinx-qt6ct-palette-seed
   etc/profile.d/dinx.sh
   etc/default/useradd
@@ -299,12 +305,8 @@ required_paths=(
   usr/share/themes/adw-gtk3/gtk-3.0/gtk.css
   usr/share/themes/adw-gtk3/gtk-4.0/gtk.css
   usr/bin/xdg-user-dirs-update
-  usr/local/libexec/dinx-river-session
-  usr/local/libexec/dinx-redbean-session
-  usr/local/libexec/dinx-river-init
   usr/local/libexec/dinx-sync-session-theme
   usr/local/libexec/dinx-set-theme
-  usr/local/libexec/dinx-pcmanfm-desktop
   usr/local/libexec/dinx-graphics-profile
   usr/lib/dri/virtio_gpu_dri.so
   usr/lib/dri/vmwgfx_dri.so
@@ -388,8 +390,6 @@ required_paths=(
   etc/dconf/profile/user
   etc/dconf/db/local
   etc/dconf/db/local.d/99-dinx-dark
-  usr/share/wayland-sessions/dinx-rediwm.desktop
-  usr/local/libexec/dinx-rediwm-session
   usr/local/libexec/dinx-idle
   usr/local/libexec/dinx-lock
   usr/bin/dbus-send
@@ -473,6 +473,28 @@ if profile_has_package rufin; then
       || fail "missing ISO path (exact path required): $path"
   done
 fi
+if profile_has_package tessel-desktop; then
+  for path in usr/share/wayland-sessions/dinx-tessel.desktop usr/local/libexec/dinx-tessel-session; do
+    iso_manifest_contains_path "$path" <<<"$manifest" \
+      || fail "missing ISO path (exact path required): $path"
+  done
+else
+  for path in usr/share/wayland-sessions/dinx-rediwm.desktop usr/local/libexec/dinx-rediwm-session; do
+    iso_manifest_contains_path "$path" <<<"$manifest" \
+      || fail "missing ISO path (exact path required): $path"
+  done
+fi
+if profile_has_package tessel-desktop; then
+  for path in usr/bin/tessel; do
+    iso_manifest_contains_path "$path" <<<"$manifest" \
+      || fail "missing ISO path (exact path required): $path"
+  done
+else
+  for path in usr/bin/river usr/bin/kwm usr/bin/kwim usr/local/bin/rediwm etc/xdg/kwm/config.zon usr/local/libexec/dinx-river-session usr/local/libexec/dinx-redbean-session usr/local/libexec/dinx-river-init usr/local/libexec/dinx-pcmanfm-desktop; do
+    iso_manifest_contains_path "$path" <<<"$manifest" \
+      || fail "missing ISO path (exact path required): $path"
+  done
+fi
 for image_manifest in "$manifest" "$livefs_manifest"; do
   for shadow_wrapper in usr/local/bin/gparted usr/local/bin/firewall-config; do
     if iso_manifest_contains_path "$shadow_wrapper" <<<"$image_manifest"; then
@@ -501,9 +523,14 @@ grep -Eq '/var/lib/pacman/local/dinx-gtk-themes-[^/]*/' <<<"$manifest" \
   || fail 'DINX GTK themes package metadata is missing from the installed rootfs'
 iso_profile_roster="$script_dir/../distro/iso/iso-profiles/dinx/profile.yaml"
 [[ -r "$iso_profile_roster" ]] || fail 'DINX ISO profile roster is not readable'
-for roster_package in river kwm kwim rediwm tuxmanager dinx-first-run dinx-greeter greetd; do
+if profile_has_package tessel-desktop; then
+  tessel_roster_packages=(tessel-desktop tuxmanager dinx-first-run dinx-greeter greetd)
+else
+  tessel_roster_packages=(river kwm kwim rediwm tuxmanager dinx-first-run dinx-greeter greetd)
+fi
+for roster_package in "${tessel_roster_packages[@]}"; do
   grep -Eq "^[[:space:]]+- ${roster_package}([[:space:]]|$)" "$iso_profile_roster" \
-    || fail "the RediWM session roster entry is missing from the ISO profile: $roster_package"
+    || fail "the session roster entry is missing from the ISO profile: $roster_package"
 done
 for retired_roster_package in aqueous pearl dinx-pearl-themes matugen; do
   if grep -Eq "^[[:space:]]+- ${retired_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
@@ -527,7 +554,12 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in dintor octopi rediwm dinx-first-run tuxmanager; do
+if profile_has_package tessel-desktop; then
+  metadata_packages=(dintor octopi tessel-desktop dinx-first-run tuxmanager)
+else
+  metadata_packages=(dintor octopi rediwm dinx-first-run tuxmanager)
+fi
+for package in "${metadata_packages[@]}"; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -801,14 +833,25 @@ gaming_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" u
 grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-gaming' <<<"$gaming_session" || fail 'DINX gaming session command is incorrect'
 grep -Fq 'Hidden=true' <<<"$gaming_session" || fail 'DINX gaming session is not hidden'
 grep -Fq 'NoDisplay=true' <<<"$gaming_session" || fail 'DINX gaming session remains selectable'
-rediwm_session_entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
-grep -Fq 'Name=RediWM (DINX)' <<<"$rediwm_session_entry" || fail 'DINX RediWM session name is incorrect'
-grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session command is incorrect'
-grep -Fq 'TryExec=/usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session TryExec is missing'
-grep -Fq 'DesktopNames=rediwm' <<<"$rediwm_session_entry" || fail 'DINX RediWM session does not advertise its desktop name'
+if profile_has_package tessel-desktop; then
+  tessel_session_entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/wayland-sessions/dinx-tessel.desktop)
+  grep -Fq 'Name=Tessel (DINX)' <<<"$tessel_session_entry" || fail 'DINX Tessel session name is incorrect'
+  grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-tessel-session' <<<"$tessel_session_entry" || fail 'DINX Tessel session command is incorrect'
+  grep -Fq 'TryExec=/usr/local/libexec/dinx-tessel-session' <<<"$tessel_session_entry" || fail 'DINX Tessel session TryExec is missing'
+  grep -Fq 'DesktopNames=tessel' <<<"$tessel_session_entry" || fail 'DINX Tessel session does not advertise its desktop name'
+else
+  rediwm_session_entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
+  grep -Fq 'Name=RediWM (DINX)' <<<"$rediwm_session_entry" || fail 'DINX RediWM session name is incorrect'
+  grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session command is incorrect'
+  grep -Fq 'TryExec=/usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session TryExec is missing'
+  grep -Fq 'DesktopNames=rediwm' <<<"$rediwm_session_entry" || fail 'DINX RediWM session does not advertise its desktop name'
+fi
+session_supervisor=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-session-supervisor)
+river_session=
+river_init=
+if ! profile_has_package tessel-desktop; then
 river_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-session)
 river_init=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-init)
-session_supervisor=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-session-supervisor)
 grep -Fqx 'export XDG_CURRENT_DESKTOP=river' <<<"$river_session" \
   || fail 'DINX River session does not advertise the river desktop identity'
 grep -Fq 'export XDG_SESSION_DESKTOP=river' <<<"$river_session" \
@@ -831,6 +874,7 @@ grep -Fq 'export LIBSEAT_BACKEND=seatd' <<<"$river_session" \
   || fail 'DINX River session does not select the seatd libseat backend'
 grep -Fq 'export LIBSEAT_BACKEND=logind' <<<"$river_session" \
   || fail 'DINX River session does not fall back to elogind for libseat'
+fi
 graphics_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-profile)
 graphics_environment=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-environment.sh)
 grep -Fq 'export WLR_RENDERER=gles2' <<<"$graphics_environment" || fail 'DINX QEMU renderer policy is not set to GLES2'
@@ -865,6 +909,11 @@ while IFS= read -r session_path; do
       session_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${session_path#/}")
       grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$session_config" \
         || fail "RediWM session command is incorrect: $session_path"
+      ;;
+    /usr/share/wayland-sessions/dinx-tessel.desktop)
+      session_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${session_path#/}")
+      grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-tessel-session' <<<"$session_config" \
+        || fail "Tessel session command is incorrect: $session_path"
       ;;
     /usr/share/wayland-sessions/dinx-gaming.desktop) ;;
     *) fail "unsupported user session remains: $session_path" ;;
@@ -1136,6 +1185,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
   done
 done
 
+if ! profile_has_package tessel-desktop; then
 grep -Fq 'flock -n 9' <<<"$river_session" \
   || fail 'River session does not reject a duplicate compositor instance'
 grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' <<<"$river_session" \
@@ -1172,6 +1222,7 @@ $river_init
 $session_supervisor"; then
   fail 'River/KWM session contains a retired session or init integration'
 fi
+fi
 idle_wrapper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-idle)
 grep -Fq 'wlopm --off "*"' <<<"$idle_wrapper" || fail 'DINX live idle manager does not blank displays'
 grep -Fq 'wlopm --on "*"' <<<"$idle_wrapper" || fail 'DINX live idle manager does not wake displays'
@@ -1192,7 +1243,11 @@ users_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc
 grep -Fq 'shell: /bin/fish' <<<"$users_config" || fail 'Calamares user shell is not Fish'
 grep -Fq '    - render' <<<"$users_config" || fail 'Calamares users are missing DRM render-node access'
 mimeapps_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/mimeapps.list)
-grep -Fq 'inode/directory=rediwm-files.desktop;' <<<"$mimeapps_config" || fail 'RediWM Files is not the default directory handler'
+if profile_has_package tessel-desktop; then
+  grep -Fq 'inode/directory=org.tessel.Files.desktop;' <<<"$mimeapps_config" || fail 'Tessel Files is not the default directory handler'
+else
+  grep -Fq 'inode/directory=rediwm-files.desktop;' <<<"$mimeapps_config" || fail 'RediWM Files is not the default directory handler'
+fi
 grep -Fq 'text/html=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default HTML handler'
 grep -Fq 'application/xhtml+xml=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default XHTML handler'
 grep -Fq 'x-scheme-handler/http=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default HTTP handler'
@@ -1449,7 +1504,11 @@ installer_seed=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "
 grep -Fq 'Name=Install DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut English name is missing'
 grep -Fq 'Name[pt_BR]=Instalar DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut Portuguese name is missing'
 grep -Fqx 'Exec=/usr/local/libexec/dinx-installer' <<<"$installer_seed" || fail 'live-user desktop shortcut does not use the DINX launcher'
-live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-session)
+if profile_has_package tessel-desktop; then
+  live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-tessel-session)
+else
+  live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-session)
+fi
 grep -Fq 'xdg-user-dir DESKTOP' <<<"$live_session_launcher" || fail 'live session does not resolve the user desktop directory'
 grep -Fq 'installer_seed="/etc/skel/Desktop/Install DINX.desktop"' <<<"$live_session_launcher" || fail 'live session does not seed its pre-existing user from /etc/skel'
 grep -Fq 'mv -n -- "$installer_tmp" "$installer_desktop"' <<<"$live_session_launcher" || fail 'live installer shortcut seeding is not atomic and non-overwriting'
@@ -1531,7 +1590,6 @@ livefs_required_paths=(
   etc/dinit.d/boot.d/userspawn
   etc/dinit.d/greetd
   etc/greetd/config.toml
-  usr/share/wayland-sessions/dinx-rediwm.desktop
   usr/local/libexec/dinx-live-session
   usr/share/grub/themes/artix/theme.txt
   usr/share/grub/themes/artix/logo.png
@@ -1543,6 +1601,15 @@ for path in "${livefs_required_paths[@]}"; do
     END { exit !found }
   ' <<<"$livefs_manifest" || fail "missing livefs path (exact path required): $path"
 done
+if profile_has_package tessel-desktop; then
+  live_session_path='usr/share/wayland-sessions/dinx-tessel.desktop'
+else
+  live_session_path='usr/share/wayland-sessions/dinx-rediwm.desktop'
+fi
+awk -v wanted="squashfs-root/$live_session_path" '
+  { for (i = 1; i <= NF; i++) if ($i == wanted || $i == wanted "/") found = 1 }
+  END { exit !found }
+' <<<"$livefs_manifest" || fail "missing livefs path (exact path required): $live_session_path"
 live_hostname=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/hostname)
 grep -Fqx 'dinxlive' <<<"$live_hostname" || fail 'livefs hostname is not dinxlive'
 
@@ -1565,9 +1632,15 @@ grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' <<<"$live_greetd_con
 grep -Fq '[default_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the greeter after logout'
 grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
   || fail 'live session logout does not present dinx-greeter'
-entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
-grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$entry" \
-  || fail 'live RediWM session does not launch through wrapper'
+if profile_has_package tessel-desktop; then
+  entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-tessel.desktop)
+  grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$entry" \
+    || fail 'live Tessel session does not launch through wrapper'
+else
+  entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
+  grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$entry" \
+    || fail 'live RediWM session does not launch through wrapper'
+fi
 live_autologin_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/dinx-live-autologin)
 grep -Fq 'before = login.target' <<<"$live_autologin_service" \
   || fail 'live boot preparation does not precede the login target'

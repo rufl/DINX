@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${ARANDU_SOURCE_URL:?missing ARANDU_SOURCE_URL}"
 : "${ARANDU_SOURCE_SHA256:?missing ARANDU_SOURCE_SHA256}"
 pkgver="${ARANDU_VERSION}"
-pkgrel=5
+pkgrel=6
 pkgdesc="Llama.cpp launcher with integrated Hugging Face"
 arch=('x86_64')
 url='https://github.com/fredconex/Arandu'
@@ -42,5 +42,5 @@ CARGO_EOF
 
 package() {
   cd "$srcdir/Arandu-arandu-v${pkgver}/backend"
-  find target/release -maxdepth 1 -type f -executable -exec install -Dm755 {} "$pkgdir/usr/bin/" \;
+  find "${CARGO_TARGET_DIR:-target}/release" -maxdepth 1 -type f -executable -exec install -Dm755 {} "$pkgdir/usr/bin/" \;
 }

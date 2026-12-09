@@ -15,7 +15,10 @@ MANIFEST = ROOT / ".github/package-updates.json"
 # version bumps would orphan those changes, so it is bumped deliberately.
 # WIZP lean is pinned to a reviewed source commit because its Electrobun/CEF
 # ABI must remain aligned with the EuroOffice runtime.
+# Arandu's PKGBUILD applies DINX-specific build patches (nix dependency,
+# native-tls provider, system zstd); automated bumps would orphan them.
 MANUAL_SOURCE_PINS = {
+    "arandu",
     "blender",
     "deetty",
     "dinx-gtk-themes",

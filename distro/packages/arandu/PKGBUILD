@@ -8,13 +8,13 @@ source_env="$startdir/source.env"
 : "${ARANDU_SOURCE_URL:?missing ARANDU_SOURCE_URL}"
 : "${ARANDU_SOURCE_SHA256:?missing ARANDU_SOURCE_SHA256}"
 pkgver="${ARANDU_VERSION}"
-pkgrel=4
+pkgrel=5
 pkgdesc="Llama.cpp launcher with integrated Hugging Face"
 arch=('x86_64')
 url='https://github.com/fredconex/Arandu'
 license=('MIT')
-depends=('gcc-libs' 'glibc' 'gtk3' 'openssl' 'webkit2gtk-4.1')
-makedepends=('cargo')
+depends=('gcc-libs' 'glibc' 'gtk3' 'openssl' 'webkit2gtk-4.1' 'zstd')
+makedepends=('cargo' 'pkgconf' 'zstd')
 source=("arandu-${pkgver}.tar.gz::${ARANDU_SOURCE_URL}")
 sha256sums=("${ARANDU_SOURCE_SHA256}")
 
@@ -33,6 +33,10 @@ CARGO_EOF
   sed -i -E 's|^reqwest = .*|reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream", "native-tls", "charset", "http2", "system-proxy"] }|' Cargo.toml
   grep -Fq '"native-tls"' Cargo.toml \
     || { printf 'PKGBUILD: failed to switch reqwest to native-tls\n' >&2; return 1; }
+  # zstd-sys bundled build loses its static link directive in the artools
+  # container (ZSTD_* undefined at final link). Probe the system libzstd
+  # via pkg-config instead.
+  export ZSTD_SYS_USE_PKG_CONFIG=1
   cargo build --release
 }
 

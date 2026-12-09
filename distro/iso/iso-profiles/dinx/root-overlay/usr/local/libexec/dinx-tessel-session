@@ -171,8 +171,11 @@ fi
 
 # Launch polkit agent and first-run wizard once RediWM's Wayland socket is ready.
 (
+  # 1800 x 0.1s: tessel-wc can take well over 15s to create its socket on
+  # a slow boot (QEMU repro: waiter expired, no shell services launched,
+  # session.log showed no applet output at all).
   attempt=0
-  while [ "$attempt" -lt 150 ]; do
+  while [ "$attempt" -lt 1800 ]; do
     for sock in "$XDG_RUNTIME_DIR"/wayland-*; do
       if [ -S "$sock" ]; then
         WAYLAND_DISPLAY=$(basename "$sock")
@@ -293,6 +296,8 @@ fi
     start_tessel_service tessel-audio-loopbacks
     start_tessel_service tessel-shell
     start_tessel_service tessel-dock
+  else
+    printf 'dinx-tessel-session: Wayland socket not found after %s attempts; shell services not started\n' "$attempt" >&2
   fi
 ) &
 

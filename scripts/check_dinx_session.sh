@@ -76,6 +76,8 @@ if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - tessel-desktop' "$
   sh -n "$overlay/usr/bin/systemd-run" || fail 'systemd-run shim has invalid shell syntax'
   grep -Fq 'import_tessel_env_file "$tessel_config_home/tessel-wc/environment"' "$tessel_session" || fail 'Tessel session does not import the tessel-wc environment file (upstream EnvironmentFile)'
   grep -Fq 'tessel-shell|tessel-dock' "$tessel_session" || fail 'Tessel session does not restart tessel-shell/tessel-dock on failure'
+  grep -Fqx '  while [ "$attempt" -lt 1800 ]; do' "$tessel_session" || fail 'Tessel session socket waiter must allow 180s (1800 x 0.1s) for a slow tessel-wc start'
+  grep -Fq 'Wayland socket not found after %s attempts' "$tessel_session" || fail 'Tessel session does not log socket-waiter timeout'
   grep -Fqx 'inode/directory=org.tessel.Files.desktop;' "$directory_defaults" || fail 'Tessel Files is not the default directory handler'
   printf 'dinx_session_contract session=tessel=true greeter=dinx-greeter=true autologin=false x11=false uwsm=false\n'
   exit 0

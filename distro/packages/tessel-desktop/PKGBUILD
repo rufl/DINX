@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${TESSEL_DESKTOP_SOURCE_URL:?missing TESSEL_DESKTOP_SOURCE_URL}"
 : "${TESSEL_DESKTOP_SOURCE_SHA256:?missing TESSEL_DESKTOP_SOURCE_SHA256}"
 pkgver="${TESSEL_DESKTOP_VERSION}"
-pkgrel=7
+pkgrel=8
 pkgdesc="Wayland desktop environment written in Rust using labwc/tessel-wc"
 arch=('x86_64')
 url='https://github.com/GloriousEggroll/tessel-desktop'
@@ -63,15 +63,17 @@ package() {
   # install still drops the subprojects' headers/libs/.pc files into /usr,
   # colliding with the system wlroots0.20/libdisplay-info/libliftoff
   # packages in the ISO rootfs transaction. Drop headers, .pc files and
-  # the unversioned .so linker symlinks (owned by the system packages),
-  # but keep the bundled versioned libs: tessel-we links the fallback
-  # libdisplay-info.so.5, while Artix ships .so.3 (.so.0 for libliftoff),
-  # so the system copies cannot satisfy it at runtime.
+  # all bundled libliftoff files (its HEAD fallback shares the system
+  # .so.0 soname/paths, and the system copy satisfies the loader), but
+  # keep the bundled versioned libdisplay-info libs: tessel-we links
+  # the fallback libdisplay-info.so.5, while Artix ships .so.3, so the
+  # system copy cannot satisfy it at runtime. Drop only its unversioned
+  # .so linker symlink, which the system package also owns.
   rm -rf "$pkgdir/usr/include/wlroots-0.20" \
     "$pkgdir/usr/include/libdisplay-info" \
     "$pkgdir/usr/include/libliftoff.h" \
     "$pkgdir/usr/lib/libdisplay-info.so" \
-    "$pkgdir/usr/lib/libliftoff.so" \
+    "$pkgdir/usr/lib/libliftoff.so"* \
     "$pkgdir/usr/lib/pkgconfig/libdisplay-info.pc" \
     "$pkgdir/usr/lib/pkgconfig/libliftoff.pc" \
     "$pkgdir/usr/lib/pkgconfig/wlroots-0.20.pc" \

@@ -213,6 +213,13 @@ fi
     if command -v lxqt-policykit-agent >/dev/null 2>&1; then
       lxqt-policykit-agent >/dev/null 2>&1 &
     fi
+    # First-run wizard before the shell services, mirroring
+    # dinx-session-supervisor: tessel-shell/dock layer surfaces cover the
+    # compositor seat, so a wizard launched after them stays hidden behind
+    # the shell (QEMU smoke saw only the desktop shortcut, no wizard).
+    if [ -x /usr/local/libexec/dinx-desktop-first-run ]; then
+      /usr/local/libexec/dinx-desktop-first-run >/dev/null 2>&1 || true
+    fi
     # Upstream's generated tessel-wc autostart starts the shell and its
     # applets through systemd user units (tessel-shell.service etc.);
     # DINX runs dinit and ships no user units, so launch the same cargo
@@ -240,9 +247,6 @@ fi
     start_tessel_service tessel-audio-loopbacks
     start_tessel_service tessel-shell
     start_tessel_service tessel-dock
-    if [ -x /usr/local/libexec/dinx-desktop-first-run ]; then
-      /usr/local/libexec/dinx-desktop-first-run >/dev/null 2>&1 || true
-    fi
   fi
 ) &
 

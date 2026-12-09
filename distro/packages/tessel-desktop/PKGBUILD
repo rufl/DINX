@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${TESSEL_DESKTOP_SOURCE_URL:?missing TESSEL_DESKTOP_SOURCE_URL}"
 : "${TESSEL_DESKTOP_SOURCE_SHA256:?missing TESSEL_DESKTOP_SOURCE_SHA256}"
 pkgver="${TESSEL_DESKTOP_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc="Wayland desktop environment written in Rust using labwc/tessel-wc"
 arch=('x86_64')
 url='https://github.com/GloriousEggroll/tessel-desktop'
@@ -20,6 +20,7 @@ depends=(
   'glib2'
   'gtk4'
   'gtk4-layer-shell'
+  'gtksourceview5'
   'inih'
   'lcms2'
   'libdrm'
@@ -39,7 +40,7 @@ depends=(
   'xdg-desktop-portal'
   'xorg-xwayland'
 )
-makedepends=('cargo' 'gcc' 'meson' 'ninja' 'pkgconf' 'python' 'wayland-protocols')
+makedepends=('cargo' 'gcc' 'gtksourceview5' 'meson' 'ninja' 'pkgconf' 'python' 'wayland-protocols')
 source=("tessel-desktop-${pkgver}.tar.gz::${TESSEL_DESKTOP_SOURCE_URL}")
 sha256sums=("${TESSEL_DESKTOP_SOURCE_SHA256}")
 

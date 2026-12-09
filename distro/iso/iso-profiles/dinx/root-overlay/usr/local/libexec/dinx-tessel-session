@@ -219,4 +219,4 @@ fi
   fi
 ) &
 
-exec /usr/local/bin/tessel-session-launch
+exec /usr/bin/tessel-session-launch

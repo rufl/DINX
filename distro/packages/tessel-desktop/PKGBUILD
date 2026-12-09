@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${TESSEL_DESKTOP_SOURCE_URL:?missing TESSEL_DESKTOP_SOURCE_URL}"
 : "${TESSEL_DESKTOP_SOURCE_SHA256:?missing TESSEL_DESKTOP_SOURCE_SHA256}"
 pkgver="${TESSEL_DESKTOP_VERSION}"
-pkgrel=8
+pkgrel=9
 pkgdesc="Wayland desktop environment written in Rust using labwc/tessel-wc"
 arch=('x86_64')
 url='https://github.com/GloriousEggroll/tessel-desktop'
@@ -80,4 +80,15 @@ package() {
     "$pkgdir/usr/bin/di-edid-decode"
   install -dm755 "$pkgdir/usr/bin"
   find "${CARGO_TARGET_DIR:-target}/release" -maxdepth 1 -type f -executable -name 'tessel-*' -exec install -Dm755 {} "$pkgdir/usr/bin/" \;
+  # Upstream's packaged session launcher (data/session/) is not installed
+  # by meson or cargo: install it plus the /usr/lib/tessel helpers it
+  # execs (cargo bins, linked from /usr/bin) and its session-version
+  # marker, or DINX's dinx-tessel-session has nothing to exec.
+  install -Dm755 data/session/tessel-session-launch \
+    "$pkgdir/usr/bin/tessel-session-launch"
+  install -dm755 "$pkgdir/usr/lib/tessel"
+  for helper in tessel-migrate tessel-configure-session tessel-xdg-autostart; do
+    ln -s "../../bin/$helper" "$pkgdir/usr/lib/tessel/$helper"
+  done
+  printf '%s\n' "$pkgver" > "$pkgdir/usr/lib/tessel/session-version"
 }

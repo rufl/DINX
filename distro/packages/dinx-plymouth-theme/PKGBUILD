@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=dinx-plymouth-theme
 pkgver=0.1.0
-pkgrel=6
+pkgrel=7
 pkgdesc='DINX Plymouth splash theme and Dinit handoff'
 arch=('any')
 url='https://github.com/rufl/DINX'
 license=('Apache-2.0')
-depends=('dinit' 'greetd' 'plymouth' 'terminus-font')
+depends=('dinit' 'rediwm' 'plymouth' 'terminus-font')
 backup=('etc/vconsole.conf')
 install=dinx-plymouth-theme.install
 source=(
@@ -21,7 +21,7 @@ sha256sums=(
   'b25cf86f8303b04ac2fd1d0e2c4639a9b89f696639d829598b23ce0ace352067'
   '8a17dcc793ec9e69d707af18965fbea854022f76766369082a4f2884de77a9f8'
   'c5c91292880c43be80da46099f33d3221ca4e2b5d2e9bb99e22db3a74a10e21e'
-  'e40bb11f874636d4091b20b60c4266c3001ef65f6cf62c275ac610a36690d96e'
+  '117ddab28188bfa86b743fcb05cba50869a58f013da5b408d0fdbd54f3b39739'
   'f3c2e102c67d0dcb3a704d737e5439a774133936e36513453275477190f0535a'
   'dada7ce5cc6d3a2877d33f9964ee217b236d03bfab2e022a0787e1113ad6bc8b'
 )

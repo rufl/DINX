@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 overlay="$root/distro/iso/iso-profiles/dinx/root-overlay"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
-greetd_config="$overlay/etc/greetd/config.toml"
+greetd_config="$overlay/etc/rediwm/dm.conf"
 kwm_config="$overlay/etc/xdg/kwm/config.zon"
 tmpfiles="$overlay/etc/tmpfiles.d/dinx-dinit.conf"
 river_session="$overlay/usr/local/libexec/dinx-river-session"
@@ -29,7 +29,7 @@ desktop="$overlay/usr/share/applications/dinx-lock.desktop"
 directory_defaults="$overlay/etc/xdg/mimeapps.list"
 desktop_surface="$overlay/usr/local/libexec/dinx-pcmanfm-desktop"
 live_overlay="$root/distro/iso/iso-profiles/dinx/live-overlay"
-live_greetd_config="$live_overlay/etc/greetd/config.toml"
+live_greetd_config="$live_overlay/etc/rediwm/dm.conf"
 live_redbean_entry="$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop"
 kwm_pkgbuild="$root/distro/packages/kwm/PKGBUILD"
 kwim_pkgbuild="$root/distro/packages/kwim/PKGBUILD"
@@ -75,7 +75,7 @@ if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - rediwm' "$profile"
   grep -Fqx 'inode/directory=rediwm-files.desktop;' "$directory_defaults" || fail 'RediWM Files is not the default directory handler'
   grep -Fq 'DINX legacy-GL performance' "$rediwm_session" || fail 'RediWM session does not seed legacy-GL performance defaults'
   grep -Fq 'desktop_mode = "classic"' "$rediwm_session" || fail 'legacy-GL seed does not select the classic desktop mode'
-  printf 'dinx_session_contract session=rediwm=true greeter=dinx-greeter=true autologin=false x11=false uwsm=false\n'
+  printf 'dinx_session_contract session=rediwm=true greeter=rediwm=true autologin=false x11=false uwsm=false\n'
   exit 0
 fi
 
@@ -230,11 +230,11 @@ grep -Fq 'zig016_version=0.16.0' "$builder" \
   || fail 'builder no longer provides the dedicated Zig 0.16 toolchain for KWM/KWIM'
 grep -Fq '"$package_name" == kwm || "$package_name" == kwim ]]; then' "$builder" \
   || fail 'builder no longer routes KWM/KWIM to the Zig 0.16 toolchain'
-grep -Fq '[initial_session]' "$live_greetd_config" || fail 'live greetd does not autostart the session before presenting dinx-greeter'
-grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' "$live_greetd_config" \
-  || fail 'live initial session does not use the live-session wrapper'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' "$live_greetd_config" \
-  || fail 'live session logout does not return to dinx-greeter'
+grep -Fqx 'autologin_user = dinx' "$live_greetd_config" || fail 'live rediwm-dm does not autologin the live user'
+grep -Fqx 'autologin_session = dinx-rediwm' "$live_greetd_config" \
+  || fail 'live rediwm-dm autologin does not select the DINX RediWM session'
+grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$live_greetd_config" \
+  || fail 'live session logout does not return to the RediWM greeter'
 [[ ! -e "$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop" ]] \
   || fail 'retired live Morghulis session entry remains'
 grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session redbean' "$live_redbean_entry" \
@@ -257,19 +257,17 @@ grep -Fq 'SHELL=/bin/fish' "$useradd_defaults" || fail 'new-user shell default i
 grep -Fq 'shell: /bin/fish' "$users_conf" || fail 'Calamares user shell is not Fish'
 grep -Fq '    - render' "$users_conf" || fail 'Calamares users are missing render-node access'
 
-# Installed greetd hands the seat to dinx-greeter (Zig/Qt6 under River).
-grep -Fq '[general]' "$greetd_config" || fail 'greetd general section is missing'
-grep -Fq 'source_profile = false' "$greetd_config" \
-  || fail 'greetd must not source the greeter account profile'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session"' "$greetd_config" \
-  || fail 'greetd does not launch the DINX Qt6 greeter'
-grep -Fq 'user = "greeter"' "$greetd_config" \
-  || fail 'greetd does not use the greetd-provided greeter account'
-if grep -Fq '[initial_session]' "$greetd_config"; then
-  fail 'installed greetd config must not enable live autologin'
+# Installed rediwm-dm hands the seat to the built-in RediWM greeter.
+grep -Fqx 'vt = 7' "$greetd_config" || fail 'rediwm-dm does not use VT7'
+grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$greetd_config" \
+  || fail 'rediwm-dm does not launch the RediWM greeter'
+grep -Fqx 'greeter_user = rediwm-greeter' "$greetd_config" \
+  || fail 'rediwm-dm does not use the greeter account'
+if grep -Fq 'autologin_user' "$greetd_config"; then
+  fail 'installed rediwm-dm config must not enable live autologin'
 fi
 if grep -Eiq 'systemd|systemctl' "$greetd_config"; then
-  fail 'greetd config contains a systemd integration'
+  fail 'rediwm-dm config contains a systemd integration'
 fi
 
 # The session wrapper owns desktop identity, seat backend probing, the graphics
@@ -555,7 +553,7 @@ env "${ocr_env[@]}" DINX_TEST_OCR='River + KWM + Redbean (DINX) - Wayland' \
   "$qemu_session_checker" "$qemu_screen" session >/dev/null
 env "${ocr_env[@]}" DINX_TEST_OCR='DINX desktop' \
   "$qemu_session_checker" "$qemu_screen" session >/dev/null
-# Recorded greeter OCR: dinx-greeter displays DINX Linux, Username, Password, Session, Sign in.
+# Recorded greeter OCR: the RediWM greeter displays Password and Session controls.
 env "${ocr_env[@]}" DINX_TEST_OCR=$'DINX Linux\nUsername:\nPassword:\nSession: River + KWM + Redbean (DINX)\nSign in' \
   "$qemu_session_checker" "$qemu_screen" greeter >/dev/null
 env "${ocr_env[@]}" DINX_TEST_OCR=$'Password:\nChange command\nChoose session' \
@@ -568,7 +566,7 @@ for rejected_greeter in \
   $'agreety\nPassword\nSign in'; do
   if env "${ocr_env[@]}" DINX_TEST_OCR="$rejected_greeter" \
     "$qemu_session_checker" "$qemu_screen" greeter >/dev/null 2>&1; then
-    fail 'the greeter screen check accepted a screen without tuigreet authentication and session controls'
+    fail 'the greeter screen check accepted a screen without RediWM greeter authentication and session controls'
   fi
 done
 sparse_greeter_screen="$fixture/sparse-greeter.ppm"
@@ -618,7 +616,7 @@ bash "$root/scripts/smoke_dinx_session_supervisor.sh"
 for doc in "$architecture" "$compatibility" "$pt_architecture" "$pt_compatibility"; do
   grep -Eiq '(^|[^[:alnum:]])river([^[:alnum:]]|$)|(^|[^[:alnum:]])kwm([^[:alnum:]]|$)' "$doc" \
     || fail "River session boundary is undocumented: ${doc#$root/}"
-  grep -Eiq 'dinx-greeter|tuigreet' "$doc" || fail "greeter boundary is undocumented: ${doc#$root/}"
+  grep -Eiq 'rediwm-dm|dinx-greeter|tuigreet' "$doc" || fail "greeter boundary is undocumented: ${doc#$root/}"
   grep -Fq 'dinit' "$doc" || fail "dinit boundary is undocumented: ${doc#$root/}"
 done
 

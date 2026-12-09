@@ -31,7 +31,7 @@ export QT_STYLE_OVERRIDE=fusion
 export QT_QUICK_CONTROLS_STYLE=Fusion
 export DINX_COLOR_SCHEME=dark
 export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
-export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-dark}"
+export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-light}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
 unset DISPLAY
 unset QT_WAYLAND_DISABLE_WINDOWDECORATION
@@ -137,6 +137,22 @@ if [ "$graphics_profile" = legacy-gl ] && [ -n "${HOME:-}" ] \
     'enabled = false' \
     '[theme]' \
     'glass = "rgba(15,19,38,1)"' \
+    >>"$config_home/rediwm/config.toml"
+fi
+if [ "${DINX_LIVE_SESSION:-}" = "1" ] && [ -n "${HOME:-}" ] \
+  && [ -w "$config_home/rediwm/config.toml" ] \
+  && ! grep -q 'DINX live-session single pane' "$config_home/rediwm/config.toml" 2>/dev/null \
+  && ! grep -q '^canvas_columns' "$config_home/rediwm/config.toml" 2>/dev/null; then
+  # The live ISO boots on one screen: a 3x3 canvas would open on a
+  # nine-pane desktop the installer user neither needs nor expects.
+  # Delete this block from config.toml (or set canvas_columns/canvas_rows)
+  # to restore the installed 3x3 default.
+  printf '%s\n' \
+    '' \
+    '# DINX live-session single pane. Delete this block to restore.' \
+    '[compositor]' \
+    'canvas_columns = 1' \
+    'canvas_rows = 1' \
     >>"$config_home/rediwm/config.toml"
 fi
 if [ -n "${HOME:-}" ] && [ ! -e "$config_home/qt6ct/qt6ct.conf" ] \

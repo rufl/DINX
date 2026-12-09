@@ -2,52 +2,68 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-pkg="$root/distro/packages/dinx-greeter"
+rediwm_pkgbuild="$root/distro/packages/rediwm/PKGBUILD"
 overlay="$root/distro/iso/iso-profiles/dinx/root-overlay"
 live_overlay="$root/distro/iso/iso-profiles/dinx/live-overlay"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
-groups="$root/distro/iso/iso-profiles/dinx/feature-groups.json"
 builder="$root/scripts/build-iso-container.sh"
-session_wrapper="$overlay/usr/local/libexec/dinx-greeter-session"
-init_wrapper="$overlay/usr/local/libexec/dinx-greeter-init"
-root_greetd="$overlay/etc/greetd/config.toml"
-live_greetd="$live_overlay/etc/greetd/config.toml"
+root_dm_config="$overlay/etc/rediwm/dm.conf"
+root_dm_service="$overlay/etc/dinit.d/rediwm-dm"
+live_dm_config="$live_overlay/etc/rediwm/dm.conf"
+live_dm_service="$live_overlay/etc/dinit.d/rediwm-dm"
+pam_dm="$overlay/etc/pam.d/rediwm-dm"
+pam_autologin="$overlay/etc/pam.d/rediwm-dm-autologin"
+pam_greeter="$overlay/etc/pam.d/rediwm-greeter"
+sysusers="$overlay/etc/sysusers.d/rediwm-dm.conf"
 
 fail() { printf 'dinx_greeter_contract: %s\n' "$*" >&2; exit 1; }
 
 for path in \
-  "$pkg/PKGBUILD" "$pkg/build.zig" "$pkg/build.zig.zon" \
-  "$pkg/src/main.zig" "$pkg/src/greetd_ipc.zig" \
-  "$session_wrapper" "$init_wrapper" "$root_greetd" "$live_greetd" \
-  "$profile" "$groups" "$builder"; do
+  "$rediwm_pkgbuild" "$root_dm_config" "$root_dm_service" \
+  "$live_dm_config" "$live_dm_service" "$pam_dm" "$pam_autologin" \
+  "$pam_greeter" "$sysusers" "$profile" "$builder"; do
   [[ -r "$path" ]] || fail "missing input: ${path#$root/}"
 done
 
-[[ -x "$session_wrapper" && -x "$init_wrapper" ]] || fail 'greeter wrappers are not executable'
-sh -n "$session_wrapper" "$init_wrapper" || fail 'greeter wrappers have invalid shell syntax'
-if grep -Fq 'riverctl' "$init_wrapper"; then
-  fail 'River 0.5 rejects any riverctl string in greeter init'
+# The DINX Qt6 greeter and greetd are disabled: no service or config ships.
+[[ ! -e "$overlay/etc/dinit.d/greetd" ]] || fail 'installed greetd service still ships'
+[[ ! -e "$overlay/etc/greetd/config.toml" ]] || fail 'installed greetd config still ships'
+[[ ! -e "$live_overlay/etc/dinit.d/greetd" ]] || fail 'live greetd service still ships'
+[[ ! -e "$live_overlay/etc/greetd/config.toml" ]] || fail 'live greetd config still ships'
+live_services=$(awk '/^  services:/{in_s=1; next} in_s && /^  user-services:/{exit} in_s{print}' "$profile")
+if grep -Eq '^[[:space:]]+- (greetd|dinx-greeter)$' <<<"$live_services"; then
+  fail 'live session profile still enables the greetd/DINX greeter service'
 fi
+grep -Fqx '    - rediwm-dm' <<<"$live_services" || fail 'live session profile does not enable rediwm-dm'
 
-grep -Fqx 'pkgname=dinx-greeter' "$pkg/PKGBUILD" || fail 'package identity is not dinx-greeter'
-grep -Fq 'layer-shell-qt' "$pkg/PKGBUILD" || fail 'LayerShellQt dependency is missing'
-grep -Fq 'LayerShellQtInterface' "$pkg/build.zig" || fail 'LayerShellQt is not linked'
-grep -Fq 'libqt6zig' "$pkg/build.zig.zon" || fail 'Qt6 Zig binding is missing'
-grep -Fq 'create_session' "$pkg/src/greetd_ipc.zig" || fail 'greetd create_session IPC is missing'
-grep -Fq 'start_session' "$pkg/src/greetd_ipc.zig" || fail 'greetd start_session IPC is missing'
-grep -Fq 'GREETD_SOCK' "$pkg/src/main.zig" || fail 'GREETD_SOCK binding is missing'
-grep -Fq '/usr/share/wayland-sessions' "$pkg/src/main.zig" || fail 'session discovery is missing'
-grep -Fq 'LayerOverlay' "$pkg/src/main.zig" || fail 'LayerShell overlay placement is missing'
-grep -Fq 'exec river -c /usr/local/libexec/dinx-greeter-init' "$session_wrapper" || fail 'greeter session does not launch River'
-grep -Fq '/usr/bin/dinx-greeter' "$init_wrapper" || fail 'greeter init does not launch dinx-greeter'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session"' "$root_greetd" || fail 'installed greetd config does not run dinx-greeter-session'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' "$live_greetd" || fail 'live greetd fallback does not run dinx-greeter-session'
-grep -Fqx '    - dinx-greeter' "$profile" || fail 'dinx-greeter is missing from profile.yaml'
-jq -e '.groups.foundation.packages | index("dinx-greeter") != null' "$groups" >/dev/null || fail 'dinx-greeter is missing from foundation feature group'
-grep -Fq 'build_package dinx-greeter' "$builder" || fail 'ISO builder does not build dinx-greeter'
+# Installed rediwm-dm launches the built-in RediWM greeter on VT7.
+grep -Fqx 'vt = 7' "$root_dm_config" || fail 'installed rediwm-dm does not use VT7'
+grep -Fqx 'greeter_user = rediwm-greeter' "$root_dm_config" || fail 'installed rediwm-dm greeter user is not greeter'
+grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$root_dm_config" \
+  || fail 'installed rediwm-dm does not launch the RediWM greeter'
+! grep -Fq 'autologin_user' "$root_dm_config" || fail 'installed rediwm-dm enables autologin'
+grep -Fqx 'type             = process' "$root_dm_service" || fail 'installed rediwm-dm service is not a process service'
+grep -Fqx 'command          = /usr/local/bin/rediwm-dm' "$root_dm_service" || fail 'installed rediwm-dm service command is incorrect'
+grep -Fqx 'depends-on       = login.target' "$root_dm_service" || fail 'installed rediwm-dm service dropped login.target'
 
-if command -v zig >/dev/null 2>&1; then
-  (cd "$pkg" && zig test -lc src/greetd_ipc.zig >/dev/null) || fail 'greetd_ipc.zig unit tests failed'
-fi
+# Live rediwm-dm autologins once, then returns to the greeter after logout.
+grep -Fqx 'autologin_user = dinx' "$live_dm_config" || fail 'live rediwm-dm does not autologin dinx'
+grep -Fqx 'autologin_session = dinx-rediwm' "$live_dm_config" || fail 'live rediwm-dm autologin session is not dinx-rediwm'
+grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$live_dm_config" \
+  || fail 'live rediwm-dm does not launch the RediWM greeter'
+grep -Fqx 'command          = /usr/local/bin/rediwm-dm' "$live_dm_service" || fail 'live rediwm-dm service command is incorrect'
 
-printf 'dinx_greeter_contract package=zig+qt6 layer_shell=true greetd_ipc=true river=true live_logout=true installed=true\n'
+# PAM services are hardcoded in rediwm-dm (rediwm-greeter / rediwm-dm /
+# rediwm-dm-autologin); the greeter service admits only its own account.
+grep -Fq 'u      rediwm-greeter' "$sysusers" || fail 'sysusers does not provision the rediwm-greeter account'
+grep -Fq 'user = rediwm-greeter' "$pam_greeter" || fail 'greeter PAM does not pin the greeter user'
+grep -Fq 'pam_permit.so' "$pam_greeter" || fail 'greeter PAM does not permit the greeter account'
+grep -Fq 'pam_deny.so' "$pam_greeter" || fail 'greeter PAM does not deny other accounts'
+grep -Fq 'pam_loginuid.so' "$pam_greeter" || fail 'greeter PAM session lacks loginuid'
+
+# The prebuilt RediWM tarball ships rediwm (--greeter) and rediwm-dm binaries.
+grep -Fq 'cp -a "$root_dir/bin/." "$pkgdir/usr/local/bin/"' "$rediwm_pkgbuild" \
+  || fail 'rediwm package does not install the upstream binaries'
+grep -Fq 'build_package rediwm' "$builder" || fail 'ISO builder does not build rediwm'
+
+printf 'dinx_greeter_contract dm=rediwm-dm greeter=rediwm vt=7 pam_greeter_only=true live_autologin=true dinx_greeter_disabled=true\n'

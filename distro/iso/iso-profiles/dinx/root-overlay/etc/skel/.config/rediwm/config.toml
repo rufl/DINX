@@ -3,3 +3,24 @@
 
 [theme]
 start_button_icon = "/usr/share/dinx/branding/dinx-ray-mark.svg"
+font = "Noto Sans"
+shadow_size = 0
+shadow = "rgba(0,0,0,0)"
+glass = "rgba(15,19,38,1)"
+taskbar_bg = "rgba(24,28,34,1)"
+
+[animations]
+enabled = false
+
+[input]
+natural_scroll = false
+cursor_theme = "phinger-cursors-light"
+xkb_layout = "br"
+xkb_variant = "abnt2"
+
+[desktop]
+enabled = true
+
+[region]
+language = "pt_BR.utf8"
+formats = "pt_BR.utf8"

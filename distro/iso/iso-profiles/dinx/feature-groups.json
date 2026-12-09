@@ -266,7 +266,6 @@
       "elogind-dinit",
       "firewalld-dinit",
       "dinx-firewalld-dinit",
-      "greetd-dinit",
       "metalog-dinit",
       "networkmanager-dinit",
       "pipewire-dinit",

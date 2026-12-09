@@ -16,7 +16,7 @@ end
 set -gx DINX_COLOR_SCHEME dark
 set -gx DINTOR_THEME prefer-dark
 set -gx QT_STYLE_OVERRIDE fusion
-set -gx XCURSOR_THEME phinger-cursors-dark
+set -gx XCURSOR_THEME phinger-cursors-light
 set -gx XCURSOR_SIZE 24
 
 if status is-interactive

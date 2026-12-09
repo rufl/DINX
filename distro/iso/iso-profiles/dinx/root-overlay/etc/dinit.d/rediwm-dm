@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+type             = process
+command          = /usr/local/bin/rediwm-dm
+smooth-recovery  = true
+restart-delay    = 7
+depends-on       = login.target
+logfile          = /var/log/dinit/rediwm-dm.log

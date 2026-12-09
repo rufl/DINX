@@ -36,7 +36,7 @@ Release and validation
 The first target is Artix Linux with dinit on x86_64. The base image must provide:
 
 - a bootable ISO and a documented installation path;
-- graphical login (`dinx-greeter` via `greetd`) with a recovery TTY;
+- graphical login (`rediwm --greeter` via `rediwm-dm`) with a recovery TTY;
 - networking, PipeWire, D-Bus, portals, polkit and accelerated graphics;
 - Pori manages disks and mounts through UDisks2, with persistent dinit services under `/etc/dinit.d`;
 - RediWM provides the Wayland compositor, panel, start menu, built-in `rediwm-files` file manager (default `inode/directory` handler), settings, system monitor, editor, PDF viewer and media player; DINX includes LXQt Archiver for archive actions and GParted for standalone partition editing; Thunar, GVFS, Tumbler and KDE Partition Manager remain omitted;
@@ -99,7 +99,7 @@ The supervisor waits for Wayland and session D-Bus, applies first-run appearance
 
 Morghulis first use asks for the light/dark variant and saves it in `~/.config/morghulis/preferences.json`; the session synchronizer reapplies it to GTK/Qt at login. PCManFM owns the desktop and is the default `inode/directory` handler.
 
-Installed login uses greetd and `dinx-greeter` (native Zig + Qt6/LayerShellQt Wayland greeter running inside River + KWM). The selectable session is `River + KWM + Redbean (DINX)`; no alternate shell starts automatically.
+Installed login uses `rediwm-dm` presenting the built-in RediWM greeter (`rediwm --greeter`) on VT7; the DINX greeter/greetd are disabled. The default session is DINX RediWM.
 
 Live and newly installed session accounts receive `render` group access: `dinx-live-autologin` appends `dinx` to the group during live boot preparation and Calamares' `users.conf` grants it to the installed user. The graphics helper binds to the driver behind each accessible DRM render node rather than to DRM card order, and `dinx-graphics-environment.sh` applies the resulting profile: QEMU `virtio_gpu`/virgl selects `virtual-gl` with `WLR_RENDERER=gles2`; VirtualBox VMSVGA (`vmwgfx`) and legacy `vboxvideo` select `cpu` with `WLR_RENDERER=pixman` because VirtualBox's llvmpipe Vulkan device cannot be matched to its DRM render node; no accessible render node, `qxl`, `bochs`, `simpledrm` and `cirrus` select `cpu` with `WLR_RENDERER=pixman`; and any other driver selects `hardware` with no override. `GSK_RENDERER` is a…
 

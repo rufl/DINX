@@ -79,7 +79,7 @@ for live_path in \
   etc/artools/live.conf \
   etc/dinit.d/dinx-live-autologin \
   etc/dinit.d/dinx-keyring-populate \
-  etc/dinit.d/boot.d/greetd \
+  etc/dinit.d/boot.d/rediwm-dm \
   etc/dinit.d/boot.d/dinx-live-autologin \
   etc/dinit.d/root-ro \
   etc/dinit.d/early-root-rw.target \
@@ -95,9 +95,9 @@ grep -Fq 'DINX Linux' <<<"$live_cli_issue" || fail 'live CLI login banner is not
 if grep -Eiq 'Artix' <<<"$live_cli_issue"; then
   fail 'live CLI login banner still identifies Artix'
 fi
-# The livefs is an overlay; greetd's service file is inherited from rootfs.
-grep -Fq 'squashfs-root/etc/dinit.d/boot.d/greetd -> /etc/dinit.d/greetd' <<<"$livefs_manifest" \
-  || fail 'livefs greetd boot link does not target the inherited rootfs service'
+# The livefs is an overlay; rediwm-dm's service file is inherited from rootfs.
+grep -Fq 'squashfs-root/etc/dinit.d/boot.d/rediwm-dm -> /etc/dinit.d/rediwm-dm' <<<"$livefs_manifest" \
+  || fail 'livefs rediwm-dm boot link does not target the inherited rootfs service'
 
 if grep -Fq '/etc/dinit.d/root-ro' <<<"$manifest" \
   || grep -Fq '/etc/dinit.d/early-root-rw.target' <<<"$manifest"; then
@@ -148,21 +148,21 @@ grep -Eq '^AUTOLOGIN=true$' <<<"$live_conf" \
 live_autologin=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/local/libexec/dinx-live-autologin)
 grep -Fq 'install -d -o dinx -g dinx -m 0700 /run/dinx-session' <<<"$live_autologin" \
   || fail 'livefs autologin does not provision the private session runtime dir'
-live_greetd_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/greetd/config.toml)
-grep -Fq '[initial_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the live desktop automatically'
-grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
-  || fail 'live initial session does not use the packaged live-session wrapper'
-grep -Fq '[default_session]' <<<"$live_greetd_config" || fail 'live greetd has no post-logout greeter'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
-  || fail 'live logout does not return to dinx-greeter'
+live_dm_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/rediwm/dm.conf)
+grep -Fqx 'autologin_user = dinx' <<<"$live_dm_config" || fail 'live rediwm-dm does not autologin the live user'
+grep -Fqx 'autologin_session = dinx-rediwm' <<<"$live_dm_config" \
+  || fail 'live rediwm-dm autologin does not select the DINX RediWM session'
+grep -Fqx 'greeter_user = rediwm-greeter' <<<"$live_dm_config" || fail 'live rediwm-dm does not use the greeter account'
+grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' <<<"$live_dm_config" \
+  || fail 'live rediwm-dm does not launch the RediWM greeter after logout'
 live_rediwm=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
 grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$live_rediwm" \
   || fail 'live RediWM session does not launch through the live wrapper'
-live_greetd_unit=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/greetd)
-grep -Fqx 'type             = process' <<<"$live_greetd_unit" || fail 'live dinit does not supervise greetd'
-grep -Fqx 'command          = /usr/bin/greetd' <<<"$live_greetd_unit" || fail 'live greetd service is not active'
+live_dm_unit=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/rediwm-dm)
+grep -Fqx 'type             = process' <<<"$live_dm_unit" || fail 'live dinit does not supervise rediwm-dm'
+grep -Fqx 'command          = /usr/local/bin/rediwm-dm' <<<"$live_dm_unit" || fail 'live rediwm-dm service is not active'
 ! grep -Fq '/usr/bin/pacman-key' <<<"$live_autologin" \
-  || fail 'live greeter setup runs keyring operations before greetd'
+  || fail 'live greeter setup runs keyring operations before rediwm-dm'
 live_autologin_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/dinx-live-autologin)
 grep -Fq 'command = /usr/local/libexec/dinx-live-autologin' <<<"$live_autologin_service" \
   || fail 'livefs autologin service command is incorrect'
@@ -183,17 +183,17 @@ live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs
   || fail 'Plymouth handoff must not be called from the River launcher'
 grep -Fq 'dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$live_session_launcher" \
   || fail 'live session launcher does not start the RediWM session'
-root_greetd_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/greetd)
-grep -Eq '^command[[:space:]]*=[[:space:]]*/usr/bin/greetd$' <<<"$root_greetd_service" \
-  || fail 'installed greetd service command is incorrect'
-grep -Eq '^smooth-recovery[[:space:]]*=[[:space:]]*true$' <<<"$root_greetd_service" \
-  || fail 'installed greetd service does not preserve smooth recovery'
-grep -Eq '^restart-delay[[:space:]]*=[[:space:]]*7$' <<<"$root_greetd_service" \
-  || fail 'installed greetd service does not wait for greeter teardown'
-grep -Eq '^depends-on[[:space:]]*=[[:space:]]*login\.target$' <<<"$root_greetd_service" \
-  || fail 'installed greetd service does not use the login target'
-if grep -Fq 'dinx-live-autologin' <<<"$root_greetd_service"; then
-  fail 'live-only autologin dependency leaked into the installed greetd service'
+root_dm_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/rediwm-dm)
+grep -Eq '^command[[:space:]]*=[[:space:]]*/usr/local/bin/rediwm-dm$' <<<"$root_dm_service" \
+  || fail 'installed rediwm-dm service command is incorrect'
+grep -Eq '^smooth-recovery[[:space:]]*=[[:space:]]*true$' <<<"$root_dm_service" \
+  || fail 'installed rediwm-dm service does not preserve smooth recovery'
+grep -Eq '^restart-delay[[:space:]]*=[[:space:]]*7$' <<<"$root_dm_service" \
+  || fail 'installed rediwm-dm service does not wait for greeter teardown'
+grep -Eq '^depends-on[[:space:]]*=[[:space:]]*login\.target$' <<<"$root_dm_service" \
+  || fail 'installed rediwm-dm service does not use the login target'
+if grep -Fq 'dinx-live-autologin' <<<"$root_dm_service"; then
+  fail 'live-only autologin dependency leaked into the installed rediwm-dm service'
 fi
 keyring_bootstrap_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-keyring-bootstrap)
 grep -Fqx 'command = /usr/local/libexec/dinx-keyring-bootstrap' <<<"$keyring_bootstrap_service" \
@@ -229,8 +229,13 @@ required_paths=(
   etc/calamares/modules/welcome.conf
   etc/calamares/settings.conf
   etc/default/grub.d/40-dinx-windows.cfg
-  etc/dinit.d/greetd
-  etc/pam.d/greetd
+  etc/dinit.d/rediwm-dm
+  etc/rediwm/dm.conf
+  etc/pam.d/rediwm-dm
+  etc/pam.d/rediwm-dm-autologin
+  etc/pam.d/rediwm-greeter
+  usr/local/bin/rediwm-dm
+  usr/local/bin/rediwm
   etc/dinit.d/dinx-plymouth-quit
   etc/dinit.d/boot.d/dinx-plymouth-quit
   etc/dinit.d/dinx-keyring-bootstrap
@@ -251,10 +256,7 @@ required_paths=(
   usr/share/plymouth/themes/dinx/dinx.script
   usr/share/plymouth/themes/dinx/logo.png
   usr/bin/unsquashfs
-  etc/greetd/config.toml
-  usr/bin/dinx-greeter
-  usr/local/libexec/dinx-greeter-session
-  usr/local/libexec/dinx-greeter-init
+  usr/bin/rediwm-dm
   usr/local/libexec/dinx-graphics-environment.sh
   usr/bin/reboot
   usr/bin/poweroff
@@ -986,8 +988,8 @@ grep -Fqx 'ScriptFile=/usr/share/plymouth/themes/dinx/dinx.script' <<<"$plymouth
 plymouth_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-plymouth-quit)
 grep -Fqx 'command = /usr/local/libexec/dinx-plymouth-quit' <<<"$plymouth_service" \
   || fail 'Dinit Plymouth handoff service command is incorrect'
-grep -Fqx 'depends-on = greetd' <<<"$plymouth_service" \
-  || fail 'Dinit Plymouth handoff does not wait for greetd'
+grep -Fqx 'depends-on = rediwm-dm' <<<"$plymouth_service" \
+  || fail 'Dinit Plymouth handoff does not wait for rediwm-dm'
 plymouth_quit=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-plymouth-quit)
 grep -Fq '/usr/bin/plymouth --ping' <<<"$plymouth_quit" || fail 'Dinit Plymouth handoff does not check the daemon'
 grep -Fq 'exec /usr/bin/plymouth quit' <<<"$plymouth_quit" || fail 'Dinit Plymouth handoff does not quit the splash'
@@ -1016,21 +1018,24 @@ for radeon_firmware in SUMO2_me.bin.zst SUMO2_pfp.bin.zst; do
 done
 
 
-root_greetd_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/greetd/config.toml)
-grep -Fq '[general]' <<<"$root_greetd_config" || fail 'installed greetd general section is missing'
-grep -Fq 'source_profile = false' <<<"$root_greetd_config" || fail 'installed greetd sources the greeter profile'
-grep -Fq 'vt = 7' <<<"$root_greetd_config" \
-  || fail 'installed greetd does not use the dedicated VT, separate from tty1 getty'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session"' <<<"$root_greetd_config" \
-  || fail 'installed greetd does not launch dinx-greeter-session'
-grep -Fq 'user = "greeter"' <<<"$root_greetd_config" \
-  || fail 'installed greetd does not use the greeter account'
-if grep -Fq '[initial_session]' <<<"$root_greetd_config"; then
-  fail 'installed greetd unexpectedly enables live autologin'
+root_dm_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/rediwm/dm.conf)
+grep -Fqx 'vt = 7' <<<"$root_dm_config" \
+  || fail 'installed rediwm-dm does not use the dedicated VT, separate from tty1 getty'
+grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' <<<"$root_dm_config" \
+  || fail 'installed rediwm-dm does not launch the RediWM greeter'
+grep -Fqx 'greeter_user = rediwm-greeter' <<<"$root_dm_config" \
+  || fail 'installed rediwm-dm does not use the greeter account'
+if grep -Fq 'autologin_user' <<<"$root_dm_config"; then
+  fail 'installed rediwm-dm unexpectedly enables live autologin'
 fi
-if grep -Eiq 'systemd|systemctl' <<<"$root_greetd_config"; then
-  fail 'installed greetd config contains a systemd integration'
+if grep -Eiq 'systemd|systemctl' <<<"$root_dm_config"; then
+  fail 'installed rediwm-dm config contains a systemd integration'
 fi
+root_dm_greeter_pam=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/pam.d/rediwm-greeter)
+grep -Fq 'pam_permit.so' <<<"$root_dm_greeter_pam" \
+  || fail 'installed greeter PAM does not admit the greeter account subject to pam_succeed_if'
+grep -Fq 'user = rediwm-greeter' <<<"$root_dm_greeter_pam" \
+  || fail 'installed greeter PAM does not pin the greeter user'
 
 grep -Fq '/usr/share/applications/swayimg.desktop' <<<"$manifest" || fail 'Swayimg desktop entry is not in the ISO payload'
 if profile_has_package mydia; then
@@ -1528,13 +1533,13 @@ livefs_required_paths=(
   etc/dinit.d/boot.d/NetworkManager
   etc/dinit.d/boot.d/artix-live
   etc/dinit.d/boot.d/dinx-live-autologin
-  etc/dinit.d/boot.d/greetd
+  etc/dinit.d/boot.d/rediwm-dm \
   etc/dinit.d/boot.d/logind
   etc/dinit.d/boot.d/metalog
   etc/dinit.d/boot.d/pacman-init
   etc/dinit.d/boot.d/userspawn
-  etc/dinit.d/greetd
-  etc/greetd/config.toml
+  etc/dinit.d/rediwm-dm
+  etc/rediwm/dm.conf
   usr/share/wayland-sessions/dinx-rediwm.desktop
   usr/local/libexec/dinx-live-session
   usr/share/grub/themes/artix/theme.txt
@@ -1568,23 +1573,22 @@ grep -Fq "printf '%s\\n' 'dinxlive' > /etc/hostname" <<<"$live_autologin_wrapper
   || fail 'live boot does not persist hostname dinxlive'
 grep -Fq 'hostname dinxlive' <<<"$live_autologin_wrapper" \
   || fail 'live boot does not set the active hostname to dinxlive'
-live_greetd_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/greetd/config.toml)
-grep -Fq '[initial_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the River session automatically'
-grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
-  || fail 'live greetd initial session does not use the live wrapper'
-grep -Fq '[default_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the greeter after logout'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
-  || fail 'live session logout does not present dinx-greeter'
+live_dm_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/rediwm/dm.conf)
+grep -Fqx 'autologin_user = dinx' <<<"$live_dm_config" || fail 'live rediwm-dm does not autologin the live user'
+grep -Fqx 'autologin_session = dinx-rediwm' <<<"$live_dm_config" \
+  || fail 'live rediwm-dm autologin does not select the DINX RediWM session'
+grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' <<<"$live_dm_config" \
+  || fail 'live rediwm-dm does not start the greeter after logout'
 entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
 grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$entry" \
   || fail 'live RediWM session does not launch through wrapper'
 live_autologin_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/dinx-live-autologin)
 grep -Fq 'before = login.target' <<<"$live_autologin_service" \
   || fail 'live boot preparation does not precede the login target'
-grep -Fq 'before = greetd' <<<"$live_autologin_service" \
-  || fail 'live boot preparation does not precede greetd startup'
+grep -Fq 'before = rediwm-dm' <<<"$live_autologin_service" \
+  || fail 'live boot preparation does not precede rediwm-dm startup'
 
 live_passwd=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/passwd)
 grep -Eq '^dinx:' <<<"$live_passwd" || fail 'live session user dinx is missing'
 
-printf 'ISO content check passed: River/KWM/Redbean + DINX Dock + Zenkai + PCManFM-Qt + TuxManager + greetd/dinx-greeter + Calamares NEXT payload checks passed.\n'
+printf 'ISO content check passed: River/KWM/Redbean + DINX Dock + Zenkai + PCManFM-Qt + TuxManager + rediwm-dm/rediwm greeter + Calamares NEXT payload checks passed.\n'

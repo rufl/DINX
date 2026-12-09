@@ -1,6 +1,6 @@
 pkgname=dinx-keyring
 pkgver=20261031
-pkgrel=11
+pkgrel=12
 pkgdesc='DINX pacman repository trust and mirror configuration'
 arch=('any')
 url='https://github.com/rufl/DINX'
@@ -24,7 +24,7 @@ sha256sums=(
   '9fce6638990e9cb2ab4eb9b0f7381e2116053f09d09e69ac746cb34466860db6'
   'c60ef725a1f16cad707da7f2167ea510ae1b6d718feac3b6b1d9a19aee6396a6'
   '9cc29f320d21b9097a44b32b2c3d984a58bd05d3c1dfe7f2d82cecbefdd11551'
-  '0b4fa2fafd184eaebaba04cfdbfeb0d02209eaab17b7ded0764f124a8075f19a'
+  '59bbb1eb8268f976c54536f4a0f35de72c90a66bd8af71f12fc65e6f30b1231b'
 )
 
 build() {

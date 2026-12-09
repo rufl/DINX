@@ -458,7 +458,7 @@ if [[ "$monitor_ready" == true ]]; then
   done
   if [[ "$greeter_ready" != true ]]; then
     [[ -s "$serial_log" ]] && cat "$serial_log" >&2 || true
-    fail "installed tuigreet did not start before the QEMU timeout: ${greeter_output}"
+    fail "installed RediWM greeter did not start before the QEMU timeout: ${greeter_output}"
   fi
   [[ -s "$screen_path" ]] || fail "installed greeter screenshot was not created: $screen_path"
   desktop_screen_path="$output_dir/dinx-installed${output_suffix}-desktop-screen.ppm"
@@ -466,7 +466,7 @@ if [[ "$monitor_ready" == true ]]; then
   for key in d i n x ret; do
     printf 'sendkey %s\n' "$key" \
       | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
-      || fail "QEMU could not send login key ($key) to dinx-greeter"
+      || fail "QEMU could not send login key ($key) to the RediWM greeter"
     sleep 0.2
   done
   installed_desktop_ready=false

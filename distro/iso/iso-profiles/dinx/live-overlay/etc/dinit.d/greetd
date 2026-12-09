@@ -1,7 +1,0 @@
-# greetd starts the live initial_session, then returns to tuigreet when the
-# selected River session exits.
-type             = process
-command          = /usr/bin/greetd
-smooth-recovery  = true
-restart-delay    = 7
-depends-on       = login.target

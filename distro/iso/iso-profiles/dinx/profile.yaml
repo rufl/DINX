@@ -8,8 +8,7 @@ live-session:
   services:
     - metalog
     - NetworkManager
-    - greetd
-    - dinx-greeter
+    - rediwm-dm
     - bluetoothd
     - dinx-live-session
   user-services:
@@ -167,7 +166,6 @@ rootfs:
       - pipewire-dinit
       - pipewire-pulse-dinit
       - wireplumber-dinit
-      - greetd-dinit
       - artix-live-dinit
       - firewalld-dinit
       - dinx-firewalld-dinit

@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+#!/bin/sh
+# Minimal systemd-run(1) subset for DINX (dinit-only, no systemd).
+# tessel-shell launches apps and its dock helper through the absolute path
+# /usr/bin/systemd-run (launch.rs: launch_command/start_service) with flags:
+#   --user --collect --quiet --service-type=* --property=* --slice=*
+#   --expand-environment=* --unit=* [--working-directory=*] --setenv=KEY -- cmd
+# (--setenv passes names only; values come from this process's environment.)
+# Behaviour mirrors systemd-run without --wait: start the command detached
+# and exit 0. With --wait, exec the command in the foreground instead.
+set -u
+
+wait_for=0
+working_directory=
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --)
+      shift
+      break
+      ;;
+    --setenv)
+      if [ "$#" -ge 2 ]; then
+        case "$2" in *=*) export "$2" ;; esac
+      fi
+      shift 2
+      ;;
+    --setenv=*)
+      setenv_value=${1#--setenv=}
+      case "$setenv_value" in *=*) export "$setenv_value" ;; esac
+      shift
+      ;;
+    --working-directory)
+      if [ "$#" -ge 2 ]; then
+        working_directory=$2
+      fi
+      shift 2
+      ;;
+    --working-directory=*)
+      working_directory=${1#--working-directory=}
+      shift
+      ;;
+    --property|--unit|--slice|--service-type|--description|--scope|--uid|--gid)
+      shift 2
+      ;;
+    --property=*|--unit=*|--slice=*|--service-type=*|--description=*|--uid=*|--gid=*|--expand-environment=*)
+      shift
+      ;;
+    --wait)
+      wait_for=1
+      shift
+      ;;
+    --user|--system|--collect|--quiet|--pty|--remain-exit-code|-q)
+      shift
+      ;;
+    -*)
+      # Unknown flag: shell's launch_command uses only the flags above.
+      shift
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+if [ "$#" -eq 0 ]; then
+  printf 'systemd-run (DINX shim): no command given\n' >&2
+  exit 1
+fi
+
+if [ -n "$working_directory" ]; then
+  cd "$working_directory" 2>/dev/null || true
+fi
+
+if [ "$wait_for" -eq 1 ]; then
+  exec "$@"
+fi
+
+setsid "$@" </dev/null >/dev/null 2>&1 &
+exit 0

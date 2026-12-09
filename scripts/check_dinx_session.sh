@@ -72,6 +72,10 @@ if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - tessel-desktop' "$
   done
   sh -n "$tessel_session" "$theme_sync" "$theme_set" "$installer" "$desktop_approval" || fail 'Tessel session helper has invalid shell syntax'
   grep -Fqx 'Exec=dbus-run-session /usr/local/libexec/dinx-tessel-session' "$tessel_entry" || fail 'Tessel session Exec is incorrect'
+  [[ -x "$overlay/usr/bin/systemd-run" ]] || fail 'missing systemd-run shim at usr/bin/systemd-run (tessel-shell launches apps/dock through it)'
+  sh -n "$overlay/usr/bin/systemd-run" || fail 'systemd-run shim has invalid shell syntax'
+  grep -Fq 'import_tessel_env_file "$tessel_config_home/tessel-wc/environment"' "$tessel_session" || fail 'Tessel session does not import the tessel-wc environment file (upstream EnvironmentFile)'
+  grep -Fq 'tessel-shell|tessel-dock' "$tessel_session" || fail 'Tessel session does not restart tessel-shell/tessel-dock on failure'
   grep -Fqx 'inode/directory=org.tessel.Files.desktop;' "$directory_defaults" || fail 'Tessel Files is not the default directory handler'
   printf 'dinx_session_contract session=tessel=true greeter=dinx-greeter=true autologin=false x11=false uwsm=false\n'
   exit 0

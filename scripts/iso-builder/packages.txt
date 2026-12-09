@@ -45,7 +45,7 @@ jq
 gtksourceview4
 gtksourceview5
 elogind
-inih
+libinih
 vte3
 ghostty
 zig

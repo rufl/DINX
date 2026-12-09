@@ -485,7 +485,7 @@ else
   done
 fi
 if profile_has_package tessel-desktop; then
-  for path in usr/bin/tessel-wc usr/bin/tessel-session-launch usr/lib/tessel/session-version usr/lib/tessel/tessel-migrate usr/lib/tessel/tessel-configure-session usr/lib/tessel/tessel-xdg-autostart; do
+  for path in usr/bin/tessel-wc usr/bin/tessel-session-launch usr/bin/tessel-shell usr/bin/tessel-dock usr/lib/tessel/session-version usr/lib/tessel/tessel-migrate usr/lib/tessel/tessel-configure-session usr/lib/tessel/tessel-xdg-autostart; do
     iso_manifest_contains_path "$path" <<<"$manifest" \
       || fail "missing ISO path (exact path required): $path"
   done

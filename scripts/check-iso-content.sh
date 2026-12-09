@@ -18,6 +18,8 @@ iso_path=${1:-}
 [[ -f "$iso_path" ]] || fail "ISO not found: $iso_path"
 script_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 source "$script_dir/lib/iso-content-manifest.sh"
+iso_profile="$script_dir/../distro/iso/iso-profiles/dinx/profile.yaml"
+profile_has_package() { grep -Fqx "    - $1" "$iso_profile"; }
 
 for command in jq mktemp rm xorriso unsquashfs grep cmp python3; do
   command -v "$command" >/dev/null 2>&1 || fail "required command not found: $command"
@@ -347,8 +349,6 @@ required_paths=(
   usr/bin/rsync
   usr/bin/nm-connection-editor
   usr/bin/swayimg
-  usr/bin/mydia
-  usr/bin/rufin
   usr/bin/dintor
   usr/bin/qalculate-qt
   usr/bin/paru
@@ -366,8 +366,6 @@ required_paths=(
   usr/lib/firefox/firefox
   usr/lib/firefox/distribution/policies.json
   usr/share/applications/firefox.desktop
-  usr/share/applications/mydia.desktop
-  usr/share/applications/app.rufin.rufin.desktop
   usr/share/applications/org.dinx.Dintor.desktop
   usr/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/share/glib-2.0/schemas/gschemas.compiled
@@ -463,6 +461,18 @@ for path in "${required_paths[@]}"; do
   iso_manifest_contains_path "$path" <<<"$manifest" \
     || fail "missing ISO path (exact path required): $path"
 done
+if profile_has_package mydia; then
+  for path in usr/bin/mydia usr/share/applications/mydia.desktop; do
+    iso_manifest_contains_path "$path" <<<"$manifest" \
+      || fail "missing ISO path (exact path required): $path"
+  done
+fi
+if profile_has_package rufin; then
+  for path in usr/bin/rufin usr/share/applications/app.rufin.rufin.desktop; do
+    iso_manifest_contains_path "$path" <<<"$manifest" \
+      || fail "missing ISO path (exact path required): $path"
+  done
+fi
 for image_manifest in "$manifest" "$livefs_manifest"; do
   for shadow_wrapper in usr/local/bin/gparted usr/local/bin/firewall-config; do
     if iso_manifest_contains_path "$shadow_wrapper" <<<"$image_manifest"; then
@@ -517,9 +527,15 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in mydia rufin dintor octopi rediwm dinx-first-run tuxmanager; do
+for package in dintor octopi rediwm dinx-first-run tuxmanager; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
+done
+for package in mydia rufin; do
+  if profile_has_package "$package"; then
+    grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
+      || fail "required desktop application is not installed in rootfs: $package"
+  fi
 done
 for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
@@ -1013,8 +1029,12 @@ if grep -Eiq 'systemd|systemctl' <<<"$root_greetd_config"; then
 fi
 
 grep -Fq '/usr/share/applications/swayimg.desktop' <<<"$manifest" || fail 'Swayimg desktop entry is not in the ISO payload'
-grep -Fq 'mydia.desktop' <<<"$manifest" || fail 'Mydia desktop entry is not in the ISO payload'
-grep -Fq 'app.rufin.rufin.desktop' <<<"$manifest" || fail 'Rufin desktop entry is not in the ISO payload'
+if profile_has_package mydia; then
+  grep -Fq 'mydia.desktop' <<<"$manifest" || fail 'Mydia desktop entry is not in the ISO payload'
+fi
+if profile_has_package rufin; then
+  grep -Fq 'app.rufin.rufin.desktop' <<<"$manifest" || fail 'Rufin desktop entry is not in the ISO payload'
+fi
 grep -Fq 'org.dinx.Dintor.desktop' <<<"$manifest" || fail 'Dintor desktop entry is not in the ISO payload'
 grep -Fq 'io.github.Qalculate.qalculate-qt.desktop' <<<"$manifest" || fail 'Qalculate desktop entry is not in the ISO payload'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
@@ -1182,14 +1202,18 @@ if grep -Fq 'application/epub+zip=' <<<"$mimeapps_config"; then
   fail 'orphan EPUB handler remains after Zathura removal'
 fi
 grep -Fq 'image/png=swayimg.desktop;' <<<"$mimeapps_config" || fail 'Swayimg is not the default PNG handler'
-for video_mime in video/mp4 video/mpeg video/webm video/x-matroska; do
-  grep -Fq "$video_mime=mydia.desktop;" <<<"$mimeapps_config" \
-    || fail "Mydia is not the default video handler for $video_mime"
-done
-for audio_mime in audio/mpeg audio/x-mpeg audio/x-mp3 audio/ogg audio/x-vorbis audio/x-vorbis+ogg audio/x-opus+ogg audio/flac audio/x-flac audio/wav audio/x-wav; do
-  grep -Fq "$audio_mime=app.rufin.rufin.desktop;" <<<"$mimeapps_config" \
-    || fail "Rufin is not the default audio handler for $audio_mime"
-done
+if profile_has_package mydia; then
+  for video_mime in video/mp4 video/mpeg video/webm video/x-matroska; do
+    grep -Fq "$video_mime=mydia.desktop;" <<<"$mimeapps_config" \
+      || fail "Mydia is not the default video handler for $video_mime"
+  done
+fi
+if profile_has_package rufin; then
+  for audio_mime in audio/mpeg audio/x-mpeg audio/x-mp3 audio/ogg audio/x-vorbis audio/x-vorbis+ogg audio/x-opus+ogg audio/flac audio/x-flac audio/wav audio/x-wav; do
+    grep -Fq "$audio_mime=app.rufin.rufin.desktop;" <<<"$mimeapps_config" \
+      || fail "Rufin is not the default audio handler for $audio_mime"
+  done
+fi
 grep -Fq 'text/plain=org.dinx.Dintor.desktop;' <<<"$mimeapps_config" \
   || fail 'Dintor is not the default text/plain handler'
 if grep -Fq 'strawberry' <<<"$mimeapps_config"; then

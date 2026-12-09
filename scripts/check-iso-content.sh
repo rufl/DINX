@@ -485,7 +485,7 @@ else
   done
 fi
 if profile_has_package tessel-desktop; then
-  for path in usr/bin/tessel; do
+  for path in usr/bin/tessel-wc; do
     iso_manifest_contains_path "$path" <<<"$manifest" \
       || fail "missing ISO path (exact path required): $path"
   done

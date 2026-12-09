@@ -375,6 +375,24 @@ strip_static_libs() {
   printf '%s\n' 'dinx-final-squashfs: removed static archives and Python build configuration'
 }
 
+# Artix userspawn-dinit (20260810+) Provides/Replaces the old dinit-user-spawn
+# package but ships its service as `userspawn`; the ISO build still leaves a
+# boot.d/dinit-user-spawn entry with no matching service file, which dinit
+# reports as an unresolved dependency at every boot. The resolving
+# boot.d/userspawn entry is shipped by the package itself. Prune only the
+# dangling old-name entry, and only while no dinit-user-spawn service exists.
+prune_dangling_user_spawn_entry() {
+  local root=$1 entry="$1/etc/dinit.d/boot.d/dinit-user-spawn"
+  [[ "$root" != / && -d "$root/etc/dinit.d/boot.d" ]] || return 0
+  [[ -e "$entry" || -L "$entry" ]] || return 0
+  [[ ! -e "$root/etc/dinit.d/dinit-user-spawn" ]] || return 0
+  rm -f -- "$entry" || {
+    printf 'dinx-final-squashfs: cannot remove dangling boot.d/dinit-user-spawn from %s\n' "$root" >&2
+    return 1
+  }
+  printf '%s\n' 'dinx-final-squashfs: removed dangling etc/dinit.d/boot.d/dinit-user-spawn entry (superseded by boot.d/userspawn)'
+}
+
 if [[ -n "$source_root" ]]; then
   merge_eurooffice "$source_root"
   prune_excluded_packages "$source_root"
@@ -389,6 +407,7 @@ if [[ -n "$source_root" ]]; then
   # covers schemas the EuroOffice payload contributes and no pruned schema is
   # left dangling in it.
   compile_glib_schemas "$source_root"
+  prune_dangling_user_spawn_entry "$source_root"
 fi
 
 # Keep package caches and logs out of the compressed filesystem.

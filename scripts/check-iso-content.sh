@@ -1543,6 +1543,12 @@ for path in "${livefs_required_paths[@]}"; do
     END { exit !found }
   ' <<<"$livefs_manifest" || fail "missing livefs path (exact path required): $path"
 done
+if grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinit-user-spawn' <<<"$livefs_manifest"; then
+  fail 'dangling boot.d/dinit-user-spawn entry remains in livefs (superseded by boot.d/userspawn)'
+fi
+if grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinit-user-spawn' <<<"$manifest"; then
+  fail 'dangling boot.d/dinit-user-spawn entry remains in rootfs (superseded by boot.d/userspawn)'
+fi
 live_hostname=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/hostname)
 grep -Fqx 'dinxlive' <<<"$live_hostname" || fail 'livefs hostname is not dinxlive'
 

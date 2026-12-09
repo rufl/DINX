@@ -10,4 +10,25 @@ shell=rediwm
 export DINX_LIVE_SESSION=1
 export DINX_SHELL=$shell
 export XDG_RUNTIME_DIR=/run/dinx-session
+
+# Crash-loop guard: if the session exits immediately three times within two
+# minutes (e.g. a compositor crash on legacy hardware), stop looping into
+# the greeter and drop to a shell on this console so the failure stays
+# inspectable (logs under ~/.local/state/rediwm/). Normal logout/relogin
+# intervals exceed the window and are unaffected.
+starts_file="$XDG_RUNTIME_DIR/.dinx-live-session-starts"
+now=$(date +%s)
+recent=0
+if [ -r "$starts_file" ]; then
+  recent=$(awk -v now="$now" '$1 > now-120 {n++} END {print n+0}' "$starts_file")
+fi
+if [ "$recent" -ge 3 ]; then
+  printf '%s\n' 'dinx-live-session: session keeps exiting immediately; dropping to a shell instead of looping into the greeter.' 'Logs: ~/.local/state/rediwm/session.log' >&2
+  : > "$starts_file" || true
+  exec /usr/bin/fish -l
+fi
+mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null || true
+awk -v now="$now" '$1 > now-120' "$starts_file" > "$starts_file.tmp" 2>/dev/null || : > "$starts_file.tmp"
+printf '%s\n' "$now" >> "$starts_file.tmp"
+mv "$starts_file.tmp" "$starts_file" 2>/dev/null || true
 exec dbus-run-session /usr/local/libexec/dinx-rediwm-session

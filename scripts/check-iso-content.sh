@@ -928,12 +928,14 @@ grep -Eq 'label=DINX_[0-9]{6}([[:space:]]|$)' "$tmp_dir/iso-grub-kernels.cfg" \
 if grep -Eq 'label=ARTIX_[0-9]{6}([[:space:]]|$)' "$tmp_dir/iso-grub-kernels.cfg"; then
   fail 'DINX ISO GRUB kernel parameters retain the stale Artix volume label'
 fi
-[[ $(grep -Fc 'menuentry ' "$tmp_dir/iso-grub-kernels.cfg") -eq 4 ]] \
-  || fail 'DINX ISO GRUB does not contain exactly the default, compatibility, safe-graphics and verbose live boot choices'
+[[ $(grep -Fc 'menuentry ' "$tmp_dir/iso-grub-kernels.cfg") -eq 5 ]] \
+  || fail 'DINX ISO GRUB does not contain exactly the default, compatibility, software-GL, safe-graphics and verbose live boot choices'
 grep -Fq 'menuentry "Start DINX Linux"' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX default live boot choice is missing'
 grep -Fq 'menuentry "Start DINX Linux (compatibility)"' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX compatibility live boot choice is missing'
+grep -Fq 'menuentry "Start DINX Linux (software GL)"' "$tmp_dir/iso-grub-kernels.cfg" \
+  || fail 'DINX software-GL live boot choice is missing'
 grep -Fq 'menuentry "Start DINX Linux (safe graphics)"' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX safe-graphics live boot choice is missing'
 grep -Fq 'menuentry "Start DINX Linux (verbose boot)"' "$tmp_dir/iso-grub-kernels.cfg" \
@@ -942,6 +944,8 @@ grep -Fqx '        linux /boot/vmlinuz-$2' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX default live boot choice does not boot the stock kernel parameters'
 grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX compatibility live boot choice does not pass the legacy interrupt parameters'
+grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll dinx.software-gl=1' "$tmp_dir/iso-grub-kernels.cfg" \
+  || fail 'DINX software-GL live boot choice does not pass the software-GL kernel parameter'
 grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll nomodeset plymouth.enable=0' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX safe-graphics live boot choice does not disable the GPU modeset and splash'
 grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll ignore_loglevel loglevel=8 plymouth.enable=0 vt.default_utf8=0' "$tmp_dir/iso-grub-kernels.cfg" \

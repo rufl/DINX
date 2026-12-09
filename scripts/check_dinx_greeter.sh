@@ -56,6 +56,7 @@ grep -Fqx 'command          = /usr/local/bin/rediwm-dm' "$live_dm_service" || fa
 # PAM services are hardcoded in rediwm-dm (rediwm-greeter / rediwm-dm /
 # rediwm-dm-autologin); the greeter service admits only its own account.
 grep -Fq 'u      rediwm-greeter' "$sysusers" || fail 'sysusers does not provision the rediwm-greeter account'
+grep -Fq 'm      rediwm-greeter  seat' "$sysusers" || fail 'sysusers does not add rediwm-greeter to the seat group (seatd denies the greeter seat)'
 grep -Fq 'user = rediwm-greeter' "$pam_greeter" || fail 'greeter PAM does not pin the greeter user'
 grep -Fq 'pam_permit.so' "$pam_greeter" || fail 'greeter PAM does not permit the greeter account'
 grep -Fq 'pam_deny.so' "$pam_greeter" || fail 'greeter PAM does not deny other accounts'

@@ -256,7 +256,6 @@ required_paths=(
   usr/share/plymouth/themes/dinx/dinx.script
   usr/share/plymouth/themes/dinx/logo.png
   usr/bin/unsquashfs
-  usr/bin/rediwm-dm
   usr/local/libexec/dinx-graphics-environment.sh
   usr/bin/reboot
   usr/bin/poweroff

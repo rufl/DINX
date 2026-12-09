@@ -540,7 +540,7 @@ trap finish EXIT
               build_package phinger-cursors
               build_package paseo
               build_package pi
-              pacman_sync_install gtksourceview5
+              pacman_sync_install elogind gtksourceview5 inih
               build_package tessel-desktop
               build_package venturi
               build_package paint-software

@@ -195,6 +195,12 @@ grep -Eq '^depends-on[[:space:]]*=[[:space:]]*login\.target$' <<<"$root_dm_servi
 if grep -Fq 'dinx-live-autologin' <<<"$root_dm_service"; then
   fail 'live-only autologin dependency leaked into the installed rediwm-dm service'
 fi
+root_seatd_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/seatd)
+grep -Fqx 'command = /usr/bin/seatd -g seat' <<<"$root_seatd_service" \
+  || fail 'installed seatd service is missing or does not restrict clients to the seat group'
+root_services_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/services-artix.conf)
+grep -Fqx '  - name: "seatd"' <<<"$root_services_config" \
+  || fail 'Calamares does not enable seatd on installed systems (rediwm greeter has no seat backend)'
 keyring_bootstrap_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-keyring-bootstrap)
 grep -Fqx 'command = /usr/local/libexec/dinx-keyring-bootstrap' <<<"$keyring_bootstrap_service" \
   || fail 'installed DINX keyring bootstrap command is incorrect'

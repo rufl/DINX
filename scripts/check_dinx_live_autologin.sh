@@ -70,7 +70,7 @@ rootfs_packages=$(awk '
 ! grep -Fqx '    - dinx-live-autologin' <<<"$rootfs_packages" \
   || fail 'live autologin package leaked into installed rootfs packages'
 
-grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$root_dm_config" \
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' "$root_dm_config" \
   || fail 'installed rediwm-dm does not launch the RediWM greeter'
 grep -Fqx 'vt = 7' "$root_dm_config" \
   || fail 'installed rediwm-dm must use its dedicated VT, separate from tty1 getty'
@@ -89,7 +89,7 @@ grep -Fqx 'autologin_user = dinx' "$live_dm_config" \
   || fail 'live rediwm-dm config does not autologin the live user'
 grep -Fqx 'autologin_session = dinx-rediwm' "$live_dm_config" \
   || fail 'live rediwm-dm autologin does not invoke dinx-rediwm'
-grep -Fqx 'greeter_command = /usr/local/bin/rediwm --greeter' "$live_dm_config" \
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' "$live_dm_config" \
   || fail 'live rediwm-dm logout does not return to the RediWM greeter'
 [[ ! -e "$live_overlay/usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop" ]] \
   || fail 'retired live Morghulis session entry remains'

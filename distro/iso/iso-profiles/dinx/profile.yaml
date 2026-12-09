@@ -108,6 +108,7 @@ rootfs:
     - xdg-desktop-portal-gtk
     - xdg-desktop-portal-wlr
     - xorg-xwayland
+    - xkeyboard-config
     - bluez
     - blueman
     - bluez-utils

@@ -1,5 +1,5 @@
 diff --git a/crates/wayland/src/blur.rs b/crates/wayland/src/blur.rs
-index bfebb45..f7ea343 100644
+index bfebb45..c3f5756 100644
 --- a/crates/wayland/src/blur.rs
 +++ b/crates/wayland/src/blur.rs
 @@ -16,10 +16,12 @@ use gdk_wayland::prelude::*;
@@ -23,23 +23,7 @@ index bfebb45..f7ea343 100644
  
  #[derive(Default)]
  struct Globals {
-@@ -168,6 +169,7 @@ struct Manager {
-     globals: RefCell<Globals>,
-     wake: Arc<Wake>,
-     source: RefCell<Option<glib::Source>>,
-+    owners: RefCell<HashMap<ObjectId, usize>>,
- }
- 
- impl Drop for Manager {
-@@ -244,6 +246,7 @@ fn manager_for(display: &gdk::Display) -> Option<Rc<Manager>> {
-     let manager = Rc::new(Manager {
-         display: display.downgrade(), compositor: wayland.wl_compositor(), conn: conn.clone(), queue: RefCell::new(queue),
-         globals: RefCell::new(Globals { registry: Some(registry), ..Default::default() }), wake: Wake::new(&context),
-+        owners: RefCell::new(HashMap::new()),
-         source: RefCell::new(None),
-     });
-     let fd = conn.backend().poll_fd().as_raw_fd_compat();
-@@ -266,6 +269,7 @@ struct BlurSurface {
+@@ -266,6 +267,7 @@ struct BlurSurface {
      manager: Rc<Manager>,
      effect: effect_surface::ExtBackgroundEffectSurfaceV1,
      radius: Option<RadiusSurface>,
@@ -47,7 +31,7 @@ index bfebb45..f7ea343 100644
      geometry: [i32; 6],
      /// Every blurred rectangle of this surface; `geometry` is the first.
      parts: Vec<[i32; 6]>,
-@@ -275,10 +279,10 @@ struct BlurSurface {
+@@ -275,12 +277,12 @@ struct BlurSurface {
  
  impl Drop for BlurSurface {
      fn drop(&mut self) {
@@ -55,14 +39,29 @@ index bfebb45..f7ea343 100644
 -        unsafe {
 -            if self.surface.data::<usize>(OWNER_KEY).is_some_and(|t| *t.as_ref() == self.token) {
 -                self.surface.steal_data::<usize>(OWNER_KEY);
-+        {
-+            let mut owners = self.manager.owners.borrow_mut();
++        SURFACE_OWNERS.with(|owners| {
++            let mut owners = owners.borrow_mut();
 +            if owners.get(&self.wl_id) == Some(&self.token) {
 +                owners.remove(&self.wl_id);
              }
-         }
+-        }
++        });
          if !self.surface.display().is_closed() {
-@@ -387,22 +391,43 @@ impl Group {
+             self.effect.destroy();
+             if let Some(radius) = self.radius.take() {
+@@ -296,6 +298,11 @@ impl Drop for BlurSurface {
+ 
+ thread_local! {
+     static NEXT_TOKEN: Cell<usize> = const { Cell::new(1) };
++    /// wl_surface ObjectIds owned by a live BlurSurface in this process.
++    /// One registry for every Manager/binding: a second manager bound on
++    /// another queue must not recreate the effect (BACKGROUND_EFFECT_EXISTS
++    /// is fatal). First owner wins; later attaches of the same surface skip.
++    static SURFACE_OWNERS: RefCell<HashMap<ObjectId, usize>> = RefCell::new(HashMap::new());
+ }
+ 
+ /// The blur objects of one GTK native tree (C `Group`).
+@@ -387,22 +394,39 @@ impl Group {
          if parts.is_empty() {
              return;
          }
@@ -88,22 +87,16 @@ index bfebb45..f7ea343 100644
                  // Only one extension object is permitted per wl_surface; the
 -                // current owner wins until it releases that surface.
 -                if unsafe { surface.data::<usize>(OWNER_KEY) }.is_some() {
--                    return;
--                }
--                let Some(wl_surface) = wayland_surface.wl_surface() else { return };
 +                // current owner wins until it releases that surface. Keyed by
 +                // wl_surface identity, not the GdkSurface wrapper: GTK may
 +                // recreate wrappers around the same wl_surface on remap, and
 +                // recreating the effect then raced the old object's destroy.
-+                let token = {
-+                    let mut owners = manager.owners.borrow_mut();
-+                    if owners.contains_key(&wl_id) {
-+                        return;
-+                    }
-+                    let token = NEXT_TOKEN.with(|t| t.replace(t.get() + 1));
-+                    owners.insert(wl_id.clone(), token);
-+                    token
-+                };
++                if SURFACE_OWNERS.with(|o| o.borrow().contains_key(&wl_id)) {
+                     return;
+                 }
+-                let Some(wl_surface) = wayland_surface.wl_surface() else { return };
++                let token = NEXT_TOKEN.with(|t| t.replace(t.get() + 1));
++                SURFACE_OWNERS.with(|o| o.borrow_mut().insert(wl_id.clone(), token));
                  let qh = manager.queue.borrow().handle();
                  let effect = effects.get_background_effect(&wl_surface, &qh, ());
                  let radius = radii.map(|r| r.get_surface(&wl_surface, &qh));

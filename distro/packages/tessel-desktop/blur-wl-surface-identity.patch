@@ -1,5 +1,5 @@
 diff --git a/crates/wayland/src/blur.rs b/crates/wayland/src/blur.rs
-index bfebb45..c3f5756 100644
+index bfebb45..9fb06b8 100644
 --- a/crates/wayland/src/blur.rs
 +++ b/crates/wayland/src/blur.rs
 @@ -16,10 +16,12 @@ use gdk_wayland::prelude::*;
@@ -8,10 +8,11 @@ index bfebb45..c3f5756 100644
  use std::cell::{Cell, RefCell};
 +use std::collections::HashMap;
  use std::rc::{Rc, Weak};
- use std::sync::Arc;
+-use std::sync::Arc;
  use std::time::Duration;
  use wayland_client::protocol::{wl_compositor, wl_region, wl_registry, wl_surface::WlSurface};
-+use wayland_client::backend::ObjectId;
++use std::sync::atomic::{AtomicUsize, Ordering};
++use std::sync::{Arc, LazyLock, Mutex};
  use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum};
  use wayland_protocols::ext::background_effect::v1::client::{
      ext_background_effect_manager_v1 as effect_manager, ext_background_effect_surface_v1 as effect_surface,
@@ -27,11 +28,11 @@ index bfebb45..c3f5756 100644
      manager: Rc<Manager>,
      effect: effect_surface::ExtBackgroundEffectSurfaceV1,
      radius: Option<RadiusSurface>,
-+    wl_id: ObjectId,
++    wl_pid: u32,
      geometry: [i32; 6],
      /// Every blurred rectangle of this surface; `geometry` is the first.
      parts: Vec<[i32; 6]>,
-@@ -275,12 +277,12 @@ struct BlurSurface {
+@@ -275,10 +277,10 @@ struct BlurSurface {
  
  impl Drop for BlurSurface {
      fn drop(&mut self) {
@@ -39,36 +40,39 @@ index bfebb45..c3f5756 100644
 -        unsafe {
 -            if self.surface.data::<usize>(OWNER_KEY).is_some_and(|t| *t.as_ref() == self.token) {
 -                self.surface.steal_data::<usize>(OWNER_KEY);
-+        SURFACE_OWNERS.with(|owners| {
-+            let mut owners = owners.borrow_mut();
-+            if owners.get(&self.wl_id) == Some(&self.token) {
-+                owners.remove(&self.wl_id);
++        {
++            let mut owners = SURFACE_OWNERS.lock().unwrap_or_else(|e| e.into_inner());
++            if owners.get(&self.wl_pid) == Some(&self.token) {
++                owners.remove(&self.wl_pid);
              }
--        }
-+        });
+         }
          if !self.surface.display().is_closed() {
-             self.effect.destroy();
-             if let Some(radius) = self.radius.take() {
-@@ -296,6 +298,11 @@ impl Drop for BlurSurface {
- 
- thread_local! {
-     static NEXT_TOKEN: Cell<usize> = const { Cell::new(1) };
-+    /// wl_surface ObjectIds owned by a live BlurSurface in this process.
-+    /// One registry for every Manager/binding: a second manager bound on
-+    /// another queue must not recreate the effect (BACKGROUND_EFFECT_EXISTS
-+    /// is fatal). First owner wins; later attaches of the same surface skip.
-+    static SURFACE_OWNERS: RefCell<HashMap<ObjectId, usize>> = RefCell::new(HashMap::new());
+@@ -294,9 +296,14 @@ impl Drop for BlurSurface {
+     }
  }
  
+-thread_local! {
+-    static NEXT_TOKEN: Cell<usize> = const { Cell::new(1) };
+-}
++static NEXT_TOKEN: AtomicUsize = AtomicUsize::new(1);
++
++/// wl_surface protocol ids owned by a live BlurSurface in this process.
++/// Process-global (not per-Manager/per-thread): a second manager bound on
++/// another queue/thread must not recreate the effect (BACKGROUND_EFFECT_EXISTS
++/// is fatal). Keyed by protocol id: ObjectId eq/hash varies with proxy
++/// wrapper identity and thread. First owner wins; later attaches skip.
++static SURFACE_OWNERS: LazyLock<Mutex<HashMap<u32, usize>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+ 
  /// The blur objects of one GTK native tree (C `Group`).
+ #[derive(Default)]
 @@ -387,22 +394,39 @@ impl Group {
          if parts.is_empty() {
              return;
          }
 -        let index = match self.surfaces.iter().position(|s| s.surface == surface) {
 +        let Some(wl_surface) = wayland_surface.wl_surface() else { return };
-+        let wl_id = wl_surface.id();
-+        let mut index = self.surfaces.iter().position(|s| s.wl_id == wl_id);
++        let wl_id = wl_surface.id().protocol_id();
++        let mut index = self.surfaces.iter().position(|s| s.wl_pid == wl_id);
 +        if let Some(found) = index {
 +            if self.surfaces[found].surface.is_destroyed() && self.surfaces[found].surface != surface {
 +                // Stale record for a destroyed wrapper generation of this
@@ -91,12 +95,12 @@ index bfebb45..c3f5756 100644
 +                // wl_surface identity, not the GdkSurface wrapper: GTK may
 +                // recreate wrappers around the same wl_surface on remap, and
 +                // recreating the effect then raced the old object's destroy.
-+                if SURFACE_OWNERS.with(|o| o.borrow().contains_key(&wl_id)) {
++                if SURFACE_OWNERS.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&wl_id) {
                      return;
                  }
 -                let Some(wl_surface) = wayland_surface.wl_surface() else { return };
-+                let token = NEXT_TOKEN.with(|t| t.replace(t.get() + 1));
-+                SURFACE_OWNERS.with(|o| o.borrow_mut().insert(wl_id.clone(), token));
++                let token = NEXT_TOKEN.fetch_add(1, Ordering::Relaxed);
++                SURFACE_OWNERS.lock().unwrap_or_else(|e| e.into_inner()).insert(wl_id, token);
                  let qh = manager.queue.borrow().handle();
                  let effect = effects.get_background_effect(&wl_surface, &qh, ());
                  let radius = radii.map(|r| r.get_surface(&wl_surface, &qh));
@@ -104,7 +108,7 @@ index bfebb45..c3f5756 100644
 -                unsafe { surface.set_data(OWNER_KEY, token) };
                  self.surfaces.push(BlurSurface { surface: surface.clone(), manager: manager.clone(), effect, radius,
 -                                                 geometry: [0, 0, 0, 0, 0, -1], parts: Vec::new(), seen: false, token });
-+                                                 wl_id, geometry: [0, 0, 0, 0, 0, -1], parts: Vec::new(), seen: false, token });
++                                                 wl_pid: wl_id, geometry: [0, 0, 0, 0, 0, -1], parts: Vec::new(), seen: false, token });
                  self.surfaces.len() - 1
              }
          };

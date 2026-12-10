@@ -202,13 +202,18 @@ grep -Fqx 'command = /usr/bin/seatd -g seat -n 3' <<<"$root_seatd_service" \
 root_services_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/services-artix.conf)
 grep -Fqx '  - name: "seatd"' <<<"$root_services_config" \
   || fail 'Calamares does not enable seatd on installed systems (rediwm greeter has no seat backend)'
+keyring_bootstrap_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-keyring-bootstrap)
+grep -Fqx 'command = /usr/local/libexec/dinx-keyring-bootstrap' <<<"$keyring_bootstrap_service" \
+  || fail 'installed DINX keyring bootstrap command is incorrect'
+! grep -Fq 'stop-command =' <<<"$keyring_bootstrap_service" \
+  || fail 'installed DINX keyring bootstrap still discards its persistent keyring during shutdown'
+grep -Fqx 'depends-on = local.target' <<<"$keyring_bootstrap_service" \
+  || fail 'installed DINX keyring bootstrap does not wait for local.target'
 keyring_populate_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-keyring-populate)
-grep -Fqx 'command = /usr/local/libexec/dinx-keyring-populate --init' <<<"$keyring_populate_service" \
+grep -Fqx 'command = /usr/local/libexec/dinx-keyring-populate' <<<"$keyring_populate_service" \
   || fail 'installed DINX keyring population command is incorrect'
-! grep -Fq 'stop-command =' <<<"$keyring_populate_service" \
-  || fail 'installed keyring service discards its persistent keyring during shutdown'
-grep -Fqx 'depends-on = local.target' <<<"$keyring_populate_service" \
-  || fail 'installed DINX keyring population does not wait for local.target'
+grep -Fqx 'depends-on = dinx-keyring-bootstrap' <<<"$keyring_populate_service" \
+  || fail 'installed DINX keyring population does not wait for its keyring bootstrap'
 live_keyring_populate_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/dinx-keyring-populate)
 grep -Fqx 'command = /usr/local/libexec/dinx-keyring-populate' <<<"$live_keyring_populate_service" \
   || fail 'live DINX keyring population command is incorrect'
@@ -242,8 +247,10 @@ required_paths=(
   usr/local/libexec/rediwm-greeter-launch
   etc/dinit.d/dinx-plymouth-quit
   etc/dinit.d/boot.d/dinx-plymouth-quit
+  etc/dinit.d/dinx-keyring-bootstrap
   etc/dinit.d/dinx-keyring-populate
   etc/dinit.d/boot.d/dinx-keyring-populate
+  usr/local/libexec/dinx-keyring-bootstrap
   usr/local/libexec/dinx-keyring-populate
   usr/share/pacman/keyrings/dinx.gpg
   usr/share/pacman/keyrings/dinx-trusted

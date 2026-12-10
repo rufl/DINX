@@ -3,13 +3,6 @@
 set -eu
 
 keyring_dir=$(/usr/bin/pacman-conf gpgdir)
-case "$*" in
-  --init)
-    /usr/bin/install -d -m 0755 "$keyring_dir"
-    /usr/bin/pacman-key --gpgdir "$keyring_dir" --init
-    set -- artix dinx
-    ;;
-  '') set -- dinx ;; # Live pacman-init already populated Artix.
-  *) exit 64 ;;
-esac
-exec /usr/bin/pacman-key --gpgdir "$keyring_dir" --populate "$@"
+/usr/bin/pacman-key --gpgdir "$keyring_dir" --populate dinx
+/usr/bin/pacman-key --gpgdir "$keyring_dir" --updatedb
+sync

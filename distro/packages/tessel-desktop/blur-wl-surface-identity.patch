@@ -1,5 +1,5 @@
 diff --git a/crates/wayland/src/blur.rs b/crates/wayland/src/blur.rs
-index bfebb45..648ca9b 100644
+index bfebb45..f7ea343 100644
 --- a/crates/wayland/src/blur.rs
 +++ b/crates/wayland/src/blur.rs
 @@ -16,10 +16,12 @@ use gdk_wayland::prelude::*;
@@ -101,7 +101,7 @@ index bfebb45..648ca9b 100644
 +                        return;
 +                    }
 +                    let token = NEXT_TOKEN.with(|t| t.replace(t.get() + 1));
-+                    owners.insert(wl_id, token);
++                    owners.insert(wl_id.clone(), token);
 +                    token
 +                };
                  let qh = manager.queue.borrow().handle();

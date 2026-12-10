@@ -85,7 +85,8 @@ rootfs:
     - beemodel
     - arandu
     - qbittorrent
-    - rapidraw
+    - greycard
+    - rustdesk
     - oxybrush
     - vengi-voxedit
     - waveedit

@@ -520,6 +520,34 @@
       "bump_pkgrel_path": "distro/packages/rapidraw/PKGBUILD"
     },
     {
+      "name": "greycard",
+      "provider": "github",
+      "repository": "jessolmstead/greycard",
+      "source_file": "distro/packages/greycard/source.env",
+      "version_key": "GREYCARD_VERSION",
+      "package_version_key": "GREYCARD_VERSION",
+      "source_url_key": "GREYCARD_SOURCE_URL",
+      "checksum_key": "GREYCARD_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/jessolmstead/greycard/releases/download/{tag}/greycard-{version}-x86_64-linux.tar.gz",
+      "bump_pkgrel_path": "distro/packages/greycard/PKGBUILD"
+    },
+    {
+      "name": "rustdesk",
+      "provider": "github",
+      "repository": "rustdesk/rustdesk",
+      "source_file": "distro/packages/rustdesk/source.env",
+      "version_key": "RUSTDESK_VERSION",
+      "package_version_key": "RUSTDESK_VERSION",
+      "source_url_key": "RUSTDESK_SOURCE_URL",
+      "checksum_key": "RUSTDESK_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "",
+      "url_template": "https://github.com/rustdesk/rustdesk/releases/download/{tag}/rustdesk-{version}-0-x86_64.pkg.tar.zst",
+      "bump_pkgrel_path": "distro/packages/rustdesk/PKGBUILD"
+    },
+    {
       "name": "altered-editor",
       "provider": "github",
       "repository": "geekcastradio/altered-audio-editor",

@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=rustdesk
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${RUSTDESK_VERSION:?missing RUSTDESK_VERSION}"
+: "${RUSTDESK_SOURCE_URL:?missing RUSTDESK_SOURCE_URL}"
+: "${RUSTDESK_SOURCE_SHA256:?missing RUSTDESK_SOURCE_SHA256}"
+pkgver="${RUSTDESK_VERSION}"
+pkgrel=1
+pkgdesc='Remote desktop application that can be self-hosted'
+arch=('x86_64')
+url='https://rustdesk.com'
+license=('AGPL-3.0-only')
+depends=(
+  'alsa-lib'
+  'gst-plugin-pipewire'
+  'gst-plugins-base'
+  'gtk3'
+  'hicolor-icon-theme'
+  'libappindicator-gtk3'
+  'libva'
+  'libxcb'
+  'libxfixes'
+  'xdotool'
+)
+optdepends=(
+  'libdrm: DRM screen capture'
+  'libglvnd: DRM screen capture'
+  'xdg-desktop-portal: screen capture on Wayland'
+)
+options=('!strip' '!debug')
+noextract=("rustdesk-${pkgver}-0-x86_64.pkg.tar.zst")
+source=("rustdesk-${pkgver}-0-x86_64.pkg.tar.zst::${RUSTDESK_SOURCE_URL}")
+sha256sums=("${RUSTDESK_SOURCE_SHA256}")
+
+package() {
+  bsdtar -xf "$srcdir/rustdesk-${pkgver}-0-x86_64.pkg.tar.zst" \
+    --exclude='.BUILDINFO' \
+    --exclude='.MTREE' \
+    --exclude='.PKGINFO' \
+    --exclude='.INSTALL' \
+    -C "$pkgdir"
+}

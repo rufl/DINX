@@ -1,0 +1,112 @@
+diff --git a/crates/wayland/src/blur.rs b/crates/wayland/src/blur.rs
+index bfebb45..382a49e 100644
+--- a/crates/wayland/src/blur.rs
++++ b/crates/wayland/src/blur.rs
+@@ -16,6 +16,7 @@ use gdk_wayland::prelude::*;
+ use gtk::prelude::*;
+ use gtk::{gdk, glib};
+ use std::cell::{Cell, RefCell};
++use std::collections::HashMap;
+ use std::rc::{Rc, Weak};
+ use std::sync::Arc;
+ use std::time::Duration;
+@@ -98,7 +99,6 @@ impl RadiusSurface {
+ 
+ const BLUR_CAPABILITY: u32 = 1;
+ const MANAGER_KEY: &str = "tessel-wayland-blur-manager";
+-const OWNER_KEY: &str = "tessel-dock-background-blur-owner";
+ 
+ #[derive(Default)]
+ struct Globals {
+@@ -168,6 +168,7 @@ struct Manager {
+     globals: RefCell<Globals>,
+     wake: Arc<Wake>,
+     source: RefCell<Option<glib::Source>>,
++    owners: RefCell<HashMap<usize, usize>>,
+ }
+ 
+ impl Drop for Manager {
+@@ -244,6 +245,7 @@ fn manager_for(display: &gdk::Display) -> Option<Rc<Manager>> {
+     let manager = Rc::new(Manager {
+         display: display.downgrade(), compositor: wayland.wl_compositor(), conn: conn.clone(), queue: RefCell::new(queue),
+         globals: RefCell::new(Globals { registry: Some(registry), ..Default::default() }), wake: Wake::new(&context),
++        owners: RefCell::new(HashMap::new()),
+         source: RefCell::new(None),
+     });
+     let fd = conn.backend().poll_fd().as_raw_fd_compat();
+@@ -266,6 +268,7 @@ struct BlurSurface {
+     manager: Rc<Manager>,
+     effect: effect_surface::ExtBackgroundEffectSurfaceV1,
+     radius: Option<RadiusSurface>,
++    wl_ptr: usize,
+     geometry: [i32; 6],
+     /// Every blurred rectangle of this surface; `geometry` is the first.
+     parts: Vec<[i32; 6]>,
+@@ -275,10 +278,10 @@ struct BlurSurface {
+ 
+ impl Drop for BlurSurface {
+     fn drop(&mut self) {
+-        // SAFETY: OWNER_KEY only ever holds a usize token.
+-        unsafe {
+-            if self.surface.data::<usize>(OWNER_KEY).is_some_and(|t| *t.as_ref() == self.token) {
+-                self.surface.steal_data::<usize>(OWNER_KEY);
++        {
++            let mut owners = self.manager.owners.borrow_mut();
++            if owners.get(&self.wl_ptr) == Some(&self.token) {
++                owners.remove(&self.wl_ptr);
+             }
+         }
+         if !self.surface.display().is_closed() {
+@@ -387,22 +390,43 @@ impl Group {
+         if parts.is_empty() {
+             return;
+         }
+-        let index = match self.surfaces.iter().position(|s| s.surface == surface) {
++        let Some(wl_surface) = wayland_surface.wl_surface() else { return };
++        let wl_ptr = wl_surface.as_ptr() as usize;
++        let mut index = self.surfaces.iter().position(|s| s.wl_ptr == wl_ptr);
++        if let Some(found) = index {
++            if self.surfaces[found].surface.is_destroyed() && self.surfaces[found].surface != surface {
++                // Stale record for a destroyed wrapper generation of this
++                // wl_surface: dropping it destroys the old effect and flushes
++                // before the create below, so the two cannot race.
++                let stale = self.surfaces.remove(found);
++                drop(stale);
++                index = None;
++            } else {
++                self.surfaces[found].surface = surface.clone();
++            }
++        }
++        let index = match index {
+             Some(index) => index,
+             None => {
+                 // Only one extension object is permitted per wl_surface; the
+-                // current owner wins until it releases that surface.
+-                if unsafe { surface.data::<usize>(OWNER_KEY) }.is_some() {
+-                    return;
+-                }
+-                let Some(wl_surface) = wayland_surface.wl_surface() else { return };
++                // current owner wins until it releases that surface. Keyed by
++                // wl_surface identity, not the GdkSurface wrapper: GTK may
++                // recreate wrappers around the same wl_surface on remap, and
++                // recreating the effect then raced the old object's destroy.
++                let token = {
++                    let mut owners = manager.owners.borrow_mut();
++                    if owners.contains_key(&wl_ptr) {
++                        return;
++                    }
++                    let token = NEXT_TOKEN.with(|t| t.replace(t.get() + 1));
++                    owners.insert(wl_ptr, token);
++                    token
++                };
+                 let qh = manager.queue.borrow().handle();
+                 let effect = effects.get_background_effect(&wl_surface, &qh, ());
+                 let radius = radii.map(|r| r.get_surface(&wl_surface, &qh));
+-                let token = NEXT_TOKEN.with(|t| t.replace(t.get() + 1));
+-                unsafe { surface.set_data(OWNER_KEY, token) };
+                 self.surfaces.push(BlurSurface { surface: surface.clone(), manager: manager.clone(), effect, radius,
+-                                                 geometry: [0, 0, 0, 0, 0, -1], parts: Vec::new(), seen: false, token });
++                                                 wl_ptr, geometry: [0, 0, 0, 0, 0, -1], parts: Vec::new(), seen: false, token });
+                 self.surfaces.len() - 1
+             }
+         };

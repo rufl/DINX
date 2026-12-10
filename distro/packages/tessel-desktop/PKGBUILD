@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${TESSEL_DESKTOP_SOURCE_URL:?missing TESSEL_DESKTOP_SOURCE_URL}"
 : "${TESSEL_DESKTOP_SOURCE_SHA256:?missing TESSEL_DESKTOP_SOURCE_SHA256}"
 pkgver="${TESSEL_DESKTOP_VERSION}"
-pkgrel=9
+pkgrel=10
 pkgdesc="Wayland desktop environment written in Rust using labwc/tessel-wc"
 arch=('x86_64')
 url='https://github.com/GloriousEggroll/tessel-desktop'
@@ -43,8 +43,15 @@ depends=(
   'xorg-xwayland'
 )
 makedepends=('cargo' 'gcc' 'gtksourceview5' 'meson' 'ninja' 'pkgconf' 'python' 'wayland-protocols')
-source=("tessel-desktop-${pkgver}.tar.gz::${TESSEL_DESKTOP_SOURCE_URL}")
-sha256sums=("${TESSEL_DESKTOP_SOURCE_SHA256}")
+source=("tessel-desktop-${pkgver}.tar.gz::${TESSEL_DESKTOP_SOURCE_URL}"
+  "blur-wl-surface-identity.patch")
+sha256sums=("${TESSEL_DESKTOP_SOURCE_SHA256}"
+  "7e663cc425675b8a2a8151238d192d7d2b1aa4983ad9b2640cc2f89d48454068")
+
+prepare() {
+  cd "$srcdir/tessel-desktop-${TESSEL_DESKTOP_COMMIT}"
+  patch -Np1 -i "$srcdir/blur-wl-surface-identity.patch"
+}
 
 build() {
   cd "$srcdir/tessel-desktop-${TESSEL_DESKTOP_COMMIT}"

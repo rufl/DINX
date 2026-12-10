@@ -1,8 +1,8 @@
 diff --git a/crates/wayland/src/blur.rs b/crates/wayland/src/blur.rs
-index bfebb45..382a49e 100644
+index bfebb45..13f1c0c 100644
 --- a/crates/wayland/src/blur.rs
 +++ b/crates/wayland/src/blur.rs
-@@ -16,6 +16,7 @@ use gdk_wayland::prelude::*;
+@@ -16,11 +16,12 @@ use gdk_wayland::prelude::*;
  use gtk::prelude::*;
  use gtk::{gdk, glib};
  use std::cell::{Cell, RefCell};
@@ -10,6 +10,12 @@ index bfebb45..382a49e 100644
  use std::rc::{Rc, Weak};
  use std::sync::Arc;
  use std::time::Duration;
+ use wayland_client::protocol::{wl_compositor, wl_region, wl_registry, wl_surface::WlSurface};
+-use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum};
++use wayland_client::{Connection, Dispatch, EventQueue, ObjectId, Proxy, QueueHandle, WEnum};
+ use wayland_protocols::ext::background_effect::v1::client::{
+     ext_background_effect_manager_v1 as effect_manager, ext_background_effect_surface_v1 as effect_surface,
+ };
 @@ -98,7 +99,6 @@ impl RadiusSurface {
  
  const BLUR_CAPABILITY: u32 = 1;
@@ -22,7 +28,7 @@ index bfebb45..382a49e 100644
      globals: RefCell<Globals>,
      wake: Arc<Wake>,
      source: RefCell<Option<glib::Source>>,
-+    owners: RefCell<HashMap<usize, usize>>,
++    owners: RefCell<HashMap<ObjectId, usize>>,
  }
  
  impl Drop for Manager {
@@ -38,7 +44,7 @@ index bfebb45..382a49e 100644
      manager: Rc<Manager>,
      effect: effect_surface::ExtBackgroundEffectSurfaceV1,
      radius: Option<RadiusSurface>,
-+    wl_ptr: usize,
++    wl_id: ObjectId,
      geometry: [i32; 6],
      /// Every blurred rectangle of this surface; `geometry` is the first.
      parts: Vec<[i32; 6]>,
@@ -52,8 +58,8 @@ index bfebb45..382a49e 100644
 -                self.surface.steal_data::<usize>(OWNER_KEY);
 +        {
 +            let mut owners = self.manager.owners.borrow_mut();
-+            if owners.get(&self.wl_ptr) == Some(&self.token) {
-+                owners.remove(&self.wl_ptr);
++            if owners.get(&self.wl_id) == Some(&self.token) {
++                owners.remove(&self.wl_id);
              }
          }
          if !self.surface.display().is_closed() {
@@ -63,8 +69,8 @@ index bfebb45..382a49e 100644
          }
 -        let index = match self.surfaces.iter().position(|s| s.surface == surface) {
 +        let Some(wl_surface) = wayland_surface.wl_surface() else { return };
-+        let wl_ptr = wl_surface.as_ptr() as usize;
-+        let mut index = self.surfaces.iter().position(|s| s.wl_ptr == wl_ptr);
++        let wl_id = wl_surface.id();
++        let mut index = self.surfaces.iter().position(|s| s.wl_id == wl_id);
 +        if let Some(found) = index {
 +            if self.surfaces[found].surface.is_destroyed() && self.surfaces[found].surface != surface {
 +                // Stale record for a destroyed wrapper generation of this
@@ -92,11 +98,11 @@ index bfebb45..382a49e 100644
 +                // recreating the effect then raced the old object's destroy.
 +                let token = {
 +                    let mut owners = manager.owners.borrow_mut();
-+                    if owners.contains_key(&wl_ptr) {
++                    if owners.contains_key(&wl_id) {
 +                        return;
 +                    }
 +                    let token = NEXT_TOKEN.with(|t| t.replace(t.get() + 1));
-+                    owners.insert(wl_ptr, token);
++                    owners.insert(wl_id, token);
 +                    token
 +                };
                  let qh = manager.queue.borrow().handle();
@@ -106,7 +112,7 @@ index bfebb45..382a49e 100644
 -                unsafe { surface.set_data(OWNER_KEY, token) };
                  self.surfaces.push(BlurSurface { surface: surface.clone(), manager: manager.clone(), effect, radius,
 -                                                 geometry: [0, 0, 0, 0, 0, -1], parts: Vec::new(), seen: false, token });
-+                                                 wl_ptr, geometry: [0, 0, 0, 0, 0, -1], parts: Vec::new(), seen: false, token });
++                                                 wl_id, geometry: [0, 0, 0, 0, 0, -1], parts: Vec::new(), seen: false, token });
                  self.surfaces.len() - 1
              }
          };

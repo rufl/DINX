@@ -46,7 +46,7 @@ makedepends=('cargo' 'gcc' 'gtksourceview5' 'meson' 'ninja' 'pkgconf' 'python' '
 source=("tessel-desktop-${pkgver}.tar.gz::${TESSEL_DESKTOP_SOURCE_URL}"
   "blur-wl-surface-identity.patch")
 sha256sums=("${TESSEL_DESKTOP_SOURCE_SHA256}"
-  "7e663cc425675b8a2a8151238d192d7d2b1aa4983ad9b2640cc2f89d48454068")
+  "fa1ffaa239040ed5296897c5072a3ba2d1341dc14ad4a28de03746cd75ff667f")
 
 prepare() {
   cd "$srcdir/tessel-desktop-${TESSEL_DESKTOP_COMMIT}"

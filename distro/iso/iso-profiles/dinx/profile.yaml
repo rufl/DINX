@@ -87,6 +87,7 @@ rootfs:
     - qbittorrent
     - greycard
     - rustdesk
+    - kdenlive
     - oxybrush
     - vengi-voxedit
     - waveedit

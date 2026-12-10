@@ -26,6 +26,7 @@ case "$locale_charmap" in
   *)
     unset LC_ALL
     export LC_CTYPE=C.UTF-8
+    case "${LANG:-}" in ''|C|POSIX) export LANG=C.UTF-8 ;; esac
     ;;
 esac
 export XDG_CURRENT_DESKTOP=rediwm

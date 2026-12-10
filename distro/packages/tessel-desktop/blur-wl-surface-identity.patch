@@ -1,8 +1,8 @@
 diff --git a/crates/wayland/src/blur.rs b/crates/wayland/src/blur.rs
-index bfebb45..13f1c0c 100644
+index bfebb45..648ca9b 100644
 --- a/crates/wayland/src/blur.rs
 +++ b/crates/wayland/src/blur.rs
-@@ -16,11 +16,12 @@ use gdk_wayland::prelude::*;
+@@ -16,10 +16,12 @@ use gdk_wayland::prelude::*;
  use gtk::prelude::*;
  use gtk::{gdk, glib};
  use std::cell::{Cell, RefCell};
@@ -11,12 +11,11 @@ index bfebb45..13f1c0c 100644
  use std::sync::Arc;
  use std::time::Duration;
  use wayland_client::protocol::{wl_compositor, wl_region, wl_registry, wl_surface::WlSurface};
--use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum};
-+use wayland_client::{Connection, Dispatch, EventQueue, ObjectId, Proxy, QueueHandle, WEnum};
++use wayland_client::backend::ObjectId;
+ use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum};
  use wayland_protocols::ext::background_effect::v1::client::{
      ext_background_effect_manager_v1 as effect_manager, ext_background_effect_surface_v1 as effect_surface,
- };
-@@ -98,7 +99,6 @@ impl RadiusSurface {
+@@ -98,7 +100,6 @@ impl RadiusSurface {
  
  const BLUR_CAPABILITY: u32 = 1;
  const MANAGER_KEY: &str = "tessel-wayland-blur-manager";
@@ -24,7 +23,7 @@ index bfebb45..13f1c0c 100644
  
  #[derive(Default)]
  struct Globals {
-@@ -168,6 +168,7 @@ struct Manager {
+@@ -168,6 +169,7 @@ struct Manager {
      globals: RefCell<Globals>,
      wake: Arc<Wake>,
      source: RefCell<Option<glib::Source>>,
@@ -32,7 +31,7 @@ index bfebb45..13f1c0c 100644
  }
  
  impl Drop for Manager {
-@@ -244,6 +245,7 @@ fn manager_for(display: &gdk::Display) -> Option<Rc<Manager>> {
+@@ -244,6 +246,7 @@ fn manager_for(display: &gdk::Display) -> Option<Rc<Manager>> {
      let manager = Rc::new(Manager {
          display: display.downgrade(), compositor: wayland.wl_compositor(), conn: conn.clone(), queue: RefCell::new(queue),
          globals: RefCell::new(Globals { registry: Some(registry), ..Default::default() }), wake: Wake::new(&context),
@@ -40,7 +39,7 @@ index bfebb45..13f1c0c 100644
          source: RefCell::new(None),
      });
      let fd = conn.backend().poll_fd().as_raw_fd_compat();
-@@ -266,6 +268,7 @@ struct BlurSurface {
+@@ -266,6 +269,7 @@ struct BlurSurface {
      manager: Rc<Manager>,
      effect: effect_surface::ExtBackgroundEffectSurfaceV1,
      radius: Option<RadiusSurface>,
@@ -48,7 +47,7 @@ index bfebb45..13f1c0c 100644
      geometry: [i32; 6],
      /// Every blurred rectangle of this surface; `geometry` is the first.
      parts: Vec<[i32; 6]>,
-@@ -275,10 +278,10 @@ struct BlurSurface {
+@@ -275,10 +279,10 @@ struct BlurSurface {
  
  impl Drop for BlurSurface {
      fn drop(&mut self) {
@@ -63,7 +62,7 @@ index bfebb45..13f1c0c 100644
              }
          }
          if !self.surface.display().is_closed() {
-@@ -387,22 +390,43 @@ impl Group {
+@@ -387,22 +391,43 @@ impl Group {
          if parts.is_empty() {
              return;
          }

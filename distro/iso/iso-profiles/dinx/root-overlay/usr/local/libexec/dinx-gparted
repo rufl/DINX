@@ -40,10 +40,6 @@ wayland_display=${WAYLAND_DISPLAY:-}
 dbus_address=${DBUS_SESSION_BUS_ADDRESS:-}
 [ -n "$runtime_dir" ] && [ -d "$runtime_dir" ] \
     || fail 'The Wayland session has no valid XDG_RUNTIME_DIR. Log into the desktop session and retry.'
-command -v pgrep >/dev/null 2>&1 || fail 'pgrep is unavailable, so the polkit authorization agent cannot be checked.'
-if ! pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1; then
-    fail 'The lxqt-policykit-agent is not running in this session. Wait for the desktop to finish starting, then retry.'
-fi
 [ -n "$wayland_display" ] \
     || fail 'WAYLAND_DISPLAY is missing. Launch Partition Editor from the desktop session.'
 case "$wayland_display" in
@@ -53,7 +49,7 @@ esac
 [ -S "$socket" ] \
     || fail "The Wayland socket is unavailable at $socket. Wait for the desktop to finish starting, then retry."
 [ -n "$dbus_address" ] \
-    || fail 'DBUS_SESSION_BUS_ADDRESS is missing. The session D-Bus and polkit authorization agent must be running.'
+    || fail 'DBUS_SESSION_BUS_ADDRESS is missing. Launch Partition Editor from the desktop session.'
 
 pkexec env \
     XDG_RUNTIME_DIR="$runtime_dir" \

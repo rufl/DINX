@@ -7,3 +7,5 @@ command          = /usr/local/bin/rediwm-dm
 smooth-recovery  = true
 restart-delay    = 7
 depends-on       = login.target
+depends-on       = dinx-live-autologin
+waits-for        = seatd

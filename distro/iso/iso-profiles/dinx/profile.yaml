@@ -10,7 +10,7 @@ live-session:
     - NetworkManager
     - rediwm-dm
     - bluetoothd
-    - dinx-live-session
+    - seatd
   user-services:
     - dbus
     - pipewire

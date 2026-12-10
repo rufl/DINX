@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 type = scripted
-command = /usr/local/libexec/dinx-keyring-populate
+command = /usr/local/libexec/dinx-keyring-populate --init
 restart = false
-depends-on = dinx-keyring-bootstrap
+depends-on = local.target
 before = rediwm-dm
 before = login.target

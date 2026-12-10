@@ -1,13 +1,13 @@
 pkgname=dinx-live-autologin
 pkgver=0.1.0
-pkgrel=39
+pkgrel=41
 pkgdesc='DINX live-session autologin, direct session startup and overlay boot dinit configuration'
 arch=('any')
 url='https://github.com/rufl/DINX'
 license=('Apache-2.0')
 depends=('dinit' 'seatd' 'firewalld-dinit' 'kbd')
 source=('dinx-live-autologin' 'dinx-live-autologin.service' 'dinx-live-session' 'root-ro' 'early-root-rw.target')
-sha256sums=('3ac932827194212a9414a8d107fc2503afdbb16d931796177c80bec3f82756dd' 'da6f5d30a19ee993492f7bd5f40e7a6f70a400c9ea3e3bbcd812e4701f9fb7fd' 'c4f4b26240f0d8c0943872e21b98f4bd0bd036a4e81b1c28758f04ed11a23f1c' '4630703466183f02395a93fbfc56845f8d443f21ce3a0eac9a85280bf077ac00' 'd6984b967ccc73b1736eaf9325429e19ea3f5a72cfb337d5ab7956eae3d6fa9d')
+sha256sums=('caa5baad8e1547145c6ad1e52aa409ab4aa558877ee73fe6e6894762186ea3ea' 'da6f5d30a19ee993492f7bd5f40e7a6f70a400c9ea3e3bbcd812e4701f9fb7fd' '66669e5e2d4550095e6d69f38a36d226a1e0328e86811e6baf16f5205e19cc29' '4630703466183f02395a93fbfc56845f8d443f21ce3a0eac9a85280bf077ac00' 'd6984b967ccc73b1736eaf9325429e19ea3f5a72cfb337d5ab7956eae3d6fa9d')
 
 package() {
   install -Dm755 "$srcdir/dinx-live-autologin" \

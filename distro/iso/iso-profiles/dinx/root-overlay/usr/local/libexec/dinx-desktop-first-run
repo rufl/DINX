@@ -31,16 +31,6 @@ run_wizard() {
         wizard_status=$?
         printf 'dinx-desktop-first-run: wizard exited status=%s (non-fatal)\n' "$wizard_status" >&2
     fi
-    marker_dir=${marker%/*}
-    if ! mkdir -p "$marker_dir"; then
-        return 0
-    fi
-    marker_tmp=$marker.tmp.$$
-    if (umask 077; : >"$marker_tmp"); then
-        mv -f -- "$marker_tmp" "$marker"
-    else
-        rm -f -- "$marker_tmp"
-    fi
     return 0
 }
 
@@ -95,10 +85,6 @@ seed_installer_preferences() {
     fi
     return 0
 }
-
-if [ -x "$theme_sync" ]; then
-    "$theme_sync" >/dev/null 2>&1 || true
-fi
 
 run_wizard
 apply_locale

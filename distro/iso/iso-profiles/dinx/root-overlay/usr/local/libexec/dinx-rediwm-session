@@ -3,6 +3,18 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 
+# Artix userspawn provides the per-user bus even when the live compositor
+# uses /run/dinx-session for Wayland. Avoid creating a second activation bus.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  user_bus="unix:path=/run/user/$(id -u)/bus"
+  if dbus-send --bus="$user_bus" --type=method_call --print-reply --reply-timeout=1000 \
+    --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.GetId >/dev/null 2>&1; then
+    export DBUS_SESSION_BUS_ADDRESS="$user_bus"
+  else
+    exec dbus-run-session -- "$0" "$@"
+  fi
+fi
+
 state_home=${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}
 mkdir -p "$state_home/rediwm"
 exec >>"$state_home/rediwm/session.log" 2>&1
@@ -58,14 +70,14 @@ export WLR_RENDERER=gles2
 # disconnect GTK4 clients on DMABUF/Vulkan buffer imports.
 export GSK_RENDERER="${GSK_RENDERER:-cairo}"
 case "$graphics_profile" in
-  cpu|virtual-gl)
+  cpu)
     export WLR_RENDERER_ALLOW_SOFTWARE=1
     export WLR_NO_HARDWARE_CURSORS=1
     export LIBGL_ALWAYS_SOFTWARE=1
     export XWAYLAND_NO_GLAMOR=1
     export WEBKIT_DISABLE_DMABUF_RENDERER=1
     ;;
-  legacy-gl)
+  virtual-gl|legacy-gl)
     export WLR_RENDERER_ALLOW_SOFTWARE=1
     export WLR_NO_HARDWARE_CURSORS=1
     ;;
@@ -95,65 +107,28 @@ if [ -n "${HOME:-}" ] && [ ! -e "$config_home/rediwm/config.toml" ] \
   install -Dm644 /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"
 fi
 
-is_vm=false
-case "$graphics_profile" in
-  cpu|virtual-gl) is_vm=true ;;
-esac
-if [ "$is_vm" = false ]; then
-  dmi_info=$(cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/board_vendor 2>/dev/null || true)
-  case "$dmi_info" in
-    *VirtualBox*|*innotek*|*Oracle*|*QEMU*|*KVM*|*VMware*|*VMW*|*Bochs*|*Parallels*|*Xen*|*Microsoft\ Corporation*Virtual*)
-      is_vm=true
-      ;;
-  esac
-fi
-if [ "$is_vm" = false ] && [ -r /proc/cpuinfo ] && grep -qw hypervisor /proc/cpuinfo 2>/dev/null; then
-  is_vm=true
-fi
-if [ "$is_vm" = true ] && [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] \
-  && ! grep -q '^\[animations\]' "$config_home/rediwm/config.toml" 2>/dev/null; then
-  printf '\n[animations]\nspeed = 0.5\n' >> "$config_home/rediwm/config.toml"
-fi
-if [ "$graphics_profile" = legacy-gl ] && [ -n "${HOME:-}" ] \
-  && [ -w "$config_home/rediwm/config.toml" ] \
-  && ! grep -q 'DINX legacy-GL performance' "$config_home/rediwm/config.toml" 2>/dev/null \
-  && ! grep -q '^desktop_mode' "$config_home/rediwm/config.toml" 2>/dev/null; then
-  # Pre-GCN radeon (e.g. E-350/HD 6310): the canvas/panorama camera, spring
-  # animations, glass backdrop blur and night-light gamma commits are
-  # unaffordable on r600 and starve the legacy page-flip queue. Remove this
-  # block from config.toml to restore stock behaviour.
-  printf '%s\n' \
-    '' \
-    '# DINX legacy-GL performance defaults. Delete this block to restore.' \
-    '[compositor]' \
-    'desktop_mode = "classic"' \
-    'renderer = "gles2"' \
-    'mini_map_enabled = false' \
-    'inactive_dim = false' \
-    'drag_feedback = false' \
-    '[animations]' \
-    'enabled = false' \
-    '[night_light]' \
-    'enabled = false' \
-    '[theme]' \
-    'glass = "rgba(15,19,38,1)"' \
-    >>"$config_home/rediwm/config.toml"
-fi
-if [ "${DINX_LIVE_SESSION:-}" = "1" ] && [ -n "${HOME:-}" ] \
-  && [ -w "$config_home/rediwm/config.toml" ] \
-  && ! grep -q 'DINX live-session single pane' "$config_home/rediwm/config.toml" 2>/dev/null \
-  && ! grep -q '^canvas_columns' "$config_home/rediwm/config.toml" 2>/dev/null; then
-  # The live ISO boots on one screen: a 3x3 canvas would open on a
-  # nine-pane desktop the installer user neither needs nor expects.
-  # Delete this block from config.toml (or set canvas_columns/canvas_rows)
-  # to restore the installed 3x3 default.
-  printf '%s\n' \
-    '' \
-    '# DINX live-session single pane. Delete this block to restore.' \
-    '[compositor]' \
-    'canvas_columns = 1' \
-    'canvas_rows = 1' \
-    >>"$config_home/rediwm/config.toml"
+# Only extend the unmodified distribution config. It already disables
+# animations and supplies an opaque theme; TOML forbids reopening a table.
+if { [ "$graphics_profile" = legacy-gl ] || [ "${DINX_LIVE_SESSION:-}" = 1 ]; } \
+  && [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] \
+  && cmp -s /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"; then
+  {
+    printf '\n[compositor]\n'
+    if [ "${DINX_LIVE_SESSION:-}" = 1 ]; then
+      printf '%s\n' 'canvas_columns = 1' 'canvas_rows = 1'
+    fi
+    if [ "$graphics_profile" = legacy-gl ]; then
+      printf '%s\n' \
+        '# DINX legacy-GL performance defaults' \
+        'desktop_mode = "classic"' \
+        'renderer = "gles2"' \
+        'mini_map_enabled = false' \
+        'inactive_dim = false' \
+        'drag_feedback = false' \
+        '[night_light]' \
+        'enabled = false'
+    fi
+  } >>"$config_home/rediwm/config.toml"
 fi
 if [ -n "${HOME:-}" ] && [ ! -e "$config_home/qt6ct/qt6ct.conf" ] \
   && [ -r /etc/skel/.config/qt6ct/qt6ct.conf ]; then
@@ -228,7 +203,7 @@ fi
     if command -v dbus-update-activation-environment >/dev/null 2>&1; then
       dbus-update-activation-environment \
         WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP \
-        XDG_SESSION_TYPE XDG_RUNTIME_DIR DINX_COLOR_SCHEME ADW_DEBUG_COLOR_SCHEME \
+        XDG_SESSION_TYPE XDG_RUNTIME_DIR DINX_LIVE_SESSION DINX_COLOR_SCHEME ADW_DEBUG_COLOR_SCHEME \
         GSK_RENDERER LIBGL_ALWAYS_SOFTWARE WEBKIT_DISABLE_DMABUF_RENDERER \
         PIPEWIRE_RUNTIME_DIR PULSE_SERVER >/dev/null 2>&1 || true
     fi
@@ -239,19 +214,27 @@ fi
         fi
         ;;
     esac
-    # Ensure PipeWire + WirePlumber + PipeWire-Pulse are running for audio apps (e.g. pavucontrol-qt).
+    # Both profiles enable the audio units under user dinit. Do not race
+    # its readiness/dependency handling with a second, unsupervised stack.
     pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
-    if command -v pipewire >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then
-      XDG_RUNTIME_DIR="$pw_runtime" pipewire >/dev/null 2>&1 &
-      sleep 0.3
+    if XDG_RUNTIME_DIR="$pw_runtime" dinitctl --user list >/dev/null 2>&1; then
+      # Starting an active unit is idempotent. Both depend on pipewire;
+      # let dinit wait for its readiness, not the desktop startup thread.
+      for unit in wireplumber pipewire-pulse; do
+        XDG_RUNTIME_DIR="$pw_runtime" dinitctl --user --no-wait start "$unit" || :
+      done
+    else
+      uid=$(id -u)
+      for daemon in pipewire wireplumber pipewire-pulse; do
+        if command -v "$daemon" >/dev/null 2>&1 && ! pgrep -u "$uid" -x "$daemon" >/dev/null 2>&1; then
+          XDG_RUNTIME_DIR="$pw_runtime" "$daemon" >/dev/null 2>&1 &
+          if [ "$daemon" = pipewire ]; then sleep 0.3; fi
+        fi
+      done
     fi
-    if command -v wireplumber >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1; then
-      XDG_RUNTIME_DIR="$pw_runtime" wireplumber >/dev/null 2>&1 &
-    fi
-    if command -v pipewire-pulse >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then
-      XDG_RUNTIME_DIR="$pw_runtime" pipewire-pulse >/dev/null 2>&1 &
-    fi
-    if command -v lxqt-policykit-agent >/dev/null 2>&1; then
+    # The disposable live account has a passwordless polkit rule; pkexec
+    # still authorizes each request, but needs no resident Qt prompt agent.
+    if [ "${DINX_LIVE_SESSION:-}" != 1 ] && command -v lxqt-policykit-agent >/dev/null 2>&1; then
       # Retry: the agent exits when the session bus is not ready yet.
       for attempt in 1 2 3; do
         pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1 && break
@@ -260,7 +243,7 @@ fi
       done
     fi
     if [ -x /usr/local/libexec/dinx-desktop-first-run ]; then
-      /usr/local/libexec/dinx-desktop-first-run >/dev/null 2>&1 || true
+      exec /usr/local/libexec/dinx-desktop-first-run >/dev/null 2>&1
     fi
   fi
 ) &

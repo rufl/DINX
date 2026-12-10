@@ -31,4 +31,4 @@ mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null || true
 awk -v now="$now" '$1 > now-120' "$starts_file" > "$starts_file.tmp" 2>/dev/null || : > "$starts_file.tmp"
 printf '%s\n' "$now" >> "$starts_file.tmp"
 mv "$starts_file.tmp" "$starts_file" 2>/dev/null || true
-exec dbus-run-session /usr/local/libexec/dinx-rediwm-session
+exec /usr/local/libexec/dinx-rediwm-session

@@ -2,14 +2,19 @@
 # SPDX-FileCopyrightText: © 2026 Seafoam Labs
 # SPDX-License-Identifier: GPL-3.0-only
 
-dinx_apply_graphics_environment() {
+dinx_apply_software_gl_override() {
   # dinx.software-gl=1 (live GRUB entry) forces Mesa software GL regardless
   # of profile: hardware GL on some legacy GPUs (r600/SUMO2) kills the
   # compositor shortly after start. RediWM requires GLES2, so llvmpipe GL
   # is the software path, not pixman.
-  if [ -r /proc/cmdline ] && grep -q 'dinx\.software-gl=1' /proc/cmdline 2>/dev/null; then
+  if grep -Eq '(^|[[:space:]])dinx\.software-gl=1([[:space:]]|$)' /proc/cmdline 2>/dev/null; then
     export LIBGL_ALWAYS_SOFTWARE=1
+    export WLR_RENDERER_ALLOW_SOFTWARE=1
   fi
+}
+
+dinx_apply_graphics_environment() {
+  dinx_apply_software_gl_override
   case "${1:-}" in
     cpu)
       export WLR_RENDERER=pixman

@@ -1,5 +1,5 @@
-#!/bin/sh
-set -u
+#!/bin/bash
+set -uo pipefail
 
 show_error() {
     message=$1
@@ -23,20 +23,15 @@ runtime_dir=${XDG_RUNTIME_DIR:-}
 wayland_display=${WAYLAND_DISPLAY:-}
 dbus_address=${DBUS_SESSION_BUS_ADDRESS:-}
 [ -n "$runtime_dir" ] && [ -d "$runtime_dir" ] \
-    || fail 'The River/KWM/Redbean Wayland session has no valid XDG_RUNTIME_DIR. Log into the live desktop and retry.'
-command -v pgrep >/dev/null 2>&1 || fail 'pgrep is unavailable, so the live polkit authorization agent cannot be checked.'
-if ! pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1; then
-    # The session starts the agent asynchronously; start it on demand so a
-    # slow or failed session launch cannot block the installer.
-    if command -v lxqt-policykit-agent >/dev/null 2>&1; then
+    || fail 'The Wayland session has no valid XDG_RUNTIME_DIR. Log into the live desktop and retry.'
+if [ "${DINX_LIVE_SESSION:-}" != 1 ] && command -v lxqt-policykit-agent >/dev/null 2>&1; then
+    if ! pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1; then
         lxqt-policykit-agent >/dev/null 2>&1 &
         sleep 1
     fi
 fi
-pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1 \
-    || fail 'The lxqt-policykit-agent is not running in this session. Wait for the desktop to finish starting, then retry.'
 [ -n "$wayland_display" ] \
-    || fail 'WAYLAND_DISPLAY is missing. Launch Install DINX from the River/KWM/Redbean desktop session.'
+    || fail 'WAYLAND_DISPLAY is missing. Launch Install DINX from the desktop session.'
 case "$wayland_display" in
     /*) socket=$wayland_display ;;
     *) socket=$runtime_dir/$wayland_display ;;
@@ -44,7 +39,7 @@ esac
 [ -S "$socket" ] \
     || fail "The Wayland socket is unavailable at $socket. Wait for the desktop to finish starting, then retry."
 [ -n "$dbus_address" ] \
-    || fail 'DBUS_SESSION_BUS_ADDRESS is missing. The session D-Bus and polkit authorization agent must be running.'
+    || fail 'DBUS_SESSION_BUS_ADDRESS is missing. Launch Install DINX from the desktop session.'
 preferences=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/dinx/installer-preferences.json
 if command -v jq >/dev/null 2>&1 && [ -r "$preferences" ]; then
     locale=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\\.UTF-8$"))' "$preferences") || locale=
@@ -78,11 +73,11 @@ output=$(pkexec env \
     QT_QPA_PLATFORM=wayland \
     ${LIBGL_ALWAYS_SOFTWARE:+LIBGL_ALWAYS_SOFTWARE="$LIBGL_ALWAYS_SOFTWARE"} \
     ${GSK_RENDERER:+GSK_RENDERER="$GSK_RENDERER"} \
-    calamares 2>&1)
+    calamares 2>&1 | tail -c 8192)
 status=$?
 if [ "$status" -ne 0 ]; then
     if [ -n "$output" ]; then
-        fail "$(printf 'Calamares could not be started (exit status %s). Check that the lxqt-policykit-agent is running and that PolicyKit permits this action.\n\n%s' "$status" "$output")"
+        fail "$(printf 'Calamares exited with status %s.\n\n%s' "$status" "$output")"
     fi
-    fail "Calamares could not be started (exit status $status). Check that the lxqt-policykit-agent is running and that PolicyKit permits this action."
+    fail "Calamares exited with status $status. Check that PolicyKit permits this action."
 fi

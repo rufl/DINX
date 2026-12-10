@@ -49,19 +49,6 @@ if getent group seat >/dev/null 2>&1 && getent passwd dinx >/dev/null 2>&1; then
     mv -f "$group_tmp" /etc/group
   fi
   printf 'dinx-live-autologin: %s\n' "$(getent group seat)" >&2
-  # The session wrapper selects the seatd backend only when /run/seatd.sock
-  # already exists at exec time. The session service and seatd are sibling
-  # dependencies, so without this wait the first live session races seatd
-  # startup and can fall back to the elogind backend, which never marks the
-  # session active under dinit.
-  seatd_wait=0
-  while [ ! -S /run/seatd.sock ] && [ "$seatd_wait" -lt 50 ]; do
-    sleep 0.1
-    seatd_wait=$((seatd_wait + 1))
-  done
-  if [ ! -S /run/seatd.sock ]; then
-    printf '%s\n' 'dinx-live-autologin: seatd socket did not appear; session will use logind' >&2
-  fi
 else
   printf '%s\n' 'dinx-live-autologin: seat group or live user unavailable; compositor falls back to logind' >&2
 fi

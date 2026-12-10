@@ -20,6 +20,32 @@ has_hardware=false
 # the Vulkan-effects-free compositor build instead.
 has_legacy_gl=false
 
+# VirtualBox VMSVGA only accelerates GL when the VM's 3D acceleration is
+# enabled: with it off, Mesa's svga gallium driver cannot create a screen
+# and EGL initialization fails outright, unlike llvmpipe which always
+# works in software. Probe DRM_VMW_PARAM_3D (ioctl DRM_VMW_GET_PARAM,
+# _IOWR('d', DRM_COMMAND_BASE+0, struct drm_vmw_getparam_arg)) so VMSVGA
+# takes the GLES2 path only when the host actually accelerates it; that
+# keeps dropdown popovers and other large client surfaces off llvmpipe.
+# DINX_VMWGFX_3D=0|1 overrides the probe (tests, unusual VBox builds).
+vmwgfx_has_3d() {
+  case "${DINX_VMWGFX_3D:-}" in
+    1) return 0 ;;
+    0) return 1 ;;
+  esac
+  command -v python3 >/dev/null 2>&1 || return 1
+  python3 - "$1" <<'PYEOF' >/dev/null 2>&1
+import fcntl, os, struct, sys
+fd = os.open(sys.argv[1], os.O_RDWR)
+try:
+    out = fcntl.ioctl(fd, 0xC0106440, struct.pack("QII", 0, 2, 0), True)
+    value = struct.unpack("QII", out)[0]
+finally:
+    os.close(fd)
+sys.exit(0 if value else 1)
+PYEOF
+}
+
 for render_node in "$dri_root"/renderD*; do
   if [ ! -r "$render_node" ] || [ ! -w "$render_node" ]; then
     continue
@@ -36,11 +62,17 @@ for render_node in "$dri_root"/renderD*; do
     virtio_gpu)
       has_virtual_gl=true
       ;;
-    # VirtualBox exposes a vmwgfx/vboxvideo render node, but its llvmpipe
-    # Vulkan device cannot be matched to that DRM device. Use wlroots'
-    # Pixman path for both VMSVGA 3D and 2D modes instead of failing before
-    # River can create a surface.
-    vmwgfx|vboxvideo)
+    # VMSVGA with host 3D enabled has a real gallium GL path (svga_dri.so);
+    # without it, fall back to the software display profile.
+    vmwgfx)
+      if vmwgfx_has_3d "$render_node"; then
+        has_virtual_gl=true
+      else
+        has_software_display=true
+      fi
+      ;;
+    # Legacy VBoxSVGA (vboxvideo) is 2D-only: no gallium driver exists.
+    vboxvideo)
       has_software_display=true
       ;;
     qxl|bochs|simpledrm|cirrus)

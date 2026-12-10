@@ -5,4 +5,5 @@ command          = /usr/local/bin/rediwm-dm
 smooth-recovery  = true
 restart-delay    = 7
 depends-on       = login.target
+waits-for        = seatd
 logfile          = /var/log/dinit/rediwm-dm.log

@@ -71,7 +71,7 @@ if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - rediwm' "$profile"
     [[ -r "$path" ]] || fail "missing $path"
   done
   sh -n "$rediwm_session" "$theme_sync" "$theme_set" "$installer" "$desktop_approval" || fail 'RediWM session helper has invalid shell syntax'
-  grep -Fqx 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' "$rediwm_entry" || fail 'RediWM session Exec is incorrect'
+  grep -Fqx 'Exec=/usr/local/libexec/dinx-rediwm-session' "$rediwm_entry" || fail 'RediWM session Exec is incorrect'
   grep -Fqx 'inode/directory=rediwm-files.desktop;' "$directory_defaults" || fail 'RediWM Files is not the default directory handler'
   grep -Fq 'DINX legacy-GL performance' "$rediwm_session" || fail 'RediWM session does not seed legacy-GL performance defaults'
   grep -Fq 'desktop_mode = "classic"' "$rediwm_session" || fail 'legacy-GL seed does not select the classic desktop mode'

@@ -115,6 +115,7 @@ rootfs:
     - btop
     - htop
     - brightnessctl
+    - swaylock
     - dialog
     - fzf
     - libnewt

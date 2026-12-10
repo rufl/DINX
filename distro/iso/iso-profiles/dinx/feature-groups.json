@@ -65,6 +65,7 @@
         "btop",
         "htop",
         "brightnessctl",
+        "swaylock",
         "fzf",
         "fish",
         "dinx-noto-latin",

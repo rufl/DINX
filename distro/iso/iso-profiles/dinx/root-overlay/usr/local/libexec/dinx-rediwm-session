@@ -252,7 +252,12 @@ fi
       XDG_RUNTIME_DIR="$pw_runtime" pipewire-pulse >/dev/null 2>&1 &
     fi
     if command -v lxqt-policykit-agent >/dev/null 2>&1; then
-      lxqt-policykit-agent >/dev/null 2>&1 &
+      # Retry: the agent exits when the session bus is not ready yet.
+      for attempt in 1 2 3; do
+        pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1 && break
+        lxqt-policykit-agent >/dev/null 2>&1 &
+        sleep 2
+      done
     fi
     if [ -x /usr/local/libexec/dinx-desktop-first-run ]; then
       /usr/local/libexec/dinx-desktop-first-run >/dev/null 2>&1 || true

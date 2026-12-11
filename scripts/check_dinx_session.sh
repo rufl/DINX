@@ -299,14 +299,14 @@ grep -Fq 'dinx_apply_graphics_environment "$graphics_profile"' "$river_session" 
   || fail 'River session wrapper does not apply the selected renderer policy'
 grep -Fq 'export WLR_RENDERER=gles2' "$graphics_environment" \
   || fail 'VM renderer policy does not use GLES2'
-grep -Fq 'export WLR_RENDERER=vulkan' "$graphics_environment" \
-  || fail 'VirtualBox renderer policy does not use Vulkan'
+grep -Fq 'vmwgfx|vboxvideo)' "$graphics_helper" \
+  || fail 'VirtualBox renderer policy does not use pixman'
 grep -Fq 'export WLR_RENDERER=pixman' "$graphics_environment" \
   || fail 'CPU renderer policy does not use pixman'
 grep -Fq 'unset GSK_RENDERER' "$graphics_environment" \
   || fail 'GTK4 VM renderer selection is not left automatic'
-[[ $(grep -Fc 'unset GSK_RENDERER' "$graphics_environment") -eq 3 ]] \
-  || fail 'GTK4 renderer selection is not automatic for CPU, virtual GL and Vulkan profiles'
+[[ $(grep -Fc 'unset GSK_RENDERER' "$graphics_environment") -eq 2 ]] \
+  || fail 'GTK4 renderer selection is not automatic for CPU and virtual GL profiles'
 grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' "$river_session" \
   || fail 'live River session does not use its private runtime directory'
 grep -Fq 'lock_path=$XDG_RUNTIME_DIR/dinx-river-session.lock' "$river_session" \

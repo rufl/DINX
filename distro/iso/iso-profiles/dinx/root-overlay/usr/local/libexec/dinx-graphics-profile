@@ -7,7 +7,6 @@ drm_root=${1:-/sys/class/drm}
 dri_root=${2:-/dev/dri}
 has_render_node=false
 has_virtual_gl=false
-has_vulkan=false
 has_software_display=false
 has_hardware=false
 # Pre-GCN AMD GPUs (Terascale/Evergreen/Northern Islands, e.g. the Radeon HD
@@ -19,7 +18,6 @@ has_hardware=false
 # working OpenGL through `r600_dri.so`, so they belong on the GLES2 path with
 # the Vulkan-effects-free compositor build instead.
 has_legacy_gl=false
-
 
 for render_node in "$dri_root"/renderD*; do
   if [ ! -r "$render_node" ] || [ ! -w "$render_node" ]; then
@@ -71,8 +69,6 @@ elif [ "$has_hardware" = true ]; then
   printf '%s\n' hardware
 elif [ "$has_virtual_gl" = true ]; then
   printf '%s\n' virtual-gl
-elif [ "$has_vulkan" = true ]; then
-  printf '%s\n' vulkan
 elif [ "$has_software_display" = true ]; then
   printf '%s\n' cpu
 else

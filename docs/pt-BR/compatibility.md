@@ -30,7 +30,7 @@ O contrato do tema estático DINX é a fonte de verdade:
 
 `DINX_COLOR_SCHEME=light` ou `DINTOR_THEME=prefer-light` seleciona o esquema claro empacotado do editor. Os demais valores usam o esquema escuro DINX. O Dintor não interpreta arquivos privados de shell e continua funcional sem nenhuma variável.
 
-Morghulis, Calamares e GRUB consomem bridges estáticas DINX porque executam antes ou fora do estado específico dos aplicativos. Deetty, PCManFM, Swayimg, btop, GTK e Qt usam seus caminhos DINX versionados. `ghostty-vt-runtime` fornece somente a biblioteca VT e headers necessários ao Deetty; não instala o terminal Ghostty. `scripts/check_morghulis_theme.sh` e `scripts/check-iso-content.sh` validam o tema e o payload da ISO.
+Morghulis, Calamares e GRUB consomem bridges estáticas DINX porque executam antes ou fora do estado específico dos aplicativos. Deetty, PCManFM, Swayimg, btop, GTK e Qt usam seus caminhos DINX versionados. `ghostty-vt-runtime` fornece somente a biblioteca VT e headers necessários ao Deetty; não instala o terminal Ghostty. `scripts/check_dinx_theme.sh` e `scripts/check-iso-content.sh` validam o tema e o payload da ISO.
 
 ## Contrato do gerenciador de serviços DinitUI
 
@@ -88,4 +88,4 @@ DINX Gaming é um launcher manual oculto, não uma sessão de usuário selecion�
 
 ## Gates de release
 
-`scripts/check_deetty_integration.sh`, `scripts/dintor_p3_qualification.sh`, `scripts/check_dinitui.sh`, `scripts/check_river_session.sh`, `scripts/check_morghulis_theme.sh`, `scripts/check_mission_center.sh`, `scripts/check_dinx_display_persistence.sh` e `scripts/check-iso-content.sh` verificam os contratos de pacote, sessão e ISO. O workflow P0 continua sendo o gate de criação dos pacotes, montagem da ISO, boot QEMU, instalação Calamares, TTY de recuperação, atestação e publicação.
+`scripts/check_deetty_integration.sh`, `scripts/dintor_p3_qualification.sh`, `scripts/check_dinitui.sh`, `scripts/check_river_session.sh`, `scripts/check_dinx_display_persistence.sh` e `scripts/check-iso-content.sh` verificam os contratos de pacote, sessão e ISO. O workflow P0 continua sendo o gate de criação dos pacotes, montagem da ISO, boot QEMU, instalação Calamares, TTY de recuperação, atestação e publicação.

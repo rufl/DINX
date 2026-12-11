@@ -85,7 +85,6 @@ check_renderers() {
 check_renderers cpu pixman,unset
 check_renderers virtual-gl gles2,unset
 check_renderers legacy-gl gles2,unset
-check_renderers vulkan vulkan,unset
 check_renderers hardware unset,unset
 hardware_renderers=$(WLR_RENDERER=custom GSK_RENDERER=custom bash -c '
   . "$1"

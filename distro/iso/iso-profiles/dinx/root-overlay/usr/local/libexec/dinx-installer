@@ -25,8 +25,13 @@ dbus_address=${DBUS_SESSION_BUS_ADDRESS:-}
 [ -n "$runtime_dir" ] && [ -d "$runtime_dir" ] \
     || fail 'The River/KWM/Redbean Wayland session has no valid XDG_RUNTIME_DIR. Log into the live desktop and retry.'
 command -v pgrep >/dev/null 2>&1 || fail 'pgrep is unavailable, so the live polkit authorization agent cannot be checked.'
-if ! pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1; then
-    fail 'The lxqt-policykit-agent is not running in this session. Wait for the desktop to finish starting, then retry.'
+# Any session agent satisfies pkexec: RediWM's built-in agent
+# (polkit.enable defaults to true), tessel-auth, or lxqt-policykit-agent
+# on River. Only one of them registers the AuthenticationAgent name.
+if ! pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1 \
+    && ! pgrep -u "$(id -u)" -x rediwm >/dev/null 2>&1 \
+    && ! pgrep -u "$(id -u)" -x tessel-auth >/dev/null 2>&1; then
+    fail 'No polkit authorization agent is running in this session (RediWM built-in, tessel-auth, or lxqt-policykit-agent). Wait for the desktop to finish starting, then retry.'
 fi
 [ -n "$wayland_display" ] \
     || fail 'WAYLAND_DISPLAY is missing. Launch Install DINX from the River/KWM/Redbean desktop session.'
@@ -75,7 +80,7 @@ output=$(pkexec env \
 status=$?
 if [ "$status" -ne 0 ]; then
     if [ -n "$output" ]; then
-        fail "$(printf 'Calamares could not be started (exit status %s). Check that the lxqt-policykit-agent is running and that PolicyKit permits this action.\n\n%s' "$status" "$output")"
+        fail "$(printf 'Calamares could not be started (exit status %s). Check that the polkit authorization agent is running and that PolicyKit permits this action.\n\n%s' "$status" "$output")"
     fi
-    fail "Calamares could not be started (exit status $status). Check that the lxqt-policykit-agent is running and that PolicyKit permits this action."
+    fail "Calamares could not be started (exit status $status). Check that the polkit authorization agent is running and that PolicyKit permits this action."
 fi

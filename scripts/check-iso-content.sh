@@ -1032,6 +1032,16 @@ for radeon_firmware in SUMO2_me.bin.zst SUMO2_pfp.bin.zst; do
     || fail "rootfs omits Radeon HD 6310 (Zacate) firmware: ${radeon_firmware}"
 done
 
+# Wi-Fi firmware must ship in the live rootfs: without it the kernel loads
+# the wireless driver but firmware requests fail and no interface appears
+# (observed on the Intel N4000 mini PC: audio/GPU fine, Wi-Fi absent).
+for wifi_firmware_dir in intel/iwlwifi brcm rtw88 ath10k mediatek; do
+  grep -Eq "squashfs-root/usr/lib/firmware/${wifi_firmware_dir}/[^[:space:]]" <<<"$manifest" \
+    || fail "rootfs omits Wi-Fi firmware files: $wifi_firmware_dir"
+done
+grep -Fq 'squashfs-root/usr/share/vulkan/icd.d/intel_icd.x86_64.json' <<<"$manifest" \
+  || fail 'rootfs omits the Intel Vulkan ICD (vulkan-intel)'
+
 
 root_dm_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/rediwm/dm.conf)
 grep -Fqx 'vt = 7' <<<"$root_dm_config" \

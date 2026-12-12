@@ -409,6 +409,10 @@ grep -Fq 'start_required shikane shikane' "$supervisor" \
   || fail 'session supervisor does not start the required display daemon'
 grep -Fq 'start_required policykit lxqt-policykit-agent' "$supervisor" \
   || fail 'session supervisor does not start the required PolicyKit agent'
+for pkexec_launcher in "$installer" "$overlay/usr/local/libexec/dinx-gparted"; do
+  grep -Fq 'pgrep -u "$(id -u)" -x rediwm' "$pkexec_launcher" \
+    || fail "$pkexec_launcher does not accept the RediWM built-in polkit agent"
+done
 grep -Fq 'start_required idle "$libexec_dir/dinx-idle"' "$supervisor" \
   || fail 'session supervisor does not start the required idle helper'
 grep -Fq 'start_optional bc250 bc250-control-centerd' "$supervisor" \

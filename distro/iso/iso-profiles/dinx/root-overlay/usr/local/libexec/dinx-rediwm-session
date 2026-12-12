@@ -8,6 +8,8 @@ mkdir -p "$state_home/rediwm"
 exec >>"$state_home/rediwm/session.log" 2>&1
 
 export PATH="/usr/local/bin:$PATH"
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
 locale_charmap=$(locale charmap 2>/dev/null || true)
 case "$locale_charmap" in
   *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
@@ -213,7 +215,7 @@ fi
     if [ "$is_vm" = true ]; then
       export DINX_FIRST_RUN_REDUCED_MOTION=1
     fi
-    # Ensure PipeWire + WirePlumber + PipeWire-Pulse are running for audio apps (e.g. pavucontrol-qt).
+    # Ensure PipeWire + WirePlumber are running for audio apps (e.g. pavucontrol-qt).
     pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
     if command -v pipewire >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then
       XDG_RUNTIME_DIR="$pw_runtime" pipewire >/dev/null 2>&1 &
@@ -222,12 +224,16 @@ fi
     if command -v wireplumber >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1; then
       XDG_RUNTIME_DIR="$pw_runtime" wireplumber >/dev/null 2>&1 &
     fi
-    if command -v pipewire-pulse >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then
+    # Lazy PulseAudio: dinx-pulse-proxy listens on the standard socket and
+    # starts the real pipewire-pulse on its internal socket at first connect.
+    if [ -x /usr/local/libexec/dinx-pulse-proxy ] \
+      && ! pgrep -u "$(id -u)" -f 'dinx-pulse-proxy' >/dev/null 2>&1; then
+      XDG_RUNTIME_DIR="$pw_runtime" /usr/local/libexec/dinx-pulse-proxy >/dev/null 2>&1 &
+    elif command -v pipewire-pulse >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then
       XDG_RUNTIME_DIR="$pw_runtime" pipewire-pulse >/dev/null 2>&1 &
     fi
-    if command -v lxqt-policykit-agent >/dev/null 2>&1; then
-      lxqt-policykit-agent >/dev/null 2>&1 &
-    fi
+    # No external polkit agent: RediWM registers its built-in agent
+    # (polkit.enable defaults to true) and owns the session agent name.
     if [ -x /usr/local/libexec/dinx-desktop-first-run ]; then
       /usr/local/libexec/dinx-desktop-first-run >/dev/null 2>&1 || true
     fi

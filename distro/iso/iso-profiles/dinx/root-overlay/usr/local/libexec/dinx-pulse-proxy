@@ -1,0 +1,57 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Lazy PipeWire PulseAudio server. Listens on the standard pulse socket
+# ($XDG_RUNTIME_DIR/pulse/native) and starts the real pipewire-pulse on an
+# internal socket (native-dinx) on first connection, so an idle session
+# carries no PulseAudio server. Clients keep using the standard path.
+set -u
+
+case $0 in
+  /*) self=$0 ;;
+  *) self=$(command -v -- "$0" 2>/dev/null || printf '%s' "$0") ;;
+esac
+
+runtime_dir=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+pulse_dir=$runtime_dir/pulse
+internal=$pulse_dir/native-dinx
+mkdir -p -- "$pulse_dir"
+
+ensure_pulse() {
+  if ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then
+    pipewire >/dev/null 2>&1 &
+  fi
+  if pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then
+    [ -S "$internal" ] && return 0
+  else
+    rm -f -- "$internal"
+  fi
+  conf=$runtime_dir/pipewire-pulse-dinx.conf
+  if ! grep -Fq '"unix:native-dinx"' "$conf" 2>/dev/null; then
+    sed 's|"unix:native"|"unix:native-dinx"|' \
+      /usr/share/pipewire/pipewire-pulse.conf >"$conf.tmp" || return 1
+    if ! grep -Fq '"unix:native-dinx"' "$conf.tmp"; then
+      rm -f -- "$conf.tmp"
+      return 1
+    fi
+    mv -- "$conf.tmp" "$conf"
+  fi
+  pipewire-pulse -c "$conf" >/dev/null 2>&1 &
+  attempt=0
+  while [ "$attempt" -lt 50 ] && [ ! -S "$internal" ]; do
+    sleep 0.1
+    attempt=$((attempt + 1))
+  done
+  [ -S "$internal" ]
+}
+
+case ${1:-} in
+  --forward)
+    ensure_pulse || exit 1
+    exec socat - "UNIX-CONNECT:$internal"
+    ;;
+esac
+
+command -v socat >/dev/null 2>&1 || exit 0
+exec socat "UNIX-LISTEN:$pulse_dir/native,fork,reuseaddr,unlink-early" \
+  "SYSTEM:$self --forward"

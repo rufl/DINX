@@ -277,7 +277,15 @@ required_paths=(
   usr/bin/fwupdmgr
   usr/local/bin/haruna
   usr/share/color-schemes/DINXDark.colors
-  etc/dinit.d/bluetoothd
+  usr/share/dbus-1/system-services/org.bluez.service
+  usr/share/dbus-1/system-services/org.fedoraproject.FirewallD1.service
+  etc/dinit.d/dinx-firewall
+  etc/dinit.d/dinx-zram
+  usr/local/libexec/dinx-nft-firewall
+  usr/local/libexec/dinx-zram-setup
+  etc/nftables.d/dinx.nft
+  usr/local/libexec/dinx-pulse-proxy
+  usr/bin/socat
   usr/bin/river
   usr/bin/kwm
   usr/bin/kwim
@@ -385,7 +393,6 @@ required_paths=(
   usr/bin/firewall-config
   usr/share/applications/firewall-config.desktop
   usr/share/polkit-1/actions/org.fedoraproject.FirewallD1.desktop.policy.choice
-  etc/dinit.d/firewalld
   usr/bin/wl-copy
   usr/bin/wl-paste
   usr/lib/bluetooth/bluetoothd
@@ -1096,13 +1103,21 @@ gtk4_system_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_system_settings" || fail 'System GTK4 theme default is not Orchis-Dark'
 grep -Fq 'gtk-application-prefer-dark-theme=1' <<<"$gtk4_system_settings" || fail 'System GTK4 dark preference is missing'
 grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk4_system_settings" || fail 'System GTK4 icon default is not Papirus'
-for firewall_link_manifest in "$manifest" "$livefs_manifest"; do
-  grep -Fq 'squashfs-root/etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld' <<<"$firewall_link_manifest" \
-    || fail 'Firewalld Dinit service is not enabled for both installed rootfs and livefs'
+for boot_link_manifest in "$manifest" "$livefs_manifest"; do
+  grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinx-firewall -> ../dinx-firewall' <<<"$boot_link_manifest" \
+    || fail 'DINX nftables firewall service is not enabled for both installed rootfs and livefs'
+  grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinx-zram -> ../dinx-zram' <<<"$boot_link_manifest" \
+    || fail 'DINX zram swap service is not enabled for both installed rootfs and livefs'
+  if grep -Fq 'squashfs-root/etc/dinit.d/boot.d/firewalld' <<<"$boot_link_manifest"; then
+    fail 'Firewalld daemon must not be boot-enabled; the nftables service covers idle periods'
+  fi
+  if grep -Fq 'squashfs-root/etc/dinit.d/boot.d/bluetoothd' <<<"$boot_link_manifest"; then
+    fail 'bluetoothd must not be boot-enabled; D-Bus activation starts it on demand'
+  fi
 done
-for firewall_package in firewalld firewall-config firewalld-dinit dinx-firewalld-dinit; do
+for firewall_package in firewalld firewall-config dinx-boot-services socat; do
   grep -Eq "/var/lib/pacman/local/${firewall_package}-[^/]*/" <<<"$manifest" \
-    || fail "Firewalld package is missing from installed rootfs: $firewall_package"
+    || fail "Firewall package is missing from installed rootfs: $firewall_package"
 done
 for required_package in firefox; do
   grep -Eq "/var/lib/pacman/local/${required_package}-[^/]*/" <<<"$manifest" \

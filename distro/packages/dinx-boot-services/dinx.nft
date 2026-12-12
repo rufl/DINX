@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Default DINX packet filter. Applied at boot by the dinx-firewall service;
+# firewalld (when started on demand for its GUI) manages its own tables and
+# does not touch this one.
+table inet dinx {
+    chain input {
+        type filter hook input priority 0; policy drop;
+        iifname "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+        udp dport 68 accept
+        ip protocol icmp icmp type { destination-unreachable, time-exceeded, echo-request } accept
+        ip6 nexthdr ipv6-icmp icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, echo-request } accept
+    }
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}

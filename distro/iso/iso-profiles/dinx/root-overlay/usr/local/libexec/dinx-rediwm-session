@@ -45,31 +45,9 @@ if [ -z "${LIBSEAT_BACKEND:-}" ]; then
   fi
 fi
 
-graphics_profile=hardware
-if [ -x /usr/local/libexec/dinx-graphics-profile ] && [ -r /usr/local/libexec/dinx-graphics-environment.sh ]; then
-  graphics_profile=$(/usr/local/libexec/dinx-graphics-profile)
-  . /usr/local/libexec/dinx-graphics-environment.sh
-  dinx_apply_graphics_environment "$graphics_profile"
-fi
-
-# RediWM's scene renderer requires GLES2 (rejects pixman and vulkan).
-export WLR_RENDERER=gles2
-# Keep GTK4 on Cairo so memory stays bounded and software/VM compositors do not
-# disconnect GTK4 clients on DMABUF/Vulkan buffer imports.
-export GSK_RENDERER="${GSK_RENDERER:-cairo}"
-case "$graphics_profile" in
-  cpu|virtual-gl)
-    export WLR_RENDERER_ALLOW_SOFTWARE=1
-    export WLR_NO_HARDWARE_CURSORS=1
-    export LIBGL_ALWAYS_SOFTWARE=1
-    export XWAYLAND_NO_GLAMOR=1
-    export WEBKIT_DISABLE_DMABUF_RENDERER=1
-    ;;
-  legacy-gl)
-    export WLR_RENDERER_ALLOW_SOFTWARE=1
-    export WLR_NO_HARDWARE_CURSORS=1
-    ;;
-esac
+graphics_profile=$(/usr/local/libexec/dinx-graphics-profile)
+. /usr/local/libexec/dinx-graphics-environment.sh
+dinx_apply_rediwm_graphics_environment "$graphics_profile"
 
 if [ "${DINX_LIVE_SESSION:-}" = 1 ] && [ -d /run/dinx-session ]; then
   XDG_RUNTIME_DIR=/run/dinx-session
@@ -97,7 +75,7 @@ fi
 
 is_vm=false
 case "$graphics_profile" in
-  cpu|virtual-gl) is_vm=true ;;
+  cpu|virtual-gl|vmsvga) is_vm=true ;;
 esac
 if [ "$is_vm" = false ]; then
   dmi_info=$(cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/board_vendor 2>/dev/null || true)
@@ -232,13 +210,9 @@ fi
         GSK_RENDERER LIBGL_ALWAYS_SOFTWARE WEBKIT_DISABLE_DMABUF_RENDERER \
         PIPEWIRE_RUNTIME_DIR PULSE_SERVER >/dev/null 2>&1 || true
     fi
-    case "$graphics_profile" in
-      cpu|virtual-gl)
-        if command -v dconf >/dev/null 2>&1; then
-          dconf write /org/gnome/desktop/interface/enable-animations false >/dev/null 2>&1 || true
-        fi
-        ;;
-    esac
+    if [ "$is_vm" = true ]; then
+      export DINX_FIRST_RUN_REDUCED_MOTION=1
+    fi
     # Ensure PipeWire + WirePlumber + PipeWire-Pulse are running for audio apps (e.g. pavucontrol-qt).
     pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
     if command -v pipewire >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then

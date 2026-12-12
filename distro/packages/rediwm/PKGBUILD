@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/oxydizer/rediwm'
@@ -55,11 +55,19 @@ depends=(
   'xdg-desktop-portal-wlr'
   'xorg-xwayland'
 )
+makedepends=('gcc')
 optdepends=('squashfs-tools: browse SquashFS archives in rediwm-files')
 options=('!strip' '!debug')
 noextract=("rediwm-${pkgver}-arch-x86_64.tar.gz")
-source=("rediwm-${pkgver}-arch-x86_64.tar.gz::${REDIWM_SOURCE_URL}")
-sha256sums=("${REDIWM_SOURCE_SHA256}")
+source=("rediwm-${pkgver}-arch-x86_64.tar.gz::${REDIWM_SOURCE_URL}"
+  'vmsvga-gl.c')
+sha256sums=("${REDIWM_SOURCE_SHA256}"
+  '0af461e2fab7f5692cc3dbea05e34cd968d9fa5c40425925d64ee0804856736b')
+
+build() {
+  cc ${CPPFLAGS:-} ${CFLAGS:-} ${LDFLAGS:-} "$srcdir/vmsvga-gl.c" \
+    -lEGL -lGLESv2 -lgbm -o "$srcdir/dinx-vmsvga-gl"
+}
 
 package() {
   local stage="$srcdir/rediwm-stage"
@@ -69,6 +77,7 @@ package() {
   local root_dir="$stage/rediwm/zig-out/release-safe"
   [[ -d "$root_dir" ]] || root_dir=$(find "$stage" -maxdepth 4 -type d -name 'release-safe' | head -n1)
   [[ -d "$root_dir" ]] || { printf 'rediwm: release-safe directory not found\n' >&2; return 1; }
+  install -Dm755 "$srcdir/dinx-vmsvga-gl" "$pkgdir/usr/local/libexec/dinx-vmsvga-gl"
 
   # Prebuilt RediWM releases are built for /usr/local (non-relocatable) and
   # resolve their bundled wlroots 0.20 + plugins via $ORIGIN/../lib/rediwm.

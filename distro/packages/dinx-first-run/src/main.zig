@@ -1112,6 +1112,11 @@ pub fn main(init: std.process.Init) !void {
         app.commit(.{});
         finishOk();
     }
+    if (std.mem.eql(u8, init.environ_map.get("DINX_FIRST_RUN_REDUCED_MOTION") orelse "", "1")) {
+        if (c.gtk_settings_get_default()) |settings| {
+            c.g_object_set(@ptrCast(settings), "gtk-enable-animations", @as(c.gboolean, 0), @as(?*anyopaque, null));
+        }
+    }
 
     const application = c.adw_application_new(app_id, c.G_APPLICATION_NON_UNIQUE) orelse {
         app.commit(.{});

@@ -399,6 +399,7 @@ required_paths=(
   etc/dconf/db/local.d/99-dinx-dark
   usr/share/wayland-sessions/dinx-rediwm.desktop
   usr/local/libexec/dinx-rediwm-session
+  usr/local/libexec/dinx-vmsvga-gl
   usr/local/libexec/dinx-idle
   usr/local/libexec/dinx-lock
   usr/bin/dbus-send
@@ -843,7 +844,7 @@ grep -Fq 'export LIBSEAT_BACKEND=logind' <<<"$river_session" \
 graphics_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-profile)
 graphics_environment=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-environment.sh)
 grep -Fq 'export WLR_RENDERER=gles2' <<<"$graphics_environment" || fail 'DINX QEMU renderer policy is not set to GLES2'
-grep -Fq 'export WLR_RENDERER=vulkan' <<<"$graphics_environment" || fail 'DINX VirtualBox/default renderer policy is not set to Vulkan'
+grep -Fq 'export WLR_RENDERER=vulkan' <<<"$graphics_environment" || fail 'DINX Vulkan renderer policy is missing'
 grep -Fq 'export WLR_RENDERER=pixman' <<<"$graphics_environment" || fail 'DINX CPU compatibility renderer policy is missing'
 grep -Fq 'unset GSK_RENDERER' <<<"$graphics_environment" || fail 'DINX virtual graphics profiles do not leave GTK4 renderer selection automatic'
 for graphics_module in virtio-gpu vmwgfx; do

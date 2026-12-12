@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 DINX Contributors
 # SPDX-License-Identifier: Apache-2.0
-type               = process
+type               = scripted
 command            = /usr/local/libexec/dinx-nft-firewall
 restart            = false
 smooth-recovery    = true

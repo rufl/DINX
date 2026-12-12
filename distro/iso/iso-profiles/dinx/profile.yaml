@@ -9,8 +9,6 @@ live-session:
     - metalog
     - NetworkManager
     - rediwm-dm
-    - dinx-firewall
-    - dinx-zram
     - dinx-live-session
   user-services:
     - dbus

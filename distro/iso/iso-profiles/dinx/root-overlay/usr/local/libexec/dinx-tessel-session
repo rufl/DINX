@@ -52,8 +52,10 @@ if [ -x /usr/local/libexec/dinx-graphics-profile ] && [ -r /usr/local/libexec/di
   dinx_apply_graphics_environment "$graphics_profile"
 fi
 
-# RediWM's scene renderer requires GLES2 (rejects pixman and vulkan).
-export WLR_RENDERER=gles2
+# Keep the Pixman CPU profile. The GLES2-only restriction belongs to RediWM.
+if [ "$graphics_profile" != cpu ]; then
+  export WLR_RENDERER=gles2
+fi
 # Keep GTK4 on Cairo so memory stays bounded and software/VM compositors do not
 # disconnect GTK4 clients on DMABUF/Vulkan buffer imports.
 export GSK_RENDERER="${GSK_RENDERER:-cairo}"
@@ -194,13 +196,9 @@ fi
         GSK_RENDERER LIBGL_ALWAYS_SOFTWARE WEBKIT_DISABLE_DMABUF_RENDERER \
         PIPEWIRE_RUNTIME_DIR PULSE_SERVER >/dev/null 2>&1 || true
     fi
-    case "$graphics_profile" in
-      cpu|virtual-gl)
-        if command -v dconf >/dev/null 2>&1; then
-          dconf write /org/gnome/desktop/interface/enable-animations false >/dev/null 2>&1 || true
-        fi
-        ;;
-    esac
+    if [ "$is_vm" = true ]; then
+      export DINX_FIRST_RUN_REDUCED_MOTION=1
+    fi
     # Ensure PipeWire + WirePlumber + PipeWire-Pulse are running for audio apps (e.g. pavucontrol-qt).
     pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
     if command -v pipewire >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then

@@ -9,6 +9,7 @@
 - Fix individual app packages: **OxyBrush** (link GUI `oxybrush` instead of `oxybrush-cli`, install icon), **Alto** (Electron `--ozone-platform-hint=auto --no-sandbox` wrapper + runtime deps), **Tauridium** (`WEBKIT_DISABLE_DMABUF_RENDERER=1` + `GTK_CSD=0` XWayland SSD window controls), **Paint.software** (`QT_QPA_PLATFORM="xcb;wayland"` so floating tool/layer/palette panels stay inside the main window), **Venturi** (`WGPU_BACKEND=vulkan` + `AppRun` permissions), **WaveEdit** (private `libSoundTouch.so.1` compat symlink + `lame`), **Haruna** (dark mode via `kdeglobals`), **Ibis Office** (dark mode via `xdg-desktop-portal-gtk`), and **pavucontrol-qt** (PipeWire/PipeWire-Pulse runtime fallback).
 
 ## Unreleased
+- Use Pixman for Tessel on VirtualBox instead of running GLES2 on the CPU. Disable animations in the VM setup wizard without changing the user’s desktop animation preference.
 - Fix Tessel closing after the first-run wizard when opening a desktop context menu. GTK and Tessel both created a Wayland background effect for the same surface; GTK now owns the standard effect, and Tessel keeps its own blur controls without competing for it.
 - Run Tessel's app launchers and shell services on dinit, including the upstream shell and dock restart limits.
 - Fix Tessel ISO QEMU smoke: run the first-run wizard before launching `tessel-shell`/`tessel-dock` in `dinx-tessel-session` (mirroring `dinx-session-supervisor`); the shell layer surfaces launched first hid the wizard, so the first-run screen check timed out seeing only the desktop shortcut.

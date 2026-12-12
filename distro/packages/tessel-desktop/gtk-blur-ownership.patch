@@ -1,0 +1,600 @@
+diff --git a/components/wc/protocols/tessel-blur-v1.xml b/components/wc/protocols/tessel-blur-v1.xml
+index 590d231..d192381 100644
+--- a/components/wc/protocols/tessel-blur-v1.xml
++++ b/components/wc/protocols/tessel-blur-v1.xml
+@@ -21,23 +21,35 @@
+     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+     DEALINGS IN THE SOFTWARE.
+   </copyright>
+-  <interface name="tessel_blur_manager_v1" version="1">
+-    <description summary="optional blur radius policy for desktop clients">
+-      This extension selects a per-surface blur radius for the standard
+-      ext-background-effect-v1 protocol. It does not enable blur or define
+-      a blur region by itself. The standard manager's blur capability still
+-      determines whether the compositor can apply background blur.
++  <interface name="tessel_blur_manager_v1" version="2">
++    <description summary="private compositor blur policy for desktop clients">
++      Version 1 selects a radius for the standard ext-background-effect-v1
++      region. Version 2 also supports a separate Tessel region. In both cases
++      the standard manager's capability reports whether blur can be rendered.
+     </description>
+     <request name="destroy" type="destructor"/>
+     <enum name="error">
+       <entry name="surface_exists" value="0" summary="surface already has a blur radius object"/>
++      <entry name="invalid_radius" value="1" since="2" summary="radius exceeds 40 logical pixels"/>
+     </enum>
+     <request name="get_surface">
+       <arg name="id" type="new_id" interface="tessel_blur_surface_v1"/>
+       <arg name="surface" type="object" interface="wl_surface"/>
+     </request>
++    <request name="set_blur_region" since="2">
++      <description summary="set a Tessel blur override without a standard effect object">
++        A non-empty region overrides the standard region and radius on the
++        next wl_surface.commit. A null or empty region clears the override
++        without changing standard state. Radius is in logical pixels, 0
++        through 40. The region is copied and the state belongs to the surface,
++        not to the manager object that sent the request.
++      </description>
++      <arg name="surface" type="object" interface="wl_surface"/>
++      <arg name="region" type="object" interface="wl_region" allow-null="true"/>
++      <arg name="radius" type="uint"/>
++    </request>
+   </interface>
+-  <interface name="tessel_blur_surface_v1" version="1">
++  <interface name="tessel_blur_surface_v1" version="2">
+     <description summary="double-buffered blur radius for a surface">
+       The initial radius is 10 logical surface pixels. State takes effect on
+       wl_surface.commit, including synchronization of subsurfaces. This object
+diff --git a/components/wc/src/background-blur.c b/components/wc/src/background-blur.c
+index ff153e1..082071d 100644
+--- a/components/wc/src/background-blur.c
++++ b/components/wc/src/background-blur.c
+@@ -27,6 +27,8 @@ struct blur_manager {
+ struct blur_state {
+ 	pixman_region32_t region;
+ 	int radius;
++	pixman_region32_t private_region;
++	int private_radius;
+ };
+ 
+ struct blur_effect {
+@@ -89,13 +91,16 @@ apply_to_buffer(struct wlr_scene_buffer *buffer)
+ 	struct blur_effect *effect = wl_container_of(addon, effect, addon);
+ 	pixman_region32_t region;
+ 	pixman_region32_init(&region);
++	struct blur_state *current = &effect->current;
++	bool have_override = pixman_region32_not_empty(&current->private_region);
+ 	if (manager->supported) {
+ 		struct wlr_surface_state *state = &effect->surface->current;
+ 		/* The protocol is in surface coordinates, independently of buffer
+ 		 * scale, output scale or transform. Scene buffers use logical sizes.
+ 		 * A clipped scene surface starts at clip.x/clip.y, not surface (0,0).
+ 		 */
+-		pixman_region32_intersect_rect(&region, &effect->current.region,
++		pixman_region32_intersect_rect(&region,
++			have_override ? &current->private_region : &current->region,
+ 			0, 0, state->width, state->height);
+ 		struct wlr_box *clip = &scene_surface->WLR_PRIVATE.clip;
+ 		if (!wlr_box_empty(clip)) {
+@@ -104,8 +109,9 @@ apply_to_buffer(struct wlr_scene_buffer *buffer)
+ 			pixman_region32_translate(&region, -clip->x, -clip->y);
+ 		}
+ 	}
++	int radius = have_override ? current->private_radius : current->radius;
+ 	wlr_scene_buffer_set_background_blur(buffer, &region,
+-		manager->supported ? effect->current.radius : 0);
++		manager->supported ? radius : 0);
+ 	pixman_region32_fini(&region);
+ }
+ 
+@@ -156,7 +162,9 @@ state_init(void *data)
+ {
+ 	struct blur_state *state = data;
+ 	pixman_region32_init(&state->region);
++	pixman_region32_init(&state->private_region);
+ 	state->radius = BACKGROUND_BLUR_RADIUS;
++	state->private_radius = BACKGROUND_BLUR_RADIUS;
+ }
+ 
+ static void
+@@ -164,6 +172,7 @@ state_finish(void *data)
+ {
+ 	struct blur_state *state = data;
+ 	pixman_region32_fini(&state->region);
++	pixman_region32_fini(&state->private_region);
+ }
+ 
+ static void
+@@ -173,6 +182,8 @@ state_move(void *destination, void *source)
+ 	/* Preserve pending state between commits, as wl_surface regions do. */
+ 	pixman_region32_copy(&dst->region, &src->region);
+ 	dst->radius = src->radius;
++	pixman_region32_copy(&dst->private_region, &src->private_region);
++	dst->private_radius = src->private_radius;
+ }
+ 
+ static void
+@@ -361,9 +372,38 @@ radius_manager_get_surface(struct wl_client *client, struct wl_resource *resourc
+ 		radius_resource_destroy);
+ }
+ 
++static void
++radius_manager_set_blur_region(struct wl_client *client,
++		struct wl_resource *resource, struct wl_resource *surface_resource,
++		struct wl_resource *region_resource, uint32_t radius)
++{
++	if (radius > 40) {
++		wl_resource_post_error(resource,
++			TESSEL_BLUR_MANAGER_V1_ERROR_INVALID_RADIUS,
++			"Blur radius must be between 0 and 40 logical pixels");
++		return;
++	}
++	struct blur_manager *blur = wl_resource_get_user_data(resource);
++	struct wlr_surface *surface = wlr_surface_from_resource(surface_resource);
++	struct blur_effect *effect = effect_get(blur, surface);
++	if (!effect) {
++		wl_client_post_no_memory(client);
++		return;
++	}
++	if (!region_resource) {
++		pixman_region32_clear(&effect->pending.private_region);
++	} else if (!pixman_region32_copy(&effect->pending.private_region,
++			wlr_region_from_resource(region_resource))) {
++		wl_client_post_no_memory(client);
++		return;
++	}
++	effect->pending.private_radius = radius;
++}
++
+ static const struct tessel_blur_manager_v1_interface radius_manager_impl = {
+ 	.destroy = resource_destroy,
+ 	.get_surface = radius_manager_get_surface,
++	.set_blur_region = radius_manager_set_blur_region,
+ };
+ 
+ static void
+@@ -447,7 +487,7 @@ background_blur_init(void)
+ 		return;
+ 	}
+ 	manager->radius_global = wl_global_create(server.wl_display,
+-		&tessel_blur_manager_v1_interface, 1, manager, radius_manager_bind);
++		&tessel_blur_manager_v1_interface, 2, manager, radius_manager_bind);
+ 	if (!manager->radius_global) {
+ 		wlr_log(WLR_ERROR, "Unable to create optional blur radius global");
+ 	}
+diff --git a/crates/wayland/protocols/legacy-waydock-blur-v1.xml b/crates/wayland/protocols/legacy-waydock-blur-v1.xml
+deleted file mode 100644
+index d98d4ac..0000000
+--- a/crates/wayland/protocols/legacy-waydock-blur-v1.xml
++++ /dev/null
+@@ -1,67 +0,0 @@
+-<?xml version="1.0" encoding="UTF-8"?>
+-<protocol name="waydock_blur_v1">
+-  <copyright>
+-    Copyright (C) 2026 Tessel Dock contributors
+-
+-    Permission is hereby granted, free of charge, to any person obtaining a
+-    copy of this software and associated documentation files (the "Software"),
+-    to deal in the Software without restriction, including without limitation
+-    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+-    and/or sell copies of the Software, and to permit persons to whom the
+-    Software is furnished to do so, subject to the following conditions:
+-
+-    The above copyright notice and this permission notice shall be included
+-    in all copies or substantial portions of the Software.
+-
+-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+-    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+-    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+-    DEALINGS IN THE SOFTWARE.
+-  </copyright>
+-  <interface name="waydock_blur_manager_v1" version="1">
+-    <description summary="optional blur radius policy for desktop clients">
+-      This extension selects a per-surface blur radius for the standard
+-      ext-background-effect-v1 protocol. It does not enable blur or define
+-      a blur region by itself. The standard manager's blur capability still
+-      determines whether the compositor can apply background blur.
+-    </description>
+-    <request name="destroy" type="destructor"/>
+-    <enum name="error">
+-      <entry name="surface_exists" value="0" summary="surface already has a blur radius object"/>
+-    </enum>
+-    <request name="get_surface">
+-      <arg name="id" type="new_id" interface="waydock_blur_surface_v1"/>
+-      <arg name="surface" type="object" interface="wl_surface"/>
+-    </request>
+-  </interface>
+-  <interface name="waydock_blur_surface_v1" version="1">
+-    <description summary="double-buffered blur radius for a surface">
+-      The initial radius is 10 logical surface pixels. State takes effect on
+-      wl_surface.commit, including synchronization of subsurfaces. This object
+-      may be created before or after the standard background effect object.
+-      Without a non-empty standard blur region it has no visual effect.
+-    </description>
+-    <request name="destroy" type="destructor">
+-      <description summary="restore the default radius on the next commit">
+-        This request restores radius 10 on the next wl_surface.commit.
+-        It does not change the standard background effect object's region.
+-      </description>
+-    </request>
+-    <enum name="error">
+-      <entry name="surface_destroyed" value="0" summary="the associated surface has been destroyed"/>
+-      <entry name="invalid_radius" value="1" summary="radius exceeds 40 logical pixels"/>
+-    </enum>
+-    <request name="set_radius">
+-      <description summary="set pending radius in logical pixels">
+-        Valid values are 0 through 40, inclusive. Zero suppresses blur without
+-        changing the standard background effect region. The region and radius
+-        are applied together at the next surface commit. Requests after the
+-        associated surface has been destroyed raise surface_destroyed.
+-      </description>
+-      <arg name="radius" type="uint"/>
+-    </request>
+-  </interface>
+-</protocol>
+diff --git a/crates/wayland/protocols/tessel-blur-v1.xml b/crates/wayland/protocols/tessel-blur-v1.xml
+index 4189cbe..60a5f14 100644
+--- a/crates/wayland/protocols/tessel-blur-v1.xml
++++ b/crates/wayland/protocols/tessel-blur-v1.xml
+@@ -21,23 +21,35 @@
+     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+     DEALINGS IN THE SOFTWARE.
+   </copyright>
+-  <interface name="tessel_blur_manager_v1" version="1">
+-    <description summary="optional blur radius policy for desktop clients">
+-      This extension selects a per-surface blur radius for the standard
+-      ext-background-effect-v1 protocol. It does not enable blur or define
+-      a blur region by itself. The standard manager's blur capability still
+-      determines whether the compositor can apply background blur.
++  <interface name="tessel_blur_manager_v1" version="2">
++    <description summary="private compositor blur policy for desktop clients">
++      Version 1 selects a radius for the standard ext-background-effect-v1
++      region. Version 2 also supports a separate Tessel region. In both cases
++      the standard manager's capability reports whether blur can be rendered.
+     </description>
+     <request name="destroy" type="destructor"/>
+     <enum name="error">
+       <entry name="surface_exists" value="0" summary="surface already has a blur radius object"/>
++      <entry name="invalid_radius" value="1" since="2" summary="radius exceeds 40 logical pixels"/>
+     </enum>
+     <request name="get_surface">
+       <arg name="id" type="new_id" interface="tessel_blur_surface_v1"/>
+       <arg name="surface" type="object" interface="wl_surface"/>
+     </request>
++    <request name="set_blur_region" since="2">
++      <description summary="set a Tessel blur override without a standard effect object">
++        A non-empty region overrides the standard region and radius on the
++        next wl_surface.commit. A null or empty region clears the override
++        without changing standard state. Radius is in logical pixels, 0
++        through 40. The region is copied and the state belongs to the surface,
++        not to the manager object that sent the request.
++      </description>
++      <arg name="surface" type="object" interface="wl_surface"/>
++      <arg name="region" type="object" interface="wl_region" allow-null="true"/>
++      <arg name="radius" type="uint"/>
++    </request>
+   </interface>
+-  <interface name="tessel_blur_surface_v1" version="1">
++  <interface name="tessel_blur_surface_v1" version="2">
+     <description summary="double-buffered blur radius for a surface">
+       The initial radius is 10 logical surface pixels. State takes effect on
+       wl_surface.commit, including synchronization of subsurfaces. This object
+diff --git a/crates/wayland/src/blur.rs b/crates/wayland/src/blur.rs
+index bfebb45..59f5515 100644
+--- a/crates/wayland/src/blur.rs
++++ b/crates/wayland/src/blur.rs
+@@ -2,14 +2,10 @@
+ //! (port of shared/background_blur.c + background_blur.py; `tessel_gtk::blur`
+ //! re-exports this module).
+ //!
+-//! Uses ext_background_effect_v1 (blur region) and the private
+-//! tessel_blur_manager_v1 (per-surface radius 0..40). GTK owns the display,
+-//! dispatch of its own queue, surfaces and commits: this only adds
+-//! double-buffered protocol state, never roundtrips and never commits — the
+-//! state lands with GTK's next frame (`queue_render`). Our globals live on a
+-//! private event queue on GDK's connection, dispatched by a GSource.
+-//! No wallpaper sampling or image fallback: on compositors without
+-//! ext-background-effect-v1 the regular transparent tint remains.
++//! GDK owns ext-background-effect-v1 objects on its wl_surfaces. Tessel
++//! submits its region and radius through the private compositor extension
++//! instead, without taking ownership of GDK's standard protocol objects.
++//! Our globals live on a private event queue on GDK's connection.
+ 
+ use crate::source::{raw_source, Pump, Wake};
+ use gdk_wayland::prelude::*;
+@@ -21,9 +17,7 @@ use std::sync::Arc;
+ use std::time::Duration;
+ use wayland_client::protocol::{wl_compositor, wl_region, wl_registry, wl_surface::WlSurface};
+ use wayland_client::{Connection, Dispatch, EventQueue, Proxy, QueueHandle, WEnum};
+-use wayland_protocols::ext::background_effect::v1::client::{
+-    ext_background_effect_manager_v1 as effect_manager, ext_background_effect_surface_v1 as effect_surface,
+-};
++use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_manager_v1 as effect_manager;
+ 
+ /// Generated from protocols/tessel-blur-v1.xml (tessel-wc's private extension).
+ #[allow(non_upper_case_globals, non_camel_case_types, unused_imports, missing_docs, clippy::all)]
+@@ -37,64 +31,7 @@ pub mod tessel_blur_v1 {
+     use self::__interfaces::*;
+     wayland_scanner::generate_client_code!("protocols/tessel-blur-v1.xml");
+ }
+-/// The same protocol under its old name, offered by tessel-wc before 0.20.2-21.
+-#[allow(non_upper_case_globals, non_camel_case_types, unused_imports, missing_docs, clippy::all)]
+-pub mod legacy_blur_v1 {
+-    use wayland_client;
+-    use wayland_client::protocol::*;
+-    pub mod __interfaces {
+-        use wayland_client::protocol::__interfaces::*;
+-        wayland_scanner::generate_interfaces!("protocols/legacy-waydock-blur-v1.xml");
+-    }
+-    use self::__interfaces::*;
+-    wayland_scanner::generate_client_code!("protocols/legacy-waydock-blur-v1.xml");
+-}
+-use tessel_blur_v1::{tessel_blur_manager_v1 as radius_manager, tessel_blur_surface_v1 as radius_surface};
+-use legacy_blur_v1::{waydock_blur_manager_v1 as legacy_manager, waydock_blur_surface_v1 as legacy_surface};
+-
+-/// The compositor's radius extension, under either name.
+-#[derive(Clone)]
+-enum RadiusManager {
+-    Current(radius_manager::TesselBlurManagerV1),
+-    Legacy(legacy_manager::WaydockBlurManagerV1),
+-}
+-
+-impl RadiusManager {
+-    fn destroy(&self) {
+-        match self {
+-            Self::Current(manager) => manager.destroy(),
+-            Self::Legacy(manager) => manager.destroy(),
+-        }
+-    }
+-
+-    fn get_surface(&self, surface: &WlSurface, qh: &QueueHandle<Globals>) -> RadiusSurface {
+-        match self {
+-            Self::Current(manager) => RadiusSurface::Current(manager.get_surface(surface, qh, ())),
+-            Self::Legacy(manager) => RadiusSurface::Legacy(manager.get_surface(surface, qh, ())),
+-        }
+-    }
+-}
+-
+-enum RadiusSurface {
+-    Current(radius_surface::TesselBlurSurfaceV1),
+-    Legacy(legacy_surface::WaydockBlurSurfaceV1),
+-}
+-
+-impl RadiusSurface {
+-    fn destroy(&self) {
+-        match self {
+-            Self::Current(surface) => surface.destroy(),
+-            Self::Legacy(surface) => surface.destroy(),
+-        }
+-    }
+-
+-    fn set_radius(&self, radius: u32) {
+-        match self {
+-            Self::Current(surface) => surface.set_radius(radius),
+-            Self::Legacy(surface) => surface.set_radius(radius),
+-        }
+-    }
+-}
++use tessel_blur_v1::tessel_blur_manager_v1 as blur_manager;
+ 
+ const BLUR_CAPABILITY: u32 = 1;
+ const MANAGER_KEY: &str = "tessel-wayland-blur-manager";
+@@ -104,20 +41,20 @@ const OWNER_KEY: &str = "tessel-dock-background-blur-owner";
+ struct Globals {
+     registry: Option<wl_registry::WlRegistry>,
+     effects: Option<(u32, effect_manager::ExtBackgroundEffectManagerV1)>,
+-    radii: Option<(u32, RadiusManager)>,
++    blur: Option<(u32, blur_manager::TesselBlurManagerV1)>,
+     capabilities: u32,
+ }
+ 
+ impl Dispatch<wl_registry::WlRegistry, ()> for Globals {
+     fn event(state: &mut Self, registry: &wl_registry::WlRegistry, event: wl_registry::Event, _: &(), _: &Connection, qh: &QueueHandle<Self>) {
+         match event {
+-            wl_registry::Event::Global { name, interface, .. } => {
++            wl_registry::Event::Global { name, interface, version, .. } => {
+                 if interface == effect_manager::ExtBackgroundEffectManagerV1::interface().name && state.effects.is_none() {
+                     state.effects = Some((name, registry.bind(name, 1, qh, ())));
+-                } else if interface == radius_manager::TesselBlurManagerV1::interface().name && state.radii.is_none() {
+-                    state.radii = Some((name, RadiusManager::Current(registry.bind(name, 1, qh, ()))));
+-                } else if interface == legacy_manager::WaydockBlurManagerV1::interface().name && state.radii.is_none() {
+-                    state.radii = Some((name, RadiusManager::Legacy(registry.bind(name, 1, qh, ()))));
++                } else if interface == blur_manager::TesselBlurManagerV1::interface().name
++                    && version >= 2 && state.blur.is_none()
++                {
++                    state.blur = Some((name, registry.bind(name, 2, qh, ())));
+                 }
+             }
+             wl_registry::Event::GlobalRemove { name } => {
+@@ -127,8 +64,8 @@ impl Dispatch<wl_registry::WlRegistry, ()> for Globals {
+                     }
+                     state.capabilities = 0;
+                 }
+-                if state.radii.as_ref().is_some_and(|r| r.0 == name) {
+-                    if let Some((_, manager)) = state.radii.take() {
++                if state.blur.as_ref().is_some_and(|b| b.0 == name) {
++                    if let Some((_, manager)) = state.blur.take() {
+                         manager.destroy();
+                     }
+                 }
+@@ -156,8 +93,7 @@ macro_rules! no_events {
+         }
+     )*};
+ }
+-no_events!(effect_surface::ExtBackgroundEffectSurfaceV1, radius_manager::TesselBlurManagerV1,
+-           radius_surface::TesselBlurSurfaceV1, legacy_manager::WaydockBlurManagerV1, legacy_surface::WaydockBlurSurfaceV1, wl_region::WlRegion, wl_compositor::WlCompositor);
++no_events!(blur_manager::TesselBlurManagerV1, wl_region::WlRegion, wl_compositor::WlCompositor);
+ 
+ /// Per-GdkDisplay protocol state (C `Manager`).
+ struct Manager {
+@@ -181,7 +117,7 @@ impl Drop for Manager {
+             if let Some((_, m)) = globals.effects.take() {
+                 m.destroy();
+             }
+-            if let Some((_, m)) = globals.radii.take() {
++            if let Some((_, m)) = globals.blur.take() {
+                 m.destroy();
+             }
+             globals.registry.take();
+@@ -264,8 +200,8 @@ impl RawFdCompat for std::os::fd::BorrowedFd<'_> {
+ struct BlurSurface {
+     surface: gdk::Surface,
+     manager: Rc<Manager>,
+-    effect: effect_surface::ExtBackgroundEffectSurfaceV1,
+-    radius: Option<RadiusSurface>,
++    blur: blur_manager::TesselBlurManagerV1,
++    wl_surface: WlSurface,
+     geometry: [i32; 6],
+     /// Every blurred rectangle of this surface; `geometry` is the first.
+     parts: Vec<[i32; 6]>,
+@@ -275,21 +211,24 @@ struct BlurSurface {
+ 
+ impl Drop for BlurSurface {
+     fn drop(&mut self) {
+-        // SAFETY: OWNER_KEY only ever holds a usize token.
++        // Only clear our own override, and only on the same live native surface.
++        // GTK may already have destroyed a popup's wl_surface when it unmaps.
+         unsafe {
+-            if self.surface.data::<usize>(OWNER_KEY).is_some_and(|t| *t.as_ref() == self.token) {
+-                self.surface.steal_data::<usize>(OWNER_KEY);
++            if !self.surface.data::<usize>(OWNER_KEY).is_some_and(|t| *t.as_ref() == self.token) {
++                return;
+             }
++            self.surface.steal_data::<usize>(OWNER_KEY);
++        }
++        if self.surface.display().is_closed() || self.surface.is_destroyed() {
++            return;
+         }
+-        if !self.surface.display().is_closed() {
+-            self.effect.destroy();
+-            if let Some(radius) = self.radius.take() {
+-                radius.destroy();
++        let current = self.surface.downcast_ref::<gdk_wayland::WaylandSurface>().and_then(|surface| surface.wl_surface());
++        if let Some(current) = current.filter(|surface| surface.id() == self.wl_surface.id()) {
++            self.blur.set_blur_region(&current, None, 0);
++            if self.surface.is_mapped() {
++                current.commit();
+             }
+             let _ = self.manager.conn.flush();
+-            if !self.surface.is_destroyed() {
+-                self.surface.queue_render();
+-            }
+         }
+     }
+ }
+@@ -367,11 +306,10 @@ impl Group {
+             return;
+         }
+         let Some(manager) = manager_for(&surface.display()) else { return };
+-        let (effects, radii, capabilities) = {
++        let Some(blur) = ({
+             let globals = manager.globals.borrow();
+-            (globals.effects.as_ref().map(|e| e.1.clone()), globals.radii.as_ref().map(|r| r.1.clone()), globals.capabilities)
+-        };
+-        let Some(effects) = effects.filter(|_| capabilities & BLUR_CAPABILITY != 0) else { return };
++            globals.blur.as_ref().filter(|_| globals.capabilities & BLUR_CAPABILITY != 0).map(|b| b.1.clone())
++        }) else { return };
+         let Some(compositor) = manager.compositor.clone() else { return };
+         // GTK adds this translation when snapshotting the native widget into
+         // its surface (CSD shadows put the window at a positive offset).
+@@ -387,21 +325,26 @@ impl Group {
+         if parts.is_empty() {
+             return;
+         }
+-        let index = match self.surfaces.iter().position(|s| s.surface == surface) {
++        let Some(wl_surface) = wayland_surface.wl_surface() else { return };
++        let index = self.surfaces.iter().position(|s| s.surface == surface).and_then(|index| {
++            if self.surfaces[index].wl_surface.id() == wl_surface.id() {
++                Some(index)
++            } else {
++                self.surfaces.remove(index);
++                None
++            }
++        });
++        let index = match index {
+             Some(index) => index,
+             None => {
+-                // Only one extension object is permitted per wl_surface; the
+-                // current owner wins until it releases that surface.
++                // Overlapping GTK widget trees can visit the same native.
++                // Do not let one binding clear another binding's region.
+                 if unsafe { surface.data::<usize>(OWNER_KEY) }.is_some() {
+                     return;
+                 }
+-                let Some(wl_surface) = wayland_surface.wl_surface() else { return };
+-                let qh = manager.queue.borrow().handle();
+-                let effect = effects.get_background_effect(&wl_surface, &qh, ());
+-                let radius = radii.map(|r| r.get_surface(&wl_surface, &qh));
+                 let token = NEXT_TOKEN.with(|t| t.replace(t.get() + 1));
+                 unsafe { surface.set_data(OWNER_KEY, token) };
+-                self.surfaces.push(BlurSurface { surface: surface.clone(), manager: manager.clone(), effect, radius,
++                self.surfaces.push(BlurSurface { surface: surface.clone(), manager: manager.clone(), blur, wl_surface,
+                                                  geometry: [0, 0, 0, 0, 0, -1], parts: Vec::new(), seen: false, token });
+                 self.surfaces.len() - 1
+             }
+@@ -418,11 +361,8 @@ impl Group {
+                 region.add(rx, ry, rw, rh);
+             }
+         }
+-        record.effect.set_blur_region(Some(&region));
++        record.blur.set_blur_region(&record.wl_surface, Some(&region), strength as u32);
+         region.destroy();
+-        if let Some(radius) = &record.radius {
+-            radius.set_radius(strength as u32);
+-        }
+         record.geometry = parts[0];
+         record.parts = parts;
+         let _ = manager.conn.flush();
+@@ -643,12 +583,12 @@ impl BlurBinding {
+ pub fn compositor_supports_blur(display: &gdk::Display) -> Option<bool> {
+     let manager = manager_for(display)?;
+     let globals = manager.globals.borrow();
+-    Some(globals.effects.is_some() && globals.capabilities & BLUR_CAPABILITY != 0)
++    Some(globals.blur.is_some() && globals.capabilities & BLUR_CAPABILITY != 0)
+ }
+ 
+-/// Whether the private radius extension (tessel_blur_manager_v1) is bound.
++/// Whether the compositor offers Tessel's private blur override.
+ pub fn compositor_supports_radius(display: &gdk::Display) -> Option<bool> {
+-    Some(manager_for(display)?.globals.borrow().radii.is_some())
++    Some(manager_for(display)?.globals.borrow().blur.is_some())
+ }
+ 
+ const KEY: &str = "tessel-dock-background-blur";
+diff --git a/crates/wayland/tests/headless.rs b/crates/wayland/tests/headless.rs
+index d7fa45c..e061084 100644
+--- a/crates/wayland/tests/headless.rs
++++ b/crates/wayland/tests/headless.rs
+@@ -270,8 +270,29 @@ fn blur_regions(w: &World) -> Result<(), String> {
+     ensure!(binding.surface_count() == 0, "disable keeps regions");
+     binding.configure(true, 50, true, None, None);
+     ensure!(binding.surface_count() == 1, "re-enable");
++
++    // GTK owns the standard effect on both the window and each native menu.
++    // Tessel must be able to set and release its own regions across remaps
++    // without the compositor disconnecting GTK for duplicate ownership.
++    let model = gtk::gio::Menu::new();
++    model.append(Some("Desktop action"), Some("app.desktop-action"));
++    let menu = gtk::PopoverMenu::from_model(Some(&model));
++    let button = gtk::MenuButton::builder().label("Desktop menu").popover(&menu).build();
++    let original_child = w.alpha.child();
++    w.alpha.set_child(Some(&button));
++    for _ in 0..3 {
++        button.popup();
++        ensure!(wait_for(2.0, || { binding.refresh(); menu.is_mapped() && binding.surface_count() == 2 }),
++                "native menu did not get its blur region");
++        button.popdown();
++        ensure!(wait_for(2.0, || { binding.refresh(); !menu.is_mapped() && binding.surface_count() == 1 }),
++                "dismissed menu kept its blur region");
++        ensure!(gdk_wayland_ok(&display), "opening a menu disconnected GTK");
++    }
++
+     binding.close();
+     ensure!(binding.surface_count() == 0, "close keeps regions");
++    w.alpha.set_child(original_child.as_ref());
+     iterate(Duration::from_millis(100));
+     ensure!(gdk_wayland_ok(&display), "GTK connection broke");
+     Ok(())

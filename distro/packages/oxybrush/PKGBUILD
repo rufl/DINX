@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=oxybrush
 pkgver=4.2.4
-pkgrel=2
+pkgrel=3
 pkgdesc='OxyBrush digital painting and sculpting application'
 arch=('x86_64')
 url='https://github.com/crisprintsstuff/OxyBrush'
 license=('GPL-3.0-or-later')
-depends=('glibc' 'libglvnd' 'libx11' 'wayland' 'libxkbcommon' 'hicolor-icon-theme')
+depends=('glibc' 'libglvnd' 'libx11' 'wayland' 'libxkbcommon' 'hicolor-icon-theme' 'vulkan-icd-loader')
 options=('!strip' '!debug')
 source=("OxyBrush-${pkgver}-linux-x86_64.tar.gz::https://github.com/crisprintsstuff/OxyBrush/releases/download/v${pkgver}/OxyBrush-${pkgver}-linux-x86_64.tar.gz")
 sha256sums=('47dbdb8bbc547fedc5342d1896a689d296227631f75ffc52eda13151ba628fdc')

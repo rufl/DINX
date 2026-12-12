@@ -318,6 +318,12 @@ required_paths=(
   usr/local/libexec/dinx-graphics-profile
   usr/lib/dri/virtio_gpu_dri.so
   usr/lib/dri/vmwgfx_dri.so
+  usr/lib/dri/r600_dri.so
+  usr/lib/dri/r600_drv_video.so
+  usr/lib/dri/iris_dri.so
+  usr/bin/beemodel
+  usr/bin/qemu-x86_64
+  opt/beemodel/beemodel
   usr/share/dinx/theme/DINX.json
   usr/bin/tux-manager
   usr/local/bin/tux-manager
@@ -364,9 +370,14 @@ required_paths=(
   usr/bin/paru
   usr/bin/checkupdates
   usr/lib/firmware/amdgpu/cyan_skillfish2_pfp.bin.zst
+  usr/share/vulkan/icd.d/intel_icd.json
+  usr/lib/libvulkan_intel.so
   usr/share/vulkan/icd.d/radeon_icd.json
   usr/share/vulkan/icd.d/lvp_icd.json
   usr/lib/libvulkan_lvp.so
+  usr/lib/qt6/qml/QtQuick/Controls/Fusion/qmldir
+  usr/lib/qt6/qml/QtQuick/Controls/Fusion/libqtquickcontrols2fusionstyleplugin.so
+  etc/xdg/kdenliverc
   usr/bin/vulkaninfo
   usr/lib/dri/virtio_gpu_dri.so
   usr/lib/dri/vmwgfx_dri.so
@@ -852,9 +863,9 @@ for graphics_module in virtio-gpu vmwgfx; do
   grep -Eq "/usr/lib/modules/[^[:space:]]*/kernel/drivers/gpu/drm/.*/${graphics_module}\\.ko(\\.(zst|xz|gz))?([[:space:]]|$)" <<<"$manifest" \
     || fail "ISO kernel DRM module is missing for VM compatibility: $graphics_module"
 done
-for hardware_module in i915 snd-hda-intel dwmac-motorcomm motorcomm; do
+for hardware_module in i915 snd-hda-intel dwmac-motorcomm motorcomm radeon; do
   grep -Eq "/usr/lib/modules/[^[:space:]]*/kernel/.*/${hardware_module}\\.ko(\\.(zst|xz|gz))?([[:space:]]|$)" <<<"$manifest" \
-    || fail "ISO kernel module missing for M2 Air hardware: $hardware_module"
+    || fail "ISO kernel module missing for M2 Air or HP dm1 hardware: $hardware_module"
 done
 iso_manifest_contains_path usr/lib/dri/iHD_drv_video.so <<<"$manifest" || fail 'Intel VA-API driver is missing'
 theme_sync=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-sync-session-theme)
@@ -1019,16 +1030,11 @@ for gpu_firmware_dir in i915 xe; do
   grep -Eq "squashfs-root/usr/lib/firmware/${gpu_firmware_dir}/[^[:space:]]" <<<"$manifest" \
     || fail "rootfs omits Intel GPU firmware files: $gpu_firmware_dir"
 done
-# Legacy ATI Radeon GPUs need their microcode in the live rootfs: without it
-# `radeon` hangs in KMS init right after `[drm] radeon kernel modesetting
-# enabled.`, which the HP dm1 (AMD E-350 Zacate / Radeon HD 6310 = SUMO2)
-# reports as a black screen. Assert the directory plus the exact SUMO2 files
-# that board loads, so the omission cannot silently return.
-grep -Eq 'squashfs-root/usr/lib/firmware/radeon/[^[:space:]]' <<<"$manifest" \
-  || fail 'rootfs omits ATI Radeon GPU firmware files: radeon'
-for radeon_firmware in SUMO2_me.bin.zst SUMO2_pfp.bin.zst; do
-  grep -Fq "squashfs-root/usr/lib/firmware/radeon/${radeon_firmware}" <<<"$manifest" \
-    || fail "rootfs omits Radeon HD 6310 (Zacate) firmware: ${radeon_firmware}"
+# The Radeon HD 6310 (PCI 1002:9802) is PALM: its command processor uses
+# PALM ME/PFP and SUMO RLC; its H.264 decoder uses SUMO UVD firmware.
+for radeon_firmware in PALM_me PALM_pfp SUMO_rlc SUMO_uvd SUMO2_me SUMO2_pfp; do
+  grep -Eq "squashfs-root/usr/lib/firmware/radeon/${radeon_firmware}\\.bin(\\.(zst|xz|gz))?([[:space:]]|$)" <<<"$manifest" \
+    || fail "rootfs omits legacy Radeon firmware: $radeon_firmware"
 done
 
 

@@ -63,6 +63,7 @@ rootfs:
     - linux-firmware-realtek
     - mesa
     - networkmanager
+    - vulkan-intel
     - vulkan-radeon
     - vulkan-swrast
     - vulkan-tools

@@ -41,6 +41,7 @@
         "seatd",
         "sudo",
         "tinyxxd",
+        "vulkan-intel",
         "vulkan-radeon",
         "vulkan-tools",
         "vulkan-swrast",

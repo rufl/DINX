@@ -284,6 +284,14 @@ Confirme que o checksum passou, que a imagem foi gravada no dispositivo inteiro,
 
 Chipsets BIOS legados antigos (AMD E-350 "Zacate" e notebooks semelhantes anteriores a 2012, como o HP dm1) podem parar no início em `do_IRQ: 1.55 No irq handler for vector`. O menu GRUB em si iniciou pelo MBR híbrido; o kernel precisa da correção de interrupção legado. Reinicie e escolha `Start DINX Linux (compatibility)`, que adiciona `noapic irqpoll`. Se a tela ficar preta depois disso, veja abaixo. O TTY de recuperação em modo texto (`Ctrl+Alt+F2`/`F3`) continua disponível se o frame buffer ainda falhar.
 
+### HP Pavilion dm1 (Radeon HD 6310)
+
+Use a opção de boot padrão para OpenGL por hardware. Se o computador travar em uma interrupção, use `(compatibility)`, que mantém o modeset Radeon e o OpenGL. No RediWM, confira o renderizador real do compositor com `grep 'GL renderer:' ~/.local/state/rediwm/session.log | tail -1`. O esperado é AMD Radeon, não `llvmpipe`. Use `(software GL)` apenas se a renderização por hardware não iniciar ou ficar instável.
+
+O BeeModel desenha a viewport na CPU. No Bobcat, a DINX emula as instruções mais novas exigidas pelo BeeModel sem mudar o renderizador do RediWM. A modelagem pode ser mais lenta do que em uma CPU recente.
+
+Escolha **Compatibilidade** ao criar um projeto Godot para essa GPU. As contas novas da DINX já oferecem essa opção como padrão para projetos novos; projetos existentes mantêm o renderizador. O Pixelorama já usa a compatibilidade OpenGL. A Radeon HD 6310 não tem Vulkan por hardware; use a exportação por CPU do Greycard quando o processamento por GPU não estiver disponível.
+
 ### Tela preta mesmo escolhendo `Start DINX Linux (compatibility)`
 
 Quando a tela continua preta depois que `noapic irqpoll` resolve a travada de interrupção, o suspeito restante é o modeset da GPU ou o splash do Plymouth (comum em gráficos integrados anteriores a 2012, como a Radeon HD 6310 do HP dm1). Ordem de boot:
@@ -302,6 +310,15 @@ O log fornecido do VirtualBox 7.2.22/Windows 11 informa VT-x indisponível e mod
 ### Gráficos, drivers e mídia
 
 A DINX fornece Mesa/RADV para hardware, Lavapipe para aplicativos Vulkan por CPU, diagnóstico Vulkan, FFmpeg e Haruna (Qt/QML sobre libmpv) para o caminho de mídia open source suportado. Se faltar aceleração em outro hardware ou um driver proprietário de GPU, abra **DINXPanel → GPU drivers**, execute a detecção, revise o plano fixo de pacotes Artix e reinicie quando for informada uma mudança de kernel ou driver. A DINX não instala drivers proprietários silenciosamente nem afirma que hardware não suportado está funcionando. Anexe a saída de `dinx-alpha7-hardware-report` ao relatar vídeo vazio, fallback de renderização ou falha ao iniciar um jogo.
+
+Para verificar a decodificação H.264 por hardware no Pavilion dm1 ou no M2 Air, execute este comando no RediWM com um clipe H.264 (ajuste o render node se o da GPU for outro):
+
+```sh
+ffmpeg -v info -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 \
+  -hwaccel_output_format vaapi -i clip.mp4 -an -f null -
+```
+
+Procure `vaapi` no formato de vídeo de saída. Isso testa o driver independentemente do aplicativo. No Firefox, confira também a decodificação de vídeo por hardware em `about:support`. Para edição nas duas máquinas, o Kdenlive usa prévias em 540p nos monitores, a menos que você tenha salvo outra preferência. Ative **Clipes proxy** por projeto se a linha do tempo ainda engasgar; as configurações de prévia não reduzem a resolução da exportação.
 
 Para QEMU virgl, use uma build do QEMU no host com GTK/OpenGL e suporte a virgl, depois solicite `virtio-vga-gl`, por exemplo:
 
@@ -329,7 +346,7 @@ continua sendo o visualizador padrão.
 
 Inicialize pela entrada do USB marcada como **UEFI**. No Calamares, identifique o armazenamento interno pelo tamanho e modelo; o eMMC aparece como `/dev/mmcblkN`. Na instalação manual, monte a partição de sistema EFI FAT32 desse disco em `/boot/efi`. Se o firmware recusar a entrada de boot `DINX`, o instalador também grava `EFI/BOOT/BOOTX64.EFI` na mesma partição EFI. Após remover o USB, selecione a entrada UEFI do disco interno se o firmware não inicializá-lo automaticamente.
 
-A ISO inclui suporte a gráficos Intel UHD 600 e VA-API, drivers eMMC para o início do boot e o driver Motorcomm YT6801 do kernel para unidades com esse controlador Ethernet. Se o disco não aparecer ou a instalação falhar, envie `lsblk -o NAME,SIZE,MODEL,TRAN,FSTYPE,PARTTYPE`, `lspci -nnk` e o erro exato do Calamares.
+A ISO inclui drivers OpenGL, Vulkan e VA-API para a Intel UHD 600, drivers eMMC para o início do boot e o driver Motorcomm YT6801 do kernel para unidades com esse controlador Ethernet. `vulkaninfo --summary` deve listar a Intel UHD Graphics 600, não apenas o renderizador por CPU `llvmpipe`. Se o disco não aparecer ou a instalação falhar, envie `lsblk -o NAME,SIZE,MODEL,TRAN,FSTYPE,PARTTYPE`, `lspci -nnk` e o erro exato do Calamares.
 
 ### Pacotes gaming opcionais
 

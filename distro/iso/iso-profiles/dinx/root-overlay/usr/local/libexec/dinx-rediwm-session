@@ -79,8 +79,13 @@ case "$graphics_profile" in
     export XWAYLAND_NO_GLAMOR=1
     export WEBKIT_DISABLE_DMABUF_RENDERER=1
     ;;
-  virtual-gl|legacy-gl)
+  virtual-gl)
     export WLR_RENDERER_ALLOW_SOFTWARE=1
+    export WLR_NO_HARDWARE_CURSORS=1
+    ;;
+  legacy-gl)
+    # Keep Radeon on hardware by default; the software-GL boot entry is
+    # the explicit opt-in to a software GLES2 context.
     export WLR_NO_HARDWARE_CURSORS=1
     ;;
 esac

@@ -4,7 +4,7 @@
 
 dinx_apply_software_gl_override() {
   # dinx.software-gl=1 (live GRUB entry) forces Mesa software GL regardless
-  # of profile: hardware GL on some legacy GPUs (r600/SUMO2) kills the
+  # of profile: hardware GL on some legacy Radeon GPUs (r600) kills the
   # compositor shortly after start. RediWM requires GLES2, so llvmpipe GL
   # is the software path, not pixman.
   if grep -Eq '(^|[[:space:]])dinx\.software-gl=1([[:space:]]|$)' /proc/cmdline 2>/dev/null; then

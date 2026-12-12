@@ -281,6 +281,14 @@ Verify that the checksum passed, the image was written to the whole device, the 
 
 Old legacy-BIOS chipsets (AMD E-350 "Zacate" and similar pre-2012 notebooks, such as the HP dm1) can stop early at `do_IRQ: 1.55 No irq handler for vector`. The GRUB menu itself booted through the hybrid MBR; the kernel needs the legacy interrupt workaround. Reboot and choose `Start DINX Linux (compatibility)`, which adds `noapic irqpoll`. If a black screen follows, see below. The text-mode recovery TTY (`Ctrl+Alt+F2`/`F3`) remains available if the frame buffer still fails.
 
+### HP Pavilion dm1 (Radeon HD 6310)
+
+Use the normal boot entry for hardware OpenGL. If the machine stalls on an interrupt, use `(compatibility)`; it keeps Radeon modesetting and OpenGL enabled. From RediWM, check the actual compositor renderer with `grep 'GL renderer:' ~/.local/state/rediwm/session.log | tail -1`. Expect AMD Radeon, not `llvmpipe`. Use `(software GL)` only if hardware rendering cannot start or remain stable.
+
+BeeModel draws its viewport on the CPU. On Bobcat, DINX emulates the newer CPU instructions BeeModel needs without changing RediWM’s renderer. Modeling may be slower than on a newer CPU.
+
+Choose **Compatibility** when creating a Godot project for this GPU. New DINX accounts preselect it for new projects; existing projects keep their renderer. Pixelorama already uses OpenGL Compatibility. The Radeon HD 6310 does not support hardware Vulkan; use Greycard's CPU export when GPU processing is unavailable.
+
 ### Black screen even after choosing `Start DINX Linux (compatibility)`
 
 When the screen stays black after `noapic irqpoll` fixes the interrupt stall, the GPU modeset or the Plymouth splash is the remaining suspect (common on pre-2012 integrated graphics such as the Radeon HD 6310 in the HP dm1). Boot order:
@@ -299,6 +307,15 @@ The supplied VirtualBox 7.2.22/Windows 11 log reports VT-x unavailable and Hyper
 ### Graphics, drivers and media
 
 DINX ships Mesa/RADV for hardware, Lavapipe for CPU Vulkan applications, Vulkan diagnostics, FFmpeg and Haruna (Qt/QML on libmpv) for the supported open-source media path. If other hardware acceleration or a proprietary GPU driver is missing, open **DINXPanel → GPU drivers**, run detection, review the fixed Artix package plan, and reboot when it reports that a kernel or driver change requires it. DINX does not silently install proprietary drivers or claim unsupported hardware is working. Attach `dinx-alpha7-hardware-report` output when reporting blank video, rendering fallback or game-launch failures.
+
+To check H.264 hardware decoding on either the Pavilion dm1 or the M2 Air, run this from RediWM with a known H.264 clip (use the GPU's render node if it differs):
+
+```sh
+ffmpeg -v info -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 \
+  -hwaccel_output_format vaapi -i clip.mp4 -an -f null -
+```
+
+Look for `vaapi` in the output video format. This checks the driver independently of the app. In Firefox, also check hardware video decoding in `about:support`. For editing on either machine, Kdenlive starts with 540p monitor previews unless you have saved another preference. Enable **Proxy clips** per project if the timeline still stutters; preview settings do not lower export resolution.
 
 For QEMU virgl, use a host QEMU build with GTK/OpenGL and virgl support, then request `virtio-vga-gl`, for example:
 
@@ -325,7 +342,7 @@ remains the default image viewer.
 
 Boot the USB entry labeled **UEFI**. In Calamares, identify the built-in storage by size and model; eMMC appears as `/dev/mmcblkN`. For a manual install, mount the FAT32 EFI System Partition on that disk at `/boot/efi`. If firmware refuses the `DINX` boot entry, the installer also supplies `EFI/BOOT/BOOTX64.EFI` on the same EFI partition. After ejecting the USB, select the internal disk's UEFI entry if the firmware does not start it automatically.
 
-The ISO includes Intel UHD 600 graphics and VA-API support, early-boot eMMC drivers, and the in-kernel Motorcomm YT6801 driver for units with that Ethernet controller. If the disk is missing or installation still fails, include `lsblk -o NAME,SIZE,MODEL,TRAN,FSTYPE,PARTTYPE`, `lspci -nnk`, and the exact Calamares error.
+The ISO includes Intel UHD 600 OpenGL, Vulkan and VA-API drivers, early-boot eMMC drivers, and the in-kernel Motorcomm YT6801 driver for units with that Ethernet controller. `vulkaninfo --summary` should list Intel UHD Graphics 600, not only the CPU renderer `llvmpipe`. If the disk is missing or installation still fails, include `lsblk -o NAME,SIZE,MODEL,TRAN,FSTYPE,PARTTYPE`, `lspci -nnk`, and the exact Calamares error.
 
 ### Optional gaming stack
 

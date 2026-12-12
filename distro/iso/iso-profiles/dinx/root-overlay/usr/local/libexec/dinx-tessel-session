@@ -8,6 +8,8 @@ mkdir -p "$state_home/tessel-session-launch"
 exec >>"$state_home/tessel-session-launch/session.log" 2>&1
 
 export PATH="/usr/local/bin:$PATH"
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
 locale_charmap=$(locale charmap 2>/dev/null || true)
 case "$locale_charmap" in
   *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
@@ -199,7 +201,7 @@ fi
     if [ "$is_vm" = true ]; then
       export DINX_FIRST_RUN_REDUCED_MOTION=1
     fi
-    # Ensure PipeWire + WirePlumber + PipeWire-Pulse are running for audio apps (e.g. pavucontrol-qt).
+    # Ensure PipeWire + WirePlumber are running for audio apps (e.g. pavucontrol-qt).
     pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
     if command -v pipewire >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then
       XDG_RUNTIME_DIR="$pw_runtime" pipewire >/dev/null 2>&1 &
@@ -208,10 +210,18 @@ fi
     if command -v wireplumber >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1; then
       XDG_RUNTIME_DIR="$pw_runtime" wireplumber >/dev/null 2>&1 &
     fi
-    if command -v pipewire-pulse >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then
+    # Lazy PulseAudio: dinx-pulse-proxy listens on the standard socket and
+    # starts the real pipewire-pulse on its internal socket at first connect.
+    if [ -x /usr/local/libexec/dinx-pulse-proxy ] \
+      && ! pgrep -u "$(id -u)" -f 'dinx-pulse-proxy' >/dev/null 2>&1; then
+      XDG_RUNTIME_DIR="$pw_runtime" /usr/local/libexec/dinx-pulse-proxy >/dev/null 2>&1 &
+    elif command -v pipewire-pulse >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then
       XDG_RUNTIME_DIR="$pw_runtime" pipewire-pulse >/dev/null 2>&1 &
     fi
-    if command -v lxqt-policykit-agent >/dev/null 2>&1; then
+    # Polkit agent: upstream tessel-auth, not the Qt lxqt-policykit-agent.
+    if command -v tessel-auth >/dev/null 2>&1; then
+      tessel-auth >/dev/null 2>&1 &
+    elif command -v lxqt-policykit-agent >/dev/null 2>&1; then
       lxqt-policykit-agent >/dev/null 2>&1 &
     fi
     # First-run wizard before the shell services, mirroring
@@ -224,8 +234,10 @@ fi
     # Upstream's generated tessel-wc autostart starts the shell and its
     # applets through systemd user units (tessel-shell.service etc.);
     # DINX runs dinit and ships no user units, so launch the same cargo
-    # binaries directly. tessel-auth is skipped: lxqt-policykit-agent
-    # above already owns the polkit agent name in this session.
+    # binaries directly. tessel-auth above owns the polkit agent name.
+    # tessel-displays and tessel-keep-awake are D-Bus-activated
+    # (org.tessel.Displays / org.tessel.KeepAwake) rather than eager
+    # daemons; tessel-audio-loopbacks starts only when loopbacks exist.
     # Upstream tessel-shell.service sources these EnvironmentFiles; import
     # the same KEY=value lines for the direct launches below (tessel-wc
     # writes them via tessel-configure-session at session start).
@@ -282,16 +294,16 @@ fi
       esac
     }
     start_tessel_service tessel-keyring
-    start_tessel_service tessel-displays --daemon
     start_tessel_service tessel-network --background
     start_tessel_service tessel-notifications --daemon
     start_tessel_service tessel-power --background
     start_tessel_service tessel-battery --background
     start_tessel_service tessel-brightness --background
     start_tessel_service tessel-clipboard
-    start_tessel_service tessel-keep-awake --background
     start_tessel_service tessel-keyboard --background
-    start_tessel_service tessel-audio-loopbacks
+    if [ -s "$tessel_config_home/tessel/audio/loopbacks.json" ]; then
+      start_tessel_service tessel-audio-loopbacks
+    fi
     start_tessel_service tessel-shell
     start_tessel_service tessel-dock
   else

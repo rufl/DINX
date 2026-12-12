@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=dinx-boot-services
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='DINX boot services: nftables firewall and zram swap on Dinit'
+arch=('any')
+url='https://github.com/rufl/DINX'
+license=('Apache-2.0')
+depends=('dinit' 'nftables' 'kmod' 'util-linux')
+source=('dinx-firewall' 'dinx-nft-firewall' 'dinx.nft' 'dinx-zram' 'dinx-zram-setup')
+sha256sums=('e6711f1a80b1c9d4c8f7d99ea643432ffd353f6daea7622fd64e2ce43d06f412'
+            '73680887d8cfe5d82ad35777dc63948e701147342847ac5e7e3047d8fc21ace4'
+            'eb9f8da5285cbbaac405ff9545b6fc24de63a4a26a00727bcfb1f60f795588bc'
+            '1fcfb3a235170d46d3ed0f9ff1f046a636f925d30bb657b769227b4f8691a58d'
+            '73f74db5430bd3b613596d8dd8b314bbf5c7816d4ca5fbfab07ba7b7fe65f541')
+
+package() {
+  install -Dm644 "$srcdir/dinx-firewall" "$pkgdir/etc/dinit.d/dinx-firewall"
+  install -Dm755 "$srcdir/dinx-nft-firewall" \
+    "$pkgdir/usr/local/libexec/dinx-nft-firewall"
+  install -Dm644 "$srcdir/dinx.nft" "$pkgdir/etc/nftables.d/dinx.nft"
+  install -Dm644 "$srcdir/dinx-zram" "$pkgdir/etc/dinit.d/dinx-zram"
+  install -Dm755 "$srcdir/dinx-zram-setup" \
+    "$pkgdir/usr/local/libexec/dinx-zram-setup"
+  install -d "$pkgdir/etc/dinit.d/boot.d"
+  ln -s ../dinx-firewall "$pkgdir/etc/dinit.d/boot.d/dinx-firewall"
+  ln -s ../dinx-zram "$pkgdir/etc/dinit.d/boot.d/dinx-zram"
+}

@@ -29,7 +29,7 @@ on:
       - ".github/workflows/p0-iso.yml"
       - ".github/workflows/release.yml"
       - "distro/iso/**"
-      - "distro/packages/dinx-firewalld-dinit/**"
+      - "distro/packages/dinx-boot-services/**"
       - "distro/packages/dinx-keyring/**"
       - "distro/packages/dinx-live-autologin/**"
       - "scripts/build-iso.sh"

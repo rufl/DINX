@@ -524,11 +524,13 @@ trap finish EXIT
               pacman_sync_install gtksourceview4
               build_package dintor
               build_package dinx-keyring
-              build_package dinx-firewalld-dinit
-              firewalld_boot_package=$(find "$package_repo" -maxdepth 1 -type f -name 'dinx-firewalld-dinit-*.pkg.tar.zst' -print -quit)
-              [[ -n "$firewalld_boot_package" ]]
-              firewalld_boot_package_manifest=$(bsdtar -tvf "$firewalld_boot_package")
-              grep -Fq 'etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld' <<<"$firewalld_boot_package_manifest"
+              build_package dinx-boot-services
+              boot_services_package=$(find "$package_repo" -maxdepth 1 -type f -name 'dinx-boot-services-*.pkg.tar.zst' -print -quit)
+              [[ -n "$boot_services_package" ]]
+              boot_services_package_manifest=$(bsdtar -tvf "$boot_services_package")
+              grep -Fq 'etc/dinit.d/boot.d/dinx-firewall -> ../dinx-firewall' <<<"$boot_services_package_manifest"
+              grep -Fq 'etc/dinit.d/boot.d/dinx-zram -> ../dinx-zram' <<<"$boot_services_package_manifest"
+              ! grep -Fq 'etc/dinit.d/boot.d/firewalld' <<<"$boot_services_package_manifest"
               build_package patchy
               build_package ladybird
               build_package altered-editor

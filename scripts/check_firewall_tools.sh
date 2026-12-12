@@ -15,31 +15,41 @@ builder=scripts/build-iso-container.sh
 panel_pkg=distro/packages/dinxpanel/PKGBUILD
 panel_src=distro/packages/dinxpanel/src/main.zig
 iso_check=scripts/check-iso-content.sh
+boot_pkgbuild=distro/packages/dinx-boot-services/PKGBUILD
+boot_rules=distro/packages/dinx-boot-services/dinx.nft
 
+# firewalld stays installed for its on-demand GUI (firewall-config
+# D-Bus-activates it); the always-on boot firewall is the nftables
+# dinx-boot-services package instead of the resident Python daemon.
 for package in firewalld firewall-config; do
   grep -Fqx "    - $package" "$profile" || fail "$package is missing from the rootfs profile"
   grep -Fq "\"$package\"" "$groups" || fail "$package is missing from the ISO feature groups"
 done
-[[ $(grep -Fxc '      - firewalld-dinit' "$profile") -eq 2 ]] \
-  || fail 'Firewalld Dinit package is not installed for both rootfs and livefs'
-[[ $(grep -Fxc '      - dinx-firewalld-dinit' "$profile") -eq 2 ]] \
-  || fail 'DINX Firewalld boot-link package is not installed for both rootfs and livefs'
-[[ $(grep -Ecx '[[:space:]]*"firewalld-dinit",[[:space:]]*' "$groups") -eq 2 ]] \
-  || fail 'Firewalld Dinit package is missing from profile_init/livefs input inventories'
-[[ $(grep -Ecx '[[:space:]]*"dinx-firewalld-dinit",[[:space:]]*' "$groups") -eq 2 ]] \
-  || fail 'DINX Firewalld boot-link package is missing from profile_init/livefs input inventories'
-firewalld_boot_pkg=distro/packages/dinx-firewalld-dinit/PKGBUILD
-grep -Fqx 'pkgname=dinx-firewalld-dinit' "$firewalld_boot_pkg" \
-  || fail 'DINX Firewalld boot-link package name is incorrect'
-grep -Fqx "depends=('dinit' 'firewalld-dinit')" "$firewalld_boot_pkg" \
-  || fail 'DINX Firewalld boot-link package dependencies are incorrect'
-grep -Fqx '  ln -s /etc/dinit.d/firewalld "$pkgdir/etc/dinit.d/boot.d/firewalld"' "$firewalld_boot_pkg" \
-  || fail 'DINX Firewalld boot-link package does not own the enabled service symlink'
-grep -Fq 'build_package dinx-firewalld-dinit' "$builder" \
-  || fail 'ISO builder does not build the DINX Firewalld boot-link package'
+[[ $(grep -Fxc '      - dinx-boot-services' "$profile") -eq 2 ]] \
+  || fail 'DINX boot-services package is not installed for both rootfs and livefs'
+[[ $(grep -Ecx '[[:space:]]*"dinx-boot-services",[[:space:]]*' "$groups") -eq 2 ]] \
+  || fail 'DINX boot-services package is missing from profile_init/livefs input inventories'
+for retired_init in firewalld-dinit dinx-firewalld-dinit bluez-dinit pipewire-pulse-dinit tailscale-dinit; do
+  [[ $(grep -Fxc "      - $retired_init" "$profile") -eq 0 ]] \
+    || fail "$retired_init must not be boot-enabled anymore (D-Bus-activated or lazy instead)"
+done
+grep -Fqx 'pkgname=dinx-boot-services' "$boot_pkgbuild" \
+  || fail 'DINX boot-services package name is incorrect'
+grep -Fqx "depends=('dinit' 'nftables' 'kmod' 'util-linux')" "$boot_pkgbuild" \
+  || fail 'DINX boot-services package dependencies are incorrect'
+grep -Fq '  ln -s ../dinx-firewall "$pkgdir/etc/dinit.d/boot.d/dinx-firewall"' "$boot_pkgbuild" \
+  || fail 'DINX boot-services package does not boot-enable the nftables firewall'
+grep -Fq '  ln -s ../dinx-zram "$pkgdir/etc/dinit.d/boot.d/dinx-zram"' "$boot_pkgbuild" \
+  || fail 'DINX boot-services package does not boot-enable zram swap'
+grep -Fq 'build_package dinx-boot-services' "$builder" \
+  || fail 'ISO builder does not build the DINX boot-services package'
 firewalld_boot_overlay=distro/iso/iso-profiles/dinx/root-overlay/etc/dinit.d/boot.d/firewalld
 [[ ! -L "$firewalld_boot_overlay" ]] \
   || fail 'Firewalld boot link is still in the dereferencing root overlay'
+grep -Fq 'table inet dinx {' "$boot_rules" \
+  || fail 'DINX nftables ruleset does not declare the dinx table'
+grep -Fq 'type filter hook input priority 0; policy drop;' "$boot_rules" \
+  || fail 'DINX nftables ruleset does not default-drop inbound traffic'
 
 if grep -Fq 'iptables' "$profile" "$common" "$groups"; then
   fail 'iptables is an explicit ISO input; iproute2 may require it transitively for libxtables'
@@ -58,9 +68,12 @@ for required_path in \
   'usr/bin/firewalld' \
   'usr/bin/firewall-cmd' \
   'usr/bin/firewall-config' \
-  'etc/dinit.d/firewalld' \
-  'usr/share/applications/firewall-config.desktop' \
-  'etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld'; do
+  'etc/dinit.d/boot.d/dinx-firewall -> ../dinx-firewall' \
+  'etc/dinit.d/boot.d/dinx-zram -> ../dinx-zram' \
+  'usr/local/libexec/dinx-nft-firewall' \
+  'usr/local/libexec/dinx-zram-setup' \
+  'etc/nftables.d/dinx.nft' \
+  'usr/share/dbus-1/system-services/org.bluez.service'; do
   grep -Fq "$required_path" "$iso_check" || fail "ISO content checker does not require $required_path"
 done
 for retired_path in \
@@ -76,4 +89,4 @@ for retired_path in \
   'etc/xdg/autostart/opensnitch-ui.desktop'; do
   grep -Fq "$retired_path" "$iso_check" || fail "ISO content checker does not reject $retired_path"
 done
-printf 'firewall_tools_contract firewalld=true firewall_config=true service=dinit boot_enabled=rootfs+livefs opensnitch=removed explicit_inputs_exclude=portmaster,iptables,libayatana-appindicator,webkit2gtk\n'
+printf 'firewall_tools_contract firewalld=true firewall_config=true service=nftables+dinit boot_enabled=dinx-boot-services(rootfs+livefs) firewalld_boot_enabled=false bluetooth=dbus-activated pulse=lazy zram=true opensnitch=removed explicit_inputs_exclude=portmaster,iptables,libayatana-appindicator,webkit2gtk\n'

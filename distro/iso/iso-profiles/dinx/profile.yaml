@@ -10,12 +10,12 @@ live-session:
     - NetworkManager
     - greetd
     - dinx-greeter
-    - bluetoothd
+    - dinx-firewall
+    - dinx-zram
     - dinx-live-session
   user-services:
     - dbus
     - pipewire
-    - pipewire-pulse
     - wireplumber
 
 rootfs:
@@ -141,6 +141,7 @@ rootfs:
     - pciutils
     - pavucontrol-qt
     - rsync
+    - socat
     - rufin
     - por-ai
     - ducksdrive
@@ -163,17 +164,13 @@ rootfs:
       - userspawn-dinit
       - metalog-dinit
       - networkmanager-dinit
-      - bluez-dinit
       - elogind-dinit
       - dbus-dinit
+      - dinx-boot-services
       - pipewire-dinit
-      - pipewire-pulse-dinit
       - wireplumber-dinit
       - greetd-dinit
       - artix-live-dinit
-      - firewalld-dinit
-      - dinx-firewalld-dinit
-      - tailscale-dinit
 livefs:
   packages:
     - artix-grub-live
@@ -185,8 +182,6 @@ livefs:
       - networkmanager-dinit
       - dbus-dinit
       - elogind-dinit
-      - firewalld-dinit
-      - dinx-firewalld-dinit
+      - dinx-boot-services
       - pipewire-dinit
-      - pipewire-pulse-dinit
       - wireplumber-dinit

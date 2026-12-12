@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+[D-BUS Service]
+Name=org.tessel.KeepAwake
+Exec=/usr/bin/tessel-keep-awake --background

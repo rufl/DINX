@@ -10,8 +10,6 @@ live-session:
     - NetworkManager
     - greetd
     - dinx-greeter
-    - dinx-firewall
-    - dinx-zram
     - dinx-live-session
   user-services:
     - dbus

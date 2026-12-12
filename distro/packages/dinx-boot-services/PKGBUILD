@@ -9,10 +9,10 @@ url='https://github.com/rufl/DINX'
 license=('Apache-2.0')
 depends=('dinit' 'nftables' 'kmod' 'util-linux')
 source=('dinx-firewall' 'dinx-nft-firewall' 'dinx.nft' 'dinx-zram' 'dinx-zram-setup')
-sha256sums=('e6711f1a80b1c9d4c8f7d99ea643432ffd353f6daea7622fd64e2ce43d06f412'
+sha256sums=('51e119d3e5686060bafce7b9b0446e70997378438ffeb8ca27a34dbe9e417ea1'
             '73680887d8cfe5d82ad35777dc63948e701147342847ac5e7e3047d8fc21ace4'
             'eb9f8da5285cbbaac405ff9545b6fc24de63a4a26a00727bcfb1f60f795588bc'
-            '1fcfb3a235170d46d3ed0f9ff1f046a636f925d30bb657b769227b4f8691a58d'
+            '2468f38a6d1182c281d67725812d8755f4e65e0eda99df56182b5492f6d73358'
             '73f74db5430bd3b613596d8dd8b314bbf5c7816d4ca5fbfab07ba7b7fe65f541')
 
 package() {

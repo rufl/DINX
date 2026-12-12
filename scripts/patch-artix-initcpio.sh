@@ -17,27 +17,10 @@ ensure_boot_support() {
   trap 'rm -f -- "$tmp_file"' EXIT
 
   awk '
-    function emit_array(    count, i, j, value, output, required, required_count, found, udev_count, plymouth_count, have_vmwgfx, have_vboxvideo) {
+    function emit_array(    count, i, j, value, output, required, required_count, found, udev_count, plymouth_count) {
       count = split(array_content, values, /[[:space:]]+/)
       output = ""
-      if (array_name == "MODULES") {
-        for (i = 1; i <= count; i++) {
-          value = values[i]
-          if (value == "") continue
-          if (value == "vmwgfx") have_vmwgfx = 1
-          if (value == "vboxvideo") have_vboxvideo = 1
-          if (output != "") output = output " "
-          output = output value
-        }
-        if (!have_vmwgfx) {
-          if (output != "") output = output " "
-          output = output "vmwgfx"
-        }
-        if (!have_vboxvideo) {
-          if (output != "") output = output " "
-          output = output "vboxvideo"
-        }
-      } else if (array_name == "HOOKS") {
+      if (array_name == "HOOKS") {
         for (i = 1; i <= count; i++) {
           value = values[i]
           if (value == "") continue
@@ -58,7 +41,9 @@ ensure_boot_support() {
           if (output != "") output = output " "
           output = output value
         }
-        if (array_name == "BINARIES") {
+        if (array_name == "MODULES") {
+          required = "vmwgfx vboxvideo mmc_block sdhci_acpi sdhci_pci"
+        } else if (array_name == "BINARIES") {
           required = "/usr/bin/plymouthd /usr/bin/plymouth /usr/lib/plymouth/script.so"
         } else {
           required = "/etc/plymouth/plymouthd.conf /usr/share/plymouth/plymouthd.defaults /usr/share/plymouth/themes/dinx/dinx.plymouth /usr/share/plymouth/themes/dinx/dinx.script /usr/share/plymouth/themes/dinx/logo.png"
@@ -67,7 +52,12 @@ ensure_boot_support() {
         for (i = 1; i <= required_count; i++) {
           found = 0
           for (j = 1; j <= count; j++) {
-            if (values[j] == required_values[i]) found = 1
+            value = values[j]
+            if (array_name == "MODULES") gsub(/-/, "_", value)
+            if (value == required_values[i]) {
+              found = 1
+              break
+            }
           }
           if (!found) {
             if (output != "") output = output " "

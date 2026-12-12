@@ -294,7 +294,7 @@ Quando a tela continua preta depois que `noapic irqpoll` resolve a travada de in
 
 ### A tela fica vazia
 
-O `dinx-graphics-profile` escolhe o perfil gráfico pelo driver sysfs de cada render node DRM acessível, não pela ordem dos dispositivos DRM, e o `dinx-river-session` aplica esse perfil por meio de `dinx_apply_graphics_environment`. QEMU `virtio_gpu`/virgl seleciona `virtual-gl` (`WLR_RENDERER=gles2`) quando seu render node é legível e gravável. VirtualBox VMSVGA (`vmwgfx`) e o `vboxvideo` legado selecionam `cpu` com `WLR_RENDERER=pixman`, pois o vmwgfx não tem suporte a DMA-BUF prime; assim um compositor GLES2 anuncia formatos linux-dmabuf que seu driver de kernel não consegue importar e clientes dmabuf (Calamares, RustDesk) morrem com erros de protocolo; o renderer pixman não anuncia dmabuf, então os clientes recorrem a wl_shm. Sistemas sem render node acessível, incluindo o VGA padrão do QEMU com `bochs-drm`, selecionam `cpu` (`WLR_RENDERER=pixman`); QXL e outros render nodes 2D (`qxl`, `bochs`, `simpledrm`, `cirrus`) também selecionam `cpu`. Qualquer outro driver mantém o perfil `hardware`, sem override do compositor. `GSK_RENDERER` fica sem valor para que o GTK4 selecione seu renderer automaticamente.
+O `dinx-graphics-profile` escolhe um perfil pelo driver de cada render node DRM acessível, não pela ordem das placas. O RediWM usa GLES2: pode usar OpenGL por hardware em Virtio-GPU com virgl (`virtual-gl`) ou Radeon pré-GCN (`legacy-gl`) e força GL por software para VirtualBox, outros adaptadores 2D e sistemas sem render node acessível (`cpu`). Pixman é usado pelo River no perfil `cpu`, não pelo RediWM.
 
 O log fornecido do VirtualBox 7.2.22/Windows 11 informa VT-x indisponível e modo Hyper-V NEM “Snail execution mode”; isso indica uma via de execução mais lenta, não um resultado gráfico do guest. Ele não comprova se o desktop apareceu nem por que a VM desligou, e lista uma ISO Alpha 12 e um VDI chamado Alpha 0.10 sem checksum verificado da ISO ou confirmação da origem do boot. Considere essa execução não qualificada; repita em uma VM nova, com SHA-512 exato da ISO e sem VDI antigo anexado durante o boot live.
 
@@ -311,7 +311,7 @@ DINX_QEMU_VIDEO_DEVICE=virtio-vga-gl \
 scripts/smoke-iso.sh /caminho/para/dinx.iso
 ```
 
-No VirtualBox, qualifique a ISO reconstruída exata com SHA-512 verificado em uma VM descartável nova. Use VMSVGA e teste aceleração 3D desabilitada e habilitada como casos separados. O código atual seleciona o perfil `cpu` com `WLR_RENDERER=pixman` para `vmwgfx`/`vboxvideo` (o vmwgfx não tem suporte a DMA-BUF prime) e para sistemas sem render node acessível. Registre firmware e configurações da VM, confirme que o boot live chega ao desktop River/KWM e salve o log do VBox e capturas de tela. Não anexe um VDI de sistema antigo durante o teste de mídia live. Para testar o instalador, use um disco virtual descartável novo, ejete a ISO após a instalação, inicialize o disco e registre o resultado da sessão instalada. O smoke QEMU Virtio-VGA testa outro caminho gráfico, não aprova o VirtualBox.
+No VirtualBox, qualifique a ISO exata com SHA-512 verificado em uma VM descartável nova. Teste VMSVGA com a aceleração 3D desabilitada e habilitada separadamente. Registre o firmware e a configuração da VM, confirme que o boot live chega ao RediWM e salve o log do VBox e capturas de tela. Teste Calamares, RustDesk e Kdenlive na sessão live. Instale em um disco virtual descartável novo, ejete a ISO e verifique a sessão instalada. O smoke QEMU Virtio-VGA não qualifica o VirtualBox.
 
 Para hardware real, use a matriz de dispositivos e o procedimento de relatório em [qualificação de hardware DINX](alpha7-qualification.md). Verifique o checksum exato da ISO e registre função da máquina, firmware, GPU e cada resultado observado; use um disco externo descartável para testes de instalação. Evidências de CI/QEMU e VirtualBox não substituem as verificações físicas de display, entrada, áudio, rede, suspensão/retomada, brilho e GPU.
 
@@ -324,6 +324,12 @@ AppImage upstream com checksum fixado reempacotado como árvore pré-extraída e
 multifaixa, vem como um único AppImage executado com
 `--appimage-extract-and-run`, e o Blender é a suíte de criação 3D. O Swayimg
 continua sendo o visualizador padrão.
+
+### MLLSE M2 Air (Intel N4000)
+
+Inicialize pela entrada do USB marcada como **UEFI**. No Calamares, identifique o armazenamento interno pelo tamanho e modelo; o eMMC aparece como `/dev/mmcblkN`. Na instalação manual, monte a partição de sistema EFI FAT32 desse disco em `/boot/efi`. Se o firmware recusar a entrada de boot `DINX`, o instalador também grava `EFI/BOOT/BOOTX64.EFI` na mesma partição EFI. Após remover o USB, selecione a entrada UEFI do disco interno se o firmware não inicializá-lo automaticamente.
+
+A ISO inclui suporte a gráficos Intel UHD 600 e VA-API, drivers eMMC para o início do boot e o driver Motorcomm YT6801 do kernel para unidades com esse controlador Ethernet. Se o disco não aparecer ou a instalação falhar, envie `lsblk -o NAME,SIZE,MODEL,TRAN,FSTYPE,PARTTYPE`, `lspci -nnk` e o erro exato do Calamares.
 
 ### Pacotes gaming opcionais
 

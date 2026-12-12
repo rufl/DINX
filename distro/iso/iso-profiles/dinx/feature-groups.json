@@ -25,6 +25,7 @@
         "fwupd",
         "greetd",
         "greetd-agreety",
+        "intel-media-driver",
         "libva",
         "linux-firmware-amdgpu",
         "linux-firmware-broadcom",

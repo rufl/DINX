@@ -15,7 +15,7 @@ if not set -q XDG_CURRENT_DESKTOP
 end
 set -gx DINX_COLOR_SCHEME dark
 set -gx DINTOR_THEME prefer-dark
-set -gx QT_STYLE_OVERRIDE fusion
+set -gx QT_STYLE_OVERRIDE Fusion
 set -gx XCURSOR_THEME phinger-cursors-light
 set -gx XCURSOR_SIZE 24
 

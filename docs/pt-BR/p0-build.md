@@ -142,7 +142,7 @@ DINX_QEMU_VIDEO_DEVICE=virtio-vga-gl \
 scripts/smoke-iso.sh /caminho/para/dinx.iso
 ```
 
-A política atual do VirtualBox seleciona o perfil `cpu` com `WLR_RENDERER=pixman` para `vmwgfx`/`vboxvideo`, pois o dispositivo Vulkan llvmpipe do VirtualBox pode falhar ao associar o dispositivo DRM; o GTK4 seleciona seu próprio renderer automaticamente. O código não comprova se a aceleração 3D do VirtualBox precisa estar habilitada. A Alpha 12 publicada é anterior a essa política de renderer. O smoke Virtio-VGA do QEMU valida outro caminho gráfico live, não o driver VMware nem o boot direto no VBox; a validação direta ainda exige uma ISO nova.
+Os drivers `vmwgfx`/`vboxvideo` do VirtualBox selecionam o perfil `cpu`: o RediWM usa GLES2 por software e Cairo por padrão no GTK4. O smoke Virtio-VGA do QEMU verifica outro caminho gráfico. O boot e a abertura dos aplicativos no VirtualBox ainda precisam ser testados diretamente com a ISO reconstruída.
 
 A qualificação completa captura `dinx-boot-screen.ppm` três segundos após abrir o QEMU e, durante o boot automático, espera pelo logo Plymouth centralizado antes de gravar `dinx-plymouth-screen.ppm` (e a captura equivalente em Virtio-VGA). O validador rejeita OCR do menu GRUB e logos na posição de canto do GRUB. As capturas gráfica e pós-sessão continuam sendo evidências separadas do desktop.
 

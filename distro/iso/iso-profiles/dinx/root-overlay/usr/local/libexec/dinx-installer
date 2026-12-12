@@ -41,25 +41,24 @@ esac
 [ -n "$dbus_address" ] \
     || fail 'DBUS_SESSION_BUS_ADDRESS is missing. Launch Install DINX from the desktop session.'
 preferences=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/dinx/installer-preferences.json
+locale=
+timezone=${TZ:-}
+keyboard=${XKB_DEFAULT_LAYOUT:-}
 if command -v jq >/dev/null 2>&1 && [ -r "$preferences" ]; then
-    locale=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\\.UTF-8$"))' "$preferences") || locale=
-    timezone=$(jq -er '.timezone | select(test("^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$"))' "$preferences") || timezone=
-    keyboard=$(jq -er '.keyboard | select(. == "us" or . == "br" or . == "fr" or . == "de" or . == "nl" or . == "dk" or . == "pt" or . == "es" or . == "it" or . == "gb" or . == "ua" or . == "jp" or . == "cn" or . == "tw")' "$preferences") || keyboard=
-else
-    locale=${LANG:-}
-    timezone=${TZ:-}
-    keyboard=${XKB_DEFAULT_LAYOUT:-}
-fi
-if [ -r "$preferences" ]; then
-    pkexec /bin/sh -c '
-        set -eu
-        install -Dm600 -- "$1" /etc/skel/.config/dinx/installer-preferences.json
-    ' -- "$preferences" \
-        || fail 'Could not preserve the live-session preferences for the installed user.'
+    locale=$(jq -er '.locale | strings | select(test("^[A-Za-z]{2,3}_[A-Z]{2}\\.UTF-8(@[A-Za-z0-9]+)?$"))' "$preferences") || locale=
+    timezone=$(jq -er '.timezone | strings | select(test("^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$"))' "$preferences") || timezone=${TZ:-}
+    keyboard=$(jq -er '.keyboard | select(. == "us" or . == "br" or . == "fr" or . == "de" or . == "nl" or . == "dk" or . == "pt" or . == "es" or . == "it" or . == "gb" or . == "ua" or . == "jp" or . == "cn" or . == "tw")' "$preferences") || keyboard=${XKB_DEFAULT_LAYOUT:-}
 fi
 
-
-effective_locale=${locale:-C.UTF-8}
+# The live ISO can list locale sources without having compiled every locale.
+# Prefer a working UTF-8 session locale over passing an unavailable one to Qt.
+effective_locale=C.UTF-8
+for candidate in "$locale" "${LANG:-}"; do
+    if [ -n "$candidate" ] && charmap=$(LC_ALL="$candidate" locale charmap 2>/dev/null) && [ "$charmap" = UTF-8 ]; then
+        effective_locale=$candidate
+        break
+    fi
+done
 output=$(pkexec env \
     XDG_RUNTIME_DIR="$runtime_dir" \
     WAYLAND_DISPLAY="$wayland_display" \

@@ -291,7 +291,7 @@ When the screen stays black after `noapic irqpoll` fixes the interrupt stall, th
 
 ### The screen is blank
 
-`dinx-graphics-profile` selects a graphics profile from each accessible DRM render node's own sysfs driver, not DRM card order, and `dinx-river-session` applies it through `dinx_apply_graphics_environment`. QEMU `virtio_gpu`/virgl selects `virtual-gl` (`WLR_RENDERER=gles2`) when its render node is readable and writable. VirtualBox VMSVGA (`vmwgfx`) and legacy `vboxvideo` select `cpu` with `WLR_RENDERER=pixman` because vmwgfx has no DMA-BUF prime support, so a GLES2 compositor advertises linux-dmabuf formats its kernel driver cannot import and dmabuf clients (Calamares, RustDesk) die on protocol errors; the pixman renderer advertises no dmabuf, so clients fall back to wl_shm. Systems without an accessible render node, including QEMU default VGA with `bochs-drm`, select `cpu` (`WLR_RENDERER=pixman`); QXL and other 2D render nodes (`qxl`, `bochs`, `simpledrm`, `cirrus`) also select `cpu`. Any other driver keeps the `hardware` profile with no compositor override. `GSK_RENDERER` remains unset so GTK4 chooses its renderer automatically.
+`dinx-graphics-profile` selects a profile using the driver behind each accessible DRM render node, not DRM card order. RediWM uses GLES2: it can use hardware OpenGL on Virtio-GPU with virgl (`virtual-gl`) or pre-GCN Radeon (`legacy-gl`), and forces software GL for VirtualBox, other 2D adapters, and systems without an accessible render node (`cpu`). Pixman is used by River's `cpu` profile, not by RediWM.
 
 The supplied VirtualBox 7.2.22/Windows 11 log reports VT-x unavailable and Hyper-V NEM “Snail execution mode”; this is a slower execution path, not a guest graphics result. It does not prove whether the desktop appeared or why the VM stopped, and lists an Alpha 12 ISO plus a VDI named Alpha 0.10 without a verified ISO checksum or confirmed boot source. Treat it as unqualified; repeat with a fresh VM, exact ISO SHA-512 and no stale VDI attached during live boot.
 
@@ -308,7 +308,7 @@ DINX_QEMU_VIDEO_DEVICE=virtio-vga-gl \
 scripts/smoke-iso.sh /path/to/dinx.iso
 ```
 
-For VirtualBox, qualify the exact SHA-512-verified rebuilt ISO in a fresh disposable VM. Use VMSVGA and test 3D acceleration disabled and enabled as separate cases. The current source selects the `cpu` profile with `WLR_RENDERER=pixman` for `vmwgfx`/`vboxvideo` (vmwgfx has no DMA-BUF prime support) and no-render-node systems; this differs from Alpha 12's published ISO. Record firmware and VM settings, confirm live boot reaches the River/KWM desktop, and save the VBox log and screen captures. Do not attach an older system VDI during the live-media test. For installer testing, use a new disposable virtual disk, eject the ISO after installation, then boot that disk and record the installed-session result. QEMU Virtio-VGA is a separate graphics smoke, not a VirtualBox pass. Hyper-V/NEM can make VirtualBox very slow; do not disable Memory Integrity or other host security protections to improve benchmark speed.
+For VirtualBox, qualify the exact SHA-512-verified ISO in a fresh disposable VM. Test VMSVGA with 3D acceleration disabled and enabled separately. Record the firmware and VM settings, confirm live boot reaches RediWM, and save the VBox log and screenshots. Test Calamares, RustDesk and Kdenlive in the live session. Install to a new disposable virtual disk, eject the ISO, then verify the installed session. QEMU Virtio-VGA does not qualify VirtualBox. Hyper-V/NEM can slow VirtualBox; do not disable host security protections for benchmarking.
 
 For real hardware, use the device matrix and report procedure in [DINX hardware qualification](alpha7-qualification.md). Verify the exact ISO checksum and record machine role, firmware, GPU and each observed result; use a disposable external disk for installation tests. CI/QEMU and VirtualBox evidence do not substitute for the physical display, input, audio, networking, suspend/resume, brightness and GPU checks.
 
@@ -320,6 +320,12 @@ into a pre-extracted `/opt/paintfe/` tree, so it needs no FUSE. Audionaut, the
 multitrack audio editor and recorder, ships as a single AppImage run with
 `--appimage-extract-and-run`, and Blender is the 3D creation suite. Swayimg
 remains the default image viewer.
+
+### MLLSE M2 Air (Intel N4000)
+
+Boot the USB entry labeled **UEFI**. In Calamares, identify the built-in storage by size and model; eMMC appears as `/dev/mmcblkN`. For a manual install, mount the FAT32 EFI System Partition on that disk at `/boot/efi`. If firmware refuses the `DINX` boot entry, the installer also supplies `EFI/BOOT/BOOTX64.EFI` on the same EFI partition. After ejecting the USB, select the internal disk's UEFI entry if the firmware does not start it automatically.
+
+The ISO includes Intel UHD 600 graphics and VA-API support, early-boot eMMC drivers, and the in-kernel Motorcomm YT6801 driver for units with that Ethernet controller. If the disk is missing or installation still fails, include `lsblk -o NAME,SIZE,MODEL,TRAN,FSTYPE,PARTTYPE`, `lspci -nnk`, and the exact Calamares error.
 
 ### Optional gaming stack
 

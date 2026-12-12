@@ -71,7 +71,7 @@ export DINX_COLOR_SCHEME=dark
 export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
 export DINTOR_THEME=prefer-dark
 export QT_QPA_PLATFORMTHEME=qt6ct
-export QT_STYLE_OVERRIDE=fusion
+export QT_STYLE_OVERRIDE=Fusion
 unset QT_WAYLAND_DISABLE_WINDOWDECORATION
 export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-light}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
@@ -171,23 +171,6 @@ if [ "${DINX_LIVE_SESSION:-}" = "1" ] \
     mv -n "$lock_desktop_tmp" "$lock_desktop_override"
     rm -f -- "$lock_desktop_tmp"
   fi
-elif [ -n "${HOME:-}" ]; then
-  desktop_dir=$(xdg-user-dir DESKTOP)
-  case "$desktop_dir" in
-    /*) rm -f -- "$desktop_dir/Install DINX.desktop" ;;
-  esac
-  data_home=${XDG_DATA_HOME:-$HOME/.local/share}
-  applications_dir="$data_home/applications"
-  mkdir -p "$applications_dir"
-  installer_hidden="$applications_dir/dinx-installer.desktop"
-  installer_hidden_tmp="$applications_dir/.dinx-installer.desktop.tmp.$$"
-  (umask 022; printf '%s\n' \
-    '[Desktop Entry]' \
-    'Type=Application' \
-    'Name=Install DINX' \
-    'Name[pt_BR]=Instalar DINX' \
-    'Hidden=true' >"$installer_hidden_tmp")
-  mv -f -- "$installer_hidden_tmp" "$installer_hidden"
 fi
 
 if [ -n "${HOME:-}" ] && [ ! -e "$config_home/qt6ct/qt6ct.conf" ] && [ -r /etc/skel/.config/qt6ct/qt6ct.conf ]; then

@@ -13,8 +13,6 @@ pcmanfm_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/shar
 retired_overrides=(qps.desktop org.aqueous.Phyto.desktop org.aqueous.Dome.desktop pcmanfm.desktop)
 local_apps="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications"
 calamares_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/calamares.desktop"
-dinx_installer="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/dinx-installer.desktop"
-desktop_installer="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/Desktop/Install DINX.desktop"
 godot_settings="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/godot/editor_settings-4.tres"
 godot_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/godot"
 desktop_approval="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-approve-desktop-launcher"
@@ -183,7 +181,7 @@ for wrapper in "$tuxmanager_wrapper" "$blender_wrapper" "$eurooffice_wrapper"; d
 done
 grep -Fqx 'export QT_QPA_PLATFORMTHEME=qt6ct' "$tuxmanager_wrapper" \
   || fail 'TuxManager wrapper does not use qt6ct'
-grep -Fqx 'export QT_STYLE_OVERRIDE=fusion' "$tuxmanager_wrapper" \
+grep -Fqx 'export QT_STYLE_OVERRIDE=Fusion' "$tuxmanager_wrapper" \
   || fail 'TuxManager wrapper does not force the Fusion dark-capable style'
 grep -Fqx 'exec /usr/bin/tux-manager "$@"' "$tuxmanager_wrapper" \
   || fail 'TuxManager wrapper does not exec the packaged binary'

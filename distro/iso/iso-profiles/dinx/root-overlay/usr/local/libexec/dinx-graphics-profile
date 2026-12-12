@@ -35,14 +35,8 @@ for render_node in "$dri_root"/renderD*; do
     virtio_gpu)
       has_virtual_gl=true
       ;;
-    # VirtualBox VMSVGA/vboxvideo: vmwgfx has no DMA-BUF prime support, so
-    # a GLES2 compositor advertises linux-dmabuf formats its kernel driver
-    # cannot import. Clients that use dmabuf then die on protocol errors
-    # (Calamares: "error 7: importing the supplied dmabufs failed";
-    # RustDesk/GTK: "Error flushing display: Broken pipe"). The pixman
-    # renderer advertises no dmabuf, so every client falls back to wl_shm
-    # and works. Revisit only if RediWM can stop advertising dmabuf while
-    # keeping the GLES2 renderer.
+    # Keep VirtualBox on the CPU compatibility profile even when it exposes a
+    # render node. River uses Pixman; RediWM keeps GLES2 and forces software GL.
     vmwgfx|vboxvideo)
       has_software_display=true
       ;;

@@ -14,7 +14,7 @@ supervisor="$overlay/usr/local/libexec/dinx-session-supervisor"
 logout="$overlay/usr/local/libexec/dinx-logout"
 desktop_approval="$overlay/usr/local/libexec/dinx-approve-desktop-launcher"
 palette_seed="$overlay/usr/local/libexec/dinx-qt6ct-palette-seed"
-desktop_installer="$overlay/etc/skel/Desktop/Install DINX.desktop"
+desktop_installer="${overlay%/*}/live-overlay/etc/skel/Desktop/Install DINX.desktop"
 graphics_helper="$overlay/usr/local/libexec/dinx-graphics-profile"
 graphics_environment="$overlay/usr/local/libexec/dinx-graphics-environment.sh"
 theme_sync="$overlay/usr/local/libexec/dinx-sync-session-theme"
@@ -62,6 +62,7 @@ fail() {
 
 if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - rediwm' "$profile"; then
   rediwm_session="$overlay/usr/local/libexec/dinx-rediwm-session"
+  rediwm_ready="$overlay/usr/local/libexec/dinx-rediwm-session-ready"
   rediwm_entry="$session_dir/dinx-rediwm.desktop"
   live_rediwm_entry="$live_overlay/usr/share/wayland-sessions/dinx-rediwm.desktop"
   for path in "$profile" "$greetd_config" "$tmpfiles" "$rediwm_session" "$rediwm_entry" "$live_rediwm_entry" \
@@ -70,7 +71,11 @@ if ! grep -Fqx '    - redbean' "$profile" && grep -Fqx '    - rediwm' "$profile"
     "$gtk3_system" "$gtk3_skel" "$gtk4_system" "$gtk4_skel" "$qemu_session_checker" "$iso_smoke" "$install_smoke"; do
     [[ -r "$path" ]] || fail "missing $path"
   done
-  sh -n "$rediwm_session" "$theme_sync" "$theme_set" "$installer" "$desktop_approval" || fail 'RediWM session helper has invalid shell syntax'
+  [[ -x "$rediwm_ready" ]] || fail 'RediWM session readiness helper is not executable'
+  for helper in "$rediwm_session" "$rediwm_ready" "$theme_sync" "$theme_set"; do
+    sh -n "$helper" || fail "invalid shell syntax: $helper"
+  done
+  bash -n "$installer" || fail 'installer wrapper has invalid Bash syntax'
   grep -Fqx 'Exec=/usr/local/libexec/dinx-rediwm-session' "$rediwm_entry" || fail 'RediWM session Exec is incorrect'
   grep -Fqx 'inode/directory=rediwm-files.desktop;' "$directory_defaults" || fail 'RediWM Files is not the default directory handler'
   grep -Fq 'DINX legacy-GL performance' "$rediwm_session" || fail 'RediWM session does not seed legacy-GL performance defaults'
@@ -124,7 +129,7 @@ if grep -Eq '^    - [a-z0-9._-]*(aq|pea)[a-z0-9._-]*$' "$profile"; then
 fi
 while IFS= read -r helper_path; do
   case "${helper_path##*/}" in
-    dinx-river-session|dinx-redbean-session|dinx-rediwm-session|dinx-river-init|dinx-greeter-session|dinx-greeter-init|dinx-session-supervisor|dinx-logout|dinx-pcmanfm-desktop|dinx-desktop-first-run|dinx-approve-desktop-launcher|dinx-qt6ct-palette-seed|dinx-sync-session-theme|dinx-set-theme|dinx-graphics-profile|dinx-graphics-environment.sh|dinx-idle|dinx-lock|dinx-installer|dinx-gaming|dinx-bluetooth-manager|dinx-gparted) ;;
+    dinx-river-session|dinx-redbean-session|dinx-rediwm-session|dinx-rediwm-session-ready|dinx-river-init|dinx-greeter-session|dinx-greeter-init|dinx-session-supervisor|dinx-logout|dinx-pcmanfm-desktop|dinx-desktop-first-run|dinx-approve-desktop-launcher|dinx-qt6ct-palette-seed|dinx-sync-session-theme|dinx-set-theme|dinx-graphics-profile|dinx-graphics-environment.sh|dinx-idle|dinx-lock|dinx-installer|dinx-gaming|dinx-bluetooth-manager|dinx-gparted) ;;
     *) fail "unexpected session helper: ${helper_path#$root/}" ;;
   esac
 done < <(find "$overlay/usr/local/libexec" -maxdepth 1 -type f)
@@ -464,11 +469,8 @@ grep -Fq 'TryExec=/usr/local/libexec/dinx-lock' "$desktop" || fail 'launcher loc
 grep -Fq 'DBUS_SESSION_BUS_ADDRESS is missing' "$installer" \
   || fail 'installer does not validate the session D-Bus address'
 # The installer still consumes the live session's saved preferences.
-grep -Fq 'LANG="$locale"' "$installer" || fail 'installer does not pass saved locale to Calamares'
 grep -Fq 'XKB_DEFAULT_LAYOUT="$keyboard"' "$installer" \
   || fail 'installer does not pass saved keyboard to Calamares'
-grep -Fq '/etc/skel/.config/dinx/installer-preferences.json' "$installer" \
-  || fail 'installer does not preserve live preferences in the installed skeleton'
 
 # QEMU screen gates stay wired into the live and installed smokes.
 grep -Fq '"$script_dir/check_dinx_qemu_session.sh" "$session_screenshot_path" "$session_mode"' "$iso_smoke" \

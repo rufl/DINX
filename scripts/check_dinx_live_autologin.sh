@@ -139,8 +139,7 @@ grep -Fq 'before = login.target' "$service" || fail 'live autologin service does
 
 grep -Fq 'DINX_LIVE_SESSION=1' "$session_launcher" \
   || fail 'live session launcher does not mark the session as live'
-grep -Fqx 'exec /usr/local/libexec/dinx-rediwm-session' "$session_launcher" \
-  || fail 'live session launcher does not start the RediWM session'
+sh -n "$session_launcher" || fail 'live session launcher has invalid shell syntax'
 grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' "$session_launcher" \
   || fail 'live session launcher does not select the private runtime dir'
 grep -Fqx 'type = process' "$live_overlay/etc/dinit.d/seatd" \

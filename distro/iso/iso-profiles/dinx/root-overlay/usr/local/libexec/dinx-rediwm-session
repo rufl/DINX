@@ -40,13 +40,14 @@ export QT_QPA_PLATFORM='wayland;xcb'
 export GDK_BACKEND='wayland,x11'
 export SDL_VIDEODRIVER='wayland,x11'
 export QT_QPA_PLATFORMTHEME=qt6ct
-export QT_STYLE_OVERRIDE=fusion
+# Qt Quick inherits the widget style override and resolves it case-sensitively.
+export QT_STYLE_OVERRIDE=Fusion
 export QT_QUICK_CONTROLS_STYLE=Fusion
 export DINX_COLOR_SCHEME=dark
 export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
 export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-light}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
-unset DISPLAY
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET
 unset QT_WAYLAND_DISABLE_WINDOWDECORATION
 
 if [ -z "${LIBSEAT_BACKEND:-}" ]; then
@@ -163,90 +164,12 @@ if [ "${DINX_LIVE_SESSION:-}" = "1" ] \
       fi
       ;;
   esac
-elif [ -n "${HOME:-}" ]; then
-  desktop_dir=$(xdg-user-dir DESKTOP 2>/dev/null || printf '%s/Desktop' "$HOME")
-  case "$desktop_dir" in
-    /*) rm -f -- "$desktop_dir/Install DINX.desktop" ;;
-  esac
-  data_home=${XDG_DATA_HOME:-$HOME/.local/share}
-  applications_dir="$data_home/applications"
-  mkdir -p "$applications_dir"
-  installer_hidden="$applications_dir/dinx-installer.desktop"
-  installer_hidden_tmp="$applications_dir/.dinx-installer.desktop.tmp.$$"
-  (umask 022; printf '%s\n' \
-    '[Desktop Entry]' \
-    'Type=Application' \
-    'Name=Install DINX' \
-    'Name[pt_BR]=Instalar DINX' \
-    'Hidden=true' >"$installer_hidden_tmp")
-  mv -f -- "$installer_hidden_tmp" "$installer_hidden"
 fi
 
 if [ -x /usr/local/libexec/dinx-sync-session-theme ]; then
   /usr/local/libexec/dinx-sync-session-theme >/dev/null 2>&1 || true
 fi
 
-# Launch polkit agent and first-run wizard once RediWM's Wayland socket is ready.
-(
-  attempt=0
-  while [ "$attempt" -lt 150 ]; do
-    for sock in "$XDG_RUNTIME_DIR"/wayland-*; do
-      if [ -S "$sock" ]; then
-        WAYLAND_DISPLAY=$(basename "$sock")
-        export WAYLAND_DISPLAY
-        break 2
-      fi
-    done
-    attempt=$((attempt + 1))
-    sleep 0.1
-  done
-  if [ -n "${WAYLAND_DISPLAY:-}" ]; then
-    if command -v dbus-update-activation-environment >/dev/null 2>&1; then
-      dbus-update-activation-environment \
-        WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP \
-        XDG_SESSION_TYPE XDG_RUNTIME_DIR DINX_LIVE_SESSION DINX_COLOR_SCHEME ADW_DEBUG_COLOR_SCHEME \
-        GSK_RENDERER LIBGL_ALWAYS_SOFTWARE WEBKIT_DISABLE_DMABUF_RENDERER \
-        PIPEWIRE_RUNTIME_DIR PULSE_SERVER >/dev/null 2>&1 || true
-    fi
-    case "$graphics_profile" in
-      cpu|virtual-gl)
-        if command -v dconf >/dev/null 2>&1; then
-          dconf write /org/gnome/desktop/interface/enable-animations false >/dev/null 2>&1 || true
-        fi
-        ;;
-    esac
-    # Both profiles enable the audio units under user dinit. Do not race
-    # its readiness/dependency handling with a second, unsupervised stack.
-    pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
-    if XDG_RUNTIME_DIR="$pw_runtime" dinitctl --user list >/dev/null 2>&1; then
-      # Starting an active unit is idempotent. Both depend on pipewire;
-      # let dinit wait for its readiness, not the desktop startup thread.
-      for unit in wireplumber pipewire-pulse; do
-        XDG_RUNTIME_DIR="$pw_runtime" dinitctl --user --no-wait start "$unit" || :
-      done
-    else
-      uid=$(id -u)
-      for daemon in pipewire wireplumber pipewire-pulse; do
-        if command -v "$daemon" >/dev/null 2>&1 && ! pgrep -u "$uid" -x "$daemon" >/dev/null 2>&1; then
-          XDG_RUNTIME_DIR="$pw_runtime" "$daemon" >/dev/null 2>&1 &
-          if [ "$daemon" = pipewire ]; then sleep 0.3; fi
-        fi
-      done
-    fi
-    # The disposable live account has a passwordless polkit rule; pkexec
-    # still authorizes each request, but needs no resident Qt prompt agent.
-    if [ "${DINX_LIVE_SESSION:-}" != 1 ] && command -v lxqt-policykit-agent >/dev/null 2>&1; then
-      # Retry: the agent exits when the session bus is not ready yet.
-      for attempt in 1 2 3; do
-        pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1 && break
-        lxqt-policykit-agent >/dev/null 2>&1 &
-        sleep 2
-      done
-    fi
-    if [ -x /usr/local/libexec/dinx-desktop-first-run ]; then
-      exec /usr/local/libexec/dinx-desktop-first-run >/dev/null 2>&1
-    fi
-  fi
-) &
-
-exec /usr/local/bin/rediwm
+# RediWM launches this command after its first frame, with its own display
+# environment. Scanning the runtime directory can pick a stale or unrelated socket.
+exec /usr/local/bin/rediwm "exec /usr/local/libexec/dinx-rediwm-session-ready '$graphics_profile'"

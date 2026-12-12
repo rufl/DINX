@@ -11,24 +11,43 @@ export DINX_LIVE_SESSION=1
 export DINX_SHELL=$shell
 export XDG_RUNTIME_DIR=/run/dinx-session
 
-# Crash-loop guard: if the session exits immediately three times within two
-# minutes (e.g. a compositor crash on legacy hardware), stop looping into
-# the greeter and drop to a shell on this console so the failure stays
-# inspectable (logs under ~/.local/state/rediwm/). Normal logout/relogin
-# intervals exceed the window and are unaffected.
-starts_file="$XDG_RUNTIME_DIR/.dinx-live-session-starts"
-now=$(date +%s)
-recent=0
-if [ -r "$starts_file" ]; then
-  recent=$(awk -v now="$now" '$1 > now-120 {n++} END {print n+0}' "$starts_file")
+# rediwm-dm signals the whole foreground session group. Keep the launcher
+# in that group so it can observe the compositor's exit without detaching it.
+failures_file="$XDG_RUNTIME_DIR/.dinx-live-session-failures"
+read -r started _ < /proc/uptime
+started=${started%%.*}
+status=0
+/usr/local/libexec/dinx-rediwm-session || status=$?
+
+case "$status" in
+  0|129|130|143)
+    rm -f -- "$failures_file" || :
+    exit "$status"
+    ;;
+esac
+
+# Only count early failures. Uptime is immune to changes to the wall clock.
+read -r finished _ < /proc/uptime
+finished=${finished%%.*}
+if [ "$((finished - started))" -ge 120 ]; then
+  rm -f -- "$failures_file" || :
+  exit "$status"
 fi
-if [ "$recent" -ge 3 ]; then
-  printf '%s\n' 'dinx-live-session: session keeps exiting immediately; dropping to a shell instead of looping into the greeter.' 'Logs: ~/.local/state/rediwm/session.log' >&2
-  : > "$starts_file" || true
+
+recent=
+if [ -r "$failures_file" ]; then
+  recent=$(awk -v now="$finished" '$1 ~ /^[0-9]+$/ && $1 > now-120 && $1 <= now {print $1}' "$failures_file") || recent=
+fi
+# The history contains only numeric timestamps, split into one argument each.
+set -- $recent "$started"
+if [ "$#" -ge 3 ]; then
+  rm -f -- "$failures_file" || :
+  printf '%s\n' 'dinx-live-session: RediWM failed three times in two minutes; starting a recovery shell.' 'Logs: ~/.local/state/rediwm/session.log' >&2
   exec /usr/bin/fish -l
 fi
-mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null || true
-awk -v now="$now" '$1 > now-120' "$starts_file" > "$starts_file.tmp" 2>/dev/null || : > "$starts_file.tmp"
-printf '%s\n' "$now" >> "$starts_file.tmp"
-mv "$starts_file.tmp" "$starts_file" 2>/dev/null || true
-exec /usr/local/libexec/dinx-rediwm-session
+
+tmp="$failures_file.tmp.$$"
+if ! (umask 077; printf '%s\n' "$@" > "$tmp" && mv -f -- "$tmp" "$failures_file"); then
+  rm -f -- "$tmp" || :
+fi
+exit "$status"

@@ -48,6 +48,7 @@ on:
       - "scripts/check_dinx_compression.sh"
       - "scripts/check_wizp_package.sh"
       - "scripts/check-iso-content.sh"
+      - "scripts/check_dinx_graphics_profile.sh"
       - "scripts/initramfs_manifest.py"
       - "scripts/test_initramfs_manifest.py"
       - "scripts/check_dinx_package_repository.sh"

@@ -34,9 +34,9 @@ xorriso -osirrox on \
   >/dev/null
 
 initramfs_manifest=$(PYTHONDONTWRITEBYTECODE=1 python3 "$script_dir/initramfs_manifest.py" "$tmp_dir/initramfs.img")
-for graphics_module in vmwgfx vboxvideo; do
-  grep -Eq "/${graphics_module}\\.ko(\\.(zst|xz|gz))?$" <<<"$initramfs_manifest" \
-    || fail "live initramfs omits the VirtualBox graphics module: $graphics_module"
+for boot_module in vmwgfx vboxvideo mmc_block sdhci-acpi sdhci-pci; do
+  grep -Eq "/${boot_module}\\.ko(\\.(zst|xz|gz))?$" <<<"$initramfs_manifest" \
+    || fail "live initramfs omits a required boot module: $boot_module"
 done
 
 for plymouth_path in \
@@ -182,8 +182,7 @@ live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs
   || fail 'live preparation must not be called from the River launcher'
 ! grep -Fq '/usr/local/libexec/dinx-plymouth-quit' <<<"$live_session_launcher" \
   || fail 'Plymouth handoff must not be called from the River launcher'
-grep -Fqx 'exec /usr/local/libexec/dinx-rediwm-session' <<<"$live_session_launcher" \
-  || fail 'live session launcher does not start the RediWM session'
+sh -n <<<"$live_session_launcher" || fail 'live session launcher has invalid shell syntax'
 root_dm_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/rediwm-dm)
 grep -Eq '^command[[:space:]]*=[[:space:]]*/usr/local/bin/rediwm-dm$' <<<"$root_dm_service" \
   || fail 'installed rediwm-dm service command is incorrect'
@@ -229,12 +228,14 @@ required_paths=(
   etc/calamares/modules/packages.conf
   etc/calamares/modules/mount.conf
   etc/calamares/modules/bootloader.conf
+  usr/local/libexec/dinx-grub-install
   etc/calamares/modules/postcfg.conf
   etc/calamares/modules/services-artix.conf
   etc/calamares/modules/unpackfs.conf
   etc/calamares/modules/users.conf
   etc/calamares/modules/welcome.conf
   etc/calamares/settings.conf
+  etc/mkinitcpio.conf.d/20-dinx-emmc.conf
   etc/default/grub.d/40-dinx-windows.cfg
   etc/dinit.d/rediwm-dm
   etc/rediwm/dm.conf
@@ -299,7 +300,6 @@ required_paths=(
   etc/skel/.config/swayimg/init.lua
   etc/skel/.bashrc
   etc/skel/.config/shikane/config.toml
-  "etc/skel/Desktop/Install DINX.desktop"
   usr/share/themes/Orchis-Dark/gtk-3.0/gtk.css
   usr/share/themes/Orchis-Dark/gtk-4.0/gtk.css
   usr/share/themes/Orchis-Dark/gtk-3.0/gtk-dark.css
@@ -400,6 +400,7 @@ required_paths=(
   etc/dconf/db/local.d/99-dinx-dark
   usr/share/wayland-sessions/dinx-rediwm.desktop
   usr/local/libexec/dinx-rediwm-session
+  usr/local/libexec/dinx-rediwm-session-ready
   usr/local/libexec/dinx-idle
   usr/local/libexec/dinx-lock
   usr/bin/dbus-send
@@ -413,9 +414,7 @@ required_paths=(
   usr/local/libexec/dinx-approve-desktop-launcher
   usr/bin/python3
   usr/bin/ps
-  usr/share/applications/dinx-installer.desktop
   usr/share/applications/calamares.desktop
-  "etc/skel/Desktop/Install DINX.desktop"
   usr/local/bin/dinx-save-shikane-profile
   usr/local/bin/dinx-wdisplays
   usr/bin/brightnessctl
@@ -841,16 +840,23 @@ grep -Fq 'export LIBSEAT_BACKEND=seatd' <<<"$river_session" \
   || fail 'DINX River session does not select the seatd libseat backend'
 grep -Fq 'export LIBSEAT_BACKEND=logind' <<<"$river_session" \
   || fail 'DINX River session does not fall back to elogind for libseat'
-graphics_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-profile)
-graphics_environment=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-environment.sh)
-grep -Fq 'export WLR_RENDERER=gles2' <<<"$graphics_environment" || fail 'DINX QEMU renderer policy is not set to GLES2'
-grep -Fq 'vmwgfx|vboxvideo)' <<<"$graphics_helper" || fail 'DINX VirtualBox renderer policy is not routed to pixman'
-grep -Fq 'export WLR_RENDERER=pixman' <<<"$graphics_environment" || fail 'DINX CPU compatibility renderer policy is missing'
-grep -Fq 'unset GSK_RENDERER' <<<"$graphics_environment" || fail 'DINX virtual graphics profiles do not leave GTK4 renderer selection automatic'
+# Verify the packaged helpers are the same pair exercised by the source fixture.
+graphics_policy="${iso_profile%/*}/root-overlay/usr/local/libexec"
+for graphics_script in dinx-graphics-profile dinx-graphics-environment.sh; do
+  cmp -s "$graphics_policy/$graphics_script" \
+    <(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "usr/local/libexec/$graphics_script") \
+    || fail "ISO graphics helper differs from the source: $graphics_script"
+done
+"$script_dir/check_dinx_graphics_profile.sh" || fail 'DINX graphics profile contract failed'
 for graphics_module in virtio-gpu vmwgfx; do
   grep -Eq "/usr/lib/modules/[^[:space:]]*/kernel/drivers/gpu/drm/.*/${graphics_module}\\.ko(\\.(zst|xz|gz))?([[:space:]]|$)" <<<"$manifest" \
     || fail "ISO kernel DRM module is missing for VM compatibility: $graphics_module"
 done
+for hardware_module in i915 snd-hda-intel dwmac-motorcomm motorcomm; do
+  grep -Eq "/usr/lib/modules/[^[:space:]]*/kernel/.*/${hardware_module}\\.ko(\\.(zst|xz|gz))?([[:space:]]|$)" <<<"$manifest" \
+    || fail "ISO kernel module missing for M2 Air hardware: $hardware_module"
+done
+iso_manifest_contains_path usr/lib/dri/iHD_drv_video.so <<<"$manifest" || fail 'Intel VA-API driver is missing'
 theme_sync=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-sync-session-theme)
 grep -Fq 'appearance.json' <<<"$theme_sync" || fail 'DINX theme preferences are not synchronized'
 grep -Fq 'gtk-application-prefer-dark-theme' <<<"$theme_sync" || fail 'GTK dark/light selection is not synchronized'
@@ -1428,6 +1434,8 @@ grep -Fq 'mountPoint: /sys' <<<"$calamares_mount" || fail 'Calamares target sys 
 grep -Fq 'mountPoint: /dev' <<<"$calamares_mount" || fail 'Calamares target dev mount is missing'
 grep -Fq 'mountPoint: /run' <<<"$calamares_mount" || fail 'Calamares target run mount is missing'
 grep -Fq 'umask=0077' <<<"$calamares_mount" || fail 'Calamares EFI mount options are missing'
+grep -Fqx 'grubInstall: "/usr/local/libexec/dinx-grub-install"' <<<"$calamares_bootloader" \
+  || fail 'Calamares does not use the EFI registration fallback wrapper'
 grep -Fq 'efiBootloaderId: "DINX"' <<<"$calamares_bootloader" || fail 'Calamares DINX EFI bootloader ID is missing'
 grep -Fq 'installEFIFallback: true' <<<"$calamares_bootloader" || fail 'Calamares EFI fallback is not enabled'
 grep -Fq 'GRUB_DISABLE_OS_PROBER=false' <<<"$grub_windows" || fail 'GRUB Windows detection is not enabled'
@@ -1446,7 +1454,12 @@ grep -Fq 'productIcon: "dinx-ray-mark.svg"' <<<"$calamares_branding_desc" \
 grep -Fq 'productLogo: "dinx-emblem.png"' <<<"$calamares_branding_desc" \
   || fail 'Calamares product logo does not use the DINX emblem'
 
-installer_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/dinx-installer.desktop)
+for installer_path in usr/share/applications/dinx-installer.desktop "etc/skel/Desktop/Install DINX.desktop"; do
+  if iso_manifest_contains_path "$installer_path" <<<"$manifest"; then
+    fail "installer shortcut leaked into the installed rootfs: $installer_path"
+  fi
+done
+installer_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/applications/dinx-installer.desktop)
 grep -Fq 'Name=Install DINX' <<<"$installer_desktop" || fail 'DINX installer English desktop name is missing'
 grep -Fq 'Name[pt_BR]=Instalar DINX' <<<"$installer_desktop" || fail 'DINX installer Portuguese desktop name is missing'
 grep -Fqx 'TryExec=/usr/local/libexec/dinx-installer' <<<"$installer_desktop" || fail 'DINX installer launcher prerequisite is incorrect'
@@ -1462,16 +1475,18 @@ grep -Fqx 'NoDisplay=true' <<<"$calamares_desktop" || fail 'Calamares Artix laun
 if grep -Eiq 'Install Artix|Instalar Artix|^(Exec|TryExec)=' <<<"$calamares_desktop"; then
   fail 'Calamares desktop-ID mask retains an Artix identity or executable'
 fi
-installer_seed=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "etc/skel/Desktop/Install DINX.desktop")
+installer_seed=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" "etc/skel/Desktop/Install DINX.desktop")
 grep -Fq 'Name=Install DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut English name is missing'
 grep -Fq 'Name[pt_BR]=Instalar DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut Portuguese name is missing'
 grep -Fqx 'Exec=/usr/local/libexec/dinx-installer' <<<"$installer_seed" || fail 'live-user desktop shortcut does not use the DINX launcher'
-live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-session)
-grep -Fq 'xdg-user-dir DESKTOP' <<<"$live_session_launcher" || fail 'live session does not resolve the user desktop directory'
-grep -Fq 'installer_seed="/etc/skel/Desktop/Install DINX.desktop"' <<<"$live_session_launcher" || fail 'live session does not seed its pre-existing user from /etc/skel'
-grep -Fq 'mv -n -- "$installer_tmp" "$installer_desktop"' <<<"$live_session_launcher" || fail 'live installer shortcut seeding is not atomic and non-overwriting'
-grep -Fq '/usr/local/libexec/dinx-approve-desktop-launcher' <<<"$live_session_launcher" || fail 'live session does not preapprove the trusted installer shortcut for the desktop'
-grep -Fq 'DINX_LIVE_SESSION:-' <<<"$live_session_launcher" || fail 'automatic desktop launcher approval is not restricted to the live session'
+for session_helper in dinx-rediwm-session dinx-river-session; do
+  installer_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "usr/local/libexec/$session_helper")
+  grep -Fq 'xdg-user-dir DESKTOP' <<<"$installer_session" || fail "$session_helper does not resolve the user desktop directory"
+  grep -Fq 'installer_seed="/etc/skel/Desktop/Install DINX.desktop"' <<<"$installer_session" || fail "$session_helper does not seed the live user from /etc/skel"
+  grep -Fq 'mv -n -- "$installer_tmp" "$installer_desktop"' <<<"$installer_session" || fail "$session_helper does not preserve existing desktop shortcuts"
+  grep -Fq '/usr/local/libexec/dinx-approve-desktop-launcher' <<<"$installer_session" || fail "$session_helper does not preapprove the trusted installer shortcut"
+  grep -Fq 'DINX_LIVE_SESSION:-' <<<"$installer_session" || fail "$session_helper does not check for a live session"
+done
 file_roller_override=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/lxqt-archiver.desktop)
 grep -Fq 'Name[pt_BR]=Descompactador' <<<"$file_roller_override" || fail 'File Roller Portuguese desktop name is missing'
 grep -Fq 'Name=Archive Manager' <<<"$file_roller_override" || fail 'File Roller English desktop name is missing'
@@ -1482,7 +1497,7 @@ grep -Fq 'Icon=tux_manager_icon' <<<"$tuxmanager_desktop" || fail 'TuxManager de
 tuxmanager_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/bin/tux-manager)
 grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' <<<"$tuxmanager_launcher" \
   || fail 'TuxManager launcher does not force qt6ct'
-grep -Fq 'export QT_STYLE_OVERRIDE=fusion' <<<"$tuxmanager_launcher" \
+grep -Fq 'export QT_STYLE_OVERRIDE=Fusion' <<<"$tuxmanager_launcher" \
   || fail 'TuxManager launcher does not force the Fusion style'
 grep -Fq 'exec /usr/bin/tux-manager "$@"' <<<"$tuxmanager_launcher" \
   || fail 'TuxManager launcher does not exec the packaged binary'

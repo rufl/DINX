@@ -49,6 +49,7 @@ rootfs:
     - gparted
     - godot
     - pixelorama
+    - intel-media-driver
     - libdecor
     - libva
     - pori

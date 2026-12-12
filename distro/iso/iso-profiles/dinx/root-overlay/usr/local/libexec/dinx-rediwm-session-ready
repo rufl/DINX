@@ -1,0 +1,55 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# RediWM's startup command receives its own client environment, not the
+# environment (and possibly a different display) that started the launcher.
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+  printf '%s\n' 'dinx-rediwm-session-ready: RediWM did not provide a Wayland display' >&2
+  exit 1
+fi
+
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment \
+    WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP \
+    XDG_SESSION_TYPE XDG_RUNTIME_DIR DINX_LIVE_SESSION DINX_COLOR_SCHEME ADW_DEBUG_COLOR_SCHEME \
+    GSK_RENDERER LIBGL_ALWAYS_SOFTWARE WEBKIT_DISABLE_DMABUF_RENDERER \
+    PIPEWIRE_RUNTIME_DIR PULSE_SERVER >/dev/null 2>&1 || true
+fi
+case "$1" in
+  cpu|virtual-gl)
+    if command -v dconf >/dev/null 2>&1; then
+      dconf write /org/gnome/desktop/interface/enable-animations false >/dev/null 2>&1 || true
+    fi
+    ;;
+esac
+
+# Let user dinit own the audio graph when available. Starting an active unit
+# is idempotent and both units already depend on PipeWire.
+pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
+if XDG_RUNTIME_DIR="$pw_runtime" dinitctl --user list >/dev/null 2>&1; then
+  for unit in wireplumber pipewire-pulse; do
+    XDG_RUNTIME_DIR="$pw_runtime" dinitctl --user --no-wait start "$unit" || :
+  done
+else
+  uid=$(id -u)
+  for daemon in pipewire wireplumber pipewire-pulse; do
+    if command -v "$daemon" >/dev/null 2>&1 && ! pgrep -u "$uid" -x "$daemon" >/dev/null 2>&1; then
+      XDG_RUNTIME_DIR="$pw_runtime" "$daemon" >/dev/null 2>&1 &
+      if [ "$daemon" = pipewire ]; then sleep 0.3; fi
+    fi
+  done
+fi
+
+# The disposable live account authorizes requests without a graphical agent.
+if [ "${DINX_LIVE_SESSION:-}" != 1 ] && command -v lxqt-policykit-agent >/dev/null 2>&1; then
+  for attempt in 1 2 3; do
+    pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1 && break
+    lxqt-policykit-agent >/dev/null 2>&1 &
+    sleep 2
+  done
+fi
+if [ -x /usr/local/libexec/dinx-desktop-first-run ]; then
+  exec /usr/local/libexec/dinx-desktop-first-run >/dev/null 2>&1
+fi

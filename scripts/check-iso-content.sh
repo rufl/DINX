@@ -201,6 +201,11 @@ grep -Fqx 'command = /usr/bin/seatd -g seat' <<<"$root_seatd_service" \
 root_services_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/services-artix.conf)
 grep -Fqx '  - name: "seatd"' <<<"$root_services_config" \
   || fail 'Calamares does not enable seatd on installed systems (rediwm greeter has no seat backend)'
+root_polkit_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/polkit)
+grep -Fqx 'command = /usr/lib/polkit-1/polkitd --no-debug' <<<"$root_polkit_service" \
+  || fail 'installed polkit dinit service is missing (polkitd never reaches the system bus; Shelly reports polkit missing)'
+grep -Fqx '  - name: "polkit"' <<<"$root_services_config" \
+  || fail 'Calamares does not enable polkit on installed systems'
 keyring_bootstrap_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-keyring-bootstrap)
 grep -Fqx 'command = /usr/local/libexec/dinx-keyring-bootstrap' <<<"$keyring_bootstrap_service" \
   || fail 'installed DINX keyring bootstrap command is incorrect'

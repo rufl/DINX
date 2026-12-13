@@ -9,6 +9,7 @@ live-session:
     - metalog
     - NetworkManager
     - rediwm-dm
+    - polkit
     - dinx-live-session
   user-services:
     - dbus

@@ -14,7 +14,11 @@ max_boot_window_seconds=${DINX_MAX_BOOT_WINDOW_SECONDS:-120}
 # oversized ISO fails the build here instead of publishing as split parts.
 # distro/iso/README.md documents this same 2147483647 limit. Raise
 # DINX_MAX_ISO_BYTES only with a deliberate decision to ship split volumes.
-max_iso_bytes=${DINX_MAX_ISO_BYTES:-2202009600}
+# The ceiling was raised to 2300000000 for the Wi-Fi firmware roster
+# (linux-firmware-atheros/-broadcom/-mediatek/-realtek) required for
+# out-of-box wireless on mini-PC hardware; release publishing splits
+# volumes above 2 GiB in any case.
+max_iso_bytes=${DINX_MAX_ISO_BYTES:-2300000000}
 boot_window_seconds=${DINX_QEMU_TIMEOUT:-60}
 
 fail() {

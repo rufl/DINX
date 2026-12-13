@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lock through RediWM's own lock screen (Super+L keybind action), via its IPC.
+set -eu
+
+exec rediwm-msg action key-press --key super+l

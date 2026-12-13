@@ -543,7 +543,7 @@ trap finish EXIT
               build_package paseo
               build_package pi
               pacman_sync_install wlroots0.20 poppler-glib vulkan-headers \
-                libtorrent-rasterbar glib2 json-glib
+                libtorrent-rasterbar glib2 json-glib boost openssl
               build_package rediwm
               build_package venturi
               build_package paint-software

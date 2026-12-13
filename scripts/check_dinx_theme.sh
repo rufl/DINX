@@ -441,6 +441,12 @@ cmp -s "$overlay/usr/share/dinx/branding/dinx-emblem.png" \
 cmp -s "$overlay/usr/share/dinx/branding/dinx-emblem.png" \
   "$overlay/etc/calamares/branding/dinx/dinx-emblem.png" \
   || fail 'RediWM start button emblem differs from the Calamares product logo'
+grep -Fq 'HOOKS=(${HOOKS[@]/udev/udev plymouth})' "$overlay/etc/mkinitcpio.conf.d/20-dinx-plymouth.conf" \
+  || fail 'mkinitcpio drop-in does not enable the plymouth hook (splash never starts)'
+grep -Fq 'restartNowCommand: "loginctl reboot"' "$overlay/etc/calamares/modules/finished.conf" \
+  || fail 'Calamares finished page does not restart via loginctl on this dinit system'
+grep -Fq 'mainWindowStateV7=' "$overlay/etc/skel/.config/PaintDali/PaintDali.conf" \
+  || fail 'skel paint.software config does not seed the docked Paint.NET layout'
 grep -Fq "desktop-color: \"${dark_token[mSurface]}\"" "$grub" || fail 'GRUB surface does not use DINX background'
 grep -Fq "selected_item_color = \"${dark_token[mPrimary]}\"" "$grub" || fail 'GRUB selection does not use DINX primary color'
 if grep -Eq '^[[:space:]]*(desktop-image|menu_pixmap_style|selected_item_pixmap_style)[[:space:]]*=' "$grub"; then

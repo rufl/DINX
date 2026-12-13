@@ -90,6 +90,8 @@ rootfs:
     - obs-studio
     - kdenlive
     - paint-software
+    - inkscape
+    - krita
     - dconf
     - gsettings-desktop-schemas
     - dinx-noto-latin

@@ -229,6 +229,8 @@ required_paths=(
   etc/calamares/modules/mount.conf
   etc/calamares/modules/bootloader.conf
   etc/calamares/modules/postcfg.conf
+  etc/calamares/modules/finished.conf
+  etc/mkinitcpio.conf.d/20-dinx-plymouth.conf
   etc/calamares/modules/services-artix.conf
   etc/calamares/modules/unpackfs.conf
   etc/calamares/modules/users.conf
@@ -400,6 +402,7 @@ required_paths=(
   usr/local/libexec/dinx-vmsvga-gl
   etc/dinit.d/user/dbus
   etc/skel/.config/fastfetch/config.jsonc
+  etc/skel/.config/PaintDali/PaintDali.conf
   usr/local/bin/ibis-office
   usr/local/libexec/dinx-lock
   usr/bin/dbus-send

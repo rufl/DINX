@@ -30,7 +30,6 @@ packages-base:
   - logrotate
   - mkinitcpio
   - mkinitcpio-openswap
-  - modemmanager
   - nano
   - os-prober
   - sudo

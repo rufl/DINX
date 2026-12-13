@@ -223,7 +223,6 @@
       "lsb-release",
       "mkinitcpio",
       "mkinitcpio-openswap",
-      "modemmanager",
       "nano",
       "os-prober",
       "sudo",

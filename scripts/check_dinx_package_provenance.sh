@@ -238,7 +238,6 @@ for required in \
   'NoExtract = usr/lib/systemd/*' \
   'NoExtract = etc/systemd/*' \
   'NoExtract = usr/share/wayland-sessions/plasma.desktop' \
-  'NoExtract = usr/share/wayland-sessions/river.desktop' \
   'NoExtract = usr/share/uwsm/*' \
   'NoExtract = etc/calamares-config-switcher.conf' \
   'NoExtract = usr/bin/calamares-config-switcher' \
@@ -251,7 +250,7 @@ for required in \
   '^[[:space:]]*DownloadUser[[:space:]]*=' \
   'printf "snapshot=%s\n" "$package_repository_snapshot"' \
   'local -a makepkg_options=(--nodeps --nocheck --noconfirm)' \
-  'dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run' \
+  'dinitui|dinxpanel|dinx-dock|dinx-first-run' \
   'makepkg_options+=(--clean)' \
   'source /workspace/scripts/lib/pacman-local-install.sh' \
   'source /workspace/scripts/lib/dinx-package-artifact-cache.sh' \

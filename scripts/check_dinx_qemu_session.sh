@@ -150,7 +150,7 @@ while IFS= read -r title_line; do
   printf 'dinx-qemu-session: unsupported compositor title: %s\n' "$title_line" >&2
   exit 1
 done < <(grep -Ei '[^[:space:]][[:space:]]+-[[:space:]]*Wayland([[:space:]]|$)' <<<"$recognized" \
-  | grep -Eiv '(^|[^[:alnum:]_])(river|kwm)([^[:alnum:]_]|$)')
+  | grep -Eiv '(^|[^[:alnum:]_])(rediwm)([^[:alnum:]_]|$)')
 
 if [[ "$mode" == first-run ]]; then
   if grep -Eiq 'Install[[:space:]]+DINX' <<<"$recognized"; then
@@ -164,7 +164,7 @@ if [[ "$mode" == first-run ]]; then
   exit 0
 fi
 marker=identity
-if grep -Eiq '(^|[^[:alnum:]_])(RediWM|Redbean|Zenkai|Start|DINX|River|PCManFM|Desktop|Install|Files|Terminal|Firefox)([^[:alnum:]_]|$)' <<<"$recognized"; then
+if grep -Eiq '(^|[^[:alnum:]_])(RediWM|DINX|PCManFM|Desktop|Install|Files|Terminal|Firefox)([^[:alnum:]_]|$)' <<<"$recognized"; then
   marker=dinx-desktop
 else
   printf 'dinx-qemu-session: no RediWM/DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2

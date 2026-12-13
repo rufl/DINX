@@ -13,10 +13,8 @@ checks=(
   check_eurooffice.sh
   check_swayimg.sh
   check_package_managers.sh
-  check_river_session.sh
   check_desktop_packages.sh
   check_dinx_session.sh
-  check_dinx_display_persistence.sh
   check_wizp_package.sh
   check_dinx_package_channel.sh
   check_tuxmanager.sh
@@ -77,7 +75,6 @@ fi
 for smoke in \
   smoke_dinx_pacman_repo_priority.sh \
   smoke_build_metadata.sh \
-  smoke_dinx_display_persistence.sh \
   smoke_dinx_qt_palette.sh \
   smoke_pori_mount_service.sh \
   smoke_pori_zig.sh \

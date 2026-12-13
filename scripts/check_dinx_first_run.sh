@@ -8,15 +8,14 @@ frontend="$pkgdir/src/main.zig"
 desktop="$pkgdir/resources/dinx-first-run.desktop"
 glue="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-desktop-first-run"
 theme_sync="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-sync-session-theme"
-supervisor="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor"
+rediwm_session="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
-kwm_config="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/xdg/kwm/config.zon"
 fail() {
   printf 'dinx_first_run_contract: %s\n' "$*" >&2
   exit 1
 }
 
-for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$supervisor" "$profile" "$kwm_config"; do
+for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$rediwm_session" "$profile"; do
   [[ -r "$path" ]] || fail "missing input: $path"
 done
 
@@ -45,10 +44,6 @@ fi
 # user's appearance choice is committed.
 grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK' "$frontend" \
   || fail 'first-run does not force the dark libadwaita scheme at startup'
-grep -Fq '    .width = 0,' "$kwm_config" \
-  || fail 'KWM window border must be disabled so GTK rounded borders are not wrapped by a square compositor border'
-grep -Fq '0x3a4352ff' "$kwm_config" \
-  || fail 'KWM focused border is not the neutral DINX border'
 for variant in 'prefer-dark' 'prefer-light'; do
   grep -Fq "$variant" "$frontend" || fail "first-run does not offer the $variant color scheme"
 done
@@ -86,7 +81,7 @@ if ! grep -Fq "GTK_THEME='Orchis-Dark'" "$glue" \
   fail 'first-run glue does not force the Orchis dark toolkit environment before launching the wizard'
 fi
 grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the locale to session children'
-grep -Fq 'dinx-desktop-first-run' "$supervisor" || fail 'the supervisor does not run the first-run glue'
+grep -Fq 'dinx-desktop-first-run' "$rediwm_session" || fail 'the RediWM session does not run the first-run glue'
 grep -Fq '    - dinx-first-run' "$profile" || fail 'the DINX profile does not install dinx-first-run'
 
-printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=true installer_preferences=true marker=true redbean_bar=appearance_json theme_variant=true glue=locale+sync supervisor_hook=true systemd=false\n'
+printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=true installer_preferences=true marker=true redbean_bar=appearance_json theme_variant=true glue=locale+sync session_hook=true systemd=false\n'

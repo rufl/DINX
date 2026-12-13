@@ -18,7 +18,6 @@ desktop_installer="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/Desk
 godot_settings="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/godot/editor_settings-4.tres"
 godot_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/godot"
 desktop_approval="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-approve-desktop-launcher"
-display_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/network.cycles.wdisplays.desktop"
 live_policy="$root/distro/iso/iso-profiles/dinx/live-overlay/etc/polkit-1/rules.d/00-dinx-live-passwordless.rules"
 haruna_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/haruna"
 haruna_scheme="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/color-schemes/DINXDark.colors"
@@ -39,8 +38,6 @@ if grep -Fqx '    - godot' "$profile"; then
 fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
-grep -Fqx 'Name=Display Settings' "$display_launcher" || fail 'Display launcher English name is incorrect'
-grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher does not use the persistence wrapper'
 
 for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme tuxmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
@@ -346,8 +343,6 @@ fi
 grep -Fq 'packed_tag=$(gh api' "$root/distro/graphics/blender/detect-release.sh" \
   || fail 'Blender detector does not compare published package releases'
 
-grep -Fq '"octopi.desktop"' "$root/distro/packages/redbean/src/main.zig" || fail 'Redbean does not offer octopi.desktop'
-grep -Fq '"pcmanfm-qt.desktop"' "$root/distro/packages/redbean/src/main.zig" || fail 'Redbean does not pin pcmanfm-qt.desktop'
 grep -Fq '"octopi"' "$root/distro/packages/dinxpanel/src/main.zig" || fail 'DINXPanel does not launch Octopi as the package manager'
 grep -Fq '"checkupdates"' "$root/distro/packages/dinxpanel/src/main.zig" || fail 'DINXPanel does not use checkupdates from pacman-contrib'
 for artix_only in pcmanfm-qt pacman-contrib quickshell; do

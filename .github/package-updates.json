@@ -23,19 +23,6 @@
       ]
     },
     {
-      "name": "turnstile",
-      "provider": "github",
-      "repository": "chimera-linux/turnstile",
-      "source_file": "distro/packages/turnstile/source.env",
-      "version_key": "TURNSTILE_VERSION",
-      "package_version_key": "TURNSTILE_VERSION",
-      "source_url_key": "TURNSTILE_SOURCE_URL",
-      "checksum_key": "TURNSTILE_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/chimera-linux/turnstile/archive/refs/tags/v{version}.tar.gz"
-    },
-    {
       "name": "calamares",
       "provider": "codeberg",
       "repository": "Calamares/calamares",

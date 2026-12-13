@@ -88,8 +88,9 @@ check_input_set common_boot "$common_boot_file"
 check_input_set profile_init "$profile_init_file"
 check_input_set livefs "$livefs_file"
 for package in \
-  dhclient dhcpcd dhcpcd-dinit ecryptfs-utils ex-vi-compat exfat-utils libva-utils \
-  man-db man-pages memtest86+ mkinitcpio-nfs-utils nbd net-tools s-nail texinfo \
+  dhclient dhcpcd dhcpcd-dinit dinx-greeter ecryptfs-utils ex-vi-compat exfat-utils greetd \
+  greetd-agreety kwim kwm libva-utils man-db man-pages memtest86+ mkinitcpio-nfs-utils \
+  modemmanager nbd net-tools river s-nail texinfo \
   vi vim vim-runtime zsh; do
   if grep -Fqx "$package" "$common_file" || grep -Fqx "$package" "$profile_file" \
     || grep -Fqx "$package" "$livefs_file" || grep -Fqx "$package" "$group_file"; then

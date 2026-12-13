@@ -116,7 +116,7 @@ trap finish EXIT
                   "$zig_archive_path" "$zig_sha256" "$zig_version" zig "$zig_root"
               export PATH="$zig_root:$PATH"
               printf "zig_version=%s\n" "$(zig version)"
-              # Zig 0.16 is required by phyto, dome, kwm and kwim. The pin
+              # Zig 0.16 is required by qhostty. The pin
               # lives here rather than in a package's source.env because it is
               # a builder toolchain, not a package source.
               zig016_version=0.16.0
@@ -296,7 +296,7 @@ trap finish EXIT
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
                 case "$package_name" in
-                  dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run)
+                  dinitui|dinxpanel|dinx-dock|dinx-first-run)
                     # These packages build directly from checked-in source trees.
                     ;;
                   *)
@@ -314,9 +314,7 @@ trap finish EXIT
                 if [[ "$package_name" == cyan-skillfish-governor-smu ]]; then
                   extra_env+=(CARGO_BUILD_JOBS=1)
                 fi
-                if [[ "$package_name" == kwm || "$package_name" == kwim ]]; then
-                  extra_env+=("ZIG=$zig016_root/zig")
-                elif [[ "$package_name" == qhostty ]]; then
+                if [[ "$package_name" == qhostty ]]; then
                   extra_env+=("ZIG=$zig016_root/zig")
                 elif [[ "$package_name" == pori || "$package_name" == dintor ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
@@ -453,11 +451,6 @@ trap finish EXIT
               fi
               scripts/smoke_calamares_startup.sh
               pacman_sync_install qt6ct qt6-wayland layer-shell-qt
-              build_package kwm
-              build_package kwim
-              pacman_install_local \
-                "$package_repo"/kwm-*.pkg.tar.zst \
-                "$package_repo"/kwim-*.pkg.tar.zst
               build_package ibis-office
               build_package beemodel
               build_package arandu
@@ -465,7 +458,6 @@ trap finish EXIT
               build_package oxybrush
               build_package vengi-voxedit
               build_package waveedit
-              build_package dinx-greeter
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
               # explicitly because makepkg runs --nodeps.
               pacman_sync_install \
@@ -550,7 +542,7 @@ trap finish EXIT
               build_package phinger-cursors
               build_package paseo
               build_package pi
-              pacman_sync_install wlroots0.20
+              pacman_sync_install wlroots0.20 poppler-glib vulkan-headers
               build_package rediwm
               build_package venturi
               build_package paint-software
@@ -607,7 +599,6 @@ trap finish EXIT
                   print "NoExtract = usr/bin/systemd"
                   print "NoExtract = usr/bin/systemctl"
                   print "NoExtract = usr/share/wayland-sessions/plasma.desktop"
-                  print "NoExtract = usr/share/wayland-sessions/river.desktop"
                   print "NoExtract = usr/bin/uwsm"
                   print "NoExtract = etc/calamares-config-switcher.conf"
                   print "NoExtract = usr/bin/calamares-config-switcher"
@@ -635,7 +626,6 @@ trap finish EXIT
               grep -Fqx 'NoExtract = usr/lib/systemd/*' "$pacman_conf"
               grep -Fqx 'NoExtract = etc/systemd/*' "$pacman_conf"
               grep -Fqx 'NoExtract = usr/share/uwsm/*' "$pacman_conf"
-              grep -Fqx 'NoExtract = usr/share/wayland-sessions/river.desktop' "$pacman_conf"
               grep -Fqx 'NoExtract = usr/share/doc/*' "$pacman_conf"
               grep -Fqx 'NoExtract = usr/share/info/*' "$pacman_conf"
               grep -Fqx 'NoExtract = usr/share/man/*' "$pacman_conf"

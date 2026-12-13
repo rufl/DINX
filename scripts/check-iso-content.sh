@@ -286,14 +286,10 @@ required_paths=(
   etc/nftables.d/dinx.nft
   usr/local/libexec/dinx-pulse-proxy
   usr/bin/socat
-  usr/bin/river
-  usr/bin/kwm
-  usr/bin/kwim
   usr/local/bin/rediwm
   usr/bin/dinx-first-run
   usr/share/applications/dinx-first-run.desktop
   usr/local/libexec/dinx-desktop-first-run
-  etc/xdg/kwm/config.zon
   usr/local/libexec/dinx-qt6ct-palette-seed
   etc/profile.d/dinx.sh
   etc/default/useradd
@@ -305,7 +301,6 @@ required_paths=(
   etc/skel/.config/qt6ct/colors/DINX.conf
   etc/skel/.config/swayimg/init.lua
   etc/skel/.bashrc
-  etc/skel/.config/shikane/config.toml
   "etc/skel/Desktop/Install DINX.desktop"
   usr/share/themes/Orchis-Dark/gtk-3.0/gtk.css
   usr/share/themes/Orchis-Dark/gtk-4.0/gtk.css
@@ -316,12 +311,8 @@ required_paths=(
   usr/share/themes/adw-gtk3/gtk-3.0/gtk.css
   usr/share/themes/adw-gtk3/gtk-4.0/gtk.css
   usr/bin/xdg-user-dirs-update
-  usr/local/libexec/dinx-river-session
-  usr/local/libexec/dinx-redbean-session
-  usr/local/libexec/dinx-river-init
   usr/local/libexec/dinx-sync-session-theme
   usr/local/libexec/dinx-set-theme
-  usr/local/libexec/dinx-pcmanfm-desktop
   usr/local/libexec/dinx-graphics-profile
   usr/lib/dri/virtio_gpu_dri.so
   usr/lib/dri/vmwgfx_dri.so
@@ -423,8 +414,6 @@ required_paths=(
   usr/share/applications/dinx-installer.desktop
   usr/share/applications/calamares.desktop
   "etc/skel/Desktop/Install DINX.desktop"
-  usr/local/bin/dinx-save-shikane-profile
-  usr/local/bin/dinx-wdisplays
   usr/bin/brightnessctl
   usr/share/applications/com.pori.app.desktop
   usr/share/applications/lxqt-archiver.desktop
@@ -518,11 +507,11 @@ grep -Eq '/var/lib/pacman/local/dinx-gtk-themes-[^/]*/' <<<"$manifest" \
   || fail 'DINX GTK themes package metadata is missing from the installed rootfs'
 iso_profile_roster="$script_dir/../distro/iso/iso-profiles/dinx/profile.yaml"
 [[ -r "$iso_profile_roster" ]] || fail 'DINX ISO profile roster is not readable'
-for roster_package in river kwm kwim rediwm tuxmanager dinx-first-run dinx-greeter greetd; do
+for roster_package in rediwm tuxmanager dinx-first-run; do
   grep -Eq "^[[:space:]]+- ${roster_package}([[:space:]]|$)" "$iso_profile_roster" \
     || fail "the RediWM session roster entry is missing from the ISO profile: $roster_package"
 done
-for retired_roster_package in aqueous pearl dinx-pearl-themes matugen; do
+for retired_roster_package in aqueous pearl dinx-pearl-themes matugen river kwm kwim greetd greetd-agreety dinx-greeter; do
   if grep -Eq "^[[:space:]]+- ${retired_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
     printf '%s\n' "retired roster entry: $retired_roster_package" >&2
     fail "retired Aqueous/Pearl package remains in the ISO profile roster: $retired_roster_package"
@@ -554,7 +543,7 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center; do
+for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -823,31 +812,7 @@ grep -Fq 'Name=RediWM (DINX)' <<<"$rediwm_session_entry" || fail 'DINX RediWM se
 grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session command is incorrect'
 grep -Fq 'TryExec=/usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session TryExec is missing'
 grep -Fq 'DesktopNames=rediwm' <<<"$rediwm_session_entry" || fail 'DINX RediWM session does not advertise its desktop name'
-river_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-session)
-river_init=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-init)
-session_supervisor=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-session-supervisor)
-grep -Fqx 'export XDG_CURRENT_DESKTOP=river' <<<"$river_session" \
-  || fail 'DINX River session does not advertise the river desktop identity'
-grep -Fq 'export XDG_SESSION_DESKTOP=river' <<<"$river_session" \
-  || fail 'DINX River session does not advertise the river session desktop'
-river_session_listing=$(grep -m1 -F 'squashfs-root/usr/local/libexec/dinx-river-session' <<<"$manifest")
-grep -Eq '^-rwxr-xr-x[[:space:]]' <<<"$river_session_listing" \
-  || fail 'DINX River session wrapper is not executable in the ISO'
-river_init_listing=$(grep -m1 -F 'squashfs-root/usr/local/libexec/dinx-river-init' <<<"$manifest")
-grep -Eq '^-rwxr-xr-x[[:space:]]' <<<"$river_init_listing" \
-  || fail 'DINX River session init is not executable in the ISO'
-grep -Fq 'graphics_profile=$(/usr/local/libexec/dinx-graphics-profile)' <<<"$river_session" \
-  || fail 'DINX River session does not detect the graphics profile'
-grep -Fq '. /usr/local/libexec/dinx-graphics-environment.sh' <<<"$river_session" \
-  || fail 'DINX River session does not load the shared graphics environment policy'
-grep -Fq 'dinx_apply_graphics_environment "$graphics_profile"' <<<"$river_session" \
-  || fail 'DINX River session does not apply the selected renderer policy'
-grep -Fq 'grep -qx seat' <<<"$river_session" \
-  || fail 'DINX River session does not verify seatd group membership before selecting the seatd backend'
-grep -Fq 'export LIBSEAT_BACKEND=seatd' <<<"$river_session" \
-  || fail 'DINX River session does not select the seatd libseat backend'
-grep -Fq 'export LIBSEAT_BACKEND=logind' <<<"$river_session" \
-  || fail 'DINX River session does not fall back to elogind for libseat'
+rediwm_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-rediwm-session)
 graphics_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-profile)
 graphics_environment=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-environment.sh)
 grep -Fq 'export WLR_RENDERER=gles2' <<<"$graphics_environment" || fail 'DINX QEMU renderer policy is not set to GLES2'
@@ -864,8 +829,8 @@ grep -Fq 'gtk-application-prefer-dark-theme' <<<"$theme_sync" || fail 'GTK dark/
 grep -Fq 'custom_palette' <<<"$theme_sync" || fail 'Qt6ct dark/light palette selection is not synchronized'
 first_run=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-desktop-first-run)
 grep -Fq 'desktop-first-run-complete' <<<"$first_run" || fail 'DINX first-run marker is missing'
-if grep -Eiq 'systemd|systemctl|uwsm|loginctl' <<<"$river_session$river_init$session_supervisor$theme_sync$first_run"; then
-  fail 'DINX River/Redbean session contains a forbidden systemd or uwsm integration'
+if grep -Eiq 'systemd|systemctl|uwsm|loginctl' <<<"$rediwm_session$theme_sync$first_run"; then
+  fail 'DINX RediWM session contains a forbidden systemd or uwsm integration'
 fi
 
 
@@ -873,11 +838,6 @@ session_entries=$(grep -oE '/usr/share/(wayland-sessions|xsessions)/[^[:space:]]
 while IFS= read -r session_path; do
   [[ -n "$session_path" ]] || continue
   case "$session_path" in
-    /usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop)
-      session_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${session_path#/}")
-      grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-river-session' <<<"$session_config" \
-        || fail "Redbean session command is incorrect: $session_path"
-      ;;
     /usr/share/wayland-sessions/dinx-rediwm.desktop)
       session_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${session_path#/}")
       grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$session_config" \
@@ -887,9 +847,6 @@ while IFS= read -r session_path; do
     *) fail "unsupported user session remains: $session_path" ;;
   esac
 done <<<"$session_entries"
-if grep -Eq '^(Hidden|NoDisplay)=true$' <<<"$river_session"; then
-  fail 'the DINX River/KWM session is hidden from the greeter session list'
-fi
 
 
 grub_theme=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/grub/themes/artix/theme.txt)
@@ -1178,47 +1135,15 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
   done
 done
 
-grep -Fq 'flock -n 9' <<<"$river_session" \
-  || fail 'River session does not reject a duplicate compositor instance'
-grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' <<<"$river_session" \
-  || fail 'River live session does not use its private runtime directory'
-if grep -Eq 'GTK_THEME=' <<<"$river_session"; then
-  fail 'River session forces a fixed GTK theme instead of honoring user selections'
+if grep -Eq 'GTK_THEME=' <<<"$rediwm_session"; then
+  fail 'RediWM session forces a fixed GTK theme instead of honoring user selections'
 fi
-grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' <<<"$river_session" || fail 'Live GUI session does not force Qt6ct'
-grep -Fq 'export TERMINAL="${TERMINAL:-deetty}"' <<<"$river_session" || fail 'River session does not default to Deetty'
-grep -Fq 'qt6ct/qt6ct.conf' <<<"$river_session" || fail 'Live and installed sessions do not seed Qt6ct for existing users'
-grep -Fq 'qt6ct/colors/DINX.conf' <<<"$river_session" || fail 'Live and installed sessions do not seed the DINX Qt palette'
-grep -Fq 'if [ "${DINX_LIVE_SESSION:-}" = 1 ] &&' <<<"$river_session" \
-  || fail 'live-only River safety config is not restricted to the live session'
-grep -Fq 'install -Dm644 /etc/xdg/kwm/config.zon "$config_home/kwm/config.zon"' <<<"$river_session" \
-  || fail 'River session does not seed the system KWM configuration for the user'
-grep -Fq '[ ! -e "$config_home/kwm/config.zon" ]' <<<"$river_session" \
-  || fail 'River session may overwrite a saved KWM configuration'
-if grep -Fq 'riverctl' <<<"$river_init"; then
-  fail 'River 0.5 rejects any riverctl string in its init file, including comments'
-fi
-grep -Fq 'start_required wm kwm' <<<"$session_supervisor" || fail 'River session supervisor does not require KWM'
-grep -Fq 'start_required shikane shikane' <<<"$session_supervisor" || fail 'River session supervisor does not require the display authority'
-grep -Fq 'start_required policykit lxqt-policykit-agent' <<<"$session_supervisor" || fail 'River session supervisor does not require the Polkit authentication agent'
-grep -Fq 'start_required idle "$libexec_dir/dinx-idle"' <<<"$session_supervisor" || fail 'River session supervisor does not require the DINX idle manager'
-grep -Fq 'start_required shell redbean' <<<"$session_supervisor" || fail 'River session supervisor does not require Redbean'
-grep -Fq 'start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"' <<<"$session_supervisor" || fail 'River session supervisor does not start the PCManFM-Qt desktop'
-grep -Fq 'dinx-desktop-first-run' <<<"$session_supervisor" \
-  || fail 'River session supervisor does not run the GTK4 first-run wizard'
+grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' <<<"$rediwm_session" || fail 'Live GUI session does not force Qt6ct'
+grep -Fq 'qt6ct/qt6ct.conf' <<<"$rediwm_session" || fail 'Live and installed sessions do not seed Qt6ct for existing users'
+grep -Fq 'qt6ct/colors/DINX.conf' <<<"$rediwm_session" || fail 'Live and installed sessions do not seed the DINX Qt palette'
 first_run_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-desktop-first-run)
 grep -Fq '/usr/bin/dinx-first-run' <<<"$first_run_helper" \
   || fail 'installed first-run helper does not launch the GTK4 wizard'
-if grep -Eiq 'labwc|noctalia|systemd|uwsm' <<<"$river_session
-$river_init
-$session_supervisor"; then
-  fail 'River/KWM session contains a retired session or init integration'
-fi
-idle_wrapper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-idle)
-grep -Fq 'wlopm --off "*"' <<<"$idle_wrapper" || fail 'DINX live idle manager does not blank displays'
-grep -Fq 'wlopm --on "*"' <<<"$idle_wrapper" || fail 'DINX live idle manager does not wake displays'
-lock_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/dinx-lock.desktop)
-grep -Fq 'Exec=/usr/local/libexec/dinx-lock' <<<"$lock_desktop" || fail 'DINX lock launcher is missing'
 shell_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/profile.d/dinx.sh)
 grep -Fq 'export TERMINAL="${TERMINAL:-qhostty}"' <<<"$shell_config" || fail 'DINX shell does not default to Qhostty'
 grep -Fq 'EDITOR=' <<<"$shell_config" || fail 'DINX shell editor default is missing'
@@ -1491,7 +1416,7 @@ installer_seed=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "
 grep -Fq 'Name=Install DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut English name is missing'
 grep -Fq 'Name[pt_BR]=Instalar DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut Portuguese name is missing'
 grep -Fqx 'Exec=/usr/local/libexec/dinx-installer' <<<"$installer_seed" || fail 'live-user desktop shortcut does not use the DINX launcher'
-live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-session)
+live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-rediwm-session)
 grep -Fq 'xdg-user-dir DESKTOP' <<<"$live_session_launcher" || fail 'live session does not resolve the user desktop directory'
 grep -Fq 'installer_seed="/etc/skel/Desktop/Install DINX.desktop"' <<<"$live_session_launcher" || fail 'live session does not seed its pre-existing user from /etc/skel'
 grep -Fq 'mv -n -- "$installer_tmp" "$installer_desktop"' <<<"$live_session_launcher" || fail 'live installer shortcut seeding is not atomic and non-overwriting'
@@ -1624,4 +1549,4 @@ grep -Fq 'before = rediwm-dm' <<<"$live_autologin_service" \
 live_passwd=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/passwd)
 grep -Eq '^dinx:' <<<"$live_passwd" || fail 'live session user dinx is missing'
 
-printf 'ISO content check passed: River/KWM/Redbean + DINX Dock + Zenkai + PCManFM-Qt + TuxManager + rediwm-dm/rediwm greeter + Calamares NEXT payload checks passed.\n'
+printf 'ISO content check passed: RediWM session + rediwm-dm greeter + PCManFM-Qt + TuxManager + Calamares NEXT payload checks passed.\n'

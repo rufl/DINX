@@ -66,9 +66,11 @@ grep -Fq 'pam_permit.so' "$pam_greeter" || fail 'greeter PAM does not permit the
 grep -Fq 'pam_deny.so' "$pam_greeter" || fail 'greeter PAM does not deny other accounts'
 grep -Fq 'pam_loginuid.so' "$pam_greeter" || fail 'greeter PAM session lacks loginuid'
 
-# The prebuilt RediWM tarball ships rediwm (--greeter) and rediwm-dm binaries.
-grep -Fq 'cp -a "$root_dir/bin/." "$pkgdir/usr/local/bin/"' "$rediwm_pkgbuild" \
-  || fail 'rediwm package does not install the upstream binaries'
+# RediWM is built from its pinned source with the baseline CPU target.
+grep -Fq 'zig build -Dcpu=baseline' "$rediwm_pkgbuild" \
+  || fail 'rediwm package does not build from source for the baseline CPU'
+grep -Fq 'cp -a "$stage/bin/." "$pkgdir/usr/local/bin/"' "$rediwm_pkgbuild" \
+  || fail 'rediwm package does not install the built binaries'
 grep -Fq 'build_package rediwm' "$builder" || fail 'ISO builder does not build rediwm'
 
 printf 'dinx_greeter_contract dm=rediwm-dm greeter=rediwm vt=7 pam_greeter_only=true live_autologin=true dinx_greeter_disabled=true\n'

@@ -147,15 +147,15 @@ Use um gravador confiável como o Rufus. Selecione a ISO verificada e o pendrive
 2. Reinicie e abra o menu de boot (`F12`, `F11`, `Esc` ou a tecla específica do fabricante).
 3. Selecione a entrada UEFI do USB, ou a entrada USB simples/legada em máquinas só BIOS (por exemplo notebooks antigos como o HP dm1 com AMD E-350); o MBR híbrido abre o mesmo menu GRUB.
 4. Se o firmware recusar a imagem, desative Secure Boot para este teste; a alpha atual não fornece um caminho Secure Boot assinado.
-5. A imagem atual da main inicia diretamente em `River + KWM (DINX)`; a live não solicita usuário nem senha. A Alpha 12 publicada é anterior a esta pilha de sessão e não é coberta por este passo.
+5. A imagem atual da main inicia diretamente em `RediWM (DINX)`; a live não solicita usuário nem senha. A Alpha 12 publicada é anterior a esta pilha de sessão e não é coberta por este passo.
 
-A ISO live abre diretamente a conta descartável `dinx` em `River + KWM (DINX)`. Isso vale somente para a live; o login instalado e o autologin do Calamares continuam desativados. Quem consegue inicializar a ISO já controla a máquina live; nunca reutilize a senha pública `dinx` em outro lugar.
+A ISO live abre diretamente a conta descartável `dinx` em `RediWM (DINX)`. Isso vale somente para a live; o login instalado e o autologin do Calamares continuam desativados. Quem consegue inicializar a ISO já controla a máquina live; nunca reutilize a senha pública `dinx` em outro lugar.
 
-Quando o desktop aparecer, o estado gráfico testado é River/KWM. Rede, áudio, aceleração de GPU, suspensão/retomada e TTY de recuperação continuam áreas dependentes de validação em hardware.
-O River é o compositor ativo e o KWM o gerenciador de janelas ativo. O tema estático DINX é aplicado pelas bridges GTK/Qt versionadas; o greeter instalado é o agreety sob o greetd, executado pela conta `greeter` com `command = "env XDG_CACHE_HOME=/var/cache/agreety agreety --cmd /usr/local/libexec/dinx-river-session"`, sem arquivo JSON de greeter e sem X11 nem UWSM.
+Quando o desktop aparecer, o estado gráfico testado é RediWM. Rede, áudio, aceleração de GPU, suspensão/retomada e TTY de recuperação continuam áreas dependentes de validação em hardware.
+O RediWM é o compositor, gerenciador de janelas e shell embutido. O tema estático DINX é aplicado pelas bridges GTK/Qt versionadas; o login instalado usa o `rediwm-dm` apresentando o greeter embutido do RediWM no VT7, sem greetd, X11 nem UWSM.
 
-O KWM inicia por padrão em layout flutuante empilhado: a regra global empacotada marca toda janela gerenciada como flutuante, preserva a geometria e desativa o swallowing de terminais, fazendo as janelas se comportarem como em um desktop convencional de Windows/macOS em vez de mosaico. O usuário ainda pode editar `~/.config/kwm/config.zon` para escolher outro layout; o `dinx-river-session` semeia esse arquivo a partir de `/etc/xdg/kwm/config.zon` somente quando ele não existe, preservando alterações posteriores. River e KWM negociam `xdg-decoration`: janelas decoradas pelo compositor recebem a decoração própria dele, e clientes que mantêm suas próprias decorações não são decorados duas vezes. O layout fixo `:minimize,maximize,close` se aplica aos toolkits com decoração do cliente.
-O PCManFM é o manipulador padrão de diretórios e o gerenciador de arquivos, e renderiza os ícones de `~/Desktop` via `pcmanfm --desktop`. O File Roller fornece ações gráficas para abrir, criar e extrair arquivos compactados. O GParted edita partições fora do fluxo de instalação. O Pori é a interface de armazenamento para inspecionar discos e criar serviços persistentes de montagem do usuário; usa UDisks2 para descoberta e dinit para o ciclo de vida dos serviços. A ISO base inclui o wrapper DINX `dinx-wdisplays` para configuração interativa de displays Wayland; ao fechar, ele salva o layout atual como o perfil `DINX wdisplays` e recarrega o Shikane, que inicia dentro da sessão River/KWM e reaplica perfis correspondentes. O Dintor é o editor Zig incluso. River e KWM são os únicos componentes de sessão selecionáveis.
+O RediWM negocia `xdg-decoration`: janelas decoradas pelo compositor recebem a decoração própria dele, e clientes que mantêm suas próprias decorações não são decorados duas vezes. O layout fixo `:minimize,maximize,close` se aplica aos toolkits com decoração do cliente. O layout das janelas é configurável pelo usuário no TOML do RediWM em `~/.config/rediwm/config.toml`.
+O PCManFM-Qt é o manipulador padrão de diretórios (`rediwm-files.desktop`) e o gerenciador de arquivos. O File Roller fornece ações gráficas para abrir, criar e extrair arquivos compactados. O GParted edita partições fora do fluxo de instalação. O Pori é a interface de armazenamento para inspecionar discos e criar serviços persistentes de montagem do usuário; usa UDisks2 para descoberta e dinit para o ciclo de vida dos serviços. A configuração de saída vive nas próprias configurações do RediWM. O Dintor é o editor Zig incluso. O RediWM é o único componente de sessão selecionável.
 
 ### Suporte opcional à BC-250
 
@@ -221,7 +221,7 @@ A partir do desktop live:
    - **Substituir uma partição** apaga a partição selecionada. **Particionamento manual** é para usuários avançados; exige `/` e, em UEFI, uma partição EFI FAT32 montada em `/boot/efi`.
 5. Swap é opcional. O padrão é sem swap; a DINX instala e inicia sem uma partição de swap.
 6. Confira o disco-alvo, o modo do firmware, os pontos de montagem e as alterações previstas na página de resumo antes de confirmar.
-7. Para operações avançadas de armazenamento, abra o **Pori** pelo launcher de aplicativos. Ele descobre dispositivos de bloco pelo UDisks2 e persiste as montagens escolhidas pelo usuário como serviços dinit em `/etc/dinit.d`; use o **GParted** para editar partições fora do Calamares, o **File Roller** para trabalhar com arquivos compactados, o `dinx-wdisplays` para configurar saídas interativamente e persistir automaticamente o perfil Shikane.
+7. Para operações avançadas de armazenamento, abra o **Pori** pelo launcher de aplicativos. Ele descobre dispositivos de bloco pelo UDisks2 e persiste as montagens escolhidas pelo usuário como serviços dinit em `/etc/dinit.d`; use o **GParted** para editar partições fora do Calamares e o **File Roller** para trabalhar com arquivos compactados. A configuração de saída vive nas próprias configurações do RediWM.
 8. Mantenha a ISO/USB conectado até o instalador terminar. O primeiro perfil suporta ext4 e btrfs; o instalador copia o root filesystem sem rede.
 
 O root filesystem DINX ocupa cerca de 7 GiB instalado. No VirtualBox, use um disco virtual de pelo menos 16 GiB e mantenha espaço livre no host para o arquivo do disco virtual. Um disco-alvo pequeno ou o armazenamento do host cheio pode fazer o Calamares falhar ao copiar o root filesystem; o código 11 do rsync indica erro de E/S de arquivo, não uma causa específica.
@@ -233,11 +233,11 @@ A qualificação do Calamares da Alpha 12 cobre um layout GPT típico de Windows
 O contrato de instalação do CI inicializa o root filesystem copiado em discos BIOS e UEFI descartáveis e habilita `getty@tty2` e `getty@tty3` para recuperação. Esses são smokes em discos QEMU, não uma qualificação de hardware físico. Em uma instalação real, pressione `Ctrl+Alt+F2` ou `Ctrl+Alt+F3` no greeter do sistema instalado para abrir uma TTY e faça login com o usuário criado durante a instalação. Comandos úteis:
 
 ```bash
-dinitctl status greetd
-dinitctl restart greetd
+dinitctl status rediwm-dm
+dinitctl restart rediwm-dm
 ```
 
-Deetty é o único emulador de terminal da ISO live e da instalação nova. As sessões live e instalada definem `$TERMINAL` como `deetty`; Nano continua disponível como editor de recuperação. O agreety é a superfície de login do greetd, não uma configuração de sessão do usuário.
+Deetty é o único emulador de terminal da ISO live e da instalação nova quando seu pacote está habilitado; as sessões definem `$TERMINAL` de acordo. O Nano continua disponível como editor de recuperação. O greeter embutido do RediWM é a superfície de login, não uma configuração de sessão do usuário.
 
 Para registrar o estado sem alterar o sistema, execute:
 
@@ -254,9 +254,9 @@ O relatório usa o schema `dinx-doctor/v1` e marca capacidades ausentes como `mi
 ### Comprovado pelo smoke test atual
 
 - caminho de boot x86_64 em QEMU;
-- superfície de login agreety e configuração do greetd;
-- login gráfico na sessão River/KWM;
-- inicialização do River 0.5 pelo supervisor de sessão DINX, incluindo o KWM obrigatório e o KWIM gerenciado pelo KWM;
+- superfície de login do greeter embutido do RediWM via rediwm-dm;
+- login gráfico na sessão RediWM;
+- inicialização do RediWM pelo `dinx-rediwm-session`, incluindo detecção do perfil gráfico e seleção do backend de seat;
 - presença dos payloads esperados de dinit, rede, PipeWire e portais na ISO;
 - smoke transacional de layout GPT Windows side-by-side e manual: a ESP FAT32/caminho Microsoft e a partição NTFS existentes permanecem intactos enquanto a raiz DINX, o fstab e os dados GRUB são adicionados;
 - contrato de instalação do rootfs persistente em discos BIOS e UEFI descartáveis, primeiro boot dinit, Pori, PCManFM, caminho de armazenamento `ntfs3` e captura da TTY de recuperação no CI.
@@ -358,7 +358,7 @@ precisar imprimir. O CUPS fica intencionalmente fora da ISO offline.
 
 ### A sessão live não abre
 
-O caminho esperado é autologin direto em `dinx`/`River + KWM (DINX)`. Se a tela de login do agreety aparecer em vez do autologin da live, ela deve oferecer somente `River + KWM (DINX)`; registre o commit do workflow e os detalhes do hardware se a sessão não iniciar. Não tente credenciais aleatórias.
+O caminho esperado é autologin direto em `dinx`/`RediWM (DINX)`. Se a tela de login do greeter RediWM aparecer em vez do autologin da live, ela deve oferecer somente `RediWM (DINX)`; registre o commit do workflow e os detalhes do hardware se a sessão não iniciar. Não tente credenciais aleatórias.
 
 ### O checksum falha
 

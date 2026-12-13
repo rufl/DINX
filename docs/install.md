@@ -149,15 +149,15 @@ Use a trusted image writer such as Rufus. Select the verified ISO and the correc
 2. Reboot and open the one-time boot menu (`F12`, `F11`, `Esc` or the vendor-specific key).
 3. Select the UEFI entry for the USB, or the plain/legacy USB entry on BIOS-only machines (for example older notebooks such as the HP dm1 with an AMD E-350); the hybrid MBR boots the same GRUB menu.
 4. If the firmware refuses the image, disable Secure Boot for this test; the current alpha does not provide a signed Secure Boot path.
-5. The current main image starts directly in `River + KWM (DINX)`; no live username or password prompt is required. The published Alpha 12 predates this session stack and is not covered by this step.
+5. The current main image starts directly in `RediWM (DINX)`; no live username or password prompt is required. The published Alpha 12 predates this session stack and is not covered by this step.
 
-The live ISO opens the disposable `dinx` account directly in `River + KWM (DINX)`. This is live-only; installed login and Calamares autologin remain disabled. Anyone who can boot the ISO already controls the live machine; never reuse the public `dinx` password elsewhere.
+The live ISO opens the disposable `dinx` account directly in `RediWM (DINX)`. This is live-only; installed login and Calamares autologin remain disabled. Anyone who can boot the ISO already controls the live machine; never reuse the public `dinx` password elsewhere.
 
-Once the desktop appears, the tested graphical state is River/KWM. Network, audio, GPU acceleration, suspend/resume and recovery TTY remain hardware-dependent validation areas.
-River is the active compositor and KWM the active window manager. The static DINX theme is applied through the checked-in GTK/Qt bridges; the installed greeter is agreety under greetd, running as the `greeter` account with `command = "env XDG_CACHE_HOME=/var/cache/agreety agreety --cmd /usr/local/libexec/dinx-river-session"`, with no greeter JSON file and without X11 or UWSM.
+Once the desktop appears, the tested graphical state is RediWM. Network, audio, GPU acceleration, suspend/resume and recovery TTY remain hardware-dependent validation areas.
+RediWM is the compositor, window manager and built-in shell. The static DINX theme is applied through the checked-in GTK/Qt bridges; installed login uses `rediwm-dm` presenting the built-in RediWM greeter on VT7, without greetd, X11 or UWSM.
 
-KWM starts in a floating stacking layout by default: the packaged global window rule marks every managed client floating, preserves floating geometry and disables terminal swallowing, so windows behave like a conventional Windows/macOS desktop instead of tiling. Users may edit `~/.config/kwm/config.zon` to choose another layout; `dinx-river-session` seeds that file from the packaged `/etc/xdg/kwm/config.zon` only when it is absent, so their changes survive later boots. River and KWM negotiate `xdg-decoration`: server-side-decorated windows get the compositor's own decoration, and clients that keep their own decorations are not decorated twice. The fixed `:minimize,maximize,close` layout applies to client-side-decorated toolkits.
-PCManFM is the default directory handler and file manager, and it renders the `~/Desktop` icons through `pcmanfm --desktop`. File Roller provides graphical actions to open, create and extract archives. GParted edits partitions outside the installation flow. Pori is the storage surface for inspecting disks and creating persistent mount services; it uses UDisks2 for discovery and dinit for service lifecycle. The base ISO includes DINX's `dinx-wdisplays` wrapper for interactive Wayland output configuration; closing it saves the current layout as the `DINX wdisplays` profile and reloads Shikane, which starts inside the River/KWM session and reapplies matching profiles. Dintor is the bundled Zig editor. River and KWM are the only selectable session components.
+RediWM negotiates `xdg-decoration`: server-side-decorated windows get the compositor's own decoration, and clients that keep their own decorations are not decorated twice. The fixed `:minimize,maximize,close` layout applies to client-side-decorated toolkits. Window layout is user-configurable in RediWM's TOML configuration at `~/.config/rediwm/config.toml`.
+PCManFM-Qt is the default directory handler (`rediwm-files.desktop`) and file manager. File Roller provides graphical actions to open, create and extract archives. GParted edits partitions outside the installation flow. Pori is the storage surface for inspecting disks and creating persistent mount services; it uses UDisks2 for discovery and dinit for service lifecycle. Output configuration lives in RediWM's own settings. Dintor is the bundled Zig editor. RediWM is the only selectable session component.
 
 ### Optional BC-250 support
 
@@ -219,7 +219,7 @@ From the live desktop:
    - **Replace a partition** erases the selected partition. **Manual partitioning** is for advanced users; it requires `/` and, in UEFI, a FAT32 EFI partition mounted at `/boot/efi`.
 5. Swap is optional. The default is no swap; DINX installs and boots without a swap partition.
 6. Review the target disk, firmware mode, mount points and planned changes on the summary page before confirming.
-7. For advanced storage operations, open **Pori** from the application launcher. It discovers block devices through UDisks2 and persists user-selected mounts as dinit services under `/etc/dinit.d`; use **GParted** to edit partitions outside Calamares, **File Roller** to work with archives, `dinx-wdisplays` for interactive output setup and automatic Shikane profile persistence.
+7. For advanced storage operations, open **Pori** from the application launcher. It discovers block devices through UDisks2 and persists user-selected mounts as dinit services under `/etc/dinit.d`; use **GParted** to edit partitions outside Calamares and **File Roller** to work with archives. Output setup lives in RediWM's own settings.
 8. Keep the ISO/USB connected until the installer finishes. The first profile supports ext4 and btrfs; the installer copies its root filesystem offline.
 
 The current DINX root filesystem occupies about 7 GiB installed. For VirtualBox, use a virtual disk of at least 16 GiB and leave free storage on the host for the virtual disk file. A small target or a full host can make Calamares fail while copying the root filesystem; rsync exit code 11 means a file-I/O error, not one specific cause.
@@ -230,11 +230,11 @@ The Alpha 12 Calamares qualification covers a Windows-style GPT layout: an exist
 The CI installation contract boots the copied root filesystem from disposable BIOS and UEFI disks and enables `getty@tty2` and `getty@tty3` for recovery. These are QEMU disk smokes, not physical hardware qualification. On a real installation, press `Ctrl+Alt+F2` or `Ctrl+Alt+F3` at the installed system's greeter to open a TTY and log in with the user created during installation. Useful recovery commands:
 
 ```bash
-dinitctl status greetd
-dinitctl restart greetd
+dinitctl status rediwm-dm
+dinitctl restart rediwm-dm
 ```
 
-Deetty is the sole terminal emulator in the live ISO and fresh installation. The live and installed sessions set `$TERMINAL` to `deetty`; Nano remains available as a recovery editor. agreety is the greetd login surface, not a user-session configuration.
+Deetty is the sole terminal emulator in the live ISO and fresh installation when its package is enabled; the sessions set `$TERMINAL` accordingly. Nano remains available as a recovery editor. The built-in RediWM greeter is the login surface, not a user-session configuration.
 
 To record the system state without changing it, run:
 
@@ -251,9 +251,9 @@ The report uses the `dinx-doctor/v1` schema and marks unavailable capabilities a
 ### Supported by the current smoke evidence
 
 - x86_64 boot path in QEMU;
-- agreety login surface and greetd configuration;
-- graphical login into the River/KWM session;
-- River 0.5 startup through the DINX session supervisor, including required KWM startup and KWM-managed KWIM input;
+- RediWM greeter login surface via rediwm-dm;
+- graphical login into the RediWM session;
+- RediWM startup through `dinx-rediwm-session`, including graphics-profile detection and seat-backend selection;
 - presence of the expected dinit, network, PipeWire and portal payloads in the ISO;
 - Windows-style GPT side-by-side and manual-layout transaction smoke: existing FAT32 ESP/Microsoft boot files and NTFS partition remain intact while DINX root, fstab and GRUB data are added;
 - presence of the Calamares offline-install configuration, Pori, PCManFM and the kernel `ntfs3` storage path;
@@ -355,7 +355,7 @@ offline ISO payload.
 
 ### The live session does not open
 
-The expected path is direct autologin into `dinx`/`River + KWM (DINX)`. If the agreety login screen appears instead of the live autologin, it must offer only `River + KWM (DINX)`; capture the workflow commit and hardware details if the session does not start. Do not try random credentials.
+The expected path is direct autologin into `dinx`/`RediWM (DINX)`. If the RediWM greeter login screen appears instead of the live autologin, it must offer only `RediWM (DINX)`; capture the workflow commit and hardware details if the session does not start. Do not try random credentials.
 
 ### The checksum fails
 

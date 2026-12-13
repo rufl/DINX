@@ -119,8 +119,8 @@ fi
 # (dinx-graphics-environment.sh) are an atomic pair: a session launcher does
 # `profile=$(dinx-graphics-profile); dinx_apply_graphics_environment "$profile"`
 # under `set -eu`, so any profile the detector can emit but the handler does
-# not accept makes the whole desktop die at login. dinx-river-session,
-# dinx-aqueous-pearl and dinx-pearl-greeter-host all rely on this. Assert the
+# not accept makes the whole desktop die at login. dinx-rediwm-session and
+# rediwm-greeter-launch both rely on this. Assert the
 # two vocabularies stay identical so a partial cherry-pick of one file without
 # the other fails here instead of at runtime.
 emitted_profiles=$(grep -oE "printf '%s\\\\n' [a-z-]+" "$helper" | awk '{print $NF}' | LC_ALL=C sort -u)

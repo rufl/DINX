@@ -1,0 +1,24 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Force Ibis Office (Electron) to the language chosen in the DINX
+# first-run wizard. Electron otherwise falls back to the system locale
+# (C.UTF-8 on the live ISO), ignoring the per-user first-run choice
+# that every other session app inherits through LANG/LANGUAGE.
+appearance=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/dinx/appearance.json
+if command -v jq >/dev/null 2>&1 && [ -r "$appearance" ]; then
+  language_value=$(jq -er '.language | select(. == "en-US" or . == "pt-BR" or . == "fr" or . == "de" or . == "nl" or . == "da" or . == "pt-PT" or . == "es" or . == "it" or . == "en-GB" or . == "uk" or . == "ja" or . == "zh-CN" or . == "zh-TW")' "$appearance" 2>/dev/null) || language_value=
+  locale_value=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\\.UTF-8$"))' "$appearance" 2>/dev/null) || locale_value=
+  if [ -n "$locale_value" ]; then
+    export LANG=$locale_value
+    if locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g' \
+      | grep -Fqx "$(printf '%s' "$locale_value" | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g')"; then
+      export LC_ALL=$locale_value
+    fi
+  fi
+  if [ -n "$language_value" ]; then
+    export LANGUAGE=$language_value
+    set -- --lang="$language_value" "$@"
+  fi
+fi
+exec /usr/bin/ibis-office "$@"

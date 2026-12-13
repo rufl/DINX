@@ -1,4 +1,6 @@
 {
   "NewInstall": false,
-  "AppImageEnabled": false
+  "AppImageEnabled": false,
+  "ThemeMode": 0,
+  "ThemeVariant": 1
 }

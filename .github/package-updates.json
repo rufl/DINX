@@ -93,6 +93,20 @@
       "url_template": "https://gitlab.gnome.org/neithern/g4music/-/archive/{tag}/g4music-{tag}.tar.gz"
     },
     {
+      "name": "greycard",
+      "provider": "github",
+      "repository": "jessolmstead/greycard",
+      "source_file": "distro/packages/greycard/source.env",
+      "version_key": "GREYCARD_VERSION",
+      "package_version_key": "GREYCARD_VERSION",
+      "source_url_key": "GREYCARD_SOURCE_URL",
+      "checksum_key": "GREYCARD_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/jessolmstead/greycard/releases/download/{tag}/greycard-{version}-x86_64-linux.tar.gz",
+      "bump_pkgrel_path": "distro/packages/greycard/PKGBUILD"
+    },
+    {
       "name": "haruna",
       "provider": "kde",
       "repository": "multimedia/haruna",

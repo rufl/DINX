@@ -399,6 +399,8 @@ required_paths=(
   usr/local/libexec/dinx-rediwm-session
   usr/local/libexec/dinx-vmsvga-gl
   etc/dinit.d/user/dbus
+  etc/skel/.config/fastfetch/config.jsonc
+  usr/local/bin/ibis-office
   usr/local/libexec/dinx-lock
   usr/bin/dbus-send
   usr/bin/lxqt-policykit-agent

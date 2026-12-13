@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Arandu
+GenericName=LLM Launcher
+Comment=Local LLM model manager and server launcher for llama.cpp
+Exec=Arandu %U
+Icon=arandu
+Terminal=false
+Categories=Utility;Network;

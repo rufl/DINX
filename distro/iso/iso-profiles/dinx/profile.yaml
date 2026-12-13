@@ -68,6 +68,7 @@ rootfs:
     - qt6-wayland
     - qt6-translations
     - qt6ct
+    - qt6-declarative
     - adw-gtk-theme
     - dinx-gtk-themes
     - papirus-icon-theme
@@ -80,12 +81,14 @@ rootfs:
     - beemodel
     - arandu
     - qbittorrent
-    - rapidraw
+    - greycard
     - oxybrush
     - vengi-voxedit
     - waveedit
     - altered-editor
     - qtractor
+    - obs-studio
+    - kdenlive
     - paint-software
     - dconf
     - gsettings-desktop-schemas

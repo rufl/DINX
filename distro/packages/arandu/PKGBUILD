@@ -8,15 +8,15 @@ source_env="$startdir/source.env"
 : "${ARANDU_SOURCE_URL:?missing ARANDU_SOURCE_URL}"
 : "${ARANDU_SOURCE_SHA256:?missing ARANDU_SOURCE_SHA256}"
 pkgver="${ARANDU_VERSION}"
-pkgrel=6
+pkgrel=7
 pkgdesc="Llama.cpp launcher with integrated Hugging Face"
 arch=('x86_64')
 url='https://github.com/fredconex/Arandu'
 license=('MIT')
 depends=('gcc-libs' 'glibc' 'gtk3' 'openssl' 'webkit2gtk-4.1' 'zstd')
 makedepends=('cargo' 'pkgconf' 'zstd')
-source=("arandu-${pkgver}.tar.gz::${ARANDU_SOURCE_URL}")
-sha256sums=("${ARANDU_SOURCE_SHA256}")
+source=("arandu-${pkgver}.tar.gz::${ARANDU_SOURCE_URL}" 'arandu.desktop' 'arandu.png')
+sha256sums=("${ARANDU_SOURCE_SHA256}" '93759968dd42b813ef3f8498dede180b3cf7c0dc87e84fb4c5d39ed3e87de66e' '5e70ddc250d60b4225df4657ea5fe0349c133387aa7a8ca56a85993a44858186')
 
 build() {
   cd "$srcdir/Arandu-arandu-v${pkgver}/backend"
@@ -43,4 +43,6 @@ CARGO_EOF
 package() {
   cd "$srcdir/Arandu-arandu-v${pkgver}/backend"
   find "${CARGO_TARGET_DIR:-target}/release" -maxdepth 1 -type f -executable -exec install -Dm755 {} "$pkgdir/usr/bin/" \;
+  install -Dm644 "$startdir/arandu.desktop" "$pkgdir/usr/share/applications/arandu.desktop"
+  install -Dm644 "$startdir/arandu.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/arandu.png"
 }

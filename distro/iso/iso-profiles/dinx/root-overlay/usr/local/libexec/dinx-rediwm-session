@@ -33,6 +33,7 @@ export QT_STYLE_OVERRIDE=fusion
 export QT_QUICK_CONTROLS_STYLE=Fusion
 export DINX_COLOR_SCHEME=dark
 export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
+export NO_AT_BRIDGE=1
 export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-light}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
 unset DISPLAY

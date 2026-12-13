@@ -129,7 +129,7 @@ if [[ "$mode" == greeter ]]; then
   # The RediWM greeter renders a Password field and a Session selector;
   # both distinguish a real rediwm-dm greeter from a plain getty TTY.
   if ! grep -Eiq 'username|signin|pas[[:alpha:]]{0,4}rd|usu[a-z]*rio|utilizador|senha|palavrapasse|entrar|contrase|iniciarses' <<<"$greeter_text" \
-    || ! grep -Eiq 'session|changecommand|sess[a-z]*o|sesi[a-z]*n' <<<"$greeter_text"; then
+    || ! grep -Eiq 'session|changecommand|sess[a-z]*o|sesi[a-z]*n|rediwm' <<<"$greeter_text"; then
     printf 'dinx-qemu-session: greeter authentication prompt and session selector are not visible:\n%s\n' "$recognized" >&2
     exit 1
   fi

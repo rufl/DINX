@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [theme]
-start_button_icon = "/usr/share/dinx/branding/dinx-ray-mark.svg"
+start_button_icon = "/usr/share/dinx/branding/dinx-emblem.png"
 font = "Noto Sans"
 shadow_size = 0
 shadow = "rgba(0,0,0,0)"

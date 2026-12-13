@@ -441,6 +441,7 @@ required_paths=(
   usr/lib/calamares/modules/postcfg/module.desc
   usr/share/dinx/branding/dinx-ray-mark.txt
   usr/share/dinx/branding/dinx-ray-mark.svg
+  usr/share/dinx/branding/dinx-emblem.png
   usr/share/fonts/dinx-noto-latin/NotoSans-Regular.ttf
   usr/share/fonts/dinx-noto-latin/NotoSans-Bold.ttf
   usr/share/fonts/dinx-noto-latin/NotoSans-Italic.ttf

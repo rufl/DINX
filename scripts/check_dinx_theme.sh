@@ -433,6 +433,14 @@ grep -Fq 'fwsetup' "$live_grub_cfg" || fail 'live ISO GRUB firmware option does 
 grep -Fq 'productIcon: "dinx-ray-mark.svg"' "$calamares_branding" || fail 'Calamares icon does not use the DINX D-ray mark'
 grep -Fq 'productLogo: "dinx-emblem.png"' "$calamares_branding" || fail 'Calamares logo does not use the DINX emblem'
 grep -Fq 'productWelcome: "dinx-emblem.png"' "$calamares_branding" || fail 'Calamares welcome does not use the DINX emblem'
+grep -Fq 'start_button_icon = "/usr/share/dinx/branding/dinx-emblem.png"' "$overlay/etc/skel/.config/rediwm/config.toml" \
+  || fail 'RediWM start button does not use the DINX emblem art'
+cmp -s "$overlay/usr/share/dinx/branding/dinx-emblem.png" \
+  "$repo_root/distro/packages/dinx-plymouth-theme/dinx-logo.png" \
+  || fail 'RediWM start button emblem differs from the Plymouth bootscreen logo'
+cmp -s "$overlay/usr/share/dinx/branding/dinx-emblem.png" \
+  "$overlay/etc/calamares/branding/dinx/dinx-emblem.png" \
+  || fail 'RediWM start button emblem differs from the Calamares product logo'
 grep -Fq "desktop-color: \"${dark_token[mSurface]}\"" "$grub" || fail 'GRUB surface does not use DINX background'
 grep -Fq "selected_item_color = \"${dark_token[mPrimary]}\"" "$grub" || fail 'GRUB selection does not use DINX primary color'
 if grep -Eq '^[[:space:]]*(desktop-image|menu_pixmap_style|selected_item_pixmap_style)[[:space:]]*=' "$grub"; then

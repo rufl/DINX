@@ -39,7 +39,7 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme tuxmanager; do
+for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 for package in octopi pacman-contrib libdecor rediwm; do
@@ -169,21 +169,14 @@ grep -Fqx 'exec /opt/paintfe/AppRun "$@"' "$paintfe_launcher" \
 grep -Fqx 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$paintfe_launcher" \
   || fail 'PaintFE launcher does not request the dark GTK theme'
 
-tuxmanager_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/tux-manager"
 blender_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/blender"
 blender_desktop_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/blender.desktop"
 eurooffice_desktop_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/eurooffice.desktop"
 eurooffice_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/eurooffice"
-for wrapper in "$tuxmanager_wrapper" "$blender_wrapper" "$eurooffice_wrapper"; do
+for wrapper in "$blender_wrapper" "$eurooffice_wrapper"; do
   [[ -x "$wrapper" ]] || fail "DINX wrapper is missing or not executable: ${wrapper#$root/}"
   sh -n "$wrapper" || fail "DINX wrapper has invalid shell syntax: ${wrapper#$root/}"
 done
-grep -Fqx 'export QT_QPA_PLATFORMTHEME=qt6ct' "$tuxmanager_wrapper" \
-  || fail 'TuxManager wrapper does not use qt6ct'
-grep -Fqx 'export QT_STYLE_OVERRIDE=fusion' "$tuxmanager_wrapper" \
-  || fail 'TuxManager wrapper does not force the Fusion dark-capable style'
-grep -Fqx 'exec /usr/bin/tux-manager "$@"' "$tuxmanager_wrapper" \
-  || fail 'TuxManager wrapper does not exec the packaged binary'
 grep -Fqx 'exec /usr/bin/blender --factory-startup "$@"' "$blender_wrapper" \
   || fail 'Blender wrapper does not bypass a broken user startup.blend'
 grep -Fqx 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$eurooffice_wrapper" \

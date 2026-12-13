@@ -28,7 +28,6 @@ rootfs:
     - dinit-rc
     - dinx-keyring
     - dinx-plymouth-theme
-    - tuxmanager
     - rediwm
     - dinx-first-run
     - e2fsprogs

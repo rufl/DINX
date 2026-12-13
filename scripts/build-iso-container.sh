@@ -467,7 +467,6 @@ trap finish EXIT
               build_package octopi
               pacman_install_local "$package_repo"/octopi-*.pkg.tar.zst
               build_package tuxmanager
-              pacman_install_local "$package_repo"/tuxmanager-*.pkg.tar.zst
               pacman_sync_install \
                 alsa-lib ladspa lv2 lilv libsndfile libvorbis libogg libsamplerate
               build_package qtractor

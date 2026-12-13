@@ -10,6 +10,7 @@
 
 ## Unreleased
 - Run polkitd under dinit (`/etc/dinit.d/polkit`, enabled live via `live-session.services` and on installed systems via Calamares `services-artix`): Artix has no `polkit-dinit` package, so polkitd only started on D-Bus activation — and Shelly, which only checks `NameHasOwner(org.freedesktop.PolicyKit1)` without activating, wrongly reported "polkit is required / not found on the system bus".
+- Move **TuxManager** off the ISO rootfs (the package stays built/published off-rootfs like RapidRAW/Paseo/Rufin/Venturi) and raise the squashfs xz dictionary from 1M to 64M (`-Xdict-size 64M` in the `mksquashfs` wrapper): re-adding Inkscape+Krita pushed the ISO ~96MB past the `check_dinx_budget` ceiling, and the 1M dictionary was giving up several percent of compression. Firefox stays as the browser (LibreWolf installs ~136MiB larger).
 - Fix the Calamares "restart now" checkbox: ship `etc/calamares/modules/finished.conf` with `restartNowMode: user-checked` and `restartNowCommand: "loginctl reboot"`. Without it Calamares used the upstream default `systemctl -i reboot`, and DINX (dinit) has no `systemctl`, so checking the box did nothing.
 - Fix the Plymouth splash never animating (live or installed): ship `/etc/mkinitcpio.conf.d/20-dinx-plymouth.conf` inserting the `plymouth` hook after `udev`. The DINX theme was installed and set as default, but no initramfs included the hook, so Plymouth never started.
 - Re-add **Inkscape** and **Krita** to the ISO roster (desktop group).

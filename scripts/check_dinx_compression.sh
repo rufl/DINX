@@ -14,7 +14,7 @@ fail() {
 for required in \
   '-comp xz' \
   '-Xbcj x86' \
-  '-Xdict-size 1M' \
+  '-Xdict-size 64M' \
   '-processors 4' \
   '-b 1M' \
   "'usr/src/linux*'" \
@@ -205,7 +205,7 @@ x86
 -b
 1M
 -Xdict-size
-1M
+64M
 -processors
 4
 -wildcards
@@ -221,4 +221,4 @@ actual=$(cat "$args_file")
   fail 'wrapper did not enforce the deterministic compression arguments'
 }
 
-printf 'dinx_compression_contract compression=xz bcj=x86 block=1M dict=1M processors=4 excludes=kernel-source+pacman-cache+logs override_safe=true\n'
+printf 'dinx_compression_contract compression=xz bcj=x86 block=1M dict=64M processors=4 excludes=kernel-source+pacman-cache+logs override_safe=true\n'

@@ -542,7 +542,8 @@ trap finish EXIT
               build_package phinger-cursors
               build_package paseo
               build_package pi
-              pacman_sync_install wlroots0.20 poppler-glib vulkan-headers
+              pacman_sync_install wlroots0.20 poppler-glib vulkan-headers \
+                libtorrent-rasterbar glib2 json-glib
               build_package rediwm
               build_package venturi
               build_package paint-software

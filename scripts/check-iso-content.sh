@@ -1076,7 +1076,7 @@ for wifi_firmware_dir in intel/iwlwifi brcm rtw88 ath10k mediatek; do
   grep -Eq "squashfs-root/usr/lib/firmware/${wifi_firmware_dir}/[^[:space:]]" <<<"$manifest" \
     || fail "rootfs omits Wi-Fi firmware files: $wifi_firmware_dir"
 done
-grep -Fq 'squashfs-root/usr/share/vulkan/icd.d/intel_icd.x86_64.json' <<<"$manifest" \
+grep -Fq 'squashfs-root/usr/share/vulkan/icd.d/intel_icd.json' <<<"$manifest" \
   || fail 'rootfs omits the Intel Vulkan ICD (vulkan-intel)'
 
 

@@ -415,7 +415,7 @@ exec "$real_mksquashfs" "${filtered[@]}" \
   -comp xz \
   -Xbcj x86 \
   -b 1M \
-  -Xdict-size 64M \
+  -Xdict-size 1M \
   -processors 4 \
   -wildcards \
   -e 'usr/src/linux*' 'var/cache/pacman/pkg/*' 'var/log/*'

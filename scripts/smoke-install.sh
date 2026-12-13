@@ -253,7 +253,7 @@ done
 [[ -r "$target_dir/usr/share/wayland-sessions/dinx-rediwm.desktop" ]] \
   || fail 'installed RediWM session desktop entry is missing'
 printf 'smoke-install: checking installed runtime libraries\n'
-for binary in /usr/local/bin/rediwm /usr/local/bin/rediwm-dm /usr/bin/dinx-first-run /usr/bin/octopi; do
+for binary in /usr/local/bin/rediwm /usr/local/bin/rediwm-dm /usr/bin/dinx-first-run /usr/bin/octopi /usr/bin/Arandu; do
   [[ -x "$target_dir$binary" ]] || fail "installed binary is missing: ${binary##*/}"
   ldd_output=$(chroot "$target_dir" /usr/bin/ldd "$binary" 2>&1) \
     || fail "installed library check failed: ${binary##*/}"

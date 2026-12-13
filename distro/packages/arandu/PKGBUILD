@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${ARANDU_SOURCE_URL:?missing ARANDU_SOURCE_URL}"
 : "${ARANDU_SOURCE_SHA256:?missing ARANDU_SOURCE_SHA256}"
 pkgver="${ARANDU_VERSION}"
-pkgrel=7
+pkgrel=8
 pkgdesc="Llama.cpp launcher with integrated Hugging Face"
 arch=('x86_64')
 url='https://github.com/fredconex/Arandu'
@@ -42,7 +42,12 @@ CARGO_EOF
 
 package() {
   cd "$srcdir/Arandu-arandu-v${pkgver}/backend"
-  find "${CARGO_TARGET_DIR:-target}/release" -maxdepth 1 -type f -executable -exec install -Dm755 {} "$pkgdir/usr/bin/" \;
+  # Explicit file destination: `install -D ... "$pkgdir/usr/bin/"` fails with
+  # "Not a directory" when usr/bin does not exist yet, and makepkg swallowed
+  # the error, shipping an arandu package with no binary at all.
+  local bin="${CARGO_TARGET_DIR:-target}/release/Arandu"
+  [[ -f "$bin" ]] || { printf 'PKGBUILD: built Arandu binary missing at %s\n' "$bin" >&2; return 1; }
+  install -Dm755 "$bin" "$pkgdir/usr/bin/Arandu"
   install -Dm644 "$startdir/arandu.desktop" "$pkgdir/usr/share/applications/arandu.desktop"
   install -Dm644 "$startdir/arandu.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/arandu.png"
 }

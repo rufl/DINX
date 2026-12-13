@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# DINX override of dbus-dinit-user's session bus service: identical command,
+# but log output goes to the dinit buffer instead of the boot console.
+type               = process
+command            = /usr/lib/dinit/user/dbus --print-address=4
+ready-notification = pipefd:4
+log-type           = buffer

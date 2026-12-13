@@ -398,6 +398,7 @@ required_paths=(
   usr/share/wayland-sessions/dinx-rediwm.desktop
   usr/local/libexec/dinx-rediwm-session
   usr/local/libexec/dinx-vmsvga-gl
+  etc/dinit.d/user/dbus
   usr/local/libexec/dinx-lock
   usr/bin/dbus-send
   usr/bin/lxqt-policykit-agent

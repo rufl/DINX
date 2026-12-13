@@ -3,7 +3,6 @@
 type               = scripted
 command            = /usr/local/libexec/dinx-nft-firewall
 restart            = false
-smooth-recovery    = true
 logfile            = /var/log/dinit/dinx-firewall.log
-depends-on         = local.target
+depends-ms         = local.target
 before             = login.target

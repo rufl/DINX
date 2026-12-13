@@ -8,10 +8,10 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
-url='https://github.com/oxydizer/rediwm'
+url='https://github.com/rufl/rediwm'
 license=('Apache-2.0')
 depends=(
   'cairo'
@@ -47,6 +47,7 @@ depends=(
   'readline'
   'seatd'
   'wayland'
+  'wlroots0.20'
   'xcb-util-errors'
   'xcb-util-renderutil'
   'xcb-util-wm'
@@ -55,46 +56,47 @@ depends=(
   'xdg-desktop-portal-wlr'
   'xorg-xwayland'
 )
-makedepends=('gcc')
+makedepends=('gcc' 'pkgconf' 'wayland-protocols' 'wlroots0.20' 'zig')
 optdepends=('squashfs-tools: browse SquashFS archives in rediwm-files')
 options=('!strip' '!debug')
-noextract=("rediwm-${pkgver}-arch-x86_64.tar.gz")
-source=("rediwm-${pkgver}-arch-x86_64.tar.gz::${REDIWM_SOURCE_URL}"
-  'vmsvga-gl.c')
+source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
+  'vmsvga-gl.c'
+  'idle-audio-lazy.patch')
 sha256sums=("${REDIWM_SOURCE_SHA256}"
-  '0af461e2fab7f5692cc3dbea05e34cd968d9fa5c40425925d64ee0804856736b')
+  '0af461e2fab7f5692cc3dbea05e34cd968d9fa5c40425925d64ee0804856736b'
+  '752d281e38dab0fc5b0c229d3c7e499b5e149e6df04513a97e202a91394e740f')
 
 build() {
   cc ${CPPFLAGS:-} ${CFLAGS:-} ${LDFLAGS:-} "$srcdir/vmsvga-gl.c" \
     -lEGL -lGLESv2 -lgbm -o "$srcdir/dinx-vmsvga-gl"
+  # Lazy audio: defer the libpulse/bass connection from login to the first
+  # volume/mute action, so an idle session spawns no audio server (the
+  # session supervisor still starts PipeWire for apps that need it).
+  patch -d "rediwm-${pkgver}" -p1 < "$srcdir/idle-audio-lazy.patch"
+  cd "rediwm-${pkgver}"
+  zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
 }
 
 package() {
-  local stage="$srcdir/rediwm-stage"
-  rm -rf "$stage"
-  mkdir -p "$stage"
-  bsdtar -xf "$srcdir/rediwm-${pkgver}-arch-x86_64.tar.gz" -C "$stage"
-  local root_dir="$stage/rediwm/zig-out/release-safe"
-  [[ -d "$root_dir" ]] || root_dir=$(find "$stage" -maxdepth 4 -type d -name 'release-safe' | head -n1)
-  [[ -d "$root_dir" ]] || { printf 'rediwm: release-safe directory not found\n' >&2; return 1; }
+  local stage="$srcdir/stage"
   install -Dm755 "$srcdir/dinx-vmsvga-gl" "$pkgdir/usr/local/libexec/dinx-vmsvga-gl"
 
-  # Prebuilt RediWM releases are built for /usr/local (non-relocatable) and
-  # resolve their bundled wlroots 0.20 + plugins via $ORIGIN/../lib/rediwm.
-  if [[ -d "$root_dir/bin" ]]; then
+  # DINX builds RediWM from source (baseline CPU) against the system
+  # wlroots 0.20; binaries resolve bundled plugins via $ORIGIN/../lib/rediwm.
+  if [[ -d "$stage/bin" ]]; then
     install -dm755 "$pkgdir/usr/local/bin" "$pkgdir/usr/bin"
-    cp -a "$root_dir/bin/." "$pkgdir/usr/local/bin/"
+    cp -a "$stage/bin/." "$pkgdir/usr/local/bin/"
     chmod 0755 "$pkgdir/usr/local/bin/"*
     ln -sf /usr/local/bin/rediwm "$pkgdir/usr/bin/rediwm"
   fi
-  if [[ -d "$root_dir/lib" ]]; then
+  if [[ -d "$stage/lib" ]]; then
     install -dm755 "$pkgdir/usr/local/lib"
-    cp -a "$root_dir/lib/." "$pkgdir/usr/local/lib/"
+    cp -a "$stage/lib/." "$pkgdir/usr/local/lib/"
     chmod -R u=rwX,go=rX "$pkgdir/usr/local/lib"
   fi
-  if [[ -d "$root_dir/share" ]]; then
+  if [[ -d "$stage/share" ]]; then
     install -dm755 "$pkgdir/usr/local/share"
-    cp -a "$root_dir/share/." "$pkgdir/usr/local/share/"
+    cp -a "$stage/share/." "$pkgdir/usr/local/share/"
     chmod -R u=rwX,go=rX "$pkgdir/usr/local/share"
     # phinger-cursors is packaged separately; drop RediWM's bundled copy to avoid conflicts.
     rm -rf "$pkgdir/usr/local/share/icons/phinger-cursors-"*
@@ -109,8 +111,8 @@ package() {
       cp -a "$pkgdir/usr/local/share/polkit-1/actions/." "$pkgdir/usr/share/polkit-1/actions/"
     fi
   fi
-  if [[ -r "$stage/rediwm/data/rediwm.portal" ]]; then
-    install -Dm644 "$stage/rediwm/data/rediwm.portal" \
+  if [[ -r "$srcdir/rediwm-${pkgver}/data/rediwm.portal" ]]; then
+    install -Dm644 "$srcdir/rediwm-${pkgver}/data/rediwm.portal" \
       "$pkgdir/usr/share/xdg-desktop-portal/portals/rediwm.portal"
   fi
 }

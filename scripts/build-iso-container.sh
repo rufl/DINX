@@ -550,6 +550,7 @@ trap finish EXIT
               build_package phinger-cursors
               build_package paseo
               build_package pi
+              pacman_sync_install wlroots0.20
               build_package rediwm
               build_package venturi
               build_package paint-software

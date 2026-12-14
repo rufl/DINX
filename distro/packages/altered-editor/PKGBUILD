@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${ALTERED_EDITOR_SOURCE_URL:?missing ALTERED_EDITOR_SOURCE_URL}"
 : "${ALTERED_EDITOR_SOURCE_SHA256:?missing ALTERED_EDITOR_SOURCE_SHA256}"
 pkgver="${ALTERED_EDITOR_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc="Open-source multitrack audio editor for podcasts and voiceover (stripped package)"
 arch=('x86_64')
 url='https://thegcrn.com/altered-editor/'

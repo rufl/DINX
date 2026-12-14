@@ -88,6 +88,7 @@ for live_path in \
   etc/polkit-1/rules.d/00-dinx-live-passwordless.rules \
   "etc/skel/Desktop/Install DINX.desktop" \
   usr/share/applications/dinx-installer.desktop \
+  usr/lib/firefox/browser/defaults/preferences/dinx-live.js \
   etc/issue; do
   grep -Fq "squashfs-root/$live_path" <<<"$livefs_manifest" \
     || fail "missing livefs path: $live_path"
@@ -424,7 +425,6 @@ required_paths=(
   usr/bin/beemodel
   usr/bin/qemu-x86_64
   opt/beemodel/beemodel
-  usr/lib/firefox/browser/defaults/preferences/dinx-live.js
   etc/xdg/kdenliverc
   usr/local/libexec/dinx-grub-install
   usr/local/libexec/dinx-rediwm-session-ready

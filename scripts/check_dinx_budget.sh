@@ -8,13 +8,14 @@ max_rootfs_packages=${DINX_MAX_ROOTFS_PACKAGES:-145}
 max_dinit_entries=${DINX_MAX_DINIT_ENTRIES:-25}
 max_native_binary_bytes=${DINX_MAX_NATIVE_BINARY_BYTES:-6291456}
 max_boot_window_seconds=${DINX_MAX_BOOT_WINDOW_SECONDS:-120}
-# Keep the built ISO below GitHub's 2 GiB release-asset limit so a release stays
-# a single download. release.yml splits any image at or above 2147483648 bytes
-# into part-* volumes, so the ceiling is one byte below that boundary: an
-# oversized ISO fails the build here instead of publishing as split parts.
-# distro/iso/README.md documents this same 2147483647 limit. Raise
-# DINX_MAX_ISO_BYTES only with a deliberate decision to ship split volumes.
-max_iso_bytes=${DINX_MAX_ISO_BYTES:-2202009600}
+# The built ISO is capped at 2260000000 bytes. This deliberately exceeds
+# GitHub's 2 GiB per-asset release limit (2147483648 bytes): release.yml
+# publishes larger images as ordered sub-2 GiB parts (see docs/p0-build.md).
+# The headroom covers the current roster growth - RustDesk, intel-media-driver
+# and qemu-user (BeeModel fallback on pre-SSE4.1 CPUs) - measured at
+# 2232006656 bytes in CI run 49347141392. Raise DINX_MAX_ISO_BYTES only with a
+# deliberate roster decision; trimming the roster is preferred over raising it.
+max_iso_bytes=${DINX_MAX_ISO_BYTES:-2260000000}
 boot_window_seconds=${DINX_QEMU_TIMEOUT:-60}
 
 fail() {

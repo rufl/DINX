@@ -107,8 +107,8 @@ minimal pacman config so absolute includes from staged `/etc/pacman.conf` do not
 resolve on the builder host. Assembly fails if Artix does not produce a
 nonempty `/LiveOS/rootfs.img`; post-build inspection checks both SquashFS
 superblocks for xz compression and 1 MiB blocks.
-The P0 budget rejects ISOs at or above GitHub's 2 GiB asset limit; Alpha 12 is
-1,836,830,720 bytes (310,652,928 bytes below the limit).
+The P0 budget caps the built ISO at 2,260,000,000 bytes; releases above
+GitHub's 2 GiB per-asset limit are published as ordered split parts.
 
 ## Graphical profile
 
@@ -261,7 +261,7 @@ The built-in RediWM greeter through `rediwm-dm` provides the login surface. Redi
 
 Idle timeout and locking are provided by RediWM itself. Standard brightness keys and DINXPanel use fixed 5-percent `brightnessctl` steps; specialist tools remain in the launcher.
 
-`scripts/check_dinx_budget.sh` keeps the current profile at 120 of 128 rootfs package entries and at or below 23 dinit startup entries, caps built DINXPanel/DinitUI binaries at 6 MiB each, limits the QEMU boot qualification window to 120 seconds, and enforces a built ISO below 2 GiB (`2147483647` bytes) when `DINX_ISO_PATH` is supplied. Passing the package-count budget does not guarantee the ISO-size budget; the final artifact must pass both. These are regression ceilings, not measured hardware performance claims. `scripts/measure_dinx_session.sh` records RSS/CPU snapshots from `/proc` when a DINX session is actually running.
+`scripts/check_dinx_budget.sh` keeps the current profile at 120 of 128 rootfs package entries and at or below 23 dinit startup entries, caps built DINXPanel/DinitUI binaries at 6 MiB each, limits the QEMU boot qualification window to 120 seconds, and caps the built ISO at 2,260,000,000 bytes when `DINX_ISO_PATH` is supplied (releases above GitHub's 2 GiB per-asset limit are published as split parts). Passing the package-count budget does not guarantee the ISO-size budget; the final artifact must pass both. These are regression ceilings, not measured hardware performance claims. `scripts/measure_dinx_session.sh` records RSS/CPU snapshots from `/proc` when a DINX session is actually running.
 
 The Artix builder still consumes one `profile.yaml`; the feature-group manifest is a contract, not a package-composition mechanism. The generic ISO profile contains the foundation and desktop groups while gaming and BC-250-specific packages remain outside the base image. DinitUI's Normal/Lite/Gaming service policies continue to provide runtime service separation.
 

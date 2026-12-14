@@ -358,8 +358,9 @@ trim_i18n_locales() {
 # choice forwarded through LC_ALL) silently fell back to English.
 # Directory-form locales are generated from the target's own i18n
 # sources, which trim_i18n_locales has just reduced to exactly the
-# /etc/locale.gen set; sources below 8 KiB are fixture stand-ins in
-# check_dinx_compression.sh, not real glibc sources, and are skipped.
+# /etc/locale.gen set. Most real glibc sources are only a few KiB, so
+# there is no size heuristic: a listed locale without a source fails
+# the build instead of silently falling back to English.
 generate_i18n_locales() {
   local root=$1 locale_gen="$1/etc/locale.gen" locale_name charmap source target
   [[ "$root" != / && -r "$locale_gen" && -d "$root/usr/share/i18n/locales" ]] || return 0
@@ -370,8 +371,10 @@ generate_i18n_locales() {
   while read -r locale_name charmap _; do
     [[ -n "$locale_name" && "$locale_name" != \#* ]] || continue
     source="$root/usr/share/i18n/locales/${locale_name%%.*}"
-    [[ -f "$source" ]] || continue
-    [[ $(stat -c %s "$source") -ge 8192 ]] || continue
+    [[ -f "$source" ]] || {
+      printf 'dinx-final-squashfs: locale %s has no source in the image (%s missing)\n' "$locale_name" "$source" >&2
+      return 1
+    }
     [[ -f "$root/usr/share/i18n/charmaps/${charmap}.gz" \
       || -f "$root/usr/share/i18n/charmaps/$charmap" ]] || {
       printf 'dinx-final-squashfs: charmap %s for locale %s is missing from the image\n' "$charmap" "$locale_name" >&2

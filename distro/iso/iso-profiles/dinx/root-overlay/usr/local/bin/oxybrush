@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# OxyBrush (custom GUI, English UI upstream): no translation catalogue
+# or theme switch exists; the DINX env simply applies if a future build
+# honors LANG. The app's own dark viewport UI is unchanged.
+. /usr/local/libexec/dinx-app-env
+exec /usr/bin/oxybrush "$@"

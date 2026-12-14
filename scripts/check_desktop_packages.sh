@@ -96,6 +96,45 @@ grep -Fqx 'BackgroundNormal=11,13,18' "$haruna_scheme" || fail 'DINX KDE color s
 grep -Fq 'pkgver="$HARUNA_VERSION"' "$haruna_recipe" || fail 'Haruna package version is not wired to source.env'
 grep -Fq '${HARUNA_SOURCE_URL}' "$haruna_recipe" || fail 'Haruna source URL is not wired to source.env'
 grep -Fq '"$HARUNA_SOURCE_SHA256"' "$haruna_recipe" || fail 'Haruna checksum is not wired to source.env'
+
+# Wrapped apps force the first-run language (via dinx-app-env) and the
+# DINX dark toolkit stack. Absolute-Exec package desktops need a
+# /usr/local/share override pointing at the wrapper; bare-Exec ones
+# resolve the wrapper through the session PATH (/usr/local/bin first).
+app_env_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-app-env"
+[[ -x "$app_env_helper" ]] || fail 'shared DINX app environment helper is missing or not executable'
+sh -n "$app_env_helper" || fail 'shared DINX app environment helper has invalid shell syntax'
+grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' "$app_env_helper" \
+  || fail 'app environment helper does not force qt6ct'
+grep -Fq 'Orchis-Dark' "$app_env_helper" \
+  || fail 'app environment helper does not default GTK_THEME to Orchis-Dark'
+grep -Fq 'DINX_APP_LOCALE' "$app_env_helper" \
+  || fail 'app environment helper does not export the resolved DINX locale'
+for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit waveedit altered-audio-editor oxybrush tauridium shelly-ui; do
+  wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
+  [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"
+  sh -n "$wrapped_launcher" || fail "wrapped app launcher has invalid shell syntax: $wrapped_app"
+  grep -Fqx '. /usr/local/libexec/dinx-app-env' "$wrapped_launcher" \
+    || fail "wrapped app launcher does not source the DINX app environment: $wrapped_app"
+  grep -Fq "exec /usr/bin/$wrapped_app \"\$@\"" "$wrapped_launcher" \
+    || fail "wrapped app launcher does not exec the packaged binary: $wrapped_app"
+done
+grep -Fq 'export BEEMODEL_THEME=dark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/beemodel" \
+  || fail 'BeeModel wrapper does not force the dark theme env'
+grep -Fq -- '-set ui_style 1' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/vengi-voxedit" \
+  || fail 'VoxEdit wrapper does not force the dark UI style'
+for kde_app in krita kdenlive; do
+  grep -Fq -- '--key ColorScheme DINXDark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$kde_app" \
+    || fail "KDE wrapper does not seed DINXDark into kdeglobals: $kde_app"
+done
+for override in beemodel waveedit oxybrush com.shellyorg.shelly; do
+  override_file="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/$override.desktop"
+  [[ -r "$override_file" ]] || fail "desktop override for wrapped app is missing: $override"
+  grep -Fq 'Exec=/usr/local/bin/' "$override_file" \
+    || fail "desktop override does not launch the DINX wrapper: $override"
+  grep -Fq 'TryExec=/usr/local/bin/' "$override_file" \
+    || fail "desktop override lacks wrapper TryExec: $override"
+done
 if grep -Fqx '    - haruna' "$profile"; then
   grep -Fq 'build_package haruna' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Haruna'
   for mime in video/mp4 video/mpeg video/webm video/x-matroska; do

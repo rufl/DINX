@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# Shelly (GTK4/Zig): language follows LANG/LANGUAGE (its bundled
+# translations), dark follows the GTK theme (skel settings already seed
+# the dark ThemeVariant) and the forced dark preference from the helper.
+. /usr/local/libexec/dinx-app-env
+exec /usr/bin/shelly-ui "$@"

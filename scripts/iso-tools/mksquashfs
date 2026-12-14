@@ -351,6 +351,44 @@ trim_i18n_locales() {
   printf '%s\n' 'dinx-final-squashfs: trimmed glibc i18n locales to EuroOffice language coverage + UTF-8/ISO-8859-1'
 }
 
+# Compile the locales listed in /etc/locale.conf's companion
+# /etc/locale.gen into /usr/lib/locale. The live/install images
+# otherwise ship no compiled locale beyond glibc's C/POSIX defaults, so
+# the pt_BR.UTF-8 from /etc/locale.conf (and every first-run wizard
+# choice forwarded through LC_ALL) silently fell back to English.
+# Directory-form locales are generated from the target's own i18n
+# sources, which trim_i18n_locales has just reduced to exactly the
+# /etc/locale.gen set; sources below 8 KiB are fixture stand-ins in
+# check_dinx_compression.sh, not real glibc sources, and are skipped.
+generate_i18n_locales() {
+  local root=$1 locale_gen="$1/etc/locale.gen" locale_name charmap source target
+  [[ "$root" != / && -r "$locale_gen" && -d "$root/usr/share/i18n/locales" ]] || return 0
+  command -v localedef >/dev/null 2>&1 || {
+    printf 'dinx-final-squashfs: etc/locale.gen present but localedef is unavailable; cannot generate locales\n' >&2
+    return 1
+  }
+  while read -r locale_name charmap _; do
+    [[ -n "$locale_name" && "$locale_name" != \#* ]] || continue
+    source="$root/usr/share/i18n/locales/${locale_name%%.*}"
+    [[ -f "$source" ]] || continue
+    [[ $(stat -c %s "$source") -ge 8192 ]] || continue
+    [[ -f "$root/usr/share/i18n/charmaps/${charmap}.gz" \
+      || -f "$root/usr/share/i18n/charmaps/$charmap" ]] || {
+      printf 'dinx-final-squashfs: charmap %s for locale %s is missing from the image\n' "$charmap" "$locale_name" >&2
+      return 1
+    }
+    target="$root/usr/lib/locale/$locale_name"
+    mkdir -p -- "$root/usr/lib/locale" || return 1
+    rm -rf -- "$target"
+    localedef -i "$source" -f "$charmap" "$target" || {
+      printf 'dinx-final-squashfs: failed to generate locale %s\n' "$locale_name" >&2
+      return 1
+    }
+    chmod -R a+rX "$target" || return 1
+    printf 'dinx-final-squashfs: generated locale %s\n' "$locale_name"
+  done < "$locale_gen"
+}
+
 # Only Papirus (and breeze for Calamares KIconThemes) is selected; the extra
 # icon theme variants are never referenced by the DINX theme contracts.
 trim_icon_variants() {
@@ -400,6 +438,7 @@ if [[ -n "$source_root" ]]; then
   strip_build_metadata "$source_root"
   strip_python_bytecode "$source_root"
   trim_i18n_locales "$source_root"
+  generate_i18n_locales "$source_root"
   trim_icon_variants "$source_root"
   strip_static_libs "$source_root"
   compile_dconf_database "$source_root"

@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# Altered Audio Editor (Electron): Chromium UI language follows
+# LANG/LANGUAGE and its dark UI follows the desktop color-scheme
+# preference.
+. /usr/local/libexec/dinx-app-env
+exec /usr/bin/altered-audio-editor "$@"

@@ -357,6 +357,22 @@ grep -Fq "scheme='DINX Dark'" "$haruna_wrapper" || fail 'Haruna does not select 
 if grep -Fq 'preferences.json' "$haruna_wrapper"; then
   fail 'Haruna still reads the retired shell theme selection'
 fi
+app_env_helper="$overlay/usr/local/libexec/dinx-app-env"
+[[ -x "$app_env_helper" ]] || fail 'shared app environment helper is missing or not executable'
+grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' "$app_env_helper" \
+  || fail 'wrapped apps do not force the DINX qt6ct palette'
+grep -Fq 'Orchis-Dark' "$app_env_helper" \
+  || fail 'wrapped apps do not default to the Orchis-Dark GTK theme'
+grep -Fq 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$app_env_helper" \
+  || fail 'wrapped apps do not prefer the dark GTK variant'
+for kde_app in krita kdenlive; do
+  grep -Fq -- '--key ColorScheme DINXDark' "$overlay/usr/local/bin/$kde_app" \
+    || fail "KDE app does not seed DINXDark into kdeglobals: $kde_app"
+done
+grep -Fq 'export BEEMODEL_THEME=dark' "$overlay/usr/local/bin/beemodel" \
+  || fail 'BeeModel does not force its dark theme'
+grep -Fq -- '-set ui_style 1' "$overlay/usr/local/bin/vengi-voxedit" \
+  || fail 'VoxEdit does not force its dark UI style'
 [[ -x "$patchy_force_darkest" ]] || fail 'Patchy Darkest-theme helper is not executable'
 sh -n "$patchy_force_darkest" || fail 'Patchy Darkest-theme helper has invalid shell syntax'
 grep -Fq '/usr/lib/patchy/patchy-force-darkest' "$patchy_launcher" || fail 'Patchy does not force its internal Darkest theme'

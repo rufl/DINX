@@ -407,6 +407,26 @@ required_paths=(
   etc/skel/.config/fastfetch/config.jsonc
   etc/skel/.config/PaintDali/PaintDali.conf
   usr/local/bin/ibis-office
+  usr/local/libexec/dinx-app-env
+  usr/local/bin/krita
+  usr/local/bin/kdenlive
+  usr/local/bin/inkscape
+  usr/local/bin/beemodel
+  usr/local/bin/Arandu
+  usr/local/bin/vengi-voxedit
+  usr/local/bin/waveedit
+  usr/local/bin/altered-audio-editor
+  usr/local/bin/oxybrush
+  usr/local/bin/tauridium
+  usr/local/bin/shelly-ui
+  usr/local/share/applications/beemodel.desktop
+  usr/local/share/applications/waveedit.desktop
+  usr/local/share/applications/oxybrush.desktop
+  usr/local/share/applications/com.shellyorg.shelly.desktop
+  etc/locale.gen
+  usr/lib/locale/pt_BR.UTF-8/LC_IDENTIFICATION
+  usr/lib/locale/de_DE.UTF-8/LC_IDENTIFICATION
+  usr/lib/locale/en_US.UTF-8/LC_IDENTIFICATION
   usr/local/libexec/dinx-lock
   usr/bin/dbus-send
   usr/bin/lxqt-policykit-agent

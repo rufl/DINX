@@ -533,6 +533,34 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/geekcastradio/altered-audio-editor/releases/download/{tag}/Altered-Audio-Editor-{tag}-linux-amd64.deb",
       "bump_pkgrel_path": "distro/packages/altered-editor/PKGBUILD"
+    },
+    {
+      "name": "ibis-office",
+      "provider": "github",
+      "repository": "ibisjp/ibis-office",
+      "source_file": "distro/packages/ibis-office/source.env",
+      "version_key": "IBIS_OFFICE_VERSION",
+      "package_version_key": "IBIS_OFFICE_VERSION",
+      "source_url_key": "IBIS_OFFICE_SOURCE_URL",
+      "checksum_key": "IBIS_OFFICE_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/ibisjp/ibis-office/releases/download/{tag}/ibisOffice-{version}-Linux.AppImage",
+      "bump_pkgrel_path": "distro/packages/ibis-office/PKGBUILD"
+    },
+    {
+      "name": "oxybrush",
+      "provider": "github",
+      "repository": "crisprintsstuff/OxyBrush",
+      "source_file": "distro/packages/oxybrush/source.env",
+      "version_key": "OXYBRUSH_VERSION",
+      "package_version_key": "OXYBRUSH_VERSION",
+      "source_url_key": "OXYBRUSH_SOURCE_URL",
+      "checksum_key": "OXYBRUSH_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/crisprintsstuff/OxyBrush/releases/download/{tag}/OxyBrush-{version}-linux-x86_64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/oxybrush/PKGBUILD"
     }
   ]
 }

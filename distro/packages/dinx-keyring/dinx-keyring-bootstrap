@@ -6,3 +6,16 @@ keyring_dir=$(/usr/bin/pacman-conf gpgdir)
 /usr/bin/install -d -m 0755 "$keyring_dir"
 /usr/bin/pacman-key --gpgdir "$keyring_dir" --init
 /usr/bin/pacman-key --gpgdir "$keyring_dir" --populate artix
+
+# Seed any pacman sync DB missing from the live system (e.g. the DINX repo DB
+# on a fresh install) from the copies shipped in the ISO, so pacman/Octopi
+# transactions work before the first `pacman -Sy`. Existing DBs are kept.
+sync_seed_dir=${DINX_PACMAN_SYNC_SEED_DIR:-/usr/share/dinx/pacman-sync}
+sync_dir=${DINX_PACMAN_SYNC_DIR:-/var/lib/pacman/sync}
+if [ -d "$sync_seed_dir" ]; then
+  /usr/bin/install -d -m 0755 "$sync_dir"
+  for db in "$sync_seed_dir"/*.db; do
+    [ -e "$db" ] || continue
+    [ -e "$sync_dir/${db##*/}" ] || /usr/bin/install -m 0644 "$db" "$sync_dir/${db##*/}"
+  done
+fi

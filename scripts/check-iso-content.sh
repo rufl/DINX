@@ -819,6 +819,8 @@ fi
 dinit_tmpfiles=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/tmpfiles.d/dinx-dinit.conf)
 grep -Fqx 'd /var/log/dinit 0755 root root -' <<<"$dinit_tmpfiles" \
   || fail 'ISO does not recreate the Dinit service log directory at boot'
+grep -Fq 'usr/share/dinx/pacman-sync/dinx.db' <<<"$manifest" \
+  || fail 'ISO rootfs is missing the seeded DINX sync database'
 doctor=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/bin/dinx-doctor)
 grep -Fq 'schema dinx-doctor/v1' <<<"$doctor" || fail 'DINX doctor schema is missing'
 grep -Fq 'mode read-only' <<<"$doctor" || fail 'DINX doctor is not read-only'

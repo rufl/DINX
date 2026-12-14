@@ -585,6 +585,10 @@ trap finish EXIT
               rm -f "$package_repo/dinx.db" "$package_repo/dinx.db.sig"
               cp -- "$package_repo/dinx.db.tar.gz" "$package_repo/dinx.db"
               cp -- "$package_repo/dinx.db.tar.gz.sig" "$package_repo/dinx.db.sig"
+              # build-iso.sh seeds the ISO sync DBs from the builder sync dir;
+              # the local DINX repo is only served to pacstrap, so copy its DB here.
+              install -d -m 0755 /var/lib/pacman/sync
+              cp -- "$package_repo/dinx.db" /var/lib/pacman/sync/dinx.db
               printf 'dinx-build-timing phase=package-repository-seed elapsed_seconds=%s exit_status=0\n' \
                 "$((SECONDS - repository_seed_started))"
 

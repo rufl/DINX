@@ -86,6 +86,8 @@ for live_path in \
   usr/local/libexec/dinx-live-autologin \
   usr/local/libexec/dinx-live-session \
   etc/polkit-1/rules.d/00-dinx-live-passwordless.rules \
+  "etc/skel/Desktop/Install DINX.desktop" \
+  usr/share/applications/dinx-installer.desktop \
   etc/issue; do
   grep -Fq "squashfs-root/$live_path" <<<"$livefs_manifest" \
     || fail "missing livefs path: $live_path"
@@ -311,7 +313,6 @@ required_paths=(
   etc/skel/.config/qt6ct/colors/DINX.conf
   etc/skel/.config/swayimg/init.lua
   etc/skel/.bashrc
-  "etc/skel/Desktop/Install DINX.desktop"
   usr/share/themes/Orchis-Dark/gtk-3.0/gtk.css
   usr/share/themes/Orchis-Dark/gtk-4.0/gtk.css
   usr/share/themes/Orchis-Dark/gtk-3.0/gtk-dark.css
@@ -447,9 +448,7 @@ required_paths=(
   usr/local/libexec/dinx-approve-desktop-launcher
   usr/bin/python3
   usr/bin/ps
-  usr/share/applications/dinx-installer.desktop
   usr/share/applications/calamares.desktop
-  "etc/skel/Desktop/Install DINX.desktop"
   usr/bin/brightnessctl
   usr/share/applications/com.pori.app.desktop
   usr/share/applications/lxqt-archiver.desktop
@@ -1440,7 +1439,7 @@ grep -Fq 'productIcon: "dinx-ray-mark.svg"' <<<"$calamares_branding_desc" \
 grep -Fq 'productLogo: "dinx-emblem.png"' <<<"$calamares_branding_desc" \
   || fail 'Calamares product logo does not use the DINX emblem'
 
-installer_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/dinx-installer.desktop)
+installer_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/applications/dinx-installer.desktop)
 grep -Fq 'Name=Install DINX' <<<"$installer_desktop" || fail 'DINX installer English desktop name is missing'
 grep -Fq 'Name[pt_BR]=Instalar DINX' <<<"$installer_desktop" || fail 'DINX installer Portuguese desktop name is missing'
 grep -Fqx 'TryExec=/usr/local/libexec/dinx-installer' <<<"$installer_desktop" || fail 'DINX installer launcher prerequisite is incorrect'
@@ -1456,7 +1455,7 @@ grep -Fqx 'NoDisplay=true' <<<"$calamares_desktop" || fail 'Calamares Artix laun
 if grep -Eiq 'Install Artix|Instalar Artix|^(Exec|TryExec)=' <<<"$calamares_desktop"; then
   fail 'Calamares desktop-ID mask retains an Artix identity or executable'
 fi
-installer_seed=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "etc/skel/Desktop/Install DINX.desktop")
+installer_seed=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" "etc/skel/Desktop/Install DINX.desktop")
 grep -Fq 'Name=Install DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut English name is missing'
 grep -Fq 'Name[pt_BR]=Instalar DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut Portuguese name is missing'
 grep -Fqx 'Exec=/usr/local/libexec/dinx-installer' <<<"$installer_seed" || fail 'live-user desktop shortcut does not use the DINX launcher'

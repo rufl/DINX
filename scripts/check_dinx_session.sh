@@ -8,7 +8,7 @@ greetd_config="$overlay/etc/rediwm/dm.conf"
 tmpfiles="$overlay/etc/tmpfiles.d/dinx-dinit.conf"
 desktop_approval="$overlay/usr/local/libexec/dinx-approve-desktop-launcher"
 palette_seed="$overlay/usr/local/libexec/dinx-qt6ct-palette-seed"
-desktop_installer="$overlay/etc/skel/Desktop/Install DINX.desktop"
+desktop_installer="${overlay%/*}/live-overlay/etc/skel/Desktop/Install DINX.desktop"
 graphics_helper="$overlay/usr/local/libexec/dinx-graphics-profile"
 graphics_environment="$overlay/usr/local/libexec/dinx-graphics-environment.sh"
 theme_sync="$overlay/usr/local/libexec/dinx-sync-session-theme"
@@ -39,6 +39,7 @@ if grep -Fqx '    - redbean' "$profile"; then
 fi
 grep -Fqx '    - rediwm' "$profile" || fail 'RediWM package is missing from the ISO profile roster'
 rediwm_session="$overlay/usr/local/libexec/dinx-rediwm-session"
+rediwm_ready="$overlay/usr/local/libexec/dinx-rediwm-session-ready"
 session_bus="$overlay/usr/local/libexec/dinx-session-bus"
 rediwm_entry="$session_dir/dinx-rediwm.desktop"
 live_rediwm_entry="$live_overlay/usr/share/wayland-sessions/dinx-rediwm.desktop"
@@ -48,11 +49,14 @@ for path in "$profile" "$greetd_config" "$tmpfiles" "$rediwm_session" "$session_
   "$gtk3_system" "$gtk3_skel" "$gtk4_system" "$gtk4_skel" "$qemu_session_checker" "$iso_smoke" "$install_smoke"; do
   [[ -r "$path" ]] || fail "missing $path"
 done
-sh -n "$session_bus" "$rediwm_session" "$theme_sync" "$theme_set" "$installer" "$desktop_approval" || fail 'RediWM session helper has invalid shell syntax'
+sh -n "$session_bus" "$rediwm_session" "$rediwm_ready" "$theme_sync" "$theme_set" "$installer" "$desktop_approval" || fail 'RediWM session helper has invalid shell syntax'
 [[ -x "$session_bus" ]] || fail 'session bus wrapper is not executable'
 grep -Fqx 'Exec=/usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediwm-session' "$rediwm_entry" || fail 'RediWM session Exec is incorrect'
 grep -Fqx 'inode/directory=rediwm-files.desktop;' "$directory_defaults" || fail 'RediWM Files is not the default directory handler'
 grep -Fq 'DINX legacy-GL performance' "$rediwm_session" || fail 'RediWM session does not seed legacy-GL performance defaults'
 grep -Fq 'desktop_mode = "classic"' "$rediwm_session" || fail 'legacy-GL seed does not select the classic desktop mode'
+grep -Fq 'dinx-rediwm-session-ready' "$rediwm_session" || fail 'RediWM session does not launch the readiness helper'
+[[ -x "$rediwm_ready" ]] || fail 'RediWM session readiness helper is not executable'
+if grep -Fq 'wayland-*' "$rediwm_session"; then fail 'RediWM session still scans the runtime dir for a Wayland socket'; fi
 printf 'dinx_session_contract session=rediwm=true greeter=rediwm=true autologin=false x11=false uwsm=false\n'
 

@@ -54,6 +54,7 @@ rootfs:
     - networkmanager
     - vulkan-radeon
     - vulkan-intel
+    - intel-media-driver
     - vulkan-swrast
     - vulkan-tools
     - nano
@@ -75,6 +76,7 @@ rootfs:
     - firefox-i18n-pt-pt
     - ibis-office
     - beemodel
+    - rustdesk
     - arandu
     - qbittorrent
     - oxybrush

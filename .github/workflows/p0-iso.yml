@@ -50,6 +50,7 @@ on:
       - "scripts/check-iso-content.sh"
       - "scripts/initramfs_manifest.py"
       - "scripts/test_initramfs_manifest.py"
+      - "scripts/test_installed_grub.py"
       - "scripts/check_dinx_package_repository.sh"
       - "scripts/check_dinx_package_provenance.sh"
       - "scripts/check_dinx_release_preflight.sh"

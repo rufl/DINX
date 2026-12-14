@@ -423,6 +423,11 @@ required_paths=(
   usr/bin/beemodel
   usr/bin/qemu-x86_64
   opt/beemodel/beemodel
+  usr/lib/firefox/browser/defaults/preferences/dinx-live.js
+  etc/xdg/kdenliverc
+  usr/local/libexec/dinx-grub-install
+  usr/local/libexec/dinx-rediwm-session-ready
+  etc/mkinitcpio.conf.d/20-dinx-emmc.conf
   usr/local/share/applications/waveedit.desktop
   usr/local/share/applications/oxybrush.desktop
   usr/local/share/applications/com.shellyorg.shelly.desktop
@@ -1011,16 +1016,11 @@ for gpu_firmware_dir in i915 xe; do
   grep -Eq "squashfs-root/usr/lib/firmware/${gpu_firmware_dir}/[^[:space:]]" <<<"$manifest" \
     || fail "rootfs omits Intel GPU firmware files: $gpu_firmware_dir"
 done
-# Legacy ATI Radeon GPUs need their microcode in the live rootfs: without it
-# `radeon` hangs in KMS init right after `[drm] radeon kernel modesetting
-# enabled.`, which the HP dm1 (AMD E-350 Zacate / Radeon HD 6310 = SUMO2)
-# reports as a black screen. Assert the directory plus the exact SUMO2 files
-# that board loads, so the omission cannot silently return.
-grep -Eq 'squashfs-root/usr/lib/firmware/radeon/[^[:space:]]' <<<"$manifest" \
-  || fail 'rootfs omits ATI Radeon GPU firmware files: radeon'
-for radeon_firmware in SUMO2_me.bin.zst SUMO2_pfp.bin.zst; do
-  grep -Fq "squashfs-root/usr/lib/firmware/radeon/${radeon_firmware}" <<<"$manifest" \
-    || fail "rootfs omits Radeon HD 6310 (Zacate) firmware: ${radeon_firmware}"
+# The Radeon HD 6310 (PCI 1002:9802) is PALM: its command processor uses
+# PALM ME/PFP and SUMO RLC; its H.264 decoder uses SUMO UVD firmware.
+for radeon_firmware in PALM_me PALM_pfp SUMO_rlc SUMO_uvd SUMO2_me SUMO2_pfp; do
+  grep -Eq "squashfs-root/usr/lib/firmware/radeon/${radeon_firmware}\.bin(\.(zst|xz|gz))?([[:space:]]|$)" <<<"$manifest" \
+    || fail "rootfs omits legacy Radeon firmware: $radeon_firmware"
 done
 
 # Wi-Fi firmware must ship in the live rootfs: without it the kernel loads

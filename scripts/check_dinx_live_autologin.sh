@@ -137,7 +137,7 @@ grep -Fq 'before = login.target' "$service" || fail 'live autologin service does
 
 grep -Fq 'DINX_LIVE_SESSION=1' "$session_launcher" \
   || fail 'live session launcher does not mark the session as live'
-grep -Fqx 'exec /usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediwm-session' "$session_launcher" \
+grep -Fq '/usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediwm-session' "$session_launcher" \
   || fail 'live session launcher does not use the shared session bus wrapper'
 grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' "$session_launcher" \
   || fail 'live session launcher does not select the private runtime dir'

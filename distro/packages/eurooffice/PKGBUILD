@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${EUROOFFICE_LICENSE_URL:?missing EUROOFFICE_LICENSE_URL}"
 : "${EUROOFFICE_LICENSE_SHA256:?missing EUROOFFICE_LICENSE_SHA256}"
 pkgver="$EUROOFFICE_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='Lean offline Euro-Office document, spreadsheet, presentation and PDF editor'
 arch=('x86_64')
 url="$EUROOFFICE_REPOSITORY"

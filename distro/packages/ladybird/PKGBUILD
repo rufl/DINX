@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${LADYBIRD_SOURCE_URL:?missing LADYBIRD_SOURCE_URL}"
 : "${LADYBIRD_SOURCE_SHA256:?missing LADYBIRD_SOURCE_SHA256}"
 pkgver="${LADYBIRD_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Ladybird truly independent open-source web browser'
 arch=('x86_64')
 url='https://ladybird.org/'

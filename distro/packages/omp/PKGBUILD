@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${OMP_SOURCE_URL:?missing OMP_SOURCE_URL}"
 : "${OMP_SOURCE_SHA256:?missing OMP_SOURCE_SHA256}"
 pkgver="${OMP_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Oh My Pi — terminal-based AI coding agent"
 arch=('x86_64')
 url='https://omp.sh'

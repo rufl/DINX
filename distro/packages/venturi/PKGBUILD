@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${VENTURI_SOURCE_URL:?missing VENTURI_SOURCE_URL}"
 : "${VENTURI_SOURCE_SHA256:?missing VENTURI_SOURCE_SHA256}"
 pkgver="${VENTURI_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc="Linux-first, performance oriented minimal video editor"
 arch=('x86_64')
 url='https://venturivideo.github.io/Venturi/'

@@ -54,6 +54,7 @@ class RefreshPackageSourcesTests(unittest.TestCase):
         self.checksum = "b" * 64
         self.lookup_calls: list[tuple[str, str]] = []
         self.body_calls: list[str] = []
+        self.release_list: list[str] = []
         self.release_page = "Version: v2.0.0-alpha.7"
         self.hash_calls: list[tuple[str, str]] = []
         self.artifact_manifest_url = "https://updates.example.invalid/stable.json"
@@ -71,6 +72,8 @@ class RefreshPackageSourcesTests(unittest.TestCase):
         self.lookup_calls.append((url, token))
         if url == self.artifact_manifest_url:
             return self.artifact_manifest
+        if url.endswith("/releases?per_page=30"):
+            return [{"tag_name": tag} for tag in self.release_list]
         return {"tag_name": self.latest_tag}
 
     def fake_body(self, url: str) -> str:
@@ -106,6 +109,16 @@ class RefreshPackageSourcesTests(unittest.TestCase):
             updater.write_updates(changes, dry_run=False)
         self.assertIn("EXAMPLE_VERSION=1.3.0", self.source_path.read_text(encoding="utf-8"))
         self.assertIn("pkgrel=5", self.package_path.read_text(encoding="utf-8"))
+
+    def test_non_version_latest_tag_falls_back_to_release_list(self) -> None:
+        self.latest_tag = "dependencies"
+        self.release_list = ["dependencies", "v1.3.0", "v1.2.0"]
+        with patch("builtins.print"):
+            changes, changed = self.plan()
+        self.assertEqual(changed, ["example"])
+        self.assertEqual(self.lookup_calls[-1],
+                         ("https://api.github.com/repos/owner/project/releases?per_page=30", "offline-token"))
+        self.assertIn("EXAMPLE_VERSION=1.3.0\n", changes[self.source_path])
 
     def test_codeberg_release_lookup_refreshes_calamares_pin(self) -> None:
         entry = self.manifest["packages"][0]
@@ -354,7 +367,7 @@ class RefreshPackageSourcesTests(unittest.TestCase):
         self.assertEqual(self.source_path.read_bytes(), original)
         self.checksum = "b" * 64
         self.latest_tag = "release-candidate"
-        with self.assertRaisesRegex(ValueError, "unsupported release version"), patch("builtins.print"):
+        with self.assertRaisesRegex(ValueError, "unsupported release tag"), patch("builtins.print"):
             self.plan()
         self.assertEqual(self.source_path.read_bytes(), original)
 
@@ -402,6 +415,14 @@ class RefreshPackageSourcesTests(unittest.TestCase):
         self.assertLess(
             updater.version_tuple("2.0.0-rc.1"),
             updater.version_tuple("2.0.0"),
+        )
+        self.assertLess(
+            updater.version_tuple("0.17.48-alpha"),
+            updater.version_tuple("0.18.12-alpha"),
+        )
+        self.assertLess(
+            updater.version_tuple("2.0.0-alpha"),
+            updater.version_tuple("2.0.0-alpha.7"),
         )
 
 

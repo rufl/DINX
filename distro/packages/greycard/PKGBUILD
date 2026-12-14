@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${GREYCARD_SOURCE_URL:?missing GREYCARD_SOURCE_URL}"
 : "${GREYCARD_SOURCE_SHA256:?missing GREYCARD_SOURCE_SHA256}"
 pkgver="${GREYCARD_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Greycard professional RAW photo editor'
 arch=('x86_64')
 url='https://github.com/jessolmstead/greycard'

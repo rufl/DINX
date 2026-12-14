@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${PI_SOURCE_URL:?missing PI_SOURCE_URL}"
 : "${PI_SOURCE_SHA256:?missing PI_SOURCE_SHA256}"
 pkgver="${PI_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Minimal, extensible terminal AI coding agent (pi.dev)"
 arch=('x86_64')
 url='https://pi.dev'

@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${MYDIA_SOURCE_URL:?missing MYDIA_SOURCE_URL}"
 : "${MYDIA_SOURCE_SHA256:?missing MYDIA_SOURCE_SHA256}"
 pkgver="${MYDIA_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Mydia modern media player (Flutter + libmpv)'
 arch=('x86_64')
 url='https://www.mydia.dev/'

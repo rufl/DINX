@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${UNITYHUB_SOURCE_URL:?missing UNITYHUB_SOURCE_URL}"
 : "${UNITYHUB_SOURCE_SHA256:?missing UNITYHUB_SOURCE_SHA256}"
 pkgver="${UNITYHUB_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Unity Hub standalone application for managing Unity projects and installations"
 arch=('x86_64')
 url='https://unity.com/'

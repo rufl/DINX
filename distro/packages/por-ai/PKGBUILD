@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${POR_AI_SOURCE_URL:?missing POR_AI_SOURCE_URL}"
 : "${POR_AI_SOURCE_SHA256:?missing POR_AI_SOURCE_SHA256}"
 pkgver="${POR_AI_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="Chat privado com modelos do OpenRouter (GTK4/Adwaita)"
 arch=('any')
 url='https://github.com/narayanls/por-ai'

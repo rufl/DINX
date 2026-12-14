@@ -6,7 +6,7 @@ source_env="$startdir/source.env"
 : "${PAINT_SOFTWARE_SOURCE_URL:?missing PAINT_SOFTWARE_SOURCE_URL}"
 : "${PAINT_SOFTWARE_SOURCE_SHA256:?missing PAINT_SOFTWARE_SOURCE_SHA256}"
 pkgver="$PAINT_SOFTWARE_VERSION"
-pkgrel=4
+pkgrel=5
 pkgdesc='Open-source Paint.NET clone for Linux (C++/Qt6) — layers, effects, plugins'
 arch=('x86_64')
 url='https://github.com/Univers4craft/paint.software'

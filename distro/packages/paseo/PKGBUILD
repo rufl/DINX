@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${PASEO_SOURCE_URL:?missing PASEO_SOURCE_URL}"
 : "${PASEO_SOURCE_SHA256:?missing PASEO_SOURCE_SHA256}"
 pkgver="${PASEO_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc="Agentic development environment and orchestration tool for AI coding agents"
 arch=('x86_64')
 url='https://paseo.sh'

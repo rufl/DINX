@@ -1030,6 +1030,13 @@ for wifi_firmware_dir in intel/iwlwifi brcm rtw88; do
   grep -Eq "squashfs-root/usr/lib/firmware/${wifi_firmware_dir}/[^[:space:]]" <<<"$manifest" \
     || fail "rootfs omits Wi-Fi firmware files: $wifi_firmware_dir"
 done
+# TP-Link Archer T2U Nano (USB 2357:011e, Realtek RTL8811AU) binds to the
+# mainline rtw88_8821au module and needs rtw8821a firmware: pin both files
+# so an Artix kernel/firmware update cannot silently drop the adapter.
+grep -Eq 'kernel/drivers/net/wireless/realtek/rtw88/rtw88_8821au\.ko' <<<"$manifest" \
+  || fail 'rootfs omits the rtw88_8821au module (TP-Link Archer T2U Nano 2357:011e)'
+grep -Fq 'usr/lib/firmware/rtw88/rtw8821a_fw.bin' <<<"$manifest" \
+  || fail 'rootfs omits rtw8821a firmware (TP-Link Archer T2U Nano 2357:011e)'
 grep -Fq 'squashfs-root/usr/share/vulkan/icd.d/intel_icd.json' <<<"$manifest" \
   || fail 'rootfs omits the Intel Vulkan ICD (vulkan-intel)'
 

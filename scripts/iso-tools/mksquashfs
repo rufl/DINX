@@ -357,10 +357,12 @@ trim_i18n_locales() {
 # the pt_BR.UTF-8 from /etc/locale.conf (and every first-run wizard
 # choice forwarded through LC_ALL) silently fell back to English.
 # Directory-form locales are generated from the target's own i18n
-# sources, which trim_i18n_locales has just reduced to exactly the
-# /etc/locale.gen set. Most real glibc sources are only a few KiB, so
-# there is no size heuristic: a listed locale without a source fails
-# the build instead of silently falling back to English.
+# sources; this runs before trim_i18n_locales reduces those sources to
+# the /etc/locale.gen set, because locale definitions copy includes
+# from other sources (pt_BR copies pt_PT, which copies i18n). Most real
+# glibc sources are only a few KiB, so there is no size heuristic: a
+# listed locale without a source fails the build instead of silently
+# falling back to English.
 generate_i18n_locales() {
   local root=$1 locale_gen="$1/etc/locale.gen" locale_name charmap source target
   [[ "$root" != / && -r "$locale_gen" && -d "$root/usr/share/i18n/locales" ]] || return 0
@@ -383,11 +385,15 @@ generate_i18n_locales() {
     target="$root/usr/lib/locale/$locale_name"
     mkdir -p -- "$root/usr/lib/locale" || return 1
     rm -rf -- "$target"
-    localedef -i "$source" -f "$charmap" "$target" || {
+    # I18NPATH: `copy "..."` includes (pt_BR copies pt_PT, which copies
+    # i18n) resolve against the target's own i18n sources, never the
+    # builder host's, and generation runs before trim_i18n_locales
+    # deletes the unlisted sources those includes need.
+    I18NPATH="$root/usr/share/i18n/locales${I18NPATH:+:$I18NPATH}" \
+      localedef -i "$source" -f "$charmap" "$target" || {
       printf 'dinx-final-squashfs: failed to generate locale %s\n' "$locale_name" >&2
       return 1
     }
-    chmod -R a+rX "$target" || return 1
     printf 'dinx-final-squashfs: generated locale %s\n' "$locale_name"
   done < "$locale_gen"
 }
@@ -440,8 +446,8 @@ if [[ -n "$source_root" ]]; then
   strip_documentation "$source_root"
   strip_build_metadata "$source_root"
   strip_python_bytecode "$source_root"
-  trim_i18n_locales "$source_root"
   generate_i18n_locales "$source_root"
+  trim_i18n_locales "$source_root"
   trim_icon_variants "$source_root"
   strip_static_libs "$source_root"
   compile_dconf_database "$source_root"

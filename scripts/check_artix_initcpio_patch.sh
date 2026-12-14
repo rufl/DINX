@@ -10,7 +10,7 @@ trap 'rm -rf -- "$tmp_dir"' EXIT
 
 config="$tmp_dir/mkinitcpio-default.conf"
 cat > "$config" <<'EOF'
-MODULES=(loop dm-snapshot)
+MODULES=(loop dm-snapshot sdhci-pci)
 HOOKS=(base udev artix_shutdown artix artix_loop_mnt artix_kms
         modconf block filesystems keyboard keymap)
 BINARIES=(/usr/bin/existing-tool)
@@ -21,7 +21,7 @@ COMPRESSION_OPTIONS=(--ultra -22)
 EOF
 "$patcher" --ensure-boot-support "$config"
 cat > "$tmp_dir/expected.conf" <<'EOF'
-MODULES=(loop dm-snapshot vmwgfx vboxvideo)
+MODULES=(loop dm-snapshot sdhci-pci vmwgfx vboxvideo mmc_block sdhci_acpi)
 HOOKS=(base udev plymouth artix_shutdown artix artix_loop_mnt artix_kms modconf block filesystems keyboard keymap)
 BINARIES=(/usr/bin/existing-tool /usr/bin/plymouthd /usr/bin/plymouth /usr/lib/plymouth/script.so)
 FILES=(/etc/existing.conf /etc/second.conf /etc/plymouth/plymouthd.conf /usr/share/plymouth/plymouthd.defaults /usr/share/plymouth/themes/dinx/dinx.plymouth /usr/share/plymouth/themes/dinx/dinx.script /usr/share/plymouth/themes/dinx/logo.png)
@@ -30,7 +30,7 @@ COMPRESSION_OPTIONS=(--ultra -22)
 EOF
 if ! cmp -s "$tmp_dir/expected.conf" "$config"; then
   diff -u "$tmp_dir/expected.conf" "$config" >&2 || true
-  printf 'initramfs patch did not add graphics modules and the complete Plymouth payload\n' >&2
+  printf 'initramfs patch did not add graphics, eMMC and Plymouth support\n' >&2
   exit 1
 fi
 

@@ -998,7 +998,10 @@ done
 # Wi-Fi firmware must ship in the live rootfs: without it the kernel loads
 # the wireless driver but firmware requests fail and no interface appears
 # (observed on the Intel N4000 mini PC: audio/GPU fine, Wi-Fi absent).
-for wifi_firmware_dir in intel/iwlwifi brcm rtw88 ath10k mediatek; do
+# ath10k (Qualcomm) and mediatek firmware are intentionally not shipped:
+# no target machine (dm1, M2 Air, BC-250) uses them, and the ISO size
+# budget does not allow every firmware family.
+for wifi_firmware_dir in intel/iwlwifi brcm rtw88; do
   grep -Eq "squashfs-root/usr/lib/firmware/${wifi_firmware_dir}/[^[:space:]]" <<<"$manifest" \
     || fail "rootfs omits Wi-Fi firmware files: $wifi_firmware_dir"
 done

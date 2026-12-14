@@ -110,6 +110,11 @@ grep -Fq 'Orchis-Dark' "$app_env_helper" \
   || fail 'app environment helper does not default GTK_THEME to Orchis-Dark'
 grep -Fq 'DINX_APP_LOCALE' "$app_env_helper" \
   || fail 'app environment helper does not export the resolved DINX locale'
+grep -Fq "tr '-' '_'" "$app_env_helper" \
+  || fail 'app environment helper does not convert the BCP47 wizard language to a gettext LANGUAGE'
+if grep -Fq 'export LANGUAGE=$dinx_app_env_language' "$app_env_helper"; then
+  fail 'app environment helper exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
+fi
 for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit waveedit altered-audio-editor oxybrush tauridium shelly-ui; do
   wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
   [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"

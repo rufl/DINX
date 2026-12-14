@@ -57,7 +57,13 @@ apply_locale() {
     keyboard_value=$(jq -er '.keyboard | select(. == "us" or . == "br" or . == "fr" or . == "de" or . == "nl" or . == "dk" or . == "pt" or . == "es" or . == "it" or . == "gb" or . == "ua" or . == "jp" or . == "cn" or . == "tw")' "$appearance" 2>/dev/null) || keyboard_value=br
     language_value=$(jq -er '.language | select(. == "en-US" or . == "pt-BR" or . == "fr" or . == "de" or . == "nl" or . == "da" or . == "pt-PT" or . == "es" or . == "it" or . == "en-GB" or . == "uk" or . == "ja" or . == "zh-CN" or . == "zh-TW")' "$appearance" 2>/dev/null) || language_value=pt-BR
     export LANG=$locale_value
-    export LANGUAGE=$language_value
+    # gettext/KF LANGUAGE uses underscore names (pt_BR), not BCP47 (pt-BR).
+    gettext_language=$(printf '%s' "$language_value" | tr '-' '_')
+    case "$gettext_language" in
+      en|en_*) ;;
+      *) gettext_language="$gettext_language:en" ;;
+    esac
+    export LANGUAGE=$gettext_language
     if locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g' \
       | grep -Fqx "$(printf '%s' "$locale_value" | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g')"; then
         export LC_ALL=$locale_value
@@ -70,7 +76,7 @@ apply_locale() {
     # because a child process can never export into its parent.
     session_env_tmp=$session_env.tmp.$$
     if (umask 077; printf 'export LANG=%s\nexport LANGUAGE=%s\nexport TZ=%s\nexport XKB_DEFAULT_LAYOUT=%s\n' \
-      "$locale_value" "$language_value" "$timezone_value" "$keyboard_value" >"$session_env_tmp"); then
+      "$locale_value" "$gettext_language" "$timezone_value" "$keyboard_value" >"$session_env_tmp"); then
         mv -f -- "$session_env_tmp" "$session_env"
     else
         rm -f -- "$session_env_tmp"

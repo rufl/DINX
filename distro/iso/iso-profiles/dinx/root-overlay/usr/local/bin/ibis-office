@@ -17,7 +17,14 @@ if command -v jq >/dev/null 2>&1 && [ -r "$appearance" ]; then
     fi
   fi
   if [ -n "$language_value" ]; then
-    export LANGUAGE=$language_value
+    # Electron --lang takes BCP47 (pt-BR); gettext LANGUAGE takes pt_BR.
+    ibis_gettext_language=$(printf '%s' "$language_value" | tr '-' '_')
+    case "$ibis_gettext_language" in
+      en|en_*) ;;
+      *) ibis_gettext_language="$ibis_gettext_language:en" ;;
+    esac
+    export LANGUAGE=$ibis_gettext_language
+    unset ibis_gettext_language
     set -- --lang="$language_value" "$@"
   fi
 fi

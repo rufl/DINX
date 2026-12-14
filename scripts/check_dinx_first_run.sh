@@ -9,6 +9,7 @@ desktop="$pkgdir/resources/dinx-first-run.desktop"
 glue="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-desktop-first-run"
 theme_sync="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-sync-session-theme"
 rediwm_session="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
+rediwm_ready="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session-ready"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 fail() {
   printf 'dinx_first_run_contract: %s\n' "$*" >&2
@@ -81,7 +82,12 @@ if ! grep -Fq "GTK_THEME='Orchis-Dark'" "$glue" \
   fail 'first-run glue does not force the Orchis dark toolkit environment before launching the wizard'
 fi
 grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the locale to session children'
-grep -Fq 'dinx-desktop-first-run' "$rediwm_session" || fail 'the RediWM session does not run the first-run glue'
+grep -Fq "tr '-' '_'" "$glue" || fail 'first-run glue does not convert the BCP47 language to a gettext LANGUAGE for session children'
+if grep -Fq 'export LANGUAGE=$language_value' "$glue"; then
+  fail 'first-run glue exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
+fi
+grep -Fq 'dinx-rediwm-session-ready' "$rediwm_session" || fail 'the RediWM session does not launch the session-ready helper'
+grep -Fq 'dinx-desktop-first-run' "$rediwm_ready" || fail 'the session-ready helper does not run the first-run glue'
 grep -Fq '    - dinx-first-run' "$profile" || fail 'the DINX profile does not install dinx-first-run'
 
 printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=true installer_preferences=true marker=true redbean_bar=appearance_json theme_variant=true glue=locale+sync session_hook=true systemd=false\n'

@@ -29,7 +29,12 @@ if [ -r /etc/locale.conf ]; then
   case "$_locale" in
     [A-Za-z][A-Za-z]_[A-Za-z][A-Za-z].UTF-8)
       export LANG=$_locale
-      export LANGUAGE=$(printf '%s' "$_locale" | sed 's/_/-/;s/\.UTF-8$//')
+      _language=$(printf '%s' "$_locale" | sed 's/\.UTF-8$//')
+      case "$_language" in
+        en|en_*) ;;
+        *) _language="$_language:en" ;;
+      esac
+      export LANGUAGE=$_language
       _region=$(printf '%s' "$_locale" | sed 's/\.UTF-8$/.utf8/')
       _greeter_home=/var/lib/rediwm-greeter
       [ -d "$_greeter_home" ] || _greeter_home=${HOME:-}
@@ -51,6 +56,6 @@ if [ -r /etc/locale.conf ]; then
       fi
       ;;
   esac
-  unset _locale _region _greeter_home _region_dir _region_cfg _tmp
+  unset _locale _language _region _greeter_home _region_dir _region_cfg _tmp
 fi
 exec /usr/local/bin/rediwm --greeter

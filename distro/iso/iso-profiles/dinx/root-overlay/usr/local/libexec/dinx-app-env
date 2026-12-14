@@ -12,7 +12,9 @@
 # generates the 14 first-run defaults; a non-default regional variant the
 # wizard offers may have no compiled locale, in which case fall back to
 # the language default, then to LANG alone with LC_ALL unset). LANGUAGE
-# always carries the wizard language code for gettext-style lookups.
+# carries the underscore gettext/KF locale name (pt_BR), never the
+# wizard's BCP47 code (pt-BR): a dashed value matches no catalog and
+# overrides the correct LC_ALL, leaving gettext/KF apps in English.
 #
 # Theme: force the DINX dark toolkit stack (qt6ct DINX palette for Qt,
 # Orchis-Dark family for GTK) regardless of how the app was launched.
@@ -66,7 +68,18 @@ elif [ -n "$dinx_app_env_locale" ]; then
   DINX_APP_LOCALE=$dinx_app_env_locale
 fi
 if [ -n "$dinx_app_env_language" ]; then
-  export LANGUAGE=$dinx_app_env_language
+  dinx_app_env_gettext_language=$(printf '%s' "$dinx_app_env_language" | tr '-' '_')
+elif [ -n "$DINX_APP_LOCALE" ]; then
+  dinx_app_env_gettext_language=$(printf '%s' "$DINX_APP_LOCALE" | sed 's/[.@].*//')
+else
+  dinx_app_env_gettext_language=
+fi
+if [ -n "$dinx_app_env_gettext_language" ]; then
+  case "$dinx_app_env_gettext_language" in
+    en|en_*) ;;
+    *) dinx_app_env_gettext_language="$dinx_app_env_gettext_language:en" ;;
+  esac
+  export LANGUAGE=$dinx_app_env_gettext_language
 fi
 export DINX_APP_LANGUAGE DINX_APP_LOCALE
 
@@ -79,5 +92,6 @@ dinx_app_env_gtk_theme=$(sed -n 's/^gtk-theme-name=//p' "$dinx_app_env_config/gt
 export GTK_THEME=${dinx_app_env_gtk_theme:-Orchis-Dark}
 
 unset dinx_app_env_config dinx_app_env_appearance dinx_app_env_language \
-  dinx_app_env_locale dinx_app_env_default_locale dinx_app_env_gtk_theme
+  dinx_app_env_locale dinx_app_env_default_locale dinx_app_env_gettext_language \
+  dinx_app_env_gtk_theme
 unset -f dinx_app_env_locale_available

@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/rufl/rediwm'
@@ -64,7 +64,7 @@ source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
   'idle-audio-lazy.patch')
 sha256sums=("${REDIWM_SOURCE_SHA256}"
   '0af461e2fab7f5692cc3dbea05e34cd968d9fa5c40425925d64ee0804856736b'
-  '752d281e38dab0fc5b0c229d3c7e499b5e149e6df04513a97e202a91394e740f')
+  '79633c2e6ca30b82687933ba3fe4ebe12e1fa1d200465b6e547118df510d03d4')
 
 build() {
   cc ${CPPFLAGS:-} ${CFLAGS:-} ${LDFLAGS:-} "$srcdir/vmsvga-gl.c" \

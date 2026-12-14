@@ -420,6 +420,9 @@ required_paths=(
   usr/local/bin/tauridium
   usr/local/bin/shelly-ui
   usr/local/share/applications/beemodel.desktop
+  usr/bin/beemodel
+  usr/bin/qemu-x86_64
+  opt/beemodel/beemodel
   usr/local/share/applications/waveedit.desktop
   usr/local/share/applications/oxybrush.desktop
   usr/local/share/applications/com.shellyorg.shelly.desktop

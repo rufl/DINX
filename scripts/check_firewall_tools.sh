@@ -29,7 +29,7 @@ done
   || fail 'DINX boot-services package is not installed for both rootfs and livefs'
 [[ $(grep -Ecx '[[:space:]]*"dinx-boot-services",[[:space:]]*' "$groups") -eq 2 ]] \
   || fail 'DINX boot-services package is missing from profile_init/livefs input inventories'
-for retired_init in firewalld-dinit dinx-firewalld-dinit bluez-dinit pipewire-pulse-dinit tailscale-dinit; do
+for retired_init in firewalld-dinit dinx-firewalld-dinit bluez-dinit pipewire-dinit wireplumber-dinit pipewire-pulse-dinit tailscale-dinit; do
   [[ $(grep -Fxc "      - $retired_init" "$profile") -eq 0 ]] \
     || fail "$retired_init must not be boot-enabled anymore (D-Bus-activated or lazy instead)"
 done
@@ -89,4 +89,4 @@ for retired_path in \
   'etc/xdg/autostart/opensnitch-ui.desktop'; do
   grep -Fq "$retired_path" "$iso_check" || fail "ISO content checker does not reject $retired_path"
 done
-printf 'firewall_tools_contract firewalld=true firewall_config=true service=nftables+dinit boot_enabled=dinx-boot-services(rootfs+livefs) firewalld_boot_enabled=false bluetooth=dbus-activated pulse=lazy zram=true opensnitch=removed explicit_inputs_exclude=portmaster,iptables,libayatana-appindicator,webkit2gtk\n'
+printf 'firewall_tools_contract firewalld=true firewall_config=true service=nftables+dinit boot_enabled=dinx-boot-services(rootfs+livefs) firewalld_boot_enabled=false bluetooth=dbus-activated audio=socket-activated zram=true opensnitch=removed explicit_inputs_exclude=portmaster,iptables,libayatana-appindicator,webkit2gtk\n'

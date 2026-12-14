@@ -181,7 +181,7 @@ live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs
   || fail 'live preparation must not be called from the River launcher'
 ! grep -Fq '/usr/local/libexec/dinx-plymouth-quit' <<<"$live_session_launcher" \
   || fail 'Plymouth handoff must not be called from the River launcher'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$live_session_launcher" \
+grep -Fq 'dinx-session-bus /usr/local/libexec/dinx-rediwm-session' <<<"$live_session_launcher" \
   || fail 'live session launcher does not start the RediWM session'
 root_dm_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/rediwm-dm)
 grep -Eq '^command[[:space:]]*=[[:space:]]*/usr/local/bin/rediwm-dm$' <<<"$root_dm_service" \
@@ -291,8 +291,11 @@ required_paths=(
   usr/local/libexec/dinx-nft-firewall
   usr/local/libexec/dinx-zram-setup
   etc/nftables.d/dinx.nft
-  usr/local/libexec/dinx-pulse-proxy
-  usr/bin/socat
+  usr/local/libexec/dinx-audio-activate
+  usr/local/libexec/dinx-session-bus
+  etc/dinit.d/user/pipewire
+  etc/dinit.d/user/pipewire-pulse
+  etc/dinit.d/user/wireplumber
   usr/local/bin/rediwm
   usr/bin/dinx-first-run
   usr/share/applications/dinx-first-run.desktop
@@ -815,7 +818,7 @@ grep -Fq 'Hidden=true' <<<"$gaming_session" || fail 'DINX gaming session is not 
 grep -Fq 'NoDisplay=true' <<<"$gaming_session" || fail 'DINX gaming session remains selectable'
 rediwm_session_entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
 grep -Fq 'Name=RediWM (DINX)' <<<"$rediwm_session_entry" || fail 'DINX RediWM session name is incorrect'
-grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session command is incorrect'
+grep -Fq 'Exec=/usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session command is incorrect'
 grep -Fq 'TryExec=/usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session TryExec is missing'
 grep -Fq 'DesktopNames=rediwm' <<<"$rediwm_session_entry" || fail 'DINX RediWM session does not advertise its desktop name'
 rediwm_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-rediwm-session)
@@ -846,7 +849,7 @@ while IFS= read -r session_path; do
   case "$session_path" in
     /usr/share/wayland-sessions/dinx-rediwm.desktop)
       session_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${session_path#/}")
-      grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-rediwm-session' <<<"$session_config" \
+      grep -Fq 'Exec=/usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediwm-session' <<<"$session_config" \
         || fail "RediWM session command is incorrect: $session_path"
       ;;
     /usr/share/wayland-sessions/dinx-gaming.desktop) ;;
@@ -1091,7 +1094,7 @@ for boot_link_manifest in "$manifest" "$livefs_manifest"; do
     fail 'bluetoothd must not be boot-enabled; D-Bus activation starts it on demand'
   fi
 done
-for firewall_package in firewalld firewall-config dinx-boot-services socat; do
+for firewall_package in firewalld firewall-config dinx-boot-services; do
   grep -Eq "/var/lib/pacman/local/${firewall_package}-[^/]*/" <<<"$manifest" \
     || fail "Firewall package is missing from installed rootfs: $firewall_package"
 done

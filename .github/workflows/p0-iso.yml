@@ -69,6 +69,8 @@ on:
       - "scripts/check_dinx_qemu_session.sh"
       - "scripts/check_dinx_contracts.sh"
       - "scripts/check_dinx_session.sh"
+      - "scripts/smoke_dinx_session_bus.sh"
+      - "scripts/smoke_dinx_audio_activation.py"
       - "scripts/check-installed-grub.sh"
       - "scripts/test_installed_grub.py"
       - "scripts/test_iso_qualification_host.py"

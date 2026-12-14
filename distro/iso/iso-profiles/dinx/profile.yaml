@@ -13,8 +13,6 @@ live-session:
     - dinx-live-session
   user-services:
     - dbus
-    - pipewire
-    - wireplumber
 
 rootfs:
   packages:
@@ -141,7 +139,6 @@ rootfs:
     - pciutils
     - pavucontrol-qt
     - rsync
-    - socat
     - por-ai
     - ducksdrive
     - tauridium
@@ -162,9 +159,8 @@ rootfs:
       - networkmanager-dinit
       - elogind-dinit
       - dbus-dinit
+      - dbus-dinit-user
       - dinx-boot-services
-      - pipewire-dinit
-      - wireplumber-dinit
       - artix-live-dinit
 livefs:
   packages:
@@ -176,7 +172,6 @@ livefs:
       - userspawn-dinit
       - networkmanager-dinit
       - dbus-dinit
+      - dbus-dinit-user
       - elogind-dinit
       - dinx-boot-services
-      - pipewire-dinit
-      - wireplumber-dinit

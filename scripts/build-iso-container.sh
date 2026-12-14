@@ -531,6 +531,15 @@ trap finish EXIT
               grep -Fq 'etc/dinit.d/boot.d/dinx-firewall -> ../dinx-firewall' <<<"$boot_services_package_manifest"
               grep -Fq 'etc/dinit.d/boot.d/dinx-zram -> ../dinx-zram' <<<"$boot_services_package_manifest"
               ! grep -Fq 'etc/dinit.d/boot.d/firewalld' <<<"$boot_services_package_manifest"
+              # Exercise native socket activation with the actual packaged helper,
+              # including Pulse/native clients and Unix FD passing, before assembly.
+              pacman_sync_install dinit-base pipewire pipewire-pulse wireplumber libpulse
+              audio_helper_stage=$(mktemp -d /tmp/dinx-audio-helper.XXXXXX)
+              bsdtar -xf "$boot_services_package" -C "$audio_helper_stage" \
+                usr/local/libexec/dinx-audio-activate
+              DINX_AUDIO_ACTIVATE="$audio_helper_stage/usr/local/libexec/dinx-audio-activate" \
+                python3 scripts/smoke_dinx_audio_activation.py
+              rm -rf -- "$audio_helper_stage"
               build_package patchy
               build_package ladybird
               build_package altered-editor

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Activated by dinx-audio-activate only after a native client connects.
+type = process
+command = /usr/bin/wireplumber
+depends-on = pipewire
+depends-on = dbus
+restart = true
+log-type = buffer
+log-buffer-size = 16384

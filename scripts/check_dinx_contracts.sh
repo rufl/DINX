@@ -73,6 +73,7 @@ if [[ -n "${DINX_HARDWARE_REPORT:-}" ]]; then
 fi
 
 for smoke in \
+  smoke_dinx_session_bus.sh \
   smoke_dinx_pacman_repo_priority.sh \
   smoke_build_metadata.sh \
   smoke_dinx_qt_palette.sh \

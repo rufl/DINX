@@ -128,7 +128,6 @@
         "qt6-declarative",
         "qt6ct",
         "rsync",
-        "socat",
         "sqlite",
         "swayimg",
         "tmux",
@@ -262,25 +261,23 @@
     "profile_init": [
       "artix-live-dinit",
       "dbus-dinit",
+      "dbus-dinit-user",
       "dinx-boot-services",
       "elogind-dinit",
       "metalog-dinit",
       "networkmanager-dinit",
-      "pipewire-dinit",
-      "userspawn-dinit",
-      "wireplumber-dinit"
+      "userspawn-dinit"
     ],
     "livefs": [
       "artix-grub-live",
       "artix-live-dinit",
       "dbus-dinit",
+      "dbus-dinit-user",
       "dinx-boot-services",
       "dinx-live-autologin",
       "elogind-dinit",
       "networkmanager-dinit",
-      "pipewire-dinit",
-      "userspawn-dinit",
-      "wireplumber-dinit"
+      "userspawn-dinit"
     ]
   }
 }

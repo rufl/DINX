@@ -191,6 +191,33 @@ if [ -x /usr/local/libexec/dinx-sync-session-theme ]; then
   /usr/local/libexec/dinx-sync-session-theme >/dev/null 2>&1 || true
 fi
 
+# Dinit owns the audio sockets and processes. The listeners wait for a native
+# PipeWire/Pulse client; WirePlumber starts with the first PipeWire connection.
+# Keep audio in the userspawn runtime even when live Wayland uses /run/dinx-session.
+pw_runtime=${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}
+export PIPEWIRE_RUNTIME_DIR="$pw_runtime"
+export PULSE_SERVER="${PULSE_SERVER:-unix:$pw_runtime/pulse/native}"
+mkdir -p "$pw_runtime/pulse"
+if command -v dinitctl >/dev/null 2>&1 \
+  && timeout 3 dinitctl --user is-started dbus >/dev/null 2>&1; then
+  if XDG_RUNTIME_DIR="$pw_runtime" dinitctl --user setenv \
+    XDG_RUNTIME_DIR PIPEWIRE_RUNTIME_DIR PULSE_SERVER DBUS_SESSION_BUS_ADDRESS \
+    && dinitctl --user start pipewire \
+    && dinitctl --user start pipewire-pulse; then
+    :
+  else
+    printf '%s\n' 'dinx-rediwm-session: could not start the Dinit audio listeners' >&2
+  fi
+else
+  # Direct/manual sessions without a user service manager still have audio.
+  for audio_command in pipewire wireplumber pipewire-pulse; do
+    if command -v "$audio_command" >/dev/null 2>&1 \
+      && ! pgrep -u "$(id -u)" -x "$audio_command" >/dev/null 2>&1; then
+      XDG_RUNTIME_DIR="$pw_runtime" "$audio_command" >/dev/null 2>&1 &
+    fi
+  done
+fi
+
 # Launch polkit agent and first-run wizard once RediWM's Wayland socket is ready.
 (
   attempt=0
@@ -215,23 +242,6 @@ fi
     fi
     if [ "$is_vm" = true ]; then
       export DINX_FIRST_RUN_REDUCED_MOTION=1
-    fi
-    # Ensure PipeWire + WirePlumber are running for audio apps (e.g. pavucontrol-qt).
-    pw_runtime="${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}"
-    if command -v pipewire >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then
-      XDG_RUNTIME_DIR="$pw_runtime" pipewire >/dev/null 2>&1 &
-      sleep 0.3
-    fi
-    if command -v wireplumber >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x wireplumber >/dev/null 2>&1; then
-      XDG_RUNTIME_DIR="$pw_runtime" wireplumber >/dev/null 2>&1 &
-    fi
-    # Lazy PulseAudio: dinx-pulse-proxy listens on the standard socket and
-    # starts the real pipewire-pulse on its internal socket at first connect.
-    if [ -x /usr/local/libexec/dinx-pulse-proxy ] \
-      && ! pgrep -u "$(id -u)" -f 'dinx-pulse-proxy' >/dev/null 2>&1; then
-      XDG_RUNTIME_DIR="$pw_runtime" /usr/local/libexec/dinx-pulse-proxy >/dev/null 2>&1 &
-    elif command -v pipewire-pulse >/dev/null 2>&1 && ! pgrep -u "$(id -u)" -x pipewire-pulse >/dev/null 2>&1; then
-      XDG_RUNTIME_DIR="$pw_runtime" pipewire-pulse >/dev/null 2>&1 &
     fi
     # No external polkit agent: RediWM registers its built-in agent
     # (polkit.enable defaults to true) and owns the session agent name.

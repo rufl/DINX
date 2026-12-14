@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# The listening socket is ready before the server starts on first demand.
+type = process
+command = /usr/local/libexec/dinx-audio-activate pipewire
+socket-listen = $XDG_RUNTIME_DIR/pipewire-0
+socket-permissions = 0600
+depends-on = dbus
+restart = true
+log-type = buffer
+log-buffer-size = 16384

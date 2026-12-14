@@ -128,10 +128,8 @@ grep -Fqx 'depends-on = artix-live' "$service" \
   || fail 'live autologin must not be gated on pacman keyring setup'
 ! grep -Fqx 'waits-for = firewalld' "$service" \
   || fail 'live autologin must not block the desktop on Firewalld startup'
-grep -Fq "depends=('dinit' 'seatd' 'firewalld-dinit' 'kbd')" "$pkgbuild" \
-  || fail 'live autologin dependencies must include dinit, seatd, Firewalld and console keyboard support'
-grep -Fq "'firewalld-dinit'" "$pkgbuild" \
-  || fail 'live autologin package does not declare its Firewalld service dependency'
+grep -Fq "depends=('dinit' 'seatd' 'dinx-boot-services' 'kbd')" "$pkgbuild" \
+  || fail 'live autologin dependencies must include dinit, seatd, one-shot boot services and console keyboard support'
 ! grep -Fqx 'depends-on = local.target artix-live' "$service" \
   || fail 'live hostname service combines dependencies into one unresolved service name'
 grep -Fq 'before = rediwm-dm' "$service" || fail 'live autologin service does not precede rediwm-dm'
@@ -139,8 +137,8 @@ grep -Fq 'before = login.target' "$service" || fail 'live autologin service does
 
 grep -Fq 'DINX_LIVE_SESSION=1' "$session_launcher" \
   || fail 'live session launcher does not mark the session as live'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-rediwm-session' "$session_launcher" \
-  || fail 'live session launcher does not start the RediWM session under a session bus'
+grep -Fqx 'exec /usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediwm-session' "$session_launcher" \
+  || fail 'live session launcher does not use the shared session bus wrapper'
 grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' "$session_launcher" \
   || fail 'live session launcher does not select the private runtime dir'
 grep -Fqx 'type = process' "$live_overlay/etc/dinit.d/seatd" \

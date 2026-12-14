@@ -58,9 +58,9 @@ gh run view <run-id> --json status,conclusion,headSha,event,url,updatedAt
 
 Após um merge, o run de `main` disparado pelo push é o canônico. Reutilize um run na fila/em execução para o mesmo workflow e commit; não dispare outro. Em caso de falha, inspecione os logs da etapa e os diagnósticos/capturas publicados antes de alterar código; corrija somente uma falha demonstrada por essas evidências.
 
-Checkpoint, último estado consultado ao vivo em 2026-11-20: não há PR aberta. O P0 [run #44830530091](https://github.com/rufl/DINX/actions/runs/44830530091) no commit `8594c261d9b3304306191fa3a7cbf859f9df111f` da `main` terminou com **sucesso**: todos os gates estáticos, os dois boots live River/KWM (VGA padrão e Virtio-VGA), a instalação descartável BIOS/UEFI e a superfície de login agreety no tty7 instalado foram qualificados. A ISO publicada tem 2.139.033.600 bytes, 8.450.047 bytes (8,1 MiB) abaixo do teto de 2.147.483.647 bytes.
+Checkpoint, último estado consultado ao vivo em 2026-12-14: não há PR aberta. O P0 [run #49193284337](https://github.com/rufl/DINX/actions/runs/49193284337), referente ao commit de fontes `59ae2c1573f7cd7a68ff14eada3047b181059ee2` da main, está **em execução**, disparado por push. Este é o build canônico dos serviços sob demanda; não dispare outro. O [run anterior #49183269400](https://github.com/rufl/DINX/actions/runs/49183269400) terminou com sucesso para `4d4cb1d39778e4546082ff0581f904ceffba0576`.
 
-Um build focalizado com `makepkg` do Paru 2.1.0-3 passou contra OpenSSL 4.1.0 com ambos os crates fixados antes desta transferência.
+Passaram localmente o build do pacote de serviços sob demanda, os smokes isolados do barramento compartilhado e de ativação/mídia/recuperação com PipeWire/Pulse reais e os contratos focalizados de sessão/perfil. Próximo passo: inspecionar a conclusão e os diagnósticos de falha do novo run ou baixar e verificar o artefato em caso de sucesso. A meta de 200–210 MB de RAM ociosa do sistema inteiro, áudio/Bluetooth físicos e o comportamento no dm1 e VirtualBox continuam sem verificação.
 
 Uma ISO só está verificada após um P0 bem-sucedido, o download do artefato desse mesmo run, a verificação do checksum/metadados e a revisão das evidências de qualificação. Informe quais gates foram executados; sucesso no QEMU não comprova funcionamento no VirtualBox.
 

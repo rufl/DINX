@@ -56,9 +56,9 @@ gh run view <run-id> --json status,conclusion,headSha,event,url,updatedAt
 
 After a merge, the push-triggered `main` run is canonical. Reuse a queued/in-progress run for the same workflow and commit; do not dispatch a duplicate. On failure, inspect failed-step logs and published diagnostics/screenshots before changing code; target only a failure those artifacts demonstrate.
 
-Checkpoint, last checked live on 2026-11-20: no PR is open. P0 [run #44830530091](https://github.com/rufl/DINX/actions/runs/44830530091) on main commit `8594c261d9b3304306191fa3a7cbf859f9df111f` completed with **success**: every static gate, both default-VGA and Virtio-VGA live River/KWM boots, the disposable BIOS/UEFI installation, and the installed tty7 agreety login surface qualified. The published ISO is 2,139,033,600 bytes, 8,450,047 bytes (8.1 MiB) under the 2,147,483,647-byte ceiling.
+Checkpoint, last checked live on 2026-12-14: no PR is open. P0 [run #49193284337](https://github.com/rufl/DINX/actions/runs/49193284337) for main source commit `59ae2c1573f7cd7a68ff14eada3047b181059ee2` is **in progress**, triggered by push. This is the canonical on-demand-services build; do not dispatch a duplicate. The preceding [run #49183269400](https://github.com/rufl/DINX/actions/runs/49183269400) completed successfully for `4d4cb1d39778e4546082ff0581f904ceffba0576`.
 
-A focused `makepkg` build of Paru 2.1.0-3 passed against OpenSSL 4.1.0 with both pinned crates before this handoff.
+The on-demand-services package build, isolated shared-bus and real PipeWire/Pulse activation/media/recovery smokes, and focused session/profile contracts passed locally. Next: inspect the new run's conclusion and failure diagnostics, or retrieve and verify its artifact on success. A 200–210 MB whole-system idle target, physical audio/Bluetooth, dm1 and VirtualBox behavior remain unverified.
 
 An ISO is verified only after a successful P0 run, retrieval of that run's artifact, checksum/build-metadata verification, and review of the qualification evidence. State which gates ran; QEMU success is not VirtualBox evidence.
 

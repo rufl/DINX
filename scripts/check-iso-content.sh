@@ -207,6 +207,8 @@ grep -Fqx '  - name: "seatd"' <<<"$root_services_config" \
 root_polkit_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/polkit)
 grep -Fqx 'command = /usr/lib/polkit-1/polkitd --no-debug' <<<"$root_polkit_service" \
   || fail 'installed polkit dinit service is missing (polkitd never reaches the system bus; Shelly reports polkit missing)'
+grep -Fqx 'depends-on = dbus' <<<"$root_polkit_service" \
+  || fail 'installed polkit service does not wait for the system bus (polkitd exits 1 before dbus starts)'
 grep -Fqx '  - name: "polkit"' <<<"$root_services_config" \
   || fail 'Calamares does not enable polkit on installed systems'
 keyring_bootstrap_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-keyring-bootstrap)

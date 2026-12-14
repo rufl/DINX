@@ -1,6 +1,18 @@
 #!/bin/sh
 set -eu
 export GTK_APPLICATION_PREFER_DARK_THEME=1
+# Force Patchy's pt_BR catalog when the user chose pt-BR for the session.
+# Patchy otherwise falls back to its saved preferences/language (English
+# when the first run happened under a C locale), even though upstream
+# resolves pt/pt-BR/pt-PT locales to the shipped pt_BR catalog.
+case " ${LANGUAGE-} ${LC_ALL-} ${LC_MESSAGES-} ${LANG-} " in
+  *pt_BR*|*pt-BR*)
+    case " $* " in
+      *" --language "*|*" --language="*) ;;
+      *) set -- "$@" --language pt_BR ;;
+    esac
+    ;;
+esac
 if ! /usr/lib/patchy/patchy-force-darkest; then
     printf '%s\n' 'patchy: could not force the Darkest theme; preserving existing settings' >&2
 fi

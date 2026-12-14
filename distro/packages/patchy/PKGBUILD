@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${PATCHY_LICENSE_URL:?missing PATCHY_LICENSE_URL}"
 : "${PATCHY_LICENSE_SHA256:?missing PATCHY_LICENSE_SHA256}"
 pkgver="$PATCHY_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='PSD-focused image editor with Photoshop-familiar workflows'
 arch=('x86_64')
 url='https://github.com/SethRobinson/Patchy'
@@ -27,7 +27,7 @@ source=(
 sha256sums=(
   "$PATCHY_SOURCE_SHA256"
   "$PATCHY_LICENSE_SHA256"
-  'b29b9950425eea9cc48ad6e9fef13e2add0c08126eaa351bea76624d88f09c7f'
+  'e3adb1d9a7ce6d57602cc34e63b1746669d64149f0b391f687b13f8e0fc09312'
   '532edd0bb0323fbb9730c4d46cc5bd69d3fe48424931976e23c03d09b87310a7'
   '0388fd7d0c685f16ec56258d087fcfdd4bb4ac2e3df344806d0b80ba80bd6f30'
 )

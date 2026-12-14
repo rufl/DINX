@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${KTAILCTL_SOURCE_URL:?missing KTAILCTL_SOURCE_URL}"
 : "${KTAILCTL_SOURCE_SHA256:?missing KTAILCTL_SOURCE_SHA256}"
 pkgver="${KTAILCTL_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc="GUI to monitor and manage Tailscale on your Linux desktop"
 arch=('x86_64')
 url='https://github.com/f-koehler/KTailctl'
@@ -33,7 +33,7 @@ depends=(
   'tailscale'
   'threadweaver'
 )
-makedepends=('breeze-icons' 'cmake' 'extra-cmake-modules' 'go' 'ninja')
+makedepends=('breeze-icons' 'cmake' 'extra-cmake-modules' 'go' 'ninja' 'threadweaver')
 source=("KTailctl-${pkgver}.tar.gz::${KTAILCTL_SOURCE_URL}")
 sha256sums=("${KTAILCTL_SOURCE_SHA256}")
 

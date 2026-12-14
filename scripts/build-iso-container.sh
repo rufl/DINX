@@ -560,7 +560,7 @@ trap finish EXIT
               # Install KDE/Qt6 build dependencies for KTailctl.
               pacman_sync_install \
                 extra-cmake-modules kconfig kcoreaddons ki18n kirigami \
-                kwindowsystem qt6-declarative \
+                kwindowsystem qt6-declarative threadweaver \
                 go breeze-icons kdbusaddons kguiaddons kiconthemes \
                 kirigami-addons knotifications qt6-svg
               build_package ktailctl

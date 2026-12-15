@@ -541,8 +541,9 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
 done
 grep -Eq '/var/lib/pacman/local/dinx-noto-latin-[^/]*/' <<<"$manifest" \
   || fail 'DINX Noto Latin provider package metadata is missing from the installed rootfs'
-grep -Eq '/var/lib/pacman/local/dinx-gtk-themes-[^/]*/' <<<"$manifest" \
-  || fail 'DINX GTK themes package metadata is missing from the installed rootfs'
+if grep -Eq '/var/lib/pacman/local/dinx-gtk-themes-[^/]*/' <<<"$manifest"; then
+  fail 'disabled DINX GTK themes package is present in the installed rootfs'
+fi
 iso_profile_roster="$script_dir/../distro/iso/iso-profiles/dinx/profile.yaml"
 [[ -r "$iso_profile_roster" ]] || fail 'DINX ISO profile roster is not readable'
 for roster_package in rediwm dinx-first-run; do

@@ -57,7 +57,6 @@
       "iso": true,
       "packages": [
         "adw-gtk-theme",
-        "dinx-gtk-themes",
         "papirus-icon-theme",
         "dconf",
         "gsettings-desktop-schemas",

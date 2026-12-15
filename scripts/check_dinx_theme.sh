@@ -219,7 +219,9 @@ PY
 grep -Fqx '    - qt6ct' "$profile" || fail 'profile does not install qt6ct'
 grep -Fqx '    - adw-gtk-theme' "$profile" || fail 'profile does not install adw-gtk-theme'
 grep -Fqx '    - dinx-noto-latin' "$profile" || fail 'profile does not install the custom Noto Latin subset'
-grep -Fqx '    - dinx-gtk-themes' "$profile" || fail 'profile does not install the DINX GTK theme package'
+if grep -Fqx '    - dinx-gtk-themes' "$profile"; then
+  fail 'profile still installs the disabled DINX GTK theme package'
+fi
 if grep -Fqx '    - dinx-pearl-themes' "$profile"; then
   fail 'profile still installs the retired theme package'
 fi
@@ -235,8 +237,9 @@ for gtk_theme_name in Orchis-Light Orchis-Dark Orchis-Square-Light Orchis-Square
   grep -Fq "$gtk_theme_name" "$gtk_themes_pkgbuild" \
     || fail "GTK theme package does not ship the ported theme: $gtk_theme_name"
 done
-grep -Fq '"dinx-gtk-themes",' "$feature_groups" \
-  || fail 'feature groups do not list the DINX GTK theme package'
+if grep -Fq '"dinx-gtk-themes",' "$feature_groups"; then
+  fail 'feature groups still list the disabled DINX GTK theme package'
+fi
 if grep -Eiq 'pearl|matugen' "$gtk_themes_pkgbuild"; then
   fail 'GTK theme package recipe still depends on the retired shell theme stack'
 fi

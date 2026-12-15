@@ -76,11 +76,13 @@ grep -Fq 'c.adw_application_window_set_content(window, toolbar);' "$frontend" \
 sh -n "$glue" || fail 'first-run glue has invalid shell syntax'
 grep -Fq 'DINX_FIRST_RUN_COMMAND' "$glue" || fail 'first-run glue does not allow overriding the wizard command'
 grep -Fq 'dinx-sync-session-theme' "$glue" || fail 'first-run glue does not run the theme synchronizer'
-if ! grep -Fq "GTK_THEME='Orchis-Dark'" "$glue" \
+if ! grep -Fq 'gtk-theme-name=' "$glue" \
   || ! grep -Fq 'GTK_APPLICATION_PREFER_DARK_THEME=1' "$glue" \
   || ! grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK=1' "$glue"; then
-  fail 'first-run glue does not force the Orchis dark toolkit environment before launching the wizard'
+  fail 'first-run glue does not launch the wizard with the session GTK theme from gtk-4.0/settings.ini and the dark toolkit environment'
 fi
+grep -Fq 'gtk-4.0/gtk.css' "$root/distro/packages/dinx-first-run/src/main.zig" \
+  || fail 'first-run wizard does not load the session GTK theme stylesheet (libadwaita ignores GTK_THEME)'
 grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the locale to session children'
 grep -Fq "tr '-' '_'" "$glue" || fail 'first-run glue does not convert the BCP47 language to a gettext LANGUAGE for session children'
 if grep -Fq 'export LANGUAGE=$language_value' "$glue"; then

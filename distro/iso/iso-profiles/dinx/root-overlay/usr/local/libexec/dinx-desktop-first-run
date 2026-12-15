@@ -22,7 +22,11 @@ run_wizard() {
     if ! [ -x "$wizard" ]; then
         return 0
     fi
-    if GTK_THEME='Orchis-Dark' \
+    # Same GTK theme the RediWM session uses: theme-sync runs before the
+    # wizard and writes the selected family/variant to gtk-4.0/settings.ini.
+    wizard_gtk_theme=$(sed -n 's/^gtk-theme-name=//p' "$config_home/gtk-4.0/settings.ini" 2>/dev/null | head -n 1)
+    [ -n "$wizard_gtk_theme" ] || wizard_gtk_theme=Orchis-Dark
+    if GTK_THEME="$wizard_gtk_theme" \
       GTK_APPLICATION_PREFER_DARK_THEME=1 \
       ADW_COLOR_SCHEME_FORCE_DARK=1 \
       "$wizard"; then

@@ -535,6 +535,20 @@
       "bump_pkgrel_path": "distro/packages/rustdesk/PKGBUILD"
     },
     {
+      "name": "tailremote",
+      "provider": "github",
+      "repository": "LewisOrton/tailremote",
+      "source_file": "distro/packages/tailremote/source.env",
+      "version_key": "TAILREMOTE_VERSION",
+      "package_version_key": "TAILREMOTE_VERSION",
+      "source_url_key": "TAILREMOTE_SOURCE_URL",
+      "checksum_key": "TAILREMOTE_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/LewisOrton/tailremote/archive/refs/tags/v{version}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/tailremote/PKGBUILD"
+    },
+    {
       "name": "altered-editor",
       "provider": "github",
       "repository": "geekcastradio/altered-audio-editor",

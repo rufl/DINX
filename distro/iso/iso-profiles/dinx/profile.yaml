@@ -76,7 +76,7 @@ rootfs:
     - firefox-i18n-pt-pt
     - ibis-office
     - beemodel
-    - rustdesk
+    - tailremote
     - arandu
     - qbittorrent
     - oxybrush

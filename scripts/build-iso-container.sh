@@ -457,6 +457,7 @@ trap finish EXIT
               build_package rapidraw
               build_package greycard
               build_package rustdesk
+              build_package tailremote
               build_package oxybrush
               build_package vengi-voxedit
               build_package waveedit

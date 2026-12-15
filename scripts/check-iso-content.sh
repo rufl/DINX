@@ -1072,6 +1072,9 @@ grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk4_settings" || fail 'GTK4 default
 if grep -Fq 'squashfs-root/usr/share/themes/Orchis-Dark/' <<<"$manifest"; then
   fail 'disabled Orchis-Dark GTK theme is present in the ISO payload'
 fi
+if printf '%s\n' "$manifest" | grep -Fq 'p2p-kiwi'; then
+  fail 'disabled p2p-kiwi package is present in the ISO payload'
+fi
 calamares_stylesheet=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/branding/dinx/stylesheet.qss)
 grep -Fq 'font-family: Noto Sans;' <<<"$calamares_stylesheet" || fail 'Calamares font family is missing'
 grep -Fq 'font-size: 10pt;' <<<"$calamares_stylesheet" || fail 'Calamares font size is missing'

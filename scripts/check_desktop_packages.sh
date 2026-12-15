@@ -21,6 +21,10 @@ desktop_approval="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libe
 live_policy="$root/distro/iso/iso-profiles/dinx/live-overlay/etc/polkit-1/rules.d/00-dinx-live-passwordless.rules"
 haruna_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/haruna"
 haruna_scheme="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/color-schemes/DINXDark.colors"
+deskvnc_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/deskvncviewer"
+deskvnc_recipe="$root/distro/packages/deskvncviewer/PKGBUILD"
+deskvnc_source="$root/distro/packages/deskvncviewer/source.env"
+obs_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/obs"
 
 fail() {
   printf 'desktop_packages_contract: FAIL: %s\n' "$1" >&2
@@ -96,6 +100,18 @@ grep -Fqx 'BackgroundNormal=11,13,18' "$haruna_scheme" || fail 'DINX KDE color s
 grep -Fq 'pkgver="$HARUNA_VERSION"' "$haruna_recipe" || fail 'Haruna package version is not wired to source.env'
 grep -Fq '${HARUNA_SOURCE_URL}' "$haruna_recipe" || fail 'Haruna source URL is not wired to source.env'
 grep -Fq '"$HARUNA_SOURCE_SHA256"' "$haruna_recipe" || fail 'Haruna checksum is not wired to source.env'
+source "$deskvnc_source"
+[[ "$DESKVNCVIEWER_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid DeskVNCViewer version: $DESKVNCVIEWER_VERSION"
+[[ "$DESKVNCVIEWER_SOURCE_URL" == "https://github.com/psmux/DeskVNC/releases/download/v${DESKVNCVIEWER_VERSION}/DeskVNCViewer_${DESKVNCVIEWER_VERSION}_amd64.deb" ]] \
+  || fail 'DeskVNCViewer source URL does not match its release pin'
+[[ "$DESKVNCVIEWER_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail 'DeskVNCViewer source checksum is invalid'
+[[ -x "$deskvnc_wrapper" ]] || fail 'DeskVNCViewer launcher is missing or not executable'
+sh -n "$deskvnc_wrapper" || fail 'DeskVNCViewer launcher has invalid shell syntax'
+grep -Fq 'exec /usr/bin/deskvncviewer "$@"' "$deskvnc_wrapper" || fail 'DeskVNCViewer launcher does not preserve launch arguments'
+grep -Fq 'pkgver="$DESKVNCVIEWER_VERSION"' "$deskvnc_recipe" || fail 'DeskVNCViewer package version is not wired to source.env'
+grep -Fq '${DESKVNCVIEWER_SOURCE_URL}' "$deskvnc_recipe" || fail 'DeskVNCViewer source URL is not wired to source.env'
+grep -Fqx '    - deskvncviewer' "$profile" || fail 'ISO profile is missing DeskVNCViewer'
+grep -Fq 'build_package deskvncviewer' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build DeskVNCViewer'
 
 # Wrapped apps force the first-run language (via dinx-app-env) and the
 # DINX dark toolkit stack. Absolute-Exec package desktops need a
@@ -115,7 +131,7 @@ grep -Fq "tr '-' '_'" "$app_env_helper" \
 if grep -Fq 'export LANGUAGE=$dinx_app_env_language' "$app_env_helper"; then
   fail 'app environment helper exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
 fi
-for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit waveedit altered-audio-editor oxybrush tauridium shelly-ui; do
+for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit waveedit altered-audio-editor oxybrush tauridium shelly-ui deskvncviewer obs; do
   wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
   [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"
   sh -n "$wrapped_launcher" || fail "wrapped app launcher has invalid shell syntax: $wrapped_app"
@@ -128,6 +144,10 @@ grep -Fq 'export BEEMODEL_THEME=dark' "$root/distro/iso/iso-profiles/dinx/root-o
   || fail 'BeeModel wrapper does not force the dark theme env'
 grep -Fq -- '-set ui_style 1' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/vengi-voxedit" \
   || fail 'VoxEdit wrapper does not force the dark UI style'
+grep -Fq 'MESA_LOADER_DRIVER_OVERRIDE=llvmpipe' "$obs_wrapper" \
+  || fail 'OBS launcher does not force the llvmpipe Mesa loader on software-GL profiles'
+grep -Fq 'cpu|vmsvga' "$obs_wrapper" \
+  || fail 'OBS launcher does not scope the llvmpipe override to cpu/vmsvga profiles'
 for kde_app in krita kdenlive; do
   grep -Fq -- '--key ColorScheme DINXDark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$kde_app" \
     || fail "KDE wrapper does not seed DINXDark into kdeglobals: $kde_app"

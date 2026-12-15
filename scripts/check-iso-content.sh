@@ -1054,6 +1054,9 @@ fi
 grep -Fq 'org.dinx.Dintor.desktop' <<<"$manifest" || fail 'Dintor desktop entry is not in the ISO payload'
 grep -Fq 'io.github.Qalculate.qalculate-qt.desktop' <<<"$manifest" || fail 'Qalculate desktop entry is not in the ISO payload'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
+grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is not in the ISO payload'
+grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry is not in the ISO payload'
+grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
 gtk3_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-3.0/settings.ini)
 gtk4_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-4.0/settings.ini)
 
@@ -1066,9 +1069,9 @@ grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk3_settings" || fail 'GTK3 default
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_settings" || fail 'GTK4 default theme is not Orchis-Dark'
 grep -Fq 'gtk-font-name=Noto Sans 10' <<<"$gtk4_settings" || fail 'GTK4 Noto Sans font contract is missing'
 grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk4_settings" || fail 'GTK4 default icon theme is not Papirus'
-gtk_index=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/themes/Orchis-Dark/index.theme)
-grep -Fq 'Name=Orchis-Dark' <<<"$gtk_index" || fail 'Orchis GTK theme index is missing'
-grep -Fq 'GtkTheme=Orchis-Dark' <<<"$gtk_index" || fail 'Orchis GTK theme index does not select Orchis-Dark'
+if grep -Fq 'squashfs-root/usr/share/themes/Orchis-Dark/' <<<"$manifest"; then
+  fail 'disabled Orchis-Dark GTK theme is present in the ISO payload'
+fi
 calamares_stylesheet=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/branding/dinx/stylesheet.qss)
 grep -Fq 'font-family: Noto Sans;' <<<"$calamares_stylesheet" || fail 'Calamares font family is missing'
 grep -Fq 'font-size: 10pt;' <<<"$calamares_stylesheet" || fail 'Calamares font size is missing'

@@ -1,0 +1,29 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+. /usr/local/libexec/dinx-app-env
+
+# OBS creates its own EGL/Wayland context on the first render node. On
+# VirtualBox (vmsvga profile) and the cpu profile that node is the vmwgfx
+# SVGA3D device or nothing usable, and OBS dies before opening a window
+# even when the session itself already fell back to software GL: Mesa
+# still binds the svga gallium driver for the GBM device. Force the Mesa
+# loader onto llvmpipe so OBS renders through software GL like the rest
+# of the session; hardware profiles (Intel N4000 included) keep the
+# native accelerated path. dinx.software-gl=1 (live GRUB entry) asks for
+# the same software path on any hardware.
+case "$(/usr/local/libexec/dinx-graphics-profile)" in
+  cpu|vmsvga)
+    export LIBGL_ALWAYS_SOFTWARE=1
+    export GALLIUM_DRIVER=llvmpipe
+    export MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
+    ;;
+esac
+if [ -r /proc/cmdline ] && grep -q 'dinx\.software-gl=1' /proc/cmdline 2>/dev/null; then
+  export LIBGL_ALWAYS_SOFTWARE=1
+  export GALLIUM_DRIVER=llvmpipe
+  export MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
+fi
+exec /usr/bin/obs "$@"

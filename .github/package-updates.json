@@ -563,6 +563,20 @@
       "bump_pkgrel_path": "distro/packages/p2p-kiwi/PKGBUILD"
     },
     {
+      "name": "deskvncviewer",
+      "provider": "github",
+      "repository": "psmux/DeskVNC",
+      "source_file": "distro/packages/deskvncviewer/source.env",
+      "version_key": "DESKVNCVIEWER_VERSION",
+      "package_version_key": "DESKVNCVIEWER_VERSION",
+      "source_url_key": "DESKVNCVIEWER_SOURCE_URL",
+      "checksum_key": "DESKVNCVIEWER_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/psmux/DeskVNC/releases/download/v{version}/DeskVNCViewer_{version}_amd64.deb",
+      "bump_pkgrel_path": "distro/packages/deskvncviewer/PKGBUILD"
+    },
+    {
       "name": "altered-editor",
       "provider": "github",
       "repository": "geekcastradio/altered-audio-editor",

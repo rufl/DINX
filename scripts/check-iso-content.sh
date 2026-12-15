@@ -316,11 +316,6 @@ required_paths=(
   etc/skel/.config/qt6ct/colors/DINX.conf
   etc/skel/.config/swayimg/init.lua
   etc/skel/.bashrc
-  usr/share/themes/Orchis-Dark/gtk-3.0/gtk.css
-  usr/share/themes/Orchis-Dark/gtk-4.0/gtk.css
-  usr/share/themes/Orchis-Dark/gtk-3.0/gtk-dark.css
-  usr/share/themes/Orchis-Dark/gtk-4.0/gtk-dark.css
-  usr/share/themes/Orchis-Dark/index.theme
   usr/bin/qt6ct
   usr/share/themes/adw-gtk3/gtk-3.0/gtk.css
   usr/share/themes/adw-gtk3/gtk-4.0/gtk.css
@@ -483,22 +478,6 @@ required_paths=(
   usr/share/fonts/dinx-noto-latin/NotoSans-BoldItalic.ttf
   usr/share/fonts/dinx-noto-latin/NotoSansMono-Regular.ttf
   usr/share/grub/themes/artix/logo.png
-  usr/share/themes/Orchis-Light/index.theme
-  usr/share/themes/Orchis-Dark/index.theme
-  usr/share/themes/Orchis-Square-Light/index.theme
-  usr/share/themes/Orchis-Square-Dark/index.theme
-  usr/share/themes/Skeuos-Blue-Light/index.theme
-  usr/share/themes/Skeuos-Blue-Dark/index.theme
-  usr/share/themes/Skeuos-Blue-Light-Square/index.theme
-  usr/share/themes/Skeuos-Blue-Dark-Square/index.theme
-  usr/share/themes/Fluent-Light/index.theme
-  usr/share/themes/Fluent-Dark/index.theme
-  usr/share/themes/Fluent-Square-Light/index.theme
-  usr/share/themes/Fluent-Square-Dark/index.theme
-  usr/share/themes/Jasper-Light/index.theme
-  usr/share/themes/Jasper-Dark/index.theme
-  usr/share/themes/Jasper-Square-Light/index.theme
-  usr/share/themes/Jasper-Square-Dark/index.theme
 )
 
 for path in "${required_paths[@]}"; do

@@ -549,6 +549,20 @@
       "bump_pkgrel_path": "distro/packages/tailremote/PKGBUILD"
     },
     {
+      "name": "p2p-kiwi",
+      "provider": "github",
+      "repository": "dont-be-evil-company/p2p.kiwi",
+      "source_file": "distro/packages/p2p-kiwi/source.env",
+      "version_key": "P2P_KIWI_VERSION",
+      "package_version_key": "P2P_KIWI_VERSION",
+      "source_url_key": "P2P_KIWI_SOURCE_URL",
+      "checksum_key": "P2P_KIWI_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/dont-be-evil-company/p2p.kiwi/releases/download/{tag}/p2p-kiwi-bin_x86_64.pkg.tar.zst",
+      "bump_pkgrel_path": "distro/packages/p2p-kiwi/PKGBUILD"
+    },
+    {
       "name": "altered-editor",
       "provider": "github",
       "repository": "geekcastradio/altered-audio-editor",

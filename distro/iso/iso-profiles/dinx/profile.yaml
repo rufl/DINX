@@ -76,6 +76,7 @@ rootfs:
     - ibis-office
     - beemodel
     - tailremote
+    - p2p-kiwi
     - arandu
     - qbittorrent
     - oxybrush

@@ -148,6 +148,20 @@ grep -Fq 'MESA_LOADER_DRIVER_OVERRIDE=llvmpipe' "$obs_wrapper" \
   || fail 'OBS launcher does not force the llvmpipe Mesa loader on software-GL profiles'
 grep -Fq 'cpu|vmsvga' "$obs_wrapper" \
   || fail 'OBS launcher does not scope the llvmpipe override to cpu/vmsvga profiles'
+dinx_lock_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-lock"
+[[ -x "$dinx_lock_helper" ]] || fail 'DINX lock helper is missing or not executable'
+sh -n "$dinx_lock_helper" || fail 'DINX lock helper has invalid shell syntax'
+grep -Fq 'action open-power-menu' "$dinx_lock_helper" \
+  || fail 'DINX lock helper does not open the RediWM power menu'
+grep -Fq 'key-press --key Return' "$dinx_lock_helper" \
+  || fail 'DINX lock helper does not activate the Lock tile'
+if grep -Fq -- '--key super+l' "$dinx_lock_helper"; then
+  fail 'DINX lock helper uses the super+l chord (UnknownKey in RediWM IPC)'
+fi
+grep -Fq 'automation = true' "$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml" \
+  || fail 'skel RediWM config does not enable IPC automation for dinx-lock'
+grep -Fq 'DINX ipc automation' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session" \
+  || fail 'RediWM session does not seed IPC automation for existing configs'
 for kde_app in krita kdenlive; do
   grep -Fq -- '--key ColorScheme DINXDark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$kde_app" \
     || fail "KDE wrapper does not seed DINXDark into kdeglobals: $kde_app"

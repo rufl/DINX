@@ -59,3 +59,8 @@ enabled = true
 [region]
 language = "pt_BR.utf8"
 formats = "pt_BR.utf8"
+
+# DINX: dinx-lock drives the power menu over IPC; synthetic input is
+# refused unless automation is on.
+[ipc]
+automation = true

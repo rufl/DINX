@@ -5,6 +5,12 @@ set -eu
 
 . /usr/local/libexec/dinx-app-env
 
+# OBS creates its config directory with a non-recursive mkdir: on a fresh
+# profile the crash-sentinel creation and the scene-collection rename fail
+# ("cannot create directory: No such file or directory .../obs-studio/...")
+# because ~/.config/obs-studio does not exist yet. Seed it here.
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/obs-studio" 2>/dev/null || true
+
 # OBS creates its own EGL/Wayland context on the first render node. On
 # VirtualBox (vmsvga profile) and the cpu profile that node is the vmwgfx
 # SVGA3D device or nothing usable, and OBS dies before opening a window

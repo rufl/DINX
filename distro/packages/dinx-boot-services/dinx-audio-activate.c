@@ -34,6 +34,18 @@ static int manager_listener(const struct sockaddr_un *primary, int *lock_fd)
     }
     memcpy(manager.sun_path, primary->sun_path, size);
     memcpy(manager.sun_path + size, "-manager", sizeof("-manager"));
+    /* Dinit may hand the service an inherited fd at 4 (its pipe/log fd);
+       PipeWire activation needs the manager listener exactly at fd 4, so
+       park any occupant at >= 10 with CLOEXEC (closed at exec) first. */
+    if (fcntl(4, F_GETFD) != -1) {
+        int spare = fcntl(4, F_DUPFD_CLOEXEC, 10);
+        if (spare == -1)
+            return -1;
+        close(4);
+        (void)spare;
+    } else if (errno != EBADF) {
+        return -1;
+    }
     int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0);
     if (fd == -1)
         return -1;

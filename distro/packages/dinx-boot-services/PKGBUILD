@@ -16,7 +16,7 @@ sha256sums=('c3a394a10eba347b0946de917e3e0e724921e03fa7938ec6f136188b3591945f'
             'eb9f8da5285cbbaac405ff9545b6fc24de63a4a26a00727bcfb1f60f795588bc'
             '68c6feefe90f9268dec32cb67cf8fbdea0cc042f864614389cd70f407fb56ec3'
             '73f74db5430bd3b613596d8dd8b314bbf5c7816d4ca5fbfab07ba7b7fe65f541'
-            '09687d724e757533ae12cbfa93149a01210a62faffdcb27ce846a2339b93767b')
+            'e90350ff831ec6afd34cad11395da670827afd20ecf97840d15ee3a9a6ac28be')
 
 build() {
   cc ${CPPFLAGS} ${CFLAGS:--O2 -pipe} -std=c11 -Wall -Wextra \

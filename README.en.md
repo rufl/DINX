@@ -52,11 +52,11 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 
 - **Artix Linux + dinit** as the base, without replacing the init system with systemd;
 - **RediWM** as the all-in-one Zig Wayland compositor and desktop shell (panel, start menu with the DINX emblem, built-in `rediwm-files` file manager, settings, system monitor, text editor, PDF viewer and media player), started directly over dinit; `greetd` uses `dinx-greeter` (with `pt-BR`, `pt-PT` and `es` translations) for login;
-- **Qhostty** (native Qt6 frontend for the Ghostty core) and **QTerminal** as terminals, alongside **btop**, **htop**, **top**, **nvtop**, **glances** and **fastfetch**;
+- **Ptyxis** as the terminal, alongside **btop**, **htop**, **top**, **nvtop**, **glances** and **fastfetch**;
 - **TuxManager**, **Octopi**, **Shelly** and **Paru** for dinit services, hardware, drivers, kernels and package management;
-- **Calamares** for experimental installation, **GParted** for separate partition editing, **Pori** for persistent disks and mounts through dinit, and **LXQt Archiver** for archive management;
+- **Calamares** for experimental installation, **GParted** for separate partition editing, **Pori** for persistent disks and mounts through dinit, and **7-Zip** for archive management;
 - **Firefox** (with `pt-BR` language pack), **Ladybird** (alternative browser), **Ibis Office** (dark mode), **Tauridium**, **DucksDrive** and **Por-AI** for web, office, cloud sync and AI chat;
-- **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **Greycard**, **Venturi**, **WaveEdit**, **Altered Audio Editor**, **Qtractor**, **Mydia**, **Top Player**, **Rufin**, **Dintor** (default text editor), **Swayimg** and **Patchy** for 2D/3D/voxel/audio/video creation, editing and media;
+- **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **Greycard**, **Venturi**, **WaveEdit**, **Altered Audio Editor**, **Qtractor**, **Mydia**, **Top Player**, **Rufin**, **Dintor** (default text editor), **Video Trimmer** and **Patchy** for 2D/3D/voxel/audio/video creation, editing and media;
 - **Tailscale + KTailctl** (dinit service disabled by default) for on-demand mesh VPN and **RustDesk** for remote desktop;
 - the kernel **ntfs3** module for NTFS read/write support in the live ISO and installed system;
 - **Mesa/RADV and VM graphics:** qualification on default VGA and Virtio-VGA in QEMU, with automatic graphics-profile detection (`LIBGL_ALWAYS_SOFTWARE=1`, `GSK_RENDERER=cairo` and `WEBKIT_DISABLE_DMABUF_RENDERER=1` on VMs without a dedicated GPU); direct VirtualBox boot still needs formal qualification. See the [install guide](docs/install.md);

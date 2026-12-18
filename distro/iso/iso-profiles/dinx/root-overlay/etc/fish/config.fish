@@ -2,7 +2,7 @@
 set -gx SHELL /bin/fish
 
 if not set -q TERMINAL
-    set -gx TERMINAL qterminal
+    set -gx TERMINAL ptyxis
 end
 if not set -q EDITOR
     set -gx EDITOR nano

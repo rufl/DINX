@@ -7,6 +7,11 @@ pkgbuild="$root/distro/packages/swayimg/PKGBUILD"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 builder="$root/scripts/build-iso-container.sh"
 
+if ! grep -Fqx '    - swayimg' "$profile"; then
+  printf 'swayimg_contract disabled=true\n'
+  exit 0
+fi
+
 # shellcheck disable=SC1090
 source "$source_env"
 

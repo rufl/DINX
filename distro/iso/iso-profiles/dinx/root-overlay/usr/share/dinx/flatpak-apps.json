@@ -1,0 +1,10 @@
+{
+  "schema": "dinx-flatpak-apps/v1",
+  "apps": [
+    {
+      "id": "com.pojtinger.felicitas.Sessions",
+      "url": "https://flathub.org/en/apps/com.pojtinger.felicitas.Sessions",
+      "ref": "https://dl.flathub.org/repo/appstream/com.pojtinger.felicitas.Sessions.flatpakref"
+    }
+  ]
+}

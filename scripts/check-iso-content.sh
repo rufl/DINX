@@ -317,7 +317,6 @@ required_paths=(
   etc/skel/.config/gtk-4.0/settings.ini
   etc/skel/.config/qt6ct/qt6ct.conf
   etc/skel/.config/qt6ct/colors/DINX.conf
-  etc/skel/.config/swayimg/init.lua
   etc/skel/.bashrc
   usr/bin/qt6ct
   usr/share/themes/adw-gtk3/gtk-3.0/gtk.css
@@ -373,8 +372,8 @@ required_paths=(
   usr/bin/jq
   usr/bin/rsync
   usr/bin/nm-connection-editor
-  usr/bin/swayimg
-  usr/bin/qalculate-qt
+  usr/bin/io.elementary.calculator
+  usr/bin/video-trimmer
   usr/bin/paru
   usr/bin/checkupdates
   usr/lib/firmware/amdgpu/cyan_skillfish2_pfp.bin.zst
@@ -386,20 +385,23 @@ required_paths=(
   usr/lib/qt6/qml/QtQuick/Controls/Fusion/qmldir
   usr/lib/qt6/qml/QtQuick/Controls/Fusion/libqtquickcontrols2fusionstyleplugin.so
   etc/xdg/kdenliverc
+  usr/share/dinx/flatpak-apps.json
   usr/bin/vulkaninfo
   usr/lib/dri/virtio_gpu_dri.so
   usr/lib/dri/vmwgfx_dri.so
   etc/paru.conf
   usr/share/flatpak/remotes.d/flathub.flatpakrepo
-  usr/bin/qterminal
-  usr/share/applications/qterminal.desktop
+  usr/bin/ptyxis
+  usr/share/applications/org.gnome.Ptyxis.desktop
   usr/bin/librewolf
   usr/lib/librewolf/librewolf
   usr/lib/librewolf/distribution/policies.json
   usr/share/applications/librewolf.desktop
-  usr/share/applications/io.github.Qalculate.qalculate-qt.desktop
+  usr/share/applications/io.elementary.calculator.desktop
+  usr/share/applications/org.gnome.gitlab.YaLTeR.VideoTrimmer.desktop
+  usr/share/metainfo/io.elementary.calculator.metainfo.xml
+  usr/share/metainfo/org.gnome.gitlab.YaLTeR.VideoTrimmer.metainfo.xml
   usr/share/glib-2.0/schemas/gschemas.compiled
-  usr/share/applications/swayimg.desktop
   usr/bin/firewall-cmd
   usr/bin/firewall-offline-cmd
   usr/bin/firewalld
@@ -469,9 +471,7 @@ required_paths=(
   usr/share/applications/7zip.desktop
   usr/share/applications/freedownloadmanager.desktop
   opt/freedownloadmanager/fdm
-  usr/local/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/local/share/applications/gparted.desktop
-  usr/local/share/applications/swayimg.desktop
   usr/local/share/applications/blueman-manager.desktop
   usr/local/libexec/dinx-bluetooth-manager
   usr/local/share/applications/nm-connection-editor.desktop
@@ -567,7 +567,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip freedownloadmanager octopi rediwm dinx-first-run; do
+for package in elementary-calculator video-trimmer 7zip freedownloadmanager octopi rediwm dinx-first-run; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -792,7 +792,7 @@ while IFS= read -r desktop_path; do
   [[ -n "$desktop_path" ]] || continue
   desktop_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${desktop_path#squashfs-root/}")
   if grep -Eq '^Categories=.*TerminalEmulator(;|$)' <<<"$desktop_config" \
-    && ! grep -Eq '^(Exec|TryExec)=qterminal([[:space:]]|$)|^(Exec|TryExec)=/usr/bin/qterminal([[:space:]]|$)' <<<"$desktop_config"; then
+    && ! grep -Eq '^(Exec|TryExec)=ptyxis([[:space:]]|$)|^(Exec|TryExec)=/usr/bin/ptyxis([[:space:]]|$)' <<<"$desktop_config"; then
     fail "terminal-emulator desktop entry does not launch an approved terminal: ${desktop_path#squashfs-root/}"
   fi
 done <<<"$terminal_desktops"
@@ -801,8 +801,8 @@ if grep -Fq '/var/lib/pacman/local/deetty-' <<<"$manifest"; then
 fi
 grep -Fq '/var/lib/pacman/local/squashfs-tools-' <<<"$manifest" \
   || fail 'SquashFS runtime package metadata is missing from the ISO rootfs'
-if grep -Eq '/var/lib/pacman/local/(deetty|qhostty|ghostty)-[^/]*/' <<<"$manifest"; then
-  fail 'an alternate terminal package is present in the installed rootfs; qterminal is the sole terminal'
+if grep -Eq '/var/lib/pacman/local/(deetty|qhostty|qterminal|ghostty)-[^/]*/' <<<"$manifest"; then
+  fail 'a retired terminal package is present in the installed rootfs; Ptyxis is the sole terminal'
 fi
 dinit_tmpfiles=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/tmpfiles.d/dinx-dinit.conf)
 grep -Fqx 'd /var/log/dinit 0755 root root -' <<<"$dinit_tmpfiles" \
@@ -1048,14 +1048,14 @@ grep -Fq 'pam_permit.so' <<<"$root_dm_greeter_pam" \
 grep -Fq 'user = rediwm-greeter' <<<"$root_dm_greeter_pam" \
   || fail 'installed greeter PAM does not pin the greeter user'
 
-grep -Fq '/usr/share/applications/swayimg.desktop' <<<"$manifest" || fail 'Swayimg desktop entry is not in the ISO payload'
 if profile_has_package mydia; then
   grep -Fq 'mydia.desktop' <<<"$manifest" || fail 'Mydia desktop entry is not in the ISO payload'
 fi
 if profile_has_package rufin; then
   grep -Fq 'app.rufin.rufin.desktop' <<<"$manifest" || fail 'Rufin desktop entry is not in the ISO payload'
 fi
-grep -Fq 'io.github.Qalculate.qalculate-qt.desktop' <<<"$manifest" || fail 'Qalculate desktop entry is not in the ISO payload'
+grep -Fq 'io.elementary.calculator.desktop' <<<"$manifest" || fail 'elementary Calculator desktop entry is not in the ISO payload'
+grep -Fq 'org.gnome.gitlab.YaLTeR.VideoTrimmer.desktop' <<<"$manifest" || fail 'Video Trimmer desktop entry is not in the ISO payload'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
 grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is not in the ISO payload'
 grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry is not in the ISO payload'
@@ -1088,10 +1088,6 @@ grep -Fq 'icon_theme=MoreWaita' <<<"$qt6ct_config" || fail 'Qt6ct default icon t
 grep -Fq 'general="Noto Sans,10' <<<"$qt6ct_config" || fail 'Qt6ct Noto Sans font contract is missing'
 qt6ct_palette=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/qt6ct/colors/DINX.conf)
 grep -Fq 'active_colors=#ffd7dde8, #ff11151d' <<<"$qt6ct_palette" || fail 'Qt6ct DINX palette has an incorrect QPalette role order'
-swayimg_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/swayimg/init.lua)
-grep -Fq 'swayimg.gallery.window_color = 0xff0b0d12' <<<"$swayimg_config" || fail 'DINX Swayimg surface is missing'
-grep -Fq 'swayimg.text.font = "Noto Sans"' <<<"$swayimg_config" || fail 'Swayimg font contract is missing'
-grep -Fq 'swayimg.text.size = 10' <<<"$swayimg_config" || fail 'Swayimg text size does not match Noto Sans 10'
 
 gtk3_system_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/gtk-3.0/settings.ini)
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk3_system_settings" || fail 'System GTK3 theme default is not Orchis-Dark'
@@ -1117,7 +1113,7 @@ for firewall_package in firewalld firewall-config dinx-boot-services; do
   grep -Eq "/var/lib/pacman/local/${firewall_package}-[^/]*/" <<<"$manifest" \
     || fail "Firewall package is missing from installed rootfs: $firewall_package"
 done
-for required_package in qterminal librewolf; do
+for required_package in ptyxis librewolf; do
   grep -Eq "/var/lib/pacman/local/${required_package}-[^/]*/" <<<"$manifest" \
     || fail "required package metadata is missing from installed rootfs: $required_package"
 done
@@ -1176,14 +1172,14 @@ first_run_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img"
 grep -Fq '/usr/bin/dinx-first-run' <<<"$first_run_helper" \
   || fail 'installed first-run helper does not launch the GTK4 wizard'
 shell_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/profile.d/dinx.sh)
-grep -Fq 'export TERMINAL="${TERMINAL:-qterminal}"' <<<"$shell_config" || fail 'DINX shell does not default to QTerminal'
+grep -Fq 'export TERMINAL="${TERMINAL:-ptyxis}"' <<<"$shell_config" || fail 'DINX shell does not default to Ptyxis'
 grep -Fq 'EDITOR=' <<<"$shell_config" || fail 'DINX shell editor default is missing'
 grep -Fq 'QT_QPA_PLATFORMTHEME=' <<<"$shell_config" || fail 'Qt6ct session integration is missing'
 grep -Fq 'DINX_COLOR_SCHEME=' <<<"$shell_config" || fail 'DINX color scheme session integration is missing'
 grep -Fq 'export SHELL=/bin/fish' <<<"$shell_config" || fail 'DINX POSIX shell default is not Fish'
 fish_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/fish/config.fish)
 grep -Fq 'set -gx SHELL /bin/fish' <<<"$fish_config" || fail 'DINX Fish shell default is missing'
-grep -Fq 'set -gx TERMINAL qterminal' <<<"$fish_config" || fail 'DINX Fish does not default to QTerminal'
+grep -Fq 'set -gx TERMINAL ptyxis' <<<"$fish_config" || fail 'DINX Fish does not default to Ptyxis'
 useradd_defaults=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/default/useradd)
 grep -Fq 'SHELL=/bin/fish' <<<"$useradd_defaults" || fail 'new-user shell default is not Fish'
 users_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/users.conf)
@@ -1199,7 +1195,6 @@ grep -Fq 'application/pdf=librewolf.desktop;' <<<"$mimeapps_config" || fail 'Lib
 if grep -Fq 'application/epub+zip=' <<<"$mimeapps_config"; then
   fail 'orphan EPUB handler remains after Zathura removal'
 fi
-grep -Fq 'image/png=swayimg.desktop;' <<<"$mimeapps_config" || fail 'Swayimg is not the default PNG handler'
 if profile_has_package mydia; then
   for video_mime in video/mp4 video/mpeg video/webm video/x-matroska; do
     grep -Fq "$video_mime=mydia.desktop;" <<<"$mimeapps_config" \
@@ -1466,17 +1461,20 @@ while IFS='|' read -r path english portuguese command; do
   launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$path")
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'
-usr/local/share/applications/io.github.Qalculate.qalculate-qt.desktop|Calculator|Calculadora|qalculate-qt
+usr/share/applications/io.elementary.calculator.desktop|Calculator|Calculadora|io.elementary.calculator
+usr/share/applications/org.gnome.gitlab.YaLTeR.VideoTrimmer.desktop|Video Trimmer|Cortador de Vídeo|video-trimmer
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
-usr/local/share/applications/swayimg.desktop|Image Viewer|Visualizador de Imagens|swayimg %F
 usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/local/libexec/dinx-bluetooth-manager
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor
 usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt
 usr/share/applications/7zip.desktop|7-Zip|7-Zip|/usr/bin/7z %F
 usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
 EOF
-swayimg_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/swayimg.desktop)
-grep -Fqx 'NoDisplay=true' <<<"$swayimg_desktop" || fail 'Swayimg is unexpectedly exposed in the app menu'
+flatpak_roster=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/flatpak-apps.json)
+grep -Fq '"id": "com.pojtinger.felicitas.Sessions"' <<<"$flatpak_roster" \
+  || fail 'Sessions Flatpak roster entry is missing from the ISO'
+grep -Fq 'https://flathub.org/en/apps/com.pojtinger.felicitas.Sessions' <<<"$flatpak_roster" \
+  || fail 'Sessions Flatpak URL is missing from the ISO roster'
 archive_mime_cache=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/mimeinfo.cache)
 for mime in application/zip application/x-7z-compressed application/vnd.rar application/x-rar application/x-tar application/gzip application/x-gzip application/x-bzip2 application/x-xz application/zstd; do
   grep -Fqx "$mime=7zip.desktop;" <<<"$archive_mime_cache" || fail "7-Zip MIME cache is missing $mime"

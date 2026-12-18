@@ -35,13 +35,13 @@
                     .spawn = .{ .argv = .{ "pcmanfm-qt" } },
                 } } },
             },
-            // Super+` toggles QTerminal (the sole shipped terminal emulator).
+            // Super+` opens the sole shipped terminal emulator.
             // xdg-toplevels here; kwm floats them and honours fullscreen requests).
             .{
                 .keysym = "grave",
                 .modifiers = .{ .mod4 = true },
                 .event = .{ .click = .{ .pressed = .{
-                    .spawn = .{ .argv = .{ "qterminal", "--dropdown" } },
+                    .spawn = .{ .argv = .{ "ptyxis", "--new-window" } },
                 } } },
             },
             // Alt+Tab  — cycle focus forward (window switcher)

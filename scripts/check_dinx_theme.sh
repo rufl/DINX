@@ -45,7 +45,6 @@ gtk_themes_pkgbuild="$repo_root/distro/packages/dinx-gtk-themes/PKGBUILD"
 patchy_launcher="$repo_root/distro/packages/patchy/patchy"
 patchy_force_darkest="$repo_root/distro/packages/patchy/patchy-force-darkest"
 godot_settings="$overlay/etc/skel/.config/godot/editor_settings-4.tres"
-swayimg="$overlay/etc/skel/.config/swayimg/init.lua"
 haruna_wrapper="$overlay/usr/local/bin/haruna"
 fail() {
   printf 'check_dinx_theme: %s\n' "$*" >&2
@@ -55,7 +54,7 @@ fail() {
 for path in "$profile" "$feature_groups" "$palette" "$profile_shell" \
   "$grub" "$grub_defaults" "$grub_logo" "$boot_mark_source" "$calamares" "$calamares_notes" "$calamares_branding" "$calamares_wordmark" \
   "$calamares_ray" "$brand_wordmark" "$brand_ray_source" "$fastfetch_logo" "$cli_issue" \
-  "$qt" "$qt_palette" "$swayimg" "$dinitui_source" "$dinxpanel_source" \
+  "$qt" "$qt_palette" "$dinitui_source" "$dinxpanel_source" \
   "$gtk3_settings" "$gtk4_settings" "$system_gtk3" "$system_gtk4" "$dconf_dark" \
   "$session_wrapper" "$gtk_themes_pkgbuild" "$qt_palette_seed" "$theme_sync" \
   "$patchy_launcher" "$patchy_force_darkest" "$haruna_wrapper" "$plymouth_script" "$godot_settings"; do
@@ -383,9 +382,6 @@ fi
 grep -Fq 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$patchy_launcher" || fail 'Patchy does not prefer the dark GTK variant'
 grep -Fq 'customThemeId=bundled:darkest.patchytheme' "$patchy_force_darkest" || fail 'Patchy internal theme is not forced to Darkest'
 grep -Fq 'colorScheme=dark' "$patchy_force_darkest" || fail 'Patchy is not forced to the dark color scheme'
-grep -Fq 'swayimg.gallery.window_color = 0xff0b0d12' "$swayimg" || fail 'Swayimg surface color is missing'
-grep -Fq 'swayimg.text.font = "Noto Sans"' "$swayimg" || fail 'Swayimg font contract is missing'
-grep -Fq 'swayimg.text.size = 10' "$swayimg" || fail 'Swayimg text size does not match Noto Sans 10'
 
 # --- boot and installer branding ---------------------------------------------
 grep -Fq 'item_font = "unicode 20"' "$grub" || fail 'GRUB menu font is not the readable Unicode font'
@@ -521,4 +517,4 @@ grep -Fq "background: ${dark_token[mSurface]}" "$dinxpanel_source" || fail 'DINX
 grep -Fq "color: ${dark_token[mOnSurface]}" "$dinxpanel_source" || fail 'DINXPanel output text does not use DINX foreground'
 grep -Fq "background-color: ${dark_token[mPrimary]}" "$dinxpanel_source" || fail 'DINXPanel action does not use DINX primary'
 grep -Fq "color: ${dark_token[mOnPrimary]}" "$dinxpanel_source" || fail 'DINXPanel action text does not use DINX on-primary'
-printf 'dinx_theme_contract session=rediwm appearance_selectable=true orchis_dark_default=true palette=true gtk_package=true qt=true qt_palette=true qt_session_seed=true dconf_scheme=true theme_sync_input=appearance.json theme_families=Skeuos+Orchis+Fluent+Jasper patchy_darkest=true swayimg=true haruna_dark=true no_pearl=true grub=true calamares=true branding=true wordmark_d_geometry=true ascii_logo=true boot_mark=true\n'
+printf 'dinx_theme_contract session=rediwm appearance_selectable=true orchis_dark_default=true palette=true gtk_package=true qt=true qt_palette=true qt_session_seed=true dconf_scheme=true theme_sync_input=appearance.json theme_families=Skeuos+Orchis+Fluent+Jasper patchy_darkest=true haruna_dark=true no_pearl=true grub=true calamares=true branding=true wordmark_d_geometry=true ascii_logo=true boot_mark=true\n'

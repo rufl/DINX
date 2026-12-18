@@ -40,7 +40,8 @@ rootfs:
     - fish
     - flatpak
     - fuse2
-    - qalculate-qt
+    - elementary-calculator
+    - video-trimmer
     - gparted
     - godot
     - pixelorama
@@ -62,7 +63,7 @@ rootfs:
     - vulkan-tools
     - nano
     - tinyxxd
-    - qterminal
+    - ptyxis
     - qt6-wayland
     - qt6-translations
     - qt6ct
@@ -144,7 +145,6 @@ rootfs:
     - ducksdrive
     - tauridium
     - pi
-    - swayimg
     - top-player
     - upower
     - usbutils

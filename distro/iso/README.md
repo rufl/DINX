@@ -112,7 +112,7 @@ GitHub's 2 GiB per-asset limit are published as ordered split parts.
 
 ## Graphical profile
 
-`iso-profiles/dinx/profile.yaml` installs RediWM (built from source), PCManFM-Qt, the first-run wizard and the built-in RediWM greeter served by `rediwm-dm`. RediWM is the compositor, window manager and built-in shell (panel, menu and desktop surface); no external shell, dock or display daemon is installed. PCManFM-Qt owns desktop icons and directory browsing. Deetty remains the sole terminal emulator when its package is enabled. The only selectable session is `RediWM (DINX)`.
+`iso-profiles/dinx/profile.yaml` installs RediWM (built from source), PCManFM-Qt, the first-run wizard and the built-in RediWM greeter served by `rediwm-dm`. RediWM is the compositor, window manager and built-in shell (panel, menu and desktop surface); no external shell, dock or display daemon is installed. PCManFM-Qt owns desktop icons and directory browsing. Ptyxis is the sole terminal emulator. The only selectable session is `RediWM (DINX)`.
 The livefs adds the live-only `dinx-live-autologin` dinit package. Its preparation service sets the `dinxlive` hostname, grants the disposable `dinx` account access to the live `seatd` service, waits for its socket and provisions the private `/run/dinx-session` runtime directory. The live `rediwm-dm` configuration then autologins `dinx` directly into the RediWM session, so no external display manager enters the live boot. The package also supplies no-op root-remount units for the already-writable live overlay. These overrides stay in `livefs`; Calamares installs `rootfs.img`, which retains Artix's generic root-remount units. `dinx-rediwm-session` applies the graphics policy and picks the libseat backend at runtime: `seatd` when `/run/seatd.sock` exists and the session user belongs to the `seat` group, `logind` (elogind) otherwise.
 
 The installed login path uses the `rediwm-greeter` account and the built-in RediWM greeter on VT7 through `rediwm-dm`. `dinx-rediwm-session` detects the graphics profile, applies the renderer policy, selects the seat backend and starts RediWM without systemd or UWSM; its session-ready helper starts the PolicyKit agent and the first-run wizard.
@@ -204,15 +204,15 @@ GTK 3/4 system and skeleton defaults use Adwaita with `gtk-application-prefer-da
 
 
 The runtime payload is Wayland/XWayland only: legacy Xorg/XLibre servers, drivers and Plasma session entries are omitted. Xvfb remains builder-only for package qualification.
-Pori manages disks and mounts; PCManFM-Qt is the default directory handler and owns desktop icons via `pcmanfm-qt --desktop --profile=dinx`. File Roller handles archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
+Pori manages disks and mounts; PCManFM-Qt is the default directory handler and owns desktop icons via `pcmanfm-qt --desktop --profile=dinx`. 7-Zip handles archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
 Display configuration lives in RediWM's own settings and TOML configuration; no external display daemon or profile saver is shipped. RediWM is the only selectable session component.
 
 For web browsing, the profile installs the checksum-pinned official Floorp x86_64 release and makes it the default HTML/XHTML/HTTP/HTTPS handler. Managed policies at `/usr/lib/floorp/distribution/policies.json` disable sponsored surfaces, telemetry, recommendations, selected AI features and Floorp's built-in updater. Floorp source pins are maintained through DINX's reviewed package-update workflow; Mozilla account sign-in remains optional.
-The profile also ships btop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, ONLYOFFICE, Swayimg, Haruna, Gapless (G4Music), Galculator, `wl-clipboard`, pwvucontrol, BlueZ/Blueman/UPower, `nm-connection-editor`, `fwupdmgr` and the Flatpak runtime. SANE and `scanimage` are not included in NEXT.
+The profile also ships btop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, Video Trimmer, Haruna, Gapless (G4Music), elementary Calculator, `wl-clipboard`, pwvucontrol, BlueZ/Blueman/UPower, `nm-connection-editor`, the Flatpak runtime and a Sessions Flatpak roster entry. SANE and `scanimage` are not included in NEXT.
 
 ### Application launcher labels
 
-Launcher names follow the desktop locale. Swayimg remains hidden from the app menu and opens associated image files. The original Artix Calamares desktop ID is replaced with an inert tombstone; only the functional DINX installer shortcut is exposed.
+Launcher names follow the desktop locale. The original Artix Calamares desktop ID is replaced with an inert tombstone; only the functional DINX installer shortcut is exposed.
 
 | App | English | Português (Brasil) |
 | --- | --- | --- |
@@ -224,7 +224,7 @@ Launcher names follow the desktop locale. Swayimg remains hidden from the app me
 | PCManFM | Files & Desktop | Files & Desktop |
 | Display setup | Display Settings | Ajustes de Tela |
 | Octopi | Add/Remove Software | Adicionar/remover programas |
-| Galculator | Calculator | Calculadora |
+| elementary Calculator | Calculator | Calculadora |
 | GParted | Partition Editor | Particionador |
 | PaintFE | Image Editor | Editor de Imagens |
 | Firefox | Web Browser | Navegador Web |
@@ -233,7 +233,7 @@ Launcher names follow the desktop locale. Swayimg remains hidden from the app me
 | Godot | Game Engine | Motor de Jogos |
 | Pixelorama | Pixel Art & Animation | Arte de Pixel e Animação |
 | Patchy | Image Editor | Editor de Imagens |
-| Swayimg | Image Viewer | Visualizador de Imagens |
+| Video Trimmer | Video Trimmer | Cortador de Vídeo |
 | EuroOffice | Office & PDF Editors | Suíte de Escritório e PDF |
 | Audionaut | Audionaut | Audionaut |
 | Gapless | Music Player | Tocador de Música |
@@ -241,7 +241,7 @@ Launcher names follow the desktop locale. Swayimg remains hidden from the app me
 | Blueman | Bluetooth | Bluetooth |
 | Network connections | Network Connections | Ajustes de Rede |
 | pwvucontrol | Audio Control | Ajustes de Áudio |
-| File Roller | Archive Manager | Descompactador |
+| 7-Zip | Archive Manager | Descompactador |
 | DINX installer | Install DINX | Instalar DINX |
 | Firewall configuration | Firewall | Firewall |
 
@@ -265,7 +265,7 @@ Idle timeout and locking are provided by RediWM itself. Standard brightness keys
 
 The Artix builder still consumes one `profile.yaml`; the feature-group manifest is a contract, not a package-composition mechanism. The generic ISO profile contains the foundation and desktop groups while gaming and BC-250-specific packages remain outside the base image. DinitUI's Normal/Lite/Gaming service policies continue to provide runtime service separation.
 
-The P0 content gate requires the root and live-session SquashFS images to contain the expected compositor, the built-in RediWM greeter, the RediWM session, Deetty as the sole terminal emulator when enabled, Nano recovery editor, Pori dinit storage manager, PCManFM file manager/desktop, kernel `ntfs3` support, fwupd firmware tooling, Flatpak runtime, Mission Center and expected dinit payloads. It rejects SANE scanner package metadata and `scanimage` from both images, as well as optional gaming binaries and metadata. The active package/session contracts verify these requirements before the build. The workflow's PPM capture is visual evidence to inspect, not arbitrary hardware qualification.
+The P0 content gate requires the root and live-session SquashFS images to contain the expected compositor, the built-in RediWM greeter, the RediWM session, Ptyxis as the sole terminal emulator, Nano recovery editor, Pori dinit storage manager, PCManFM file manager/desktop, kernel `ntfs3` support, fwupd firmware tooling, Flatpak runtime, the Sessions Flatpak roster entry and expected dinit payloads. It rejects SANE scanner package metadata and `scanimage` from both images, as well as optional gaming binaries and metadata. The active package/session contracts verify these requirements before the build. The workflow's PPM capture is visual evidence to inspect, not arbitrary hardware qualification.
 
 The installed runtime-library check covers dynamically linked applications. The pinned upstream ZLS release is statically linked; the install smoke checks its version and selected configuration inside the target chroot instead.
 

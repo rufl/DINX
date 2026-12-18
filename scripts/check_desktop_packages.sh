@@ -39,13 +39,13 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd qalculate-qt gparted flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd elementary-calculator video-trimmer gparted flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-if grep -Eq '^[[:space:]]+- (deetty|qhostty|ghostty-vt-runtime)([[:space:]]|$)' "$profile"; then
-  fail 'profile enables a terminal other than qterminal'
+if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime)([[:space:]]|$)' "$profile"; then
+  fail 'profile enables a retired terminal emulator'
 fi
-for package in octopi pacman-contrib libdecor rediwm qterminal 7zip freedownloadmanager; do
+for package in octopi pacman-contrib libdecor rediwm ptyxis 7zip freedownloadmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -54,6 +54,16 @@ for package in wizp wizp-lite wizp-lean; do
   if grep -Fqx "    - $package" "$profile" \
     || jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null; then
     fail "$package remains selected by the ISO desktop feature group"
+  fi
+done
+flatpak_roster="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/dinx/flatpak-apps.json"
+[[ -r "$flatpak_roster" ]] || fail 'Flatpak app roster is missing'
+jq -e '.schema == "dinx-flatpak-apps/v1" and any(.apps[]; .id == "com.pojtinger.felicitas.Sessions" and .url == "https://flathub.org/en/apps/com.pojtinger.felicitas.Sessions")' "$flatpak_roster" >/dev/null \
+  || fail 'Sessions Flatpak roster entry is missing'
+for package in qalculate-qt galculator; do
+  if grep -Fqx "    - $package" "$profile" \
+    || grep -Fq "\"$package\"" "$feature_groups"; then
+    fail "$package remains selected by the ISO desktop roster"
   fi
 done
 for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-style plasma-integration plasma-workspace xdg-desktop-portal-kde zathura zathura-pdf-mupdf libmupdf; do

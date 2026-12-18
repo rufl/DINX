@@ -115,7 +115,7 @@ Alpha 12 tem 1.836.830.720 bytes (310.652.928 bytes abaixo do limite).
 
 ## Perfil gráfico
 
-`iso-profiles/dinx/profile.yaml` instala o RediWM (compilado da fonte), PCManFM-Qt, o assistente de primeira execução e o greeter embutido do RediWM servido pelo `rediwm-dm`. O RediWM é o compositor, gerenciador de janelas e shell embutido (painel, menu e superfície de desktop); nenhum shell externo, dock ou daemon de display é instalado. O PCManFM-Qt gerencia os ícones da área de trabalho e os diretórios. O Deetty continua o único terminal quando seu pacote está habilitado. A sessão selecionável é `RediWM (DINX)`.
+`iso-profiles/dinx/profile.yaml` instala o RediWM (compilado da fonte), PCManFM-Qt, o assistente de primeira execução e o greeter embutido do RediWM servido pelo `rediwm-dm`. O RediWM é o compositor, gerenciador de janelas e shell embutido (painel, menu e superfície de desktop); nenhum shell externo, dock ou daemon de display é instalado. O PCManFM-Qt gerencia os ícones da área de trabalho e os diretórios. O Ptyxis é o único emulador de terminal. A sessão selecionável é `RediWM (DINX)`.
 
 O livefs adiciona o pacote dinit `dinx-live-autologin`, exclusivo da sessão live. Sua preparação define o hostname `dinxlive`, concede à conta descartável `dinx` acesso ao `seatd` live, espera o socket e provisiona `/run/dinx-session`. A configuração live do `rediwm-dm` então faz autologin de `dinx` diretamente na sessão RediWM, sem display manager externo no boot live, e fornece unidades no-op de remontagem da raiz. Essas substituições ficam no `livefs`; o Calamares instala `rootfs.img`, que mantém as unidades genéricas de remontagem do Artix.
 
@@ -213,15 +213,15 @@ Os defaults globais e do esqueleto GTK 3/4 usam Adwaita com `gtk-application-pre
 
 
 O payload runtime é somente Wayland/XWayland: servidores, drivers legados de Xorg/XLibre e entradas de sessão do Plasma são omitidos. Xvfb permanece exclusivo do builder para qualificação de pacotes.
-Pori gerencia discos e montagens; PCManFM-Qt é o gerenciador padrão de diretórios e ícones da área de trabalho via `pcmanfm-qt --desktop --profile=dinx`. File Roller abre arquivos compactados e GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
+Pori gerencia discos e montagens; PCManFM-Qt é o gerenciador padrão de diretórios e ícones da área de trabalho via `pcmanfm-qt --desktop --profile=dinx`. O 7-Zip gerencia arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
 A configuração de display vive nas próprias configurações e no TOML do RediWM; nenhum daemon externo de display ou salvador de perfil é distribuído. O RediWM é o único componente de sessão selecionável.
 
 Para navegação web, o perfil instala o release oficial x86_64 do Floorp, fixado por checksum, como manipulador padrão de HTML/XHTML/HTTP/HTTPS. As políticas gerenciadas em `/usr/lib/floorp/distribution/policies.json` desativam superfícies patrocinadas, telemetria, recomendações, alguns recursos de IA e o atualizador interno do Floorp. Os pins do Floorp são mantidos pelo fluxo revisado de atualização de pacotes DINX; entrar em uma conta Mozilla continua opcional.
-O perfil também inclui btop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, ONLYOFFICE, Swayimg, Haruna, Gapless (G4Music), Galculator, `wl-clipboard`, pwvucontrol, BlueZ/Blueman/UPower, `nm-connection-editor`, `fwupdmgr` e o runtime Flatpak. SANE e `scanimage` não fazem parte do NEXT.
+O perfil também inclui btop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Video Trimmer, Haruna, Gapless (G4Music), elementary Calculator, `wl-clipboard`, pwvucontrol, BlueZ/Blueman/UPower, `nm-connection-editor`, o runtime Flatpak e uma entrada de roster Flatpak para Sessions. SANE e `scanimage` não fazem parte do NEXT.
 
 ### Nomes dos launchers
 
-Os nomes seguem o idioma do desktop. O Swayimg permanece oculto no menu de aplicativos e abre arquivos de imagem associados. O desktop ID original do Calamares/Artix é substituído por um tombstone inerte; somente o atalho funcional do instalador DINX é exposto.
+Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é substituído por um tombstone inerte; somente o atalho funcional do instalador DINX é exposto.
 
 | Aplicativo | English | Português (Brasil) |
 | --- | --- | --- |
@@ -233,7 +233,7 @@ Os nomes seguem o idioma do desktop. O Swayimg permanece oculto no menu de aplic
 | PCManFM | Files & Desktop | Arquivos e Desktop |
 | Configuração de display | Display Settings | Ajustes de Tela |
 | Octopi | Add/Remove Software | Adicionar/remover programas |
-| Galculator | Calculator | Calculadora |
+| elementary Calculator | Calculator | Calculadora |
 | GParted | Partition Editor | Particionador |
 | PaintFE | Image Editor | Editor de Imagens |
 | Firefox | Web Browser | Navegador Web |
@@ -242,7 +242,7 @@ Os nomes seguem o idioma do desktop. O Swayimg permanece oculto no menu de aplic
 | Godot | Game Engine | Motor de Jogos |
 | Pixelorama | Pixel Art & Animation | Arte de Pixel e Animação |
 | Patchy | Image Editor | Editor de Imagens |
-| Swayimg | Image Viewer | Visualizador de Imagens |
+| Video Trimmer | Video Trimmer | Cortador de Vídeo |
 | EuroOffice | Office & PDF Editors | Suíte de Escritório e PDF |
 | Audionaut | Audionaut | Audionaut |
 | Gapless | Music Player | Tocador de Música |
@@ -250,7 +250,7 @@ Os nomes seguem o idioma do desktop. O Swayimg permanece oculto no menu de aplic
 | Blueman | Bluetooth | Bluetooth |
 | Conexões de rede | Network Connections | Ajustes de Rede |
 | pwvucontrol | Audio Control | Ajustes de Áudio |
-| File Roller | Archive Manager | Descompactador |
+| 7-Zip | Archive Manager | Descompactador |
 | Instalador DINX | Install DINX | Instalar DINX |
 | Configuração de Firewall | Firewall | Firewall |
 

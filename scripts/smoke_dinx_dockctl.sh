@@ -42,7 +42,7 @@ wait_for_dock() {
 wait_for_dock
 "$helper" list | grep -Fxq com.example.Test.desktop
 "$helper" remove com.example.Test.desktop
-"$helper" list | grep -Fxq qterminal.desktop
+"$helper" list | grep -Fxq org.gnome.Ptyxis.desktop
 "$helper" set-edge none
 [[ ! -e "$DINX_DOCK_TEST_RUNNING" ]]
 "$helper" set-edge left

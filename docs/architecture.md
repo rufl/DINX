@@ -16,7 +16,7 @@
 
 ```text
 DINX applications
-  Qhostty · QTerminal · TuxManager · Pori · Octopi · Shelly · dinx-greeter · dinx-first-run
+  Ptyxis · TuxManager · Pori · Octopi · Shelly · dinx-greeter · dinx-first-run
 
 Shared integration contracts
   Orchis/Skeuos GTK + qt6ct themes · XDG paths · .desktop metadata · $TERMINAL · standard D-Bus adapters

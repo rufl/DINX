@@ -117,7 +117,7 @@ trap finish EXIT
                   "$zig_archive_path" "$zig_sha256" "$zig_version" zig "$zig_root"
               export PATH="$zig_root:$PATH"
               printf "zig_version=%s\n" "$(zig version)"
-              # QTerminal is the sole shipped terminal; no alternate terminal
+              # Ptyxis is the sole shipped terminal; no alternate terminal
               # toolchain is downloaded or built.
               bun_version=1.4.5
               bun_archive="bun-linux-x64-${bun_version}.zip"
@@ -434,6 +434,8 @@ trap finish EXIT
               fi
               scripts/smoke_calamares_startup.sh
               pacman_sync_install qt6ct qt6-wayland layer-shell-qt
+              pacman_sync_install granite7 vala
+              build_package elementary-calculator
               build_package ibis-office
               build_package beemodel
               build_package arandu
@@ -502,7 +504,6 @@ trap finish EXIT
               live_autologin_service=$(bsdtar -xOf "$live_autologin_package" \
                 etc/dinit.d/dinx-live-autologin)
               ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
-              build_package swayimg
               build_package rufin
               build_package mydia
               build_package top-player

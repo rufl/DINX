@@ -368,7 +368,8 @@ trap finish EXIT
               build_package paru
               pacman_sync_install \
                 python-build python-installer python-setuptools python-setuptools-scm python-wheel \
-                python-bottle python-cryptography python-proxy_tools python-typing_extensions
+                python-bottle python-cryptography python-typing_extensions
+              build_package python-proxy_tools
               build_package python-pywebview
               build_package atlas-pm
               build_package calamares

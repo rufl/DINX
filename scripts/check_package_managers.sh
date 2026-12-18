@@ -20,6 +20,8 @@ for path in \
   distro/packages/octopi/source.env \
   distro/packages/atlas-pm/PKGBUILD \
   distro/packages/atlas-pm/source.env \
+  distro/packages/python-proxy_tools/PKGBUILD \
+  distro/packages/python-proxy_tools/source.env \
   distro/packages/python-pywebview/PKGBUILD \
   distro/packages/python-pywebview/source.env; do
   [[ -f "$path" ]] || fail "missing package-management contract file: $path"
@@ -67,6 +69,14 @@ grep -Fq 'pkgver="$ATLAS_PM_VERSION"' distro/packages/atlas-pm/PKGBUILD \
   || fail 'Atlas PKGBUILD version is not wired to source.env'
 grep -Fq '"$ATLAS_PM_SOURCE_SHA256"' distro/packages/atlas-pm/PKGBUILD \
   || fail 'Atlas PKGBUILD checksum is not wired to source.env'
+source distro/packages/python-proxy_tools/source.env
+[[ "$PROXY_TOOLS_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid proxy_tools version: $PROXY_TOOLS_VERSION"
+[[ "$PROXY_TOOLS_SOURCE_URL" == https://files.pythonhosted.org/*/proxy_tools-"${PROXY_TOOLS_VERSION}".tar.gz ]] \
+  || fail 'proxy_tools source URL is not pinned to its release archive'
+grep -Fq 'pkgver="$PROXY_TOOLS_VERSION"' distro/packages/python-proxy_tools/PKGBUILD \
+  || fail 'proxy_tools PKGBUILD version is not wired to source.env'
+grep -Fq '"$PROXY_TOOLS_SOURCE_SHA256"' distro/packages/python-proxy_tools/PKGBUILD \
+  || fail 'proxy_tools PKGBUILD checksum is not wired to source.env'
 source distro/packages/python-pywebview/source.env
 [[ "$PYWEBVIEW_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid pywebview version: $PYWEBVIEW_VERSION"
 [[ "$PYWEBVIEW_SOURCE_URL" == "https://github.com/r0x0r/pywebview/archive/refs/tags/${PYWEBVIEW_VERSION}.tar.gz" ]] \
@@ -77,6 +87,8 @@ grep -Fq '"$PYWEBVIEW_SOURCE_SHA256"' distro/packages/python-pywebview/PKGBUILD 
   || fail 'pywebview PKGBUILD checksum is not wired to source.env'
 grep -Fq 'python-pywebview' distro/packages/atlas-pm/PKGBUILD \
   || fail 'Atlas does not declare its pywebview runtime dependency'
+grep -Fq 'python-proxy_tools' distro/packages/python-pywebview/PKGBUILD \
+  || fail 'pywebview does not declare its proxy_tools runtime dependency'
 
 for package in paru octopi atlas-pm; do
   if grep -Eiq '(^|[^[:alnum:]_])systemd([^[:alnum:]_]|$)' "distro/packages/$package/PKGBUILD"; then
@@ -101,13 +113,16 @@ done
 builder=scripts/build-iso-container.sh
 grep -Fq 'build_package paru' "$builder" || fail 'ISO builder does not build paru'
 grep -Fq 'build_package octopi' "$builder" || fail 'ISO builder does not build octopi'
+grep -Fq 'build_package python-proxy_tools' "$builder" \
+  || fail 'ISO builder does not build proxy_tools for pywebview'
 grep -Fq 'build_package python-pywebview' "$builder" \
   || fail 'ISO builder does not build pywebview for Atlas'
+proxy_tools_build_line=$(grep -nF 'build_package python-proxy_tools' "$builder" | cut -d: -f1)
 pywebview_build_line=$(grep -nF 'build_package python-pywebview' "$builder" | cut -d: -f1)
 atlas_build_line=$(grep -nF 'build_package atlas-pm' "$builder" | cut -d: -f1)
-[[ "$pywebview_build_line" =~ ^[0-9]+$ && "$atlas_build_line" =~ ^[0-9]+$ ]] \
+[[ "$proxy_tools_build_line" =~ ^[0-9]+$ && "$pywebview_build_line" =~ ^[0-9]+$ && "$atlas_build_line" =~ ^[0-9]+$ ]] \
   || fail 'ISO builder package build order is incomplete'
-(( pywebview_build_line < atlas_build_line )) \
-  || fail 'ISO builder must build pywebview before Atlas'
-printf 'package_managers_contract paru=%s octopi=%s atlas=%s pywebview=%s elevation=pkexec artix_policy=true pinned_payload=true systemd_dependencies=false\n' \
-  "$PARU_VERSION" "$OCTOPI_VERSION" "$ATLAS_PM_VERSION" "$PYWEBVIEW_VERSION"
+(( proxy_tools_build_line < pywebview_build_line && pywebview_build_line < atlas_build_line )) \
+  || fail 'ISO builder must build proxy_tools, pywebview, then Atlas'
+printf 'package_managers_contract paru=%s octopi=%s atlas=%s proxy_tools=%s pywebview=%s elevation=pkexec artix_policy=true pinned_payload=true systemd_dependencies=false\n' \
+  "$PARU_VERSION" "$OCTOPI_VERSION" "$ATLAS_PM_VERSION" "$PROXY_TOOLS_VERSION" "$PYWEBVIEW_VERSION"

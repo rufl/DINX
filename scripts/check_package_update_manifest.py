@@ -35,6 +35,7 @@ MANUAL_SOURCE_PINS = {
     "octopi",
     "paint-software",
     "paintfe",
+    "python-proxy_tools",
     "qhostty",
     "unityhub",
     "wizp-lean",

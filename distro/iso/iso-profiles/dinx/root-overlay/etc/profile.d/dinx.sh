@@ -1,5 +1,9 @@
-# DINX shell defaults are deliberately small so recovery TTYs remain usable.
-# Fish is the DINX login shell; keep this POSIX fallback for recovery and non-Fish callers.
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
+export LC_MESSAGES=en_US.UTF-8
 export SHELL=/bin/fish
 export TERMINAL="${TERMINAL:-qhostty}"
 export EDITOR="${EDITOR:-dintor}"

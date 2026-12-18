@@ -17,7 +17,7 @@ const layer_enums = qt6.window_enums;
 const desktop_ids = [_][]const u8{
     "org.dinx.Deetty.desktop",
     "pcmanfm-qt.desktop",
-    "firefox.desktop",
+    "librewolf.desktop",
     "zenkai.desktop",
 };
 const max_window_buttons = 64;
@@ -314,7 +314,7 @@ fn onKwmPoll(_: QTimer) callconv(.c) void {
     const S = struct {
         var last_state: [3]u8 = .{ 255, 255, 255 };
     };
-    const launcher_app_ids = [_][]const u8{ "deetty", "pcmanfm-qt", "firefox" };
+    const launcher_app_ids = [_][]const u8{ "deetty", "pcmanfm-qt", "librewolf" };
     for (launcher_app_ids, 0..) |target_id, l_idx| {
         const l_btn = launcher_buttons[l_idx] orelse continue;
         var running = false;

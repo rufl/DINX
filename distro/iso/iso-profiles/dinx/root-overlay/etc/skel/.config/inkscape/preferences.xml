@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg:inkscape-preferences SYSTEM "inkscape-preferences.dtd">
+<svg:inkscape-preferences xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:svg="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+  <!-- Force dark mode for Inkscape -->
+  <inkscape:preference name="appearance.color-scheme" value="dark" />
+  <inkscape:preference name="appearance.theme" value="system-dark" />
+</svg:inkscape-preferences>

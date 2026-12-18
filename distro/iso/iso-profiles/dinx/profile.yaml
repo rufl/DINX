@@ -11,9 +11,13 @@ live-session:
     - rediwm-dm
     - polkit
     - dinx-live-session
+    - polkit
+    - polkit-gnome
   user-services:
     - dbus
-
+    - pipewire
+    - pipewire-pulse
+    - wireplumber
 rootfs:
   packages:
     - accountsservice
@@ -34,7 +38,6 @@ rootfs:
     - exfatprogs
     - ffmpeg
     - fish
-    - lxqt-archiver
     - flatpak
     - fuse2
     - qalculate-qt
@@ -59,32 +62,26 @@ rootfs:
     - vulkan-tools
     - nano
     - tinyxxd
-    - qterminal
-    - fastfetch
-    - glances
+    - ghostty-vt-runtime
     - qt6-wayland
     - qt6-translations
     - qt6ct
     - qt6-declarative
     - adw-gtk-theme
-    - papirus-icon-theme
-    - firefox
-    - firefox-i18n-en-gb
-    - firefox-i18n-es-es
-    - firefox-i18n-pt-br
-    - firefox-i18n-pt-pt
-    - ibis-office
+    - dinx-gtk-themes
+    - librewolf
+    - faro
     - beemodel
     - tailremote
     - deskvncviewer
     - arandu
     - qbittorrent
     - oxybrush
-    - vengi-voxedit
-    - waveedit
-    - altered-editor
-    - obs-studio
-    - kdenlive
+    - notepad-studio
+    - losslesscut
+    - flameshot
+    - localsend
+    - audacity
     - paint-software
     - inkscape
     - krita
@@ -113,7 +110,8 @@ rootfs:
     - btop
     - htop
     - brightnessctl
-    - dialog
+    - dialog,
+    - morewaita-icon-theme,
     - fzf
     - libnewt
     - openssh

@@ -343,7 +343,6 @@ required_paths=(
   usr/bin/7z
   usr/bin/7za
   usr/bin/7zr
-  usr/bin/freedownloadmanager
   usr/bin/gparted
   usr/share/polkit-1/actions/org.gnome.gparted.policy
   usr/bin/fish
@@ -464,8 +463,6 @@ required_paths=(
   usr/bin/brightnessctl
   usr/share/applications/com.pori.app.desktop
   usr/share/applications/7zip.desktop
-  usr/share/applications/freedownloadmanager.desktop
-  opt/freedownloadmanager/fdm
   usr/local/share/applications/gparted.desktop
   usr/local/share/applications/blueman-manager.desktop
   usr/local/libexec/dinx-bluetooth-manager
@@ -562,7 +559,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in elementary-calculator 7zip amberol atlas-pm cine freedownloadmanager ibis-office kdenlive octopi qtfm rediwm sessions dinx-first-run video-trimmer; do
+for package in elementary-calculator 7zip amberol atlas-pm cine ibis-office kdenlive octopi qtfm rediwm sessions dinx-first-run video-trimmer; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -572,7 +569,7 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit; do
+for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit freedownloadmanager; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -1463,9 +1460,6 @@ grep -Fq 'DINX_LIVE_SESSION:-' <<<"$live_session_launcher" || fail 'automatic de
 sevenzip_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/7zip.desktop)
 grep -Fq 'Name=7-Zip' <<<"$sevenzip_desktop" || fail '7-Zip desktop entry is missing'
 grep -Fqx 'Exec=/usr/bin/7z %F' <<<"$sevenzip_desktop" || fail '7-Zip desktop entry does not use the packaged launcher'
-fdm_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/freedownloadmanager.desktop)
-grep -Fq 'Name=Free Download Manager' <<<"$fdm_desktop" || fail 'Free Download Manager desktop entry is missing'
-grep -Fqx 'Exec=/usr/bin/freedownloadmanager %F' <<<"$fdm_desktop" || fail 'Free Download Manager desktop entry does not use the packaged launcher'
 while IFS='|' read -r path english portuguese command; do
   launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$path")
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"

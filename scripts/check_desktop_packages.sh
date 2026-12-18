@@ -44,7 +44,7 @@ done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime)([[:space:]]|$)' "$profile"; then
   fail 'profile enables a retired terminal emulator'
 fi
-for package in octopi pacman-contrib libdecor rediwm ptyxis 7zip freedownloadmanager; do
+for package in octopi pacman-contrib libdecor rediwm ptyxis 7zip; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"

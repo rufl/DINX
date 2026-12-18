@@ -75,7 +75,6 @@ rootfs:
     - adw-gtk-theme
     - dinx-gtk-themes
     - librewolf
-    - freedownloadmanager
     - beemodel
     - tailremote
     - deskvncviewer

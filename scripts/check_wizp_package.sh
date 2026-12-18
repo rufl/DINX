@@ -50,10 +50,11 @@ if grep -Eq 'prepare_wizp_lean|DINX_ENABLE_WIZP_LEAN|build_package wizp-lean|DIN
   "$root/scripts/build-iso-container.sh"; then
   fail 'main ISO builder retains the disabled CEF/EuroOffice staging path'
 fi
-grep -Fq 'bun_version=1.4.5' "$root/scripts/build-iso-container.sh" \
-  || fail 'ISO builder does not pin the Bun toolchain'
-grep -Fq 'bun_sha256=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb' \
-  "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not verify the Bun archive'
+if grep -Fq 'bun_version=' "$root/scripts/build-iso-container.sh" \
+  || grep -Fq 'bun_archive=' "$root/scripts/build-iso-container.sh" \
+  || grep -Fq 'bun_root=' "$root/scripts/build-iso-container.sh"; then
+  fail 'disabled WIZP retains an unnecessary Bun toolchain download'
+fi
 if grep -Fqx '    - wizp-lean' "$root/distro/iso/iso-profiles/dinx/profile.yaml"; then
   fail 'DINX profile still selects wizp-lean'
 fi
@@ -69,6 +70,6 @@ grep -Fq 'b86edf848d4c18c70d76eba7bcce766d2f5d735ac56effeb11fcf4ee47771689' \
 grep -Fq 'CEF 109 is substantially older' "$lean_pkgdir/README.md" \
   || fail 'lean package README omits the CEF security warning'
 
-printf 'wizp_lean_package_contract pinned_runtime=true bundled_fallback=true eol_warning=true iso_disabled=true\n'
+printf 'wizp_lean_package_contract pinned_runtime=true bundled_fallback=true eol_warning=true iso_disabled=true bun_toolchain=disabled\n'
 
 printf 'wizp_package_contract metadata=true bundled_cef=true file_args=true text_mime_scope=true staged_source_required=true\n'

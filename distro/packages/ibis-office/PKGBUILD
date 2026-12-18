@@ -20,16 +20,16 @@ package() {
 exec /opt/ibis-office/ibisOffice.AppImage --appimage-extract-and-run "$@"
 EOF
   chmod 755 "$pkgdir/usr/bin"
-  # Desktop entry commented out to prevent shortcut creation on start
-  # install -dm755 "$pkgdir/usr/share/applications"
-  # cat > "$pkgdir/usr/share/applications/ibis-office.desktop" <<'EOF'
-  # [Desktop Entry]
-  # Type=Application
-  # Name=Ibis Office
-  # Comment=Office productivity suite
-  # Exec=/usr/bin/ibis-office %U
-  # Icon=libreoffice-writer
-  # Terminal=false
-  # Categories=Office;
-  # EOF
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/ibis-office.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Ibis Office
+Name[pt_BR]=Ibis Office
+Comment=Office productivity suite
+Exec=/usr/local/bin/ibis-office %U
+Icon=applications-office
+Terminal=false
+Categories=Office;
+MimeType=application/msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-excel;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-powerpoint;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/pdf;
+EOF
 }

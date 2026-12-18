@@ -423,9 +423,11 @@ required_paths=(
   etc/skel/.config/fastfetch/config.jsonc
   etc/skel/.config/PaintDali/PaintDali.conf
   usr/local/bin/ibis-office
+  usr/share/applications/ibis-office.desktop
   usr/local/libexec/dinx-app-env
   usr/local/bin/krita
   usr/local/bin/kdenlive
+  usr/local/share/applications/org.kde.kdenlive.desktop
   usr/local/bin/inkscape
   usr/local/bin/beemodel
   usr/local/bin/Arandu
@@ -560,7 +562,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in elementary-calculator 7zip amberol atlas-pm cine freedownloadmanager kdenlive octopi qtfm rediwm sessions dinx-first-run video-trimmer; do
+for package in elementary-calculator 7zip amberol atlas-pm cine freedownloadmanager ibis-office kdenlive octopi qtfm rediwm sessions dinx-first-run video-trimmer; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -1469,6 +1471,8 @@ while IFS='|' read -r path english portuguese command; do
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'
 usr/share/applications/io.elementary.calculator.desktop|Calculator|Calculadora|io.elementary.calculator
+usr/share/applications/ibis-office.desktop|Ibis Office|Ibis Office|/usr/local/bin/ibis-office %U
+usr/local/share/applications/org.kde.kdenlive.desktop|Kdenlive|Kdenlive|/usr/local/bin/kdenlive %F
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
 usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/local/libexec/dinx-bluetooth-manager
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kdenlive
+Name[pt_BR]=Kdenlive
+Comment=Video editor
+Exec=/usr/local/bin/kdenlive %F
+TryExec=/usr/local/bin/kdenlive
+Icon=kdenlive
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;
+MimeType=video/mpeg;video/mp4;video/quicktime;video/x-matroska;video/webm;audio/mpeg;audio/ogg;

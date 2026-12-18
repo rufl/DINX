@@ -18,22 +18,22 @@ for path in "$profile" "$groups" "$mimeapps" "$policy" "$iso_check" "$workflow";
   [[ -r "$path" ]] || fail "missing file: ${path#$root/}"
 done
 
-grep -Fqx '    - firefox' "$profile" || fail 'profile is missing Firefox'
-jq -e '.groups.desktop.packages | index("firefox") != null' "$groups" >/dev/null \
-  || fail 'desktop group is missing Firefox'
+grep -Fqx '    - librewolf' "$profile" || fail 'profile is missing LibreWolf'
+jq -e '.groups.desktop.packages | index("librewolf") != null' "$groups" >/dev/null \
+  || fail 'desktop group is missing LibreWolf'
 if grep -Eiq '(^|[[:space:]])floorp([[:space:]]|$)|floorp\.desktop' "$profile" "$groups" "$mimeapps"; then
   fail 'Floorp remains selected or registered'
 fi
 for mime in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do
-  grep -Fqx "$mime=firefox.desktop;" "$mimeapps" || fail "Firefox is not the default $mime handler"
+  grep -Fqx "$mime=librewolf.desktop;" "$mimeapps" || fail "LibreWolf is not the default $mime handler"
 done
 for required in \
-  '  usr/bin/firefox' \
-  '  usr/share/applications/firefox.desktop' \
-  '  usr/lib/firefox/distribution/policies.json'; do
+  '  usr/bin/librewolf' \
+  '  usr/share/applications/librewolf.desktop' \
+  '  usr/lib/librewolf/distribution/policies.json'; do
   grep -Fqx "$required" "$iso_check" || fail "ISO contract is missing: $required"
 done
-grep -Fq 'scripts/check_firefox.sh' "$workflow" || fail 'workflow does not run the Firefox contract'
+grep -Fq 'scripts/check_firefox.sh' "$workflow" || fail 'workflow does not run the LibreWolf contract'
 python3 - "$policy" <<'PY'
 import json
 import sys

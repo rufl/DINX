@@ -88,7 +88,7 @@ for live_path in \
   etc/polkit-1/rules.d/00-dinx-live-passwordless.rules \
   "etc/skel/Desktop/Install DINX.desktop" \
   usr/share/applications/dinx-installer.desktop \
-  usr/lib/firefox/browser/defaults/preferences/dinx-live.js \
+  usr/lib/librewolf/browser/defaults/preferences/dinx-live.js \
   etc/issue; do
   grep -Fq "squashfs-root/$live_path" <<<"$livefs_manifest" \
     || fail "missing livefs path: $live_path"
@@ -374,10 +374,12 @@ required_paths=(
   usr/lib/dri/vmwgfx_dri.so
   etc/paru.conf
   usr/share/flatpak/remotes.d/flathub.flatpakrepo
-  usr/bin/firefox
-  usr/lib/firefox/firefox
-  usr/lib/firefox/distribution/policies.json
-  usr/share/applications/firefox.desktop
+  usr/bin/qterminal
+  usr/share/applications/qterminal.desktop
+  usr/bin/librewolf
+  usr/lib/librewolf/librewolf
+  usr/lib/librewolf/distribution/policies.json
+  usr/share/applications/librewolf.desktop
   usr/share/applications/org.dinx.Dintor.desktop
   usr/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/share/glib-2.0/schemas/gschemas.compiled
@@ -776,34 +778,17 @@ while IFS= read -r desktop_path; do
   [[ -n "$desktop_path" ]] || continue
   desktop_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${desktop_path#squashfs-root/}")
   if grep -Eq '^Categories=.*TerminalEmulator(;|$)' <<<"$desktop_config" \
-    && ! grep -Eq '^(Exec|TryExec)=(deetty|qhostty|qterminal|/usr/bin/deetty|/usr/bin/qhostty|/usr/bin/qterminal)([[:space:]]|$)' <<<"$desktop_config"; then
+    && ! grep -Eq '^(Exec|TryExec)=qterminal([[:space:]]|$)|^(Exec|TryExec)=/usr/bin/qterminal([[:space:]]|$)' <<<"$desktop_config"; then
     fail "terminal-emulator desktop entry does not launch an approved terminal: ${desktop_path#squashfs-root/}"
   fi
 done <<<"$terminal_desktops"
 if grep -Fq '/var/lib/pacman/local/deetty-' <<<"$manifest"; then
-  for deetty_path in \
-    usr/bin/deetty \
-    usr/bin/dintor \
-    usr/share/applications/org.dinx.Deetty.desktop \
-    usr/share/applications/org.dinx.Dintor.desktop \
-    usr/share/icons/hicolor/scalable/apps/org.dinx.Deetty.svg \
-    usr/share/icons/hicolor/scalable/apps/org.dinx.Dintor.svg \
-    usr/share/licenses/deetty/LICENSE; do
-    grep -Fq "/$deetty_path" <<<"$manifest" \
-      || fail "Deetty/Dintor runtime payload is missing: $deetty_path"
-  done
-  deetty_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/org.dinx.Deetty.desktop)
-  grep -Fqx 'Name=Deetty' <<<"$deetty_desktop" || fail 'Deetty desktop entry has the wrong product name'
-  grep -Fqx 'TryExec=deetty' <<<"$deetty_desktop" || fail 'Deetty desktop entry does not launch Deetty'
-  grep -Fqx 'Exec=deetty --open-uri %u' <<<"$deetty_desktop" || fail 'Deetty URI handler does not launch Deetty'
-  dintor_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/org.dinx.Dintor.desktop)
-  grep -Fqx 'Name=Editor' <<<"$dintor_desktop" || fail 'Dintor desktop entry has the wrong launcher name'
-  grep -Fqx 'Exec=dintor %F' <<<"$dintor_desktop" || fail 'Dintor desktop entry does not launch Dintor'
+  fail 'Deetty is disabled; its package metadata must not be present in the installed rootfs'
 fi
 grep -Fq '/var/lib/pacman/local/squashfs-tools-' <<<"$manifest" \
   || fail 'SquashFS runtime package metadata is missing from the ISO rootfs'
-if grep -Eq '/var/lib/pacman/local/ghostty-[0-9][^/]*/' <<<"$manifest"; then
-  fail 'full Ghostty terminal package metadata is present in the installed rootfs'
+if grep -Eq '/var/lib/pacman/local/(deetty|qhostty|ghostty)-[^/]*/' <<<"$manifest"; then
+  fail 'an alternate terminal package is present in the installed rootfs; qterminal is the sole terminal'
 fi
 dinit_tmpfiles=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/tmpfiles.d/dinx-dinit.conf)
 grep -Fqx 'd /var/log/dinit 0755 root root -' <<<"$dinit_tmpfiles" \
@@ -1117,7 +1102,7 @@ for firewall_package in firewalld firewall-config dinx-boot-services; do
   grep -Eq "/var/lib/pacman/local/${firewall_package}-[^/]*/" <<<"$manifest" \
     || fail "Firewall package is missing from installed rootfs: $firewall_package"
 done
-for required_package in firefox; do
+for required_package in qterminal librewolf; do
   grep -Eq "/var/lib/pacman/local/${required_package}-[^/]*/" <<<"$manifest" \
     || fail "required package metadata is missing from installed rootfs: $required_package"
 done
@@ -1176,14 +1161,14 @@ first_run_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img"
 grep -Fq '/usr/bin/dinx-first-run' <<<"$first_run_helper" \
   || fail 'installed first-run helper does not launch the GTK4 wizard'
 shell_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/profile.d/dinx.sh)
-grep -Fq 'export TERMINAL="${TERMINAL:-qhostty}"' <<<"$shell_config" || fail 'DINX shell does not default to Qhostty'
+grep -Fq 'export TERMINAL="${TERMINAL:-qterminal}"' <<<"$shell_config" || fail 'DINX shell does not default to QTerminal'
 grep -Fq 'EDITOR=' <<<"$shell_config" || fail 'DINX shell editor default is missing'
 grep -Fq 'QT_QPA_PLATFORMTHEME=' <<<"$shell_config" || fail 'Qt6ct session integration is missing'
 grep -Fq 'DINX_COLOR_SCHEME=' <<<"$shell_config" || fail 'DINX color scheme session integration is missing'
 grep -Fq 'export SHELL=/bin/fish' <<<"$shell_config" || fail 'DINX POSIX shell default is not Fish'
 fish_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/fish/config.fish)
 grep -Fq 'set -gx SHELL /bin/fish' <<<"$fish_config" || fail 'DINX Fish shell default is missing'
-grep -Fq 'set -gx TERMINAL qhostty' <<<"$fish_config" || fail 'DINX Fish does not default to Qhostty'
+grep -Fq 'set -gx TERMINAL qterminal' <<<"$fish_config" || fail 'DINX Fish does not default to QTerminal'
 useradd_defaults=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/default/useradd)
 grep -Fq 'SHELL=/bin/fish' <<<"$useradd_defaults" || fail 'new-user shell default is not Fish'
 users_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/users.conf)
@@ -1191,11 +1176,11 @@ grep -Fq 'shell: /bin/fish' <<<"$users_config" || fail 'Calamares user shell is 
 grep -Fq '    - render' <<<"$users_config" || fail 'Calamares users are missing DRM render-node access'
 mimeapps_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/mimeapps.list)
 grep -Fq 'inode/directory=rediwm-files.desktop;' <<<"$mimeapps_config" || fail 'RediWM Files is not the default directory handler'
-grep -Fq 'text/html=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default HTML handler'
-grep -Fq 'application/xhtml+xml=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default XHTML handler'
-grep -Fq 'x-scheme-handler/http=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default HTTP handler'
-grep -Fq 'x-scheme-handler/https=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default HTTPS handler'
-grep -Fq 'application/pdf=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default PDF handler'
+grep -Fq 'text/html=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default HTML handler'
+grep -Fq 'application/xhtml+xml=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default XHTML handler'
+grep -Fq 'x-scheme-handler/http=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default HTTP handler'
+grep -Fq 'x-scheme-handler/https=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default HTTPS handler'
+grep -Fq 'application/pdf=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default PDF handler'
 if grep -Fq 'application/epub+zip=' <<<"$mimeapps_config"; then
   fail 'orphan EPUB handler remains after Zathura removal'
 fi
@@ -1224,7 +1209,7 @@ done
 # Artix desktop packages may ship inert compatibility unit files; reject the init/runtime itself.
 # Empty compatibility directories are inert; reject files and symlinks under these paths.
 
-# Reject the upstream terminal/editor install paths; Deetty/Dintor own the DINX payload.
+# Reject disabled alternate terminal/editor payloads; QTerminal owns the terminal role.
 for forbidden_path in \
   etc/systemd \
   usr/lib/systemd \

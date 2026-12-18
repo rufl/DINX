@@ -43,10 +43,13 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme; do
+for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf papirus-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in octopi pacman-contrib libdecor rediwm; do
+if grep -Eq '^[[:space:]]+- (deetty|qhostty|ghostty-vt-runtime)([[:space:]]|$)' "$profile"; then
+  fail 'profile enables a terminal other than qterminal'
+fi
+for package in octopi pacman-contrib libdecor rediwm qterminal; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -193,7 +196,7 @@ done
 grep -Fqx 'makedepends=(extra-cmake-modules)' "$haruna_recipe" || fail 'Haruna extra-cmake-modules build dependency is missing'
 grep -Fqx 'extra-cmake-modules' "$root/scripts/iso-builder/packages.txt" || fail "Artix builder omits Haruna's build dependency"
 for mime in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do
-  grep -Fqx "$mime=firefox.desktop;" "$mimeapps" || fail "Firefox is not the default handler for $mime"
+  grep -Fqx "$mime=librewolf.desktop;" "$mimeapps" || fail "LibreWolf is not the default handler for $mime"
 done
 if grep -Fqx '    - eurooffice' "$profile"; then
   grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'

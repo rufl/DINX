@@ -117,23 +117,8 @@ trap finish EXIT
                   "$zig_archive_path" "$zig_sha256" "$zig_version" zig "$zig_root"
               export PATH="$zig_root:$PATH"
               printf "zig_version=%s\n" "$(zig version)"
-              # Zig 0.16 is required by qhostty. The pin
-              # lives here rather than in a package's source.env because it is
-              # a builder toolchain, not a package source.
-              zig016_version=0.16.0
-              zig016_archive="zig-x86_64-linux-${zig016_version}.tar.xz"
-              zig016_sha256=70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00
-              zig016_archive_path="$toolchain_cache/$zig016_archive"
-              DINX_CACHE_DIRTY_MARKER="$toolchain_dirty_marker" \
-                scripts/cache-verified-download.sh \
-                  "$zig016_archive_path" \
-                  "https://ziglang.org/download/${zig016_version}/${zig016_archive}" \
-                  "$zig016_sha256"
-              zig016_root="$toolchain_extraction_cache/zig-${zig016_version}-${zig016_sha256}"
-              DINX_CACHE_DIRTY_MARKER="$toolchain_dirty_marker" \
-                scripts/cache-verified-extract.sh \
-                  "$zig016_archive_path" "$zig016_sha256" \
-                  "$zig016_version" zig "$zig016_root"
+              # QTerminal is the sole shipped terminal; no alternate terminal
+              # toolchain is downloaded or built.
               bun_version=1.4.5
               bun_archive="bun-linux-x64-${bun_version}.zip"
               bun_sha256=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
@@ -308,16 +293,13 @@ trap finish EXIT
                 if [[ "$package_name" == dinx-live-autologin ]]; then
                   force_source_build=true
                 fi
-                if [[ "$package_name" == deetty ]]; then
-                  extra_env+=(GLYCIN_DISABLE_SANDBOX=i-know-the-risks)
-                  makepkg_options+=(--cleanbuild)
-                fi
                 if [[ "$package_name" == cyan-skillfish-governor-smu ]]; then
                   extra_env+=(CARGO_BUILD_JOBS=1)
                 fi
-                if [[ "$package_name" == qhostty ]]; then
-                  extra_env+=("ZIG=$zig016_root/zig")
-                elif [[ "$package_name" == pori || "$package_name" == dintor ]]; then
+                if [[ "$package_name" == rediwm ]]; then
+                  makepkg_options+=(--cleanbuild)
+                fi
+                if [[ "$package_name" == pori || "$package_name" == dintor ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
                 elif [[ "$package_name" == wizp-lean ]]; then
                   extra_env+=("WIZP_PACKAGE_DIR=/tmp/dinx-wizp-lean-package")
@@ -505,14 +487,7 @@ trap finish EXIT
               fi
               # The first-run wizard is built from checked-in sources.
               build_package dinx-first-run
-              build_package ghostty-vt-runtime
-              pacman -Rdd --noconfirm ghostty
-              ghostty_vt_package=$(find "$package_repo" -maxdepth 1 -type f -name 'ghostty-vt-runtime-*.pkg.tar.zst' -print -quit)
-              [[ -n "$ghostty_vt_package" ]]
-              pacman_install_local "$ghostty_vt_package"
-              build_package deetty
               build_package dinxpanel
-              scripts/check_ghostty_vt_runtime.sh "$ghostty_vt_package"
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori
               pacman_install_local "$package_repo"/pori-*.pkg.tar.zst
@@ -557,7 +532,6 @@ trap finish EXIT
               build_package ladybird
               build_package altered-editor
               build_package por-ai
-              build_package qhostty
               build_package shelly
               build_package ducksdrive
               build_package tauridium

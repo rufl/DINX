@@ -12,7 +12,7 @@ source_env="$startdir/source.env"
 source=("libqt6zig-${LIBQT6ZIG_COMMIT}.tar.gz::${LIBQT6ZIG_SOURCE_URL}"
         "disable-optional-modules.patch")
 sha256sums=("$LIBQT6ZIG_SOURCE_SHA256"
-            'SKIP')
+            '926a4debe37c8bb0aab0fba884b9286479fc546f6c477819bc53c374795d7660')
 depends=(qt6-base)
 makedepends=()
 

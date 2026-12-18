@@ -35,13 +35,13 @@
                     .spawn = .{ .argv = .{ "pcmanfm-qt" } },
                 } } },
             },
-            // Super+` toggles the Deetty terminal (dropdown/window/zen are plain
+            // Super+` toggles QTerminal (the sole shipped terminal emulator).
             // xdg-toplevels here; kwm floats them and honours fullscreen requests).
             .{
                 .keysym = "grave",
                 .modifiers = .{ .mod4 = true },
                 .event = .{ .click = .{ .pressed = .{
-                    .spawn = .{ .argv = .{ "deetty", "--toggle" } },
+                    .spawn = .{ .argv = .{ "qterminal", "--dropdown" } },
                 } } },
             },
             // Alt+Tab  — cycle focus forward (window switcher)

@@ -62,8 +62,7 @@ rootfs:
     - vulkan-tools
     - nano
     - tinyxxd
-    - deetty
-    - ghostty-vt-runtime
+    - qterminal
     - qt6-wayland
     - qt6-translations
     - qt6ct
@@ -111,8 +110,8 @@ rootfs:
     - btop
     - htop
     - brightnessctl
-    - dialog,
-    - morewaita-icon-theme,
+    - dialog
+    - morewaita-icon-theme
     - fzf
     - libnewt
     - openssh
@@ -128,6 +127,7 @@ rootfs:
     - git
     - firewalld
     - firewall-config
+    - lxqt-archiver
     - inxi
     - jq
     - less
@@ -153,6 +153,7 @@ rootfs:
     - wl-clipboard
     - os-prober
     - tailscale
+    - papirus-icon-theme
   packages-init:
     dinit:
       - userspawn-dinit

@@ -203,16 +203,3 @@ index 8ca7cfd..4981928 100644
          var buf: [256]u8 = undefined;
          const name_z = std.fmt.bufPrintSentinel(&buf, "{s}", .{name}, 0) catch return;
          self.lock();
-diff --git a/src/volume_popup.zig b/src/volume_popup.zig
---- a/src/volume_popup.zig
-+++ b/src/volume_popup.zig
-@@ -92,8 +92,8 @@ pub const Popup = struct {
-         scene.SceneData.attach(&self.node_data, &node.node);
-         node.setFilterMode(.bilinear);
-         self.slide.retargetTo(anim.nowMs(), 1, anim.curveFor(.panel_slide));
--        self.syncAudio();
-         if (self.tree.root.children.len == 0) self.rebuild(null);
-+        self.syncAudio();
-         return self;
-     }
- 

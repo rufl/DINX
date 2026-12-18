@@ -1,5 +1,5 @@
 [Default Applications]
-inode/directory=pcmanfm-qt.desktop;
+inode/directory=rediwm-files.desktop;
 text/html=librewolf.desktop;
 application/xhtml+xml=librewolf.desktop;
 x-scheme-handler/http=librewolf.desktop;

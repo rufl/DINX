@@ -30,7 +30,7 @@ for path in "$pkgbuild" "$frontend" "$optional_packages" "$kernels" "$desktop" "
 done
 
 grep -Fqx 'pkgname=dinxpanel' "$pkgbuild" || fail 'PKGBUILD package name is not dinxpanel'
-grep -Fq 'depends=(gtk4 libadwaita dinitui pacman deetty nano inxi nm-connection-editor blueman pavucontrol-qt qt6ct firewalld firewall-config firewalld-dinit brightnessctl swaylock wdisplays tuxmanager pcmanfm-qt pori gparted lxqt-archiver networkmanager pipewire usbutils upower elogind)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
+grep -Fq 'depends=(gtk4 libadwaita dinitui pacman qterminal nano inxi nm-connection-editor blueman pavucontrol-qt qt6ct firewalld firewall-config firewalld-dinit brightnessctl swaylock wdisplays tuxmanager pcmanfm-qt pori gparted lxqt-archiver networkmanager pipewire usbutils upower elogind)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
 grep -Fq 'zig_target_flags=(-Dcpu=baseline)' "$pkgbuild" \
   || fail 'DINXPanel build target must be generic x86_64 GNU/Linux'
 grep -Fq 'zig build "${zig_target_flags[@]}" -Doptimize=ReleaseSafe' "$pkgbuild" \
@@ -52,7 +52,7 @@ tuxmanager_build_line=$(grep -nF 'build_package tuxmanager' "$builder" | head -n
 panel_build_line=$(grep -nF 'build_package dinxpanel' "$builder" | head -n1 | cut -d: -f1) || fail 'ISO builder does not build dinxpanel'
 (( pori_build_line < panel_build_line && tuxmanager_build_line < panel_build_line )) \
   || fail 'ISO builder installs DINXPanel before its system-tool runtime dependencies'
-for button in 'GPU drivers' 'Install GPU plan' 'Network' 'Bluetooth' 'Dinit services' 'Firewall' 'Display' 'Check upgrades' 'Install CUPS' 'Install kernel' 'Brightness down' 'Brightness up' 'Lock screen' 'System monitor' 'File manager' 'PCManFM desktop preferences' 'Disks & mounts' 'Partition editor' 'Archive manager' 'Session diagnostics' 'Hardware qualification report' 'USB devices' 'Network diagnostics' 'Audio diagnostics' 'Power & battery status' 'Suspend' 'Restart' 'Power off' 'DINX tools' 'Open Deetty' 'Open Dintor' 'Refresh DINX Dock' 'Apply dark session theme' 'Apply light session theme' 'Choose wallpaper' 'Show desktop icons' 'Hide desktop icons'; do
+for button in 'GPU drivers' 'Install GPU plan' 'Network' 'Bluetooth' 'Dinit services' 'Firewall' 'Display' 'Check upgrades' 'Install CUPS' 'Install kernel' 'Brightness down' 'Brightness up' 'Lock screen' 'System monitor' 'File manager' 'PCManFM desktop preferences' 'Disks & mounts' 'Partition editor' 'Archive manager' 'Session diagnostics' 'Hardware qualification report' 'USB devices' 'Network diagnostics' 'Audio diagnostics' 'Power & battery status' 'Suspend' 'Restart' 'Power off' 'DINX tools' 'Open QTerminal' 'Open Dintor' 'Refresh DINX Dock' 'Apply dark session theme' 'Apply light session theme' 'Choose wallpaper' 'Show desktop icons' 'Hide desktop icons'; do
   grep -Fq "$button" "$frontend" || fail "DINXPanel button is missing: $button"
 done
 grep -Fq 'gtk_label_new("Control Panel")' "$frontend" || fail 'DINXPanel cleaned heading is missing'
@@ -116,14 +116,14 @@ grep -Fq '"paru", "-Qu"' "$frontend" || fail 'AUR update discovery is missing'
 grep -Fq '"fwupdmgr", "refresh"' "$frontend" || fail 'fwupd metadata refresh is missing'
 grep -Fq '"fwupdmgr", "get-updates"' "$frontend" || fail 'firmware update discovery is missing'
 for terminal_call in \
-  '"deetty", "-e", "inxi", "-GSC"' \
-  '"deetty", "-e", "dinx-doctor"' \
-  '"deetty", "-e", "lsusb"' \
-  '"deetty", "-e", "nmcli", "device", "status"' \
-  '"deetty", "-e", "wpctl", "status"' \
-  '"deetty", "-e", "upower", "-d"' \
-  '"deetty", "-e", "dinx-alpha7-hardware-report"'; do
-  grep -Fq "$terminal_call" "$frontend" || fail "terminal action does not use Deetty with fixed argv: $terminal_call"
+  '"qterminal", "-e", "inxi", "-GSC"' \
+  '"qterminal", "-e", "dinx-doctor"' \
+  '"qterminal", "-e", "lsusb"' \
+  '"qterminal", "-e", "nmcli", "device", "status"' \
+  '"qterminal", "-e", "wpctl", "status"' \
+  '"qterminal", "-e", "upower", "-d"' \
+  '"qterminal", "-e", "dinx-alpha7-hardware-report"'; do
+  grep -Fq "$terminal_call" "$frontend" || fail "terminal action does not use QTerminal with fixed argv: $terminal_call"
 done
 if grep -Eq '"(foot|ghostty)"' "$frontend"; then
   fail 'DINXPanel launches a removed terminal emulator'

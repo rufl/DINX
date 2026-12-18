@@ -22,7 +22,7 @@ esac
 export XDG_CURRENT_DESKTOP=rediwm
 export XDG_SESSION_DESKTOP=rediwm
 export XDG_SESSION_TYPE=wayland
-export TERMINAL="${TERMINAL:-qhostty}"
+export TERMINAL="${TERMINAL:-qterminal}"
 export EDITOR="${EDITOR:-dintor}"
 export VISUAL="${VISUAL:-$EDITOR}"
 export DINTOR_THEME="${DINTOR_THEME:-prefer-dark}"

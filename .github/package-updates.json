@@ -405,7 +405,7 @@
       "checksum_key": "REDIWM_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
-      "url_template": "https://github.com/rufl/rediwm/releases/download/{tag}/rediwm-arch-x86_64.tar.gz",
+      "url_template": "https://github.com/oxydizer/rediwm/archive/refs/tags/{tag}.tar.gz",
       "bump_pkgrel_path": "distro/packages/rediwm/PKGBUILD"
     },
     {
@@ -595,10 +595,10 @@
       "provider": "github",
       "repository": "ibisjp/ibis-office",
       "source_file": "distro/packages/ibis-office/source.env",
-      "version_key": "IBIS_OFFICE_VERSION",
-      "package_version_key": "IBIS_OFFICE_VERSION",
-      "source_url_key": "IBIS_OFFICE_SOURCE_URL",
-      "checksum_key": "IBIS_OFFICE_SOURCE_SHA256",
+      "version_key": "IBISOFFICE_VERSION",
+      "package_version_key": "IBISOFFICE_VERSION",
+      "source_url_key": "IBISOFFICE_SOURCE_URL",
+      "checksum_key": "IBISOFFICE_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
       "url_template": "https://github.com/ibisjp/ibis-office/releases/download/{tag}/ibisOffice-{version}-Linux.AppImage",

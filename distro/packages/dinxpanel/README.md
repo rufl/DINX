@@ -9,11 +9,11 @@ DINXPanel is the DINX-native, lean GTK4/libadwaita control panel. A left navigat
 - **Appearance** applies the persisted light/dark Morghulis theme, opens Qt6ct and Morghulis, chooses a PCManFM wallpaper and persists desktop-icon visibility. The panel itself forces dark mode but uses Adwaita semantic roles, so all four DINX theme families retain their accents and contrast.
 - **Compositor & windows** edits `~/.config/kwm/config.zon` and opens DinitUI profiles. River remains the compositor, KWM remains the tiling manager and KWIM remains the input manager.
 - **Displays** uses the DINX `dinx-wdisplays` persistence wrapper; **Services & updates** contains DinitUI, upgrades, Shelly, Topgrade and optional CUPS.
-- **System tools** exposes Mission Center, PCManFM, PCManFM desktop preferences, Pori, GParted and File Roller; **DINX tools** exposes Deetty, Dintor, Redbean/KWM editors and the dock refresh action.
+- **System tools** exposes Mission Center, PCManFM, PCManFM desktop preferences, Pori, GParted and File Roller; **DINX tools** exposes QTerminal, Dintor, Redbean/KWM editors and the dock refresh action.
 - **Session** exposes the read-only `dinx-doctor` report and installed-session locking.
 - **Power** reports UPower state and exposes suspend, restart and power-off only in installed sessions; every destructive action uses an Adwaita confirmation dialog before calling `loginctl`.
 - The sidebar search filters settings pages in place and exposes an explicit empty state; **Hardware** also opens the read-only DINX qualification report.
-- Network, audio and USB pages include Deetty-backed diagnostics using fixed `nmcli`, `wpctl` and `lsusb` argv.
+- Network, audio and USB pages include QTerminal-backed diagnostics using fixed `nmcli`, `wpctl` and `lsusb` argv.
 
 ## Appearance integration
 
@@ -27,7 +27,7 @@ on the next login.
 
 ## Shell and tool integration
 
-Deetty is the terminal surface for diagnostics and update previews; Dintor edits
+QTerminal is the terminal surface for diagnostics and update previews; Dintor edits
 Redbean and KWM configuration files. Redbean remains the secondary shell and its
 pin changes can signal `dinx-dock` with the fixed `pkill -HUP dinx-dock` argv.
 

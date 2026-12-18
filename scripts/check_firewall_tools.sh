@@ -27,7 +27,7 @@ for package in firewalld firewall-config; do
 done
 [[ $(grep -Fxc '      - dinx-boot-services' "$profile") -eq 2 ]] \
   || fail 'DINX boot-services package is not installed for both rootfs and livefs'
-[[ $(grep -Ecx '[[:space:]]*"dinx-boot-services",[[:space:]]*' "$groups") -eq 2 ]] \
+[[ $(jq '[.inputs.profile_init[], .inputs.livefs[]] | map(select(. == "dinx-boot-services")) | length' "$groups") -eq 2 ]] \
   || fail 'DINX boot-services package is missing from profile_init/livefs input inventories'
 for retired_init in firewalld-dinit dinx-firewalld-dinit bluez-dinit pipewire-dinit wireplumber-dinit pipewire-pulse-dinit tailscale-dinit; do
   [[ $(grep -Fxc "      - $retired_init" "$profile") -eq 0 ]] \

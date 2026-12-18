@@ -10,7 +10,7 @@ license=('MIT')
 depends=('fuse2' 'gtk3' 'nss' 'alsa-lib')
 options=('!strip' '!debug')
 source=("Faro_1.4.28_amd64.AppImage::https://github.com/jhd3197/Faro/releases/download/v1.4.28/Faro_1.4.28_amd64.AppImage")
-sha256sums=('PLACEHOLDER_SUM')
+sha256sums=('87bd2464d3b70945597bf97ec187afa0079a9cc9c2aeeb53506ba776f6e10f32')
 
 package() {
   install -Dm755 "$srcdir/Faro_1.4.28_amd64.AppImage" "$pkgdir/opt/faro/Faro.AppImage"

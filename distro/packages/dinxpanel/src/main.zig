@@ -176,12 +176,12 @@ const App = struct {
         const network = makePage("Network", "NetworkManager and the DINX firewall remain separate, visible controls.");
         appendAction(network, "Network connections", "Open NetworkManager connection editor", &onNetworkClicked, self);
         appendAction(network, "Firewall", "Manage network access with Firewalld", &onFirewallClicked, self);
-        appendAction(network, "Network diagnostics", "Show NetworkManager device status in Deetty", &onNetworkDiagnosticsClicked, self);
+        appendAction(network, "Network diagnostics", "Show NetworkManager device status in QTerminal", &onNetworkDiagnosticsClicked, self);
         _ = c.gtk_stack_add_titled(@ptrCast(stack), network, "network", "Network");
 
         const audio = makePage("Audio", "PipeWire volume and mute controls through the native DINX-friendly mixer.");
         appendAction(audio, "Audio controls", "Open pavucontrol-qt", &onAudioClicked, self);
-        appendAction(audio, "Audio diagnostics", "Show PipeWire device and stream status in Deetty", &onAudioDiagnosticsClicked, self);
+        appendAction(audio, "Audio diagnostics", "Show PipeWire device and stream status in QTerminal", &onAudioDiagnosticsClicked, self);
         appendAction(audio, "Brightness down", "Lower display brightness by five percent", &onBrightnessDownClicked, self);
         appendAction(audio, "Brightness up", "Raise display brightness by five percent", &onBrightnessUpClicked, self);
         _ = c.gtk_stack_add_titled(@ptrCast(stack), audio, "audio", "Audio");
@@ -217,7 +217,7 @@ const App = struct {
         _ = c.gtk_stack_add_titled(@ptrCast(stack), system, "system", "System tools");
 
         const tools = makePage("DINX tools", "Native terminal, editor and shell integration without hidden command strings.");
-        appendAction(tools, "Open Deetty", "Open the DINX terminal emulator", &onDeettyClicked, self);
+        appendAction(tools, "Open QTerminal", "Open the DINX terminal emulator", &onQterminalClicked, self);
         appendAction(tools, "Open Dintor", "Open the DINX text editor", &onDintorClicked, self);
         appendAction(tools, "Edit Redbean settings", "Open the persisted Redbean mode and pin configuration", &onRedbeanSettingsClicked, self);
         appendAction(tools, "Edit KWM config", "Open the persistent KWM configuration", &onKwmConfigClicked, self);
@@ -228,11 +228,11 @@ const App = struct {
         if (!self.live_session) {
             appendAction(session, "Lock screen", "Lock the installed DINX session", &onLockClicked, self);
         }
-        appendAction(session, "Session diagnostics", "Open the read-only DINX doctor report in Deetty", &onDoctorClicked, self);
+        appendAction(session, "Session diagnostics", "Open the read-only DINX doctor report in QTerminal", &onDoctorClicked, self);
         _ = c.gtk_stack_add_titled(@ptrCast(stack), session, "session", "Session");
 
         const power = makePage("Power", "Battery status and explicit session power actions. Destructive actions always require confirmation.");
-        appendAction(power, "Power & battery status", "Open the read-only UPower report in Deetty", &onPowerStatusClicked, self);
+        appendAction(power, "Power & battery status", "Open the read-only UPower report in QTerminal", &onPowerStatusClicked, self);
         if (!self.live_session) {
             appendAction(power, "Suspend", "Suspend the installed DINX session after confirmation", &onSuspendClicked, self);
             appendAction(power, "Restart", "Restart the installed DINX session after confirmation", &onRebootClicked, self);
@@ -789,11 +789,11 @@ fn onRedbeanClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 }
 
 fn onRedbeanSettingsClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "deetty", "-e", "dintor", ".config/dinx/redbean.json" });
+    asApp(data).launch(&.{ "qterminal", "-e", "dintor", ".config/dinx/redbean.json" });
 }
 
-fn onDeettyClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{"deetty"});
+fn onQterminalClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).launch(&.{"qterminal"});
 }
 
 fn onDintorClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
@@ -859,7 +859,7 @@ fn onPcmanfmPreferencesClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) 
 }
 
 fn onKwmConfigClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "deetty", "-e", "dintor", ".config/kwm/config.zon" });
+    asApp(data).launch(&.{ "qterminal", "-e", "dintor", ".config/kwm/config.zon" });
 }
 fn onDockRefreshClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).launch(&.{ "pkill", "-HUP", "dinx-dock" });
@@ -885,22 +885,22 @@ fn onFileRollerClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 }
 
 fn onDoctorClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "deetty", "-e", "dinx-doctor" });
+    asApp(data).launch(&.{ "qterminal", "-e", "dinx-doctor" });
 }
 
 fn onUsbClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "deetty", "-e", "lsusb" });
+    asApp(data).launch(&.{ "qterminal", "-e", "lsusb" });
 }
 
 fn onNetworkDiagnosticsClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "deetty", "-e", "nmcli", "device", "status" });
+    asApp(data).launch(&.{ "qterminal", "-e", "nmcli", "device", "status" });
 }
 
 fn onAudioDiagnosticsClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "deetty", "-e", "wpctl", "status" });
+    asApp(data).launch(&.{ "qterminal", "-e", "wpctl", "status" });
 }
 fn onPowerStatusClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "deetty", "-e", "upower", "-d" });
+    asApp(data).launch(&.{ "qterminal", "-e", "upower", "-d" });
 }
 
 fn onSuspendClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
@@ -991,10 +991,10 @@ fn onDisplayClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 }
 
 fn onHardwareClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "deetty", "-e", "inxi", "-GSC" });
+    asApp(data).launch(&.{ "qterminal", "-e", "inxi", "-GSC" });
 }
 fn onHardwareQualificationClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).launch(&.{ "deetty", "-e", "dinx-alpha7-hardware-report" });
+    asApp(data).launch(&.{ "qterminal", "-e", "dinx-alpha7-hardware-report" });
 }
 
 fn onKernelInstallClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {

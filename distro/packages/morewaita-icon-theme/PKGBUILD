@@ -32,3 +32,4 @@ package() {
   
   # Create desktop file
   install -Dm644 "$srcdir/MoreWaita-${pkgver}/morewaita.desktop" "$pkgdir/usr/share/applications/morewaita-icon-theme.desktop"
+}

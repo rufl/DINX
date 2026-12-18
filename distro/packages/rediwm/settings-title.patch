@@ -1,0 +1,14 @@
+diff --git a/src/Toplevel.zig b/src/Toplevel.zig
+--- a/src/Toplevel.zig
++++ b/src/Toplevel.zig
+@@ -120,9 +120,9 @@
+     client_width: i32,
+     client_height: i32,
+ };
+ 
+-pub const settings_title: [:0]const u8 = "RediWM Settings";
++pub const settings_title: [:0]const u8 = "Settings";
+ pub const settings_app_id: [:0]const u8 = "rediwm-settings";
+ pub const welcome_app_id: [:0]const u8 = "rediwm-welcome";
+ 
+ /// Token returned by `requestSize`. xdg waits on a configure serial; X11

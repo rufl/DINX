@@ -26,7 +26,7 @@ The static DINX theme contract is the source of truth:
 - Qt6ct colors: `~/.config/qt6ct/colors/DINX.conf`;
 - GTK theme: Adwaita defaults; Morghulis saves the light/dark choice in `~/.config/morghulis/preferences.json` and the session synchronizer applies it to dconf, GTK 3/4 and Qt6ct while preserving unrelated toolkit settings.
 - fixed-width text: Noto Sans Mono 10 from the same subset where the application requires it;
-- GUI bridges: DINX surface, control, hover, primary and error states with Adwaita icons where available; Papirus is the default desktop icon theme.
+- GUI bridges: DINX surface, control, hover, primary and error states with Adwaita icons where available; MoreWaita is the default desktop icon theme and falls back to Adwaita.
 
 `DINTOR_THEME=prefer-light` selects the packaged light editor scheme; other values use the DINX dark scheme. Dintor does not parse private shell files and remains functional when the variable is unset.
 

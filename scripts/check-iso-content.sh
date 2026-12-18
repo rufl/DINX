@@ -592,6 +592,10 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
 done
 grep -Eq '/var/lib/pacman/local/morewaita-icon-theme-[^/]*/' <<<"$manifest" \
   || fail 'MoreWaita icon theme package metadata is missing from the ISO rootfs'
+grep -Eq '/var/lib/pacman/local/adwaita-icon-theme-[^/]*/' <<<"$manifest" \
+  || fail 'Adwaita icon theme package metadata is missing from the ISO rootfs'
+# KParts -> KIO -> KIconThemes retains breeze-icons as a Calamares runtime
+# dependency, but the DINX default theme is MoreWaita with Adwaita fallback.
 for package in kparts kio kiconthemes breeze-icons; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "Calamares dependency chain package is missing from ISO rootfs: $package"
@@ -622,7 +626,8 @@ if grep -Eiq 'Artix' <<<"$cli_issue"; then
   fail 'CLI login banner still identifies Artix'
 fi
 for image_manifest in "$manifest" "$livefs_manifest"; do
-  # Calamares -> KParts -> KIO -> KIconThemes requires breeze-icons; MoreWaita is the selected theme.
+  # breeze-icons is a Calamares/KIconThemes runtime dependency, not a selected
+  # DINX icon theme; Breeze defaults must remain absent.
   if forbidden_matches=$(grep -E '/var/lib/pacman/local/(breeze-[0-9]|breeze-cursors-|plasma-integration-|plasma-workspace-|qogir-icon-theme-|qqc2-breeze-style-|xdg-desktop-portal-kde-|zathura-|zathura-pdf-mupdf-|libmupdf-)[^/]*/' <<<"$image_manifest"); then
     printf '%s\n' "$forbidden_matches" >&2
     fail 'retired Qogir/Breeze style/cursor, Plasma, Zathura or MuPDF packages remain in the ISO'
@@ -1066,9 +1071,11 @@ grep -Fq '"mPrimary": "#8fb8ff"' <<<"$theme_json" || fail 'DINX primary palette 
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk3_settings" || fail 'GTK3 default theme is not Orchis-Dark'
 grep -Fq 'gtk-font-name=Noto Sans 10' <<<"$gtk3_settings" || fail 'GTK3 Noto Sans font contract is missing'
 grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk3_settings" || fail 'GTK3 default icon theme is not MoreWaita'
+! grep -Fq 'gtk-icon-theme-name=Breeze' <<<"$gtk3_settings" || fail 'GTK3 still selects the Breeze icon theme'
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_settings" || fail 'GTK4 default theme is not Orchis-Dark'
 grep -Fq 'gtk-font-name=Noto Sans 10' <<<"$gtk4_settings" || fail 'GTK4 Noto Sans font contract is missing'
 grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk4_settings" || fail 'GTK4 default icon theme is not MoreWaita'
+! grep -Fq 'gtk-icon-theme-name=Breeze' <<<"$gtk4_settings" || fail 'GTK4 still selects the Breeze icon theme'
 if printf '%s\n' "$manifest" | grep -Fq 'p2p-kiwi'; then
   fail 'disabled p2p-kiwi package is present in the ISO payload'
 fi
@@ -1082,6 +1089,7 @@ fi
 qt6ct_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/qt6ct/qt6ct.conf)
 grep -Fq 'color_scheme_path=~/.config/qt6ct/colors/DINX.conf' <<<"$qt6ct_config" || fail 'Qt6ct DINX color path is missing'
 grep -Fq 'icon_theme=MoreWaita' <<<"$qt6ct_config" || fail 'Qt6ct default icon theme is not MoreWaita'
+! grep -Fq 'icon_theme=Breeze' <<<"$qt6ct_config" || fail 'Qt6ct still selects the Breeze icon theme'
 grep -Fq 'general="Noto Sans,10' <<<"$qt6ct_config" || fail 'Qt6ct Noto Sans font contract is missing'
 qt6ct_palette=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/qt6ct/colors/DINX.conf)
 grep -Fq 'active_colors=#ffd7dde8, #ff11151d' <<<"$qt6ct_palette" || fail 'Qt6ct DINX palette has an incorrect QPalette role order'
@@ -1089,11 +1097,13 @@ grep -Fq 'active_colors=#ffd7dde8, #ff11151d' <<<"$qt6ct_palette" || fail 'Qt6ct
 gtk3_system_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/gtk-3.0/settings.ini)
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk3_system_settings" || fail 'System GTK3 theme default is not Orchis-Dark'
 grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk3_system_settings" || fail 'System GTK3 icon default is not MoreWaita'
+! grep -Fq 'gtk-icon-theme-name=Breeze' <<<"$gtk3_system_settings" || fail 'System GTK3 still selects the Breeze icon theme'
 grep -Fq 'gtk-application-prefer-dark-theme=1' <<<"$gtk3_system_settings" || fail 'System GTK3 dark preference is missing'
 gtk4_system_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/gtk-4.0/settings.ini)
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_system_settings" || fail 'System GTK4 theme default is not Orchis-Dark'
 grep -Fq 'gtk-application-prefer-dark-theme=1' <<<"$gtk4_system_settings" || fail 'System GTK4 dark preference is missing'
 grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk4_system_settings" || fail 'GTK4 system icon default is not MoreWaita'
+! grep -Fq 'gtk-icon-theme-name=Breeze' <<<"$gtk4_system_settings" || fail 'GTK4 system still selects the Breeze icon theme'
 for boot_link_manifest in "$manifest" "$livefs_manifest"; do
   grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinx-firewall -> ../dinx-firewall' <<<"$boot_link_manifest" \
     || fail 'DINX nftables firewall service is not enabled for both installed rootfs and livefs'

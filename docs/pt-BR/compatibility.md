@@ -26,7 +26,7 @@ O contrato do tema estático DINX é a fonte de verdade:
 - cores Qt6ct: `~/.config/qt6ct/colors/DINX.conf`;
 - tema GTK: defaults Adwaita; Morghulis salva a escolha clara/escura em `~/.config/morghulis/preferences.json` e o sincronizador aplica-a a dconf, GTK 3/4 e Qt6ct preservando configurações não relacionadas.
 - texto de largura fixa: Noto Sans Mono 10 do mesmo subset quando exigido pelo aplicativo;
-- bridges gráficas: estados DINX de superfície, controle, hover, primário e erro, com ícones Adwaita quando disponíveis; Papirus é o tema padrão de ícones da área de trabalho.
+- bridges gráficas: estados DINX de superfície, controle, hover, primário e erro, com ícones Adwaita quando disponíveis; MoreWaita é o tema padrão de ícones da área de trabalho e usa Adwaita como fallback.
 
 `DINX_COLOR_SCHEME=light` ou `DINTOR_THEME=prefer-light` seleciona o esquema claro empacotado do editor. Os demais valores usam o esquema escuro DINX. O Dintor não interpreta arquivos privados de shell e continua funcional sem nenhuma variável.
 

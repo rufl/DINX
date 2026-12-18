@@ -65,7 +65,7 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 
 A ISO live/instalada atual da `main` inclui:
 
-- **Desktop e terminal:** shell integrado do RediWM, Ptyxis, btop, htop, nvtop, ícones MoreWaita;
+- **Desktop e terminal:** shell integrado do RediWM, Ptyxis, btop, htop, nvtop, ícones MoreWaita com fallback Adwaita;
 - **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip, elementary Calculator;
 - **Web e conectividade:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
 - **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;

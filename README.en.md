@@ -65,7 +65,7 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 
 The current `main` live/installed roster includes:
 
-- **Desktop and terminal:** RediWM built-in shell, Ptyxis, btop, htop, nvtop, MoreWaita icons;
+- **Desktop and terminal:** RediWM built-in shell, Ptyxis, btop, htop, nvtop, MoreWaita icons with Adwaita fallback;
 - **System and storage:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip, elementary Calculator;
 - **Web and connectivity:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
 - **Creation and media:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;

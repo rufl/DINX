@@ -387,6 +387,7 @@ trap finish EXIT
                 exit 1
               }
               build_package paru
+              pacman_sync_install python-build python-installer python-setuptools python-wheel
               build_package atlas-pm
               build_package calamares
               pacman_install_local "$package_repo"/calamares-*.pkg.tar.zst
@@ -398,8 +399,7 @@ trap finish EXIT
               pacman_sync_install granite7 vala
               pacman_sync_install \
                 appstream meson glib2-devel vte4 libportal libportal-gtk4 libadwaita gtk4 json-glib \
-                blueprint-compiler qt5-base mpv python-gobject python-mpv python-pillow go \
-                python-build python-installer python-setuptools python-wheel
+                blueprint-compiler qt5-base mpv python-gobject python-mpv python-pillow go
               pacman_sync_install amberol video-trimmer kdenlive
               build_package cine
               build_package qtfm

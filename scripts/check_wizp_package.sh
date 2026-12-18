@@ -46,14 +46,10 @@ source "$lean_source"
 [[ "$WIZP_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail 'WIZP source checksum is invalid'
 grep -Fq 'source "$startdir/source.env"' "$lean_pkgdir/PKGBUILD" \
   || fail 'lean PKGBUILD does not load its source pin'
-grep -Fq 'prepare_wizp_lean' "$root/scripts/build-iso-container.sh" \
-  || fail 'ISO builder does not prepare the pinned WIZP source'
-grep -Fq 'DINX_ENABLE_WIZP_LEAN' "$root/scripts/build-iso-container.sh" \
-  || fail 'ISO builder does not gate the disabled WIZP ISO package'
-grep -Fq 'build_package wizp-lean' "$root/scripts/build-iso-container.sh" \
-  || fail 'ISO builder does not retain the reversible wizp-lean build path'
-grep -Fq 'DINX_EUROOFFICE_SQUASHFS' "$root/scripts/build-iso-container.sh" \
-  || fail 'ISO builder does not provide the shared EuroOffice runtime'
+if grep -Eq 'prepare_wizp_lean|DINX_ENABLE_WIZP_LEAN|build_package wizp-lean|DINX_EUROOFFICE_SQUASHFS|stage-eurooffice|eurooffice_stage_dir' \
+  "$root/scripts/build-iso-container.sh"; then
+  fail 'main ISO builder retains the disabled CEF/EuroOffice staging path'
+fi
 grep -Fq 'bun_version=1.4.5' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not pin the Bun toolchain'
 grep -Fq 'bun_sha256=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb' \
@@ -73,6 +69,6 @@ grep -Fq 'b86edf848d4c18c70d76eba7bcce766d2f5d735ac56effeb11fcf4ee47771689' \
 grep -Fq 'CEF 109 is substantially older' "$lean_pkgdir/README.md" \
   || fail 'lean package README omits the CEF security warning'
 
-printf 'wizp_lean_package_contract pinned_runtime=true bundled_fallback=true eol_warning=true\n'
+printf 'wizp_lean_package_contract pinned_runtime=true bundled_fallback=true eol_warning=true iso_disabled=true\n'
 
 printf 'wizp_package_contract metadata=true bundled_cef=true file_args=true text_mime_scope=true staged_source_required=true\n'

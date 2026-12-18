@@ -399,8 +399,10 @@ trap finish EXIT
               pacman_sync_install granite7 vala
               pacman_sync_install \
                 appstream meson glib2-devel vte4 libportal libportal-gtk4 libadwaita gtk4 json-glib \
-                blueprint-compiler qt5-base mpv python-gobject python-mpv python-pillow go
-              pacman_sync_install amberol video-trimmer kdenlive
+                blueprint-compiler qt5-base mpv python-gobject python-mpv python-pillow go rust
+              pacman_sync_install kdenlive
+              build_package amberol
+              build_package video-trimmer
               build_package cine
               build_package qtfm
               build_package sessions

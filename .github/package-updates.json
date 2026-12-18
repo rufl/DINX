@@ -23,6 +23,34 @@
       ]
     },
     {
+      "name": "amberol",
+      "provider": "gitlab",
+      "repository": "World/amberol",
+      "source_file": "distro/packages/amberol/source.env",
+      "version_key": "AMBEROL_VERSION",
+      "package_version_key": "AMBEROL_VERSION",
+      "source_url_key": "AMBEROL_SOURCE_URL",
+      "checksum_key": "AMBEROL_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "",
+      "url_template": "https://gitlab.gnome.org/World/amberol/-/archive/{tag}/amberol-{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/amberol/PKGBUILD"
+    },
+    {
+      "name": "video-trimmer",
+      "provider": "gitlab",
+      "repository": "YaLTeR/video-trimmer",
+      "source_file": "distro/packages/video-trimmer/source.env",
+      "version_key": "VIDEO_TRIMMER_VERSION",
+      "package_version_key": "VIDEO_TRIMMER_VERSION",
+      "source_url_key": "VIDEO_TRIMMER_SOURCE_URL",
+      "checksum_key": "VIDEO_TRIMMER_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://gitlab.gnome.org/YaLTeR/video-trimmer/-/archive/{tag}/video-trimmer-{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/video-trimmer/PKGBUILD"
+    },
+    {
       "name": "atlas-pm",
       "provider": "github",
       "repository": "Vatteck/Atlas",

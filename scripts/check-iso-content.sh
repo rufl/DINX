@@ -34,9 +34,9 @@ xorriso -osirrox on \
   >/dev/null
 
 initramfs_manifest=$(PYTHONDONTWRITEBYTECODE=1 python3 "$script_dir/initramfs_manifest.py" "$tmp_dir/initramfs.img")
-for graphics_module in vmwgfx vboxvideo; do
-  grep -Eq "/${graphics_module}\\.ko(\\.(zst|xz|gz))?$" <<<"$initramfs_manifest" \
-    || fail "live initramfs omits the VirtualBox graphics module: $graphics_module"
+for boot_module in vmwgfx vboxvideo mmc_block sdhci-acpi sdhci-pci; do
+  grep -Eq "/${boot_module}\\.ko(\\.(zst|xz|gz))?$" <<<"$initramfs_manifest" \
+    || fail "live initramfs omits a required boot module: $boot_module"
 done
 
 for plymouth_path in \
@@ -85,6 +85,7 @@ for live_path in \
   etc/dinit.d/early-root-rw.target \
   usr/local/libexec/dinx-live-autologin \
   usr/local/libexec/dinx-live-session \
+  usr/lib/firefox/browser/defaults/preferences/dinx-live.js \
   etc/polkit-1/rules.d/00-dinx-live-passwordless.rules \
   "etc/skel/Desktop/Install DINX.desktop" \
   usr/share/applications/dinx-installer.desktop \
@@ -199,7 +200,7 @@ if grep -Fq 'dinx-live-autologin' <<<"$root_dm_service"; then
   fail 'live-only autologin dependency leaked into the installed rediwm-dm service'
 fi
 root_seatd_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/seatd)
-grep -Fqx 'command = /usr/bin/seatd -g seat' <<<"$root_seatd_service" \
+grep -Fqx 'command = /usr/bin/seatd -g seat -n 3' <<<"$root_seatd_service" \
   || fail 'installed seatd service is missing or does not restrict clients to the seat group'
 root_services_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/services-artix.conf)
 grep -Fqx '  - name: "seatd"' <<<"$root_services_config" \
@@ -238,6 +239,7 @@ required_paths=(
   etc/calamares/modules/packages.conf
   etc/calamares/modules/mount.conf
   etc/calamares/modules/bootloader.conf
+  usr/local/libexec/dinx-grub-install
   etc/calamares/modules/postcfg.conf
   etc/calamares/modules/finished.conf
   etc/mkinitcpio.conf.d/20-dinx-plymouth.conf
@@ -246,6 +248,7 @@ required_paths=(
   etc/calamares/modules/users.conf
   etc/calamares/modules/welcome.conf
   etc/calamares/settings.conf
+  etc/mkinitcpio.conf.d/20-dinx-emmc.conf
   etc/default/grub.d/40-dinx-windows.cfg
   etc/dinit.d/rediwm-dm
   etc/rediwm/dm.conf
@@ -325,6 +328,12 @@ required_paths=(
   usr/local/libexec/dinx-graphics-profile
   usr/lib/dri/virtio_gpu_dri.so
   usr/lib/dri/vmwgfx_dri.so
+  usr/lib/dri/r600_dri.so
+  usr/lib/dri/r600_drv_video.so
+  usr/lib/dri/iris_dri.so
+  usr/bin/beemodel
+  usr/bin/qemu-x86_64
+  opt/beemodel/beemodel
   usr/share/dinx/theme/DINX.json
   usr/bin/octopi
   usr/lib/octopi/octphelper
@@ -366,9 +375,14 @@ required_paths=(
   usr/bin/paru
   usr/bin/checkupdates
   usr/lib/firmware/amdgpu/cyan_skillfish2_pfp.bin.zst
+  usr/share/vulkan/icd.d/intel_icd.json
+  usr/lib/libvulkan_intel.so
   usr/share/vulkan/icd.d/radeon_icd.json
   usr/share/vulkan/icd.d/lvp_icd.json
   usr/lib/libvulkan_lvp.so
+  usr/lib/qt6/qml/QtQuick/Controls/Fusion/qmldir
+  usr/lib/qt6/qml/QtQuick/Controls/Fusion/libqtquickcontrols2fusionstyleplugin.so
+  etc/xdg/kdenliverc
   usr/bin/vulkaninfo
   usr/lib/dri/virtio_gpu_dri.so
   usr/lib/dri/vmwgfx_dri.so
@@ -828,6 +842,11 @@ for graphics_module in virtio-gpu vmwgfx; do
   grep -Eq "/usr/lib/modules/[^[:space:]]*/kernel/drivers/gpu/drm/.*/${graphics_module}\\.ko(\\.(zst|xz|gz))?([[:space:]]|$)" <<<"$manifest" \
     || fail "ISO kernel DRM module is missing for VM compatibility: $graphics_module"
 done
+for hardware_module in i915 snd-hda-intel dwmac-motorcomm motorcomm radeon; do
+  grep -Eq "/usr/lib/modules/[^[:space:]]*/kernel/.*/${hardware_module}\\.ko(\\.(zst|xz|gz))?([[:space:]]|$)" <<<"$manifest" \
+    || fail "ISO kernel module missing for M2 Air or HP dm1 hardware: $hardware_module"
+done
+iso_manifest_contains_path usr/lib/dri/iHD_drv_video.so <<<"$manifest" || fail 'Intel VA-API driver is missing'
 theme_sync=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-sync-session-theme)
 grep -Fq 'appearance.json' <<<"$theme_sync" || fail 'DINX theme preferences are not synchronized'
 grep -Fq 'gtk-application-prefer-dark-theme' <<<"$theme_sync" || fail 'GTK dark/light selection is not synchronized'
@@ -965,7 +984,7 @@ grep -Fqx 'ScriptFile=/usr/share/plymouth/themes/dinx/dinx.script' <<<"$plymouth
 plymouth_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-plymouth-quit)
 grep -Fqx 'command = /usr/local/libexec/dinx-plymouth-quit' <<<"$plymouth_service" \
   || fail 'Dinit Plymouth handoff service command is incorrect'
-grep -Fqx 'depends-on = rediwm-dm' <<<"$plymouth_service" \
+grep -Fqx 'after = rediwm-dm' <<<"$plymouth_service" \
   || fail 'Dinit Plymouth handoff does not wait for rediwm-dm'
 plymouth_quit=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-plymouth-quit)
 grep -Fq '/usr/bin/plymouth --ping' <<<"$plymouth_quit" || fail 'Dinit Plymouth handoff does not check the daemon'
@@ -1394,6 +1413,8 @@ grep -Fq 'mountPoint: /sys' <<<"$calamares_mount" || fail 'Calamares target sys 
 grep -Fq 'mountPoint: /dev' <<<"$calamares_mount" || fail 'Calamares target dev mount is missing'
 grep -Fq 'mountPoint: /run' <<<"$calamares_mount" || fail 'Calamares target run mount is missing'
 grep -Fq 'umask=0077' <<<"$calamares_mount" || fail 'Calamares EFI mount options are missing'
+grep -Fqx 'grubInstall: "/usr/local/libexec/dinx-grub-install"' <<<"$calamares_bootloader" \
+  || fail 'Calamares does not use the EFI registration fallback wrapper'
 grep -Fq 'efiBootloaderId: "DINX"' <<<"$calamares_bootloader" || fail 'Calamares DINX EFI bootloader ID is missing'
 grep -Fq 'installEFIFallback: true' <<<"$calamares_bootloader" || fail 'Calamares EFI fallback is not enabled'
 grep -Fq 'GRUB_DISABLE_OS_PROBER=false' <<<"$grub_windows" || fail 'GRUB Windows detection is not enabled'

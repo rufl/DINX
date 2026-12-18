@@ -1,5 +1,5 @@
-#!/bin/sh
-set -u
+#!/bin/bash
+set -uo pipefail
 
 show_error() {
     message=$1
@@ -34,7 +34,7 @@ if ! pgrep -u "$(id -u)" -f '[l]xqt-policykit-agent' >/dev/null 2>&1 \
     fail 'No polkit authorization agent is running in this session (RediWM built-in, tessel-auth, or lxqt-policykit-agent). Wait for the desktop to finish starting, then retry.'
 fi
 [ -n "$wayland_display" ] \
-    || fail 'WAYLAND_DISPLAY is missing. Launch Install DINX from the River/KWM/Redbean desktop session.'
+    || fail 'WAYLAND_DISPLAY is missing. Launch Install DINX from the desktop session.'
 case "$wayland_display" in
     /*) socket=$wayland_display ;;
     *) socket=$runtime_dir/$wayland_display ;;
@@ -42,7 +42,7 @@ esac
 [ -S "$socket" ] \
     || fail "The Wayland socket is unavailable at $socket. Wait for the desktop to finish starting, then retry."
 [ -n "$dbus_address" ] \
-    || fail 'DBUS_SESSION_BUS_ADDRESS is missing. The session D-Bus and polkit authorization agent must be running.'
+    || fail 'DBUS_SESSION_BUS_ADDRESS is missing. Launch Install DINX from the desktop session.'
 preferences=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/dinx/installer-preferences.json
 locale=
 timezone=${TZ:-}
@@ -75,7 +75,7 @@ output=$(pkexec env \
     QT_QPA_PLATFORM=wayland \
     ${LIBGL_ALWAYS_SOFTWARE:+LIBGL_ALWAYS_SOFTWARE="$LIBGL_ALWAYS_SOFTWARE"} \
     ${GSK_RENDERER:+GSK_RENDERER="$GSK_RENDERER"} \
-    calamares 2>&1)
+    calamares 2>&1 | tail -c 8192)
 status=$?
 if [ "$status" -ne 0 ]; then
     if [ -n "$output" ]; then

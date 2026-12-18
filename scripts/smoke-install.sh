@@ -332,8 +332,12 @@ fi
 printf 'smoke-install: target mkinitcpio configuration\n'
 grep -E '^(MODULES|HOOKS)=' "$target_dir/etc/mkinitcpio.conf" || true
 printf 'smoke-install: installed initramfs storage modules\n'
-LC_ALL=C chroot "$target_dir" /usr/bin/lsinitcpio -n -l /boot/initramfs-linux.img \
-  | grep -E '(^|/)(virtio(_pci|_blk)?|ata(_generic|_piix)?|ext4)(\.ko|/)' || true
+installed_initramfs=$(LC_ALL=C chroot "$target_dir" /usr/bin/lsinitcpio -n -l /boot/initramfs-linux.img)
+grep -E '(^|/)(virtio(_pci|_blk)?|ata(_generic|_piix)?|ext4)(\.ko|/)' <<<"$installed_initramfs" || true
+for storage_module in mmc_block sdhci-acpi sdhci-pci; do
+  grep -Eq "(^|/)${storage_module}\\.ko(\\.(zst|xz|gz))?$" <<<"$installed_initramfs" \
+    || fail "installed initramfs is missing eMMC support: $storage_module"
+done
 if [[ "$firmware_mode" == bios ]]; then
   printf 'smoke-install: target BIOS GRUB modules\n'
   find "$target_dir/boot/grub/i386-pc" -maxdepth 1 -type f \

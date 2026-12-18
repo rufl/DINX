@@ -16,6 +16,11 @@ extern "gio-2.0" fn g_app_info_get_description(?*anyopaque) ?[*:0]const u8;
 extern "gio-2.0" fn g_app_info_get_icon(?*anyopaque) ?*anyopaque;
 extern "gio-2.0" fn g_app_info_should_show(?*anyopaque) c_int;
 extern "gio-2.0" fn g_app_info_launch(?*anyopaque, ?*GList, ?*anyopaque, ?*?*anyopaque) c_int;
+extern "gio-2.0" fn g_desktop_app_info_get_string(?*anyopaque, [*:0]const u8) ?[*:0]const u8;
+extern "gio-2.0" fn g_desktop_app_info_get_boolean(?*anyopaque, [*:0]const u8) c_int;
+extern "glib-2.0" fn g_shell_parse_argv([*:0]const u8, *c_int, *anyopaque, *?*anyopaque) c_int;
+extern "glib-2.0" fn g_strfreev([*][*:0]u8) void;
+extern "c" fn getenv([*:0]const u8) ?[*:0]const u8;
 extern "gio-2.0" fn g_app_info_launch_default_for_uri([*:0]const u8, ?*anyopaque, ?*?*anyopaque) c_int;
 extern "gio-2.0" fn g_desktop_app_info_get_categories(?*anyopaque) ?[*:0]const u8;
 extern "gio-2.0" fn g_desktop_app_info_new([*:0]const u8) ?*anyopaque;
@@ -294,10 +299,47 @@ fn restoreLaunch(saved: ?c_int) void {
         _ = close(fd);
     }
 }
+fn launchTerminal(arena: std.mem.Allocator, app: *anyopaque) !bool {
+    const exec_value = g_desktop_app_info_get_string(app, "Exec") orelse return false;
+    var argc: c_int = 0;
+    var parsed: ?*anyopaque = null;
+    var err: ?*anyopaque = null;
+    if (g_shell_parse_argv(exec_value, &argc, @ptrCast(&parsed), &err) == 0) {
+        if (err) |e| g_error_free(e);
+        return false;
+    }
+    const argv: [*][*:0]u8 = @ptrCast(@alignCast(parsed.?));
+    defer g_strfreev(argv);
+    var args: std.ArrayList([*:0]const u8) = .empty;
+    var i: usize = 0;
+    const count: usize = @intCast(argc);
+    while (i < count) : (i += 1) {
+        const token: [*:0]const u8 = argv[i];
+        const token_text = std.mem.span(token);
+        // Drop Exec field codes (%u, %f, ...); this launcher passes no files.
+        if (token_text.len == 0 or std.mem.findScalar(u8, token_text, '%') != null) continue;
+        try args.append(arena, token);
+    }
+    if (args.items.len == 0 or args.items.len > 6) return false;
+    const env_terminal = getenv("TERMINAL");
+    const candidates = [_]?[*:0]const u8{ if (env_terminal) |t| if (std.mem.span(t).len > 0) t else null else null, "qterminal" };
+    for (candidates) |candidate| {
+        const terminal = candidate orelse continue;
+        var full: std.ArrayList([*:0]const u8) = .empty;
+        try full.append(arena, terminal);
+        try full.append(arena, "-e");
+        try full.appendSlice(arena, args.items);
+        if (spawn(full.items)) return true;
+    }
+    return false;
+}
 fn launchDesktop(arena: std.mem.Allocator, id: []const u8) !bool {
     if (!validDesktopId(id)) return false;
     const app = g_desktop_app_info_new((try z(arena, id)).ptr) orelse return false;
     defer g_object_unref(app);
+    if (g_desktop_app_info_get_boolean(app, "Terminal") != 0 and try launchTerminal(arena, app)) {
+        return true;
+    }
     const output = silenceLaunch();
     defer restoreLaunch(output);
     var err: ?*anyopaque = null;

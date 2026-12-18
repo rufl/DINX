@@ -3,6 +3,18 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 
+# Artix userspawn provides the per-user bus even when the live compositor
+# uses /run/dinx-session for Wayland. Avoid creating a second activation bus.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  user_bus="unix:path=/run/user/$(id -u)/bus"
+  if dbus-send --bus="$user_bus" --type=method_call --print-reply --reply-timeout=1000 \
+    --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.GetId >/dev/null 2>&1; then
+    export DBUS_SESSION_BUS_ADDRESS="$user_bus"
+  else
+    exec dbus-run-session -- "$0" "$@"
+  fi
+fi
+
 state_home=${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}
 mkdir -p "$state_home/rediwm"
 exec >>"$state_home/rediwm/session.log" 2>&1

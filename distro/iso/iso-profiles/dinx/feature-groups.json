@@ -40,6 +40,7 @@
         "pori",
         "fwupd",
         "linux-firmware-amdgpu",
+        "linux-firmware-broadcom",
         "linux-firmware-intel",
         "linux-firmware-radeon",
         "linux-firmware-broadcom",

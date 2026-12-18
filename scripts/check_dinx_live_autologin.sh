@@ -143,12 +143,16 @@ grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' "$session_launcher" \
   || fail 'live session launcher does not select the private runtime dir'
 grep -Fqx 'type = process' "$live_overlay/etc/dinit.d/seatd" \
   || fail 'live seatd service is not a process service'
-grep -Fqx 'command = /usr/bin/seatd -g seat' "$live_overlay/etc/dinit.d/seatd" \
+grep -Fqx 'command = /usr/bin/seatd -g seat -n 3' "$live_overlay/etc/dinit.d/seatd" \
   || fail 'live seatd service does not serve the seat group socket'
 grep -Fq '$1 == "seat"' "$wrapper" \
   || fail 'live boot helper does not grant the dinx user seatd access'
-grep -Fq 'while [ ! -S /run/seatd.sock ]' "$wrapper" \
-  || fail 'live autologin helper does not wait for the seatd socket before the session starts'
+for overlay in "$live_overlay" "$root_overlay"; do
+  grep -Fqx 'ready-notification = pipefd:3' "$overlay/etc/dinit.d/seatd" \
+    || fail 'seatd does not report socket readiness to dinit'
+  grep -Eq '^waits-for[[:space:]]*=[[:space:]]*seatd$' "$overlay/etc/dinit.d/rediwm-dm" \
+    || fail 'display manager can start before seatd is ready'
+done
 grep -Fq 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' "$wrapper" \
   || fail 'live autologin helper does not set an explicit PATH for dinit service execution'
 ! grep -Fq 'rediwm-dm.service' "$pkgbuild" \

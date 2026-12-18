@@ -30,7 +30,7 @@ The static DINX theme contract is the source of truth:
 
 `DINTOR_THEME=prefer-light` selects the packaged light editor scheme; other values use the DINX dark scheme. Dintor does not parse private shell files and remains functional when the variable is unset.
 
-Morghulis, Calamares and GRUB consume static DINX bridges because they run before or outside toolkit-specific application state. Deetty, PCManFM, Swayimg, btop, GTK and Qt use their checked-in DINX configuration paths. `ghostty-vt-runtime` supplies only Ghostty's VT library and headers for Deetty; it does not install the Ghostty terminal application. `scripts/check_morghulis_theme.sh` and `scripts/check-iso-content.sh` validate the theme and ISO payload.
+Morghulis, Calamares and GRUB consume static DINX bridges because they run before or outside toolkit-specific application state. Deetty, PCManFM, Swayimg, btop, GTK and Qt use their checked-in DINX configuration paths. `ghostty-vt-runtime` supplies only Ghostty's VT library and headers for Deetty; it does not install the Ghostty terminal application. `scripts/check_dinx_theme.sh` and `scripts/check-iso-content.sh` validate the theme and ISO payload.
 
 ## DinitUI service-manager contract
 

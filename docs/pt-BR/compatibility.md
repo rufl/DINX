@@ -30,7 +30,7 @@ O contrato do tema estático DINX é a fonte de verdade:
 
 `DINX_COLOR_SCHEME=light` ou `DINTOR_THEME=prefer-light` seleciona o esquema claro empacotado do editor. Os demais valores usam o esquema escuro DINX. O Dintor não interpreta arquivos privados de shell e continua funcional sem nenhuma variável.
 
-Morghulis, Calamares e GRUB consomem bridges estáticas DINX porque executam antes ou fora do estado específico dos aplicativos. Deetty, PCManFM, Swayimg, btop, GTK e Qt usam seus caminhos DINX versionados. `ghostty-vt-runtime` fornece somente a biblioteca VT e headers necessários ao Deetty; não instala o terminal Ghostty. `scripts/check_morghulis_theme.sh` e `scripts/check-iso-content.sh` validam o tema e o payload da ISO.
+Morghulis, Calamares e GRUB consomem bridges estáticas DINX porque executam antes ou fora do estado específico dos aplicativos. Deetty, PCManFM, Swayimg, btop, GTK e Qt usam seus caminhos DINX versionados. `ghostty-vt-runtime` fornece somente a biblioteca VT e headers necessários ao Deetty; não instala o terminal Ghostty. `scripts/check_dinx_theme.sh` e `scripts/check-iso-content.sh` validam o tema e o payload da ISO.
 
 ## Contrato do gerenciador de serviços DinitUI
 

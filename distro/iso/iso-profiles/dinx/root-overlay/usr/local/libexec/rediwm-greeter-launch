@@ -8,6 +8,9 @@
 # unless told otherwise. WLR_RENDERER_ALLOW_SOFTWARE only permits the
 # software fallback; it never forces it on real hardware.
 export WLR_RENDERER_ALLOW_SOFTWARE=1
+. /usr/local/libexec/dinx-graphics-environment.sh
+dinx_apply_software_gl_override
+export WLR_RENDERER=gles2
 #
 # rediwm-dm spawns the greeter without a logind session, so no
 # XDG_RUNTIME_DIR is provisioned for it; the compositor then fails with

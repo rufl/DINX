@@ -44,17 +44,20 @@ rootfs:
     - gparted
     - godot
     - pixelorama
+    - intel-media-driver
     - libdecor
     - libva
     - pori
     - fwupd
     - linux-firmware-amdgpu
+    - linux-firmware-broadcom
     - linux-firmware-intel
     - linux-firmware-radeon
     - linux-firmware-broadcom
     - linux-firmware-realtek
     - mesa
     - networkmanager
+    - vulkan-intel
     - vulkan-radeon
     - vulkan-intel
     - intel-media-driver
@@ -110,6 +113,7 @@ rootfs:
     - btop
     - htop
     - brightnessctl
+    - swaylock
     - dialog
     - morewaita-icon-theme
     - fzf

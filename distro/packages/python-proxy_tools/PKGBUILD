@@ -21,7 +21,7 @@ sha256sums=("$PROXY_TOOLS_SOURCE_SHA256")
 
 build() {
   cd "${srcdir}/proxy_tools-${pkgver}"
-  python -m build --wheel --no-isolation
+  python setup.py bdist_wheel
 }
 
 package() {

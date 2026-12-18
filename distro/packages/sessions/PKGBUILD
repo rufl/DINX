@@ -25,8 +25,8 @@ sha256sums=("$SESSIONS_SOURCE_SHA256")
 
 build() {
   cd "${srcdir}/sessions-${pkgver}"
-  go mod vendor
   go generate ./...
+  go mod vendor
   go build -mod=vendor -ldflags="-X main.LocaleDir=/usr/share/locale" -o sessions .
 }
 

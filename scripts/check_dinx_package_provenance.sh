@@ -60,6 +60,16 @@ done
 
 (( package_count > 0 )) || fail 'no PKGBUILD files were found'
 
+sessions_recipe=distro/packages/sessions/PKGBUILD
+[[ -r "$sessions_recipe" ]] || fail 'Sessions package recipe is missing'
+sessions_generate_line=$(grep -nF 'go generate ./...' "$sessions_recipe" | cut -d: -f1)
+sessions_vendor_line=$(grep -nF 'go mod vendor' "$sessions_recipe" | cut -d: -f1)
+sessions_build_line=$(grep -nF 'go build -mod=vendor' "$sessions_recipe" | cut -d: -f1)
+[[ "$sessions_generate_line" =~ ^[0-9]+$ && "$sessions_vendor_line" =~ ^[0-9]+$ && "$sessions_build_line" =~ ^[0-9]+$ ]] \
+  || fail 'Sessions package recipe must generate sources, resync Go vendor metadata, then build'
+(( sessions_generate_line < sessions_vendor_line && sessions_vendor_line < sessions_build_line )) \
+  || fail 'Sessions package recipe builds with stale Go vendor metadata'
+
 source_env_count=0
 for source_env in distro/packages/*/source.env; do
   [[ -f "$source_env" ]] || continue

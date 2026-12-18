@@ -62,6 +62,7 @@ rootfs:
     - vulkan-tools
     - nano
     - tinyxxd
+    - deetty
     - ghostty-vt-runtime
     - qt6-wayland
     - qt6-translations

@@ -91,6 +91,7 @@ trap finish EXIT
               command -v buildiso >/dev/null
               scripts/check_iso_builder_packages.sh /workspace/scripts/iso-builder/packages.txt
               scripts/check_artix_initcpio_patch.sh --check-installed
+              scripts/check_ghostty_vt_runtime.sh
               printf 'dinx-build-timing phase=builder-image-verify elapsed_seconds=%s exit_status=0 image_id=%s\n' \
                 "$((SECONDS - builder_image_verify_started))" "$DINX_BUILDER_IMAGE_ID"
               update-mime-database /usr/share/mime
@@ -504,6 +505,14 @@ trap finish EXIT
               fi
               # The first-run wizard is built from checked-in sources.
               build_package dinx-first-run
+              build_package ghostty-vt-runtime
+              pacman -Rdd --noconfirm ghostty
+              ghostty_vt_package=$(find "$package_repo" -maxdepth 1 -type f -name 'ghostty-vt-runtime-*.pkg.tar.zst' -print -quit)
+              [[ -n "$ghostty_vt_package" ]]
+              pacman_install_local "$ghostty_vt_package"
+              build_package deetty
+              build_package dinxpanel
+              scripts/check_ghostty_vt_runtime.sh "$ghostty_vt_package"
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori
               pacman_install_local "$package_repo"/pori-*.pkg.tar.zst

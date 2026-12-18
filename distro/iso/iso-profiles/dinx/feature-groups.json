@@ -1,17 +1,27 @@
 {
-  "desktop": [
-    "basics",
-    "office",
-    "media",
-    "graphics",
-    "devel",
-    "network",
-    "system",
-    "fonts",
-    "fastfetch",
-    "librewolf",
-    "faro"
-  ],
-  "server": [],
-  "cli": []
+  "groups": {
+    "desktop": {
+      "packages": [
+        "basics",
+        "office",
+        "media",
+        "graphics",
+        "devel",
+        "network",
+        "system",
+        "fonts",
+        "fastfetch",
+        "librewolf",
+        "faro",
+        "deetty",
+        "ghostty-vt-runtime"
+      ]
+    },
+    "server": {
+      "packages": []
+    },
+    "cli": {
+      "packages": []
+    }
+  }
 }

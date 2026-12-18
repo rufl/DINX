@@ -69,6 +69,8 @@ sessions_build_line=$(grep -nF 'go build -mod=vendor' "$sessions_recipe" | cut -
   || fail 'Sessions package recipe must generate sources, resync Go vendor metadata, then build'
 (( sessions_generate_line < sessions_vendor_line && sessions_vendor_line < sessions_build_line )) \
   || fail 'Sessions package recipe builds with stale Go vendor metadata'
+grep -Fq 'go build -mod=vendor -buildvcs=false' "$sessions_recipe" \
+  || fail 'Sessions package recipe must disable VCS stamping for archive sources'
 
 source_env_count=0
 for source_env in distro/packages/*/source.env; do

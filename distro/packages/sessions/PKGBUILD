@@ -27,7 +27,7 @@ build() {
   cd "${srcdir}/sessions-${pkgver}"
   go generate ./...
   go mod vendor
-  go build -mod=vendor -ldflags="-X main.LocaleDir=/usr/share/locale" -o sessions .
+  go build -mod=vendor -buildvcs=false -ldflags="-X main.LocaleDir=/usr/share/locale" -o sessions .
 }
 
 package() {

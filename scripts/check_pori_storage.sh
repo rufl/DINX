@@ -35,7 +35,7 @@ for path in \
   require_file "$path"
 done
 
-for package in lxqt-archiver gparted pori; do
+for package in 7zip gparted pori; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -79,10 +79,10 @@ done
 for required in \
   '  usr/bin/pori' \
   '  usr/local/libexec/pori-mount-service' \
-  '  usr/bin/lxqt-archiver' \
+  '  usr/bin/7z' \
   '  usr/bin/gparted' \
   '  usr/share/applications/com.pori.app.desktop' \
-  '  usr/share/applications/lxqt-archiver.desktop' \
+  '  usr/share/applications/7zip.desktop' \
   '  usr/share/applications/gparted.desktop'; do
   grep -Fqx "$required" "$iso_check" || fail "ISO contract is missing: $required"
 done
@@ -122,16 +122,8 @@ grep -Fq 'zig_sha256=1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4
   || fail 'ISO builder does not verify the Zig 0.17 archive'
 grep -Fq 'extra_env+=("ZIG=$zig_root/zig")' "$builder" \
   || fail 'ISO builder does not pass Zig 0.17 to Pori'
-grep -Fq 'zig016_version=0.16.0' "$builder" \
-  || fail 'ISO builder does not pin the Zig 0.16 toolchain used by qhostty'
-grep -Fq 'zig016_sha256=70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00' "$builder" \
-  || fail 'ISO builder does not verify the Zig 0.16 archive'
-grep -Fq '"$package_name" == qhostty ]]; then' "$builder" \
-  || fail 'ISO builder does not select the Zig 0.16 toolchain for qhostty'
-grep -Fq 'extra_env+=("ZIG=$zig016_root/zig")' "$builder" \
-  || fail 'ISO builder does not pass the Zig 0.16 toolchain to its native packages'
 grep -Fq 'scripts/smoke_pori_zig.sh' "$workflow" || fail 'workflow does not run the Pori Zig source smoke'
 grep -Fq 'scripts/check_pori_storage.sh' "$workflow" || fail 'workflow does not run the Pori storage contract'
 grep -Fq 'ntfs3\.ko' "$iso_check" || fail 'ISO contract does not require the kernel ntfs3 module'
 
-printf 'pori_storage_contract pori=true pcmanfm_qt=true dinit=true udisks2_backend=true archive_tool=lxqt-archiver partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 qhostty_zig=0.16.0\n'
+printf 'pori_storage_contract pori=true pcmanfm_qt=true dinit=true udisks2_backend=true archive_tool=7zip partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 qhostty=false\n'

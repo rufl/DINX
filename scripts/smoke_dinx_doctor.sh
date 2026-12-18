@@ -17,7 +17,7 @@ cat > "$tmp/bin/pacman" <<'EOF'
 printf '%s\n' "$*" >> "$DINX_DOCTOR_PACMAN_LOG"
 if [ "$1" = -Q ]; then
   case "$2" in
-    dinit|pcmanfm-qt|pori|wdisplays|shikane|lxqt-archiver|gparted|dinitui|dinxpanel|octopi|river|kwm|kwim|redbean|quickshell) exit 0 ;;
+    dinit|pcmanfm-qt|pori|wdisplays|shikane|7z|gparted|dinitui|dinxpanel|octopi|river|kwm|kwim|redbean|quickshell) exit 0 ;;
   esac
 fi
 exit 1

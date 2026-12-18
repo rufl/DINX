@@ -341,7 +341,10 @@ required_paths=(
   usr/share/applications/octopi.desktop
   usr/bin/pori
   usr/local/libexec/pori-mount-service
-  usr/bin/lxqt-archiver
+  usr/bin/7z
+  usr/bin/7za
+  usr/bin/7zr
+  usr/bin/freedownloadmanager
   usr/bin/gparted
   usr/share/polkit-1/actions/org.gnome.gparted.policy
   usr/bin/fish
@@ -463,8 +466,9 @@ required_paths=(
   usr/share/applications/calamares.desktop
   usr/bin/brightnessctl
   usr/share/applications/com.pori.app.desktop
-  usr/share/applications/lxqt-archiver.desktop
-  usr/local/share/applications/lxqt-archiver.desktop
+  usr/share/applications/7zip.desktop
+  usr/share/applications/freedownloadmanager.desktop
+  opt/freedownloadmanager/fdm
   usr/local/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/local/share/applications/gparted.desktop
   usr/local/share/applications/swayimg.desktop
@@ -563,7 +567,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in octopi rediwm dinx-first-run; do
+for package in 7zip freedownloadmanager octopi rediwm dinx-first-run; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -573,7 +577,7 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme; do
+for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -1215,7 +1219,7 @@ if grep -Fq 'strawberry' <<<"$mimeapps_config"; then
   fail 'retired Strawberry handlers remain in the ISO'
 fi
 for archive_mime in application/zip application/x-7z-compressed application/vnd.rar application/x-tar application/gzip application/x-bzip2 application/x-xz application/zstd; do
-  grep -Fq "$archive_mime=lxqt-archiver.desktop;" <<<"$mimeapps_config" || fail "File Roller is not the default archive handler for $archive_mime"
+  grep -Fq "$archive_mime=7zip.desktop;" <<<"$mimeapps_config" || fail "7-Zip is not the default archive handler for $archive_mime"
 done
 
 # Artix desktop packages may ship inert compatibility unit files; reject the init/runtime itself.
@@ -1452,9 +1456,12 @@ grep -Fq 'installer_seed="/etc/skel/Desktop/Install DINX.desktop"' <<<"$live_ses
 grep -Fq 'mv -n -- "$installer_tmp" "$installer_desktop"' <<<"$live_session_launcher" || fail 'live installer shortcut seeding is not atomic and non-overwriting'
 grep -Fq '/usr/local/libexec/dinx-approve-desktop-launcher' <<<"$live_session_launcher" || fail 'live session does not preapprove the trusted installer shortcut for the desktop'
 grep -Fq 'DINX_LIVE_SESSION:-' <<<"$live_session_launcher" || fail 'automatic desktop launcher approval is not restricted to the live session'
-file_roller_override=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/lxqt-archiver.desktop)
-grep -Fq 'Name[pt_BR]=Descompactador' <<<"$file_roller_override" || fail 'File Roller Portuguese desktop name is missing'
-grep -Fq 'Name=Archive Manager' <<<"$file_roller_override" || fail 'File Roller English desktop name is missing'
+sevenzip_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/7zip.desktop)
+grep -Fq 'Name=7-Zip' <<<"$sevenzip_desktop" || fail '7-Zip desktop entry is missing'
+grep -Fqx 'Exec=/usr/bin/7z %F' <<<"$sevenzip_desktop" || fail '7-Zip desktop entry does not use the packaged launcher'
+fdm_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/freedownloadmanager.desktop)
+grep -Fq 'Name=Free Download Manager' <<<"$fdm_desktop" || fail 'Free Download Manager desktop entry is missing'
+grep -Fqx 'Exec=/usr/bin/freedownloadmanager %F' <<<"$fdm_desktop" || fail 'Free Download Manager desktop entry does not use the packaged launcher'
 while IFS='|' read -r path english portuguese command; do
   launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$path")
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
@@ -1465,14 +1472,14 @@ usr/local/share/applications/swayimg.desktop|Image Viewer|Visualizador de Imagen
 usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/local/libexec/dinx-bluetooth-manager
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor
 usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt
-usr/local/share/applications/lxqt-archiver.desktop|Archive Manager|Descompactador|lxqt-archiver %U
+usr/share/applications/7zip.desktop|7-Zip|7-Zip|/usr/bin/7z %F
 usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
 EOF
 swayimg_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/swayimg.desktop)
 grep -Fqx 'NoDisplay=true' <<<"$swayimg_desktop" || fail 'Swayimg is unexpectedly exposed in the app menu'
-file_roller_mime_cache=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/mimeinfo.cache)
+archive_mime_cache=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/mimeinfo.cache)
 for mime in application/zip application/x-7z-compressed application/vnd.rar application/x-rar application/x-tar application/gzip application/x-gzip application/x-bzip2 application/x-xz application/zstd; do
-  grep -Fqx "$mime=lxqt-archiver.desktop;" <<<"$file_roller_mime_cache" || fail "File Roller MIME cache is missing $mime"
+  grep -Fqx "$mime=7zip.desktop;" <<<"$archive_mime_cache" || fail "7-Zip MIME cache is missing $mime"
 done
 if grep -E '/var/lib/pacman/local/zls-[^/]*/' <<<"$manifest"; then
   fail 'optional ZLS package metadata is present in the generic ISO'

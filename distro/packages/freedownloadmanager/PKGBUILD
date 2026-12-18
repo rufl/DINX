@@ -20,18 +20,22 @@ source=("freedownloadmanager-${pkgver}-linux.deb::${FREEDOWNLOADMANAGER_SOURCE_U
 sha256sums=("${FREEDOWNLOADMANAGER_SOURCE_SHA256}")
 
 package() {
-  install -dm755 "$pkgdir/usr/bin"
-  cp "$srcdir/freedownloadmanager-${pkgver}-linux.deb" "$pkgdir/usr/lib/deb/"
-  dpkg -i "$pkgdir/usr/lib/deb/freedownloadmanager-${pkgver}-linux.deb"
-  cat > "$pkgdir/usr/share/applications/freedownloadmanager.desktop" <<'EOF'
+  local archive="$srcdir/freedownloadmanager-${pkgver}-linux.deb"
+  bsdtar -xOf "$archive" 'data.tar.*' | bsdtar -xf - -C "$pkgdir"
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/freedownloadmanager" <<'EOF'
+#!/bin/sh
+exec /opt/freedownloadmanager/fdm.sh "$@"
+EOF
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/freedownloadmanager.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Free Download Manager
 Comment=Download accelerator and manager
 Exec=/usr/bin/freedownloadmanager %F
-Icon=free-download-manager
+Icon=/opt/freedownloadmanager/icon.png
 Terminal=false
-Categories=Network;Download;Utilities;
-MimeType=application/x-deb;
+Categories=Network;FileTransfer;P2P;
+StartupNotify=true
+StartupWMClass=fdm
 EOF
 }

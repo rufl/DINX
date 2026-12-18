@@ -6,8 +6,6 @@ profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 feature_groups="$root/distro/iso/iso-profiles/dinx/feature-groups.json"
 iso_check="$root/scripts/check-iso-content.sh"
 mimeapps="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/xdg/mimeapps.list"
-file_roller_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/lxqt-archiver.desktop"
-file_roller_mime_cache="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/mimeinfo.cache"
 bluetooth_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-bluetooth-manager"
 pcmanfm_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm-qt.desktop"
 retired_overrides=(qps.desktop org.aqueous.Phyto.desktop org.aqueous.Dome.desktop pcmanfm.desktop)
@@ -41,21 +39,23 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd qalculate-qt gparted flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|ghostty-vt-runtime)([[:space:]]|$)' "$profile"; then
   fail 'profile enables a terminal other than qterminal'
 fi
-for package in octopi pacman-contrib libdecor rediwm qterminal; do
+for package in octopi pacman-contrib libdecor rediwm qterminal 7zip freedownloadmanager; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
-if grep -Fqx '    - wizp-lean' "$profile" \
-  || jq -e '.groups.desktop.packages | index("wizp-lean") != null' "$feature_groups" >/dev/null; then
-  fail 'wizp-lean remains selected by the ISO desktop feature group'
-fi
+for package in wizp wizp-lite wizp-lean; do
+  if grep -Fqx "    - $package" "$profile" \
+    || jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null; then
+    fail "$package remains selected by the ISO desktop feature group"
+  fi
+done
 for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-style plasma-integration plasma-workspace xdg-desktop-portal-kde zathura zathura-pdf-mupdf libmupdf; do
   if grep -Fqx "    - $package" "$profile"; then
     fail "$package remains explicitly selected in the DINX profile"

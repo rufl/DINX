@@ -396,6 +396,7 @@ trap finish EXIT
               pacman_sync_install qt6ct qt6-wayland layer-shell-qt
               pacman_sync_install granite7 vala
               pacman_sync_install appstream meson glib2-devel vte4 libportal libportal-gtk4 libadwaita gtk4 json-glib
+              build_package 7zip
               build_package ptyxis
               build_package freedownloadmanager
               build_package faro

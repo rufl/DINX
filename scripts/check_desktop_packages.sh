@@ -49,6 +49,23 @@ for package in octopi pacman-contrib libdecor rediwm ptyxis 7zip; do
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
+for python_app in atlas-pm cine; do
+  grep -Fqx "    - $python_app" "$profile" || fail "profile is missing Python application $python_app"
+  jq -e --arg package "$python_app" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
+    || fail "desktop feature group is missing Python application $python_app"
+done
+for dependency in python-gobject python-mpv python-pillow; do
+  grep -Fqx "  $dependency" "$root/distro/packages/cine/PKGBUILD" \
+    || fail "Cine is missing its Python runtime dependency: $dependency"
+done
+for dependency in python python-jsonschema python-toml python-pyyaml; do
+  grep -Fqx "  $dependency" "$root/distro/packages/calamares/PKGBUILD" \
+    || fail "Calamares is missing its Python runtime dependency: $dependency"
+done
+grep -Fq '#!/usr/bin/env python3' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/dinx-import-theme" \
+  || fail 'DINX theme importer does not declare its Python runtime'
+grep -Fq '#!/usr/bin/python3' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-approve-desktop-launcher" \
+  || fail 'desktop launcher approval helper does not declare its Python runtime'
 for rediwm_app in rediwm-files rediwm-video rediwm-terminal rediwm-calculator; do
   if grep -Fqx "    - $rediwm_app" "$profile" \
     || jq -e --arg package "$rediwm_app" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null; then

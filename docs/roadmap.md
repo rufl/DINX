@@ -32,7 +32,7 @@ Implementation delivered:
 - the Fish defaults, base package boundary and clean-build/VM smoke paths;
 - The live session starts River/KWM without asking for live credentials; installed systems use agreety and do not enable autologin. River/KWM is the only session, launched and supervised directly by dinit, with no systemd or UWSM payload.
 - The supervisor starts KWM as River's required `river-window-management-v1` implementation before any window maps. The packaged policy starts every new window floating and stacked, preserves geometry and disables auto-swallow; users can still opt into another layout in `~/.config/kwm/config.zon`. Compatibility with every GTK, Qt and XWayland app remains to be qualified.
-- Fish is the default shell and Deetty the only terminal emulator. The base roster includes Dintor, PCManFM, File Roller, GParted, Pori, Gapless, wdisplays/Shikane, Blender, Audionaut and ZLS, alongside the DINX control/diagnostic tools.
+- Fish is the default shell and Ptyxis the only terminal emulator. The current base roster includes RediWM, Calamares, GParted, Pori, Octopi, Shelly, LibreWolf, Free Download Manager, 7-Zip, elementary Calculator, Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Patchy, LocalSend, qBittorrent, Tailscale and the DINX control/diagnostic tools. Sessions and Video Trimmer are maintained in the Flatpak roster.
 - GTK 3/4 defaults to the DINX dark theme; system branding is applied without replacing application or desktop icons. The live and installed systems use kernel `ntfs3` for NTFS read/write, and display changes can persist to Shikane profiles.
 - Calamares offers guided and manual partitioning, keeps destructive choices unselected and makes swap optional. CI covers installer transactions, but physical-disk installation and data-preservation claims still require hardware qualification.
 
@@ -53,7 +53,7 @@ Completed:
 
 - published the direct ISO, matching SHA-512, build metadata, signed DINX package repository, provenance/verification assets and the rolling `alpha-latest` download;
 - qualified the experimental persistent installer and first-boot recovery path in CI on disposable BIOS and UEFI disks;
-- made Deetty the sole terminal emulator in the live ISO and fresh installation, with working Fish and application shell defaults;
+- made Ptyxis the sole terminal emulator in the live ISO and fresh installation, with working Fish and application shell defaults;
 - recorded the production-key prerequisite, hardware boundary and recovery limitations in the release documentation;
 
 Deferred release gates:

@@ -213,11 +213,11 @@ Os defaults globais e do esqueleto GTK 3/4 usam Adwaita com `gtk-application-pre
 
 
 O payload runtime é somente Wayland/XWayland: servidores, drivers legados de Xorg/XLibre e entradas de sessão do Plasma são omitidos. Xvfb permanece exclusivo do builder para qualificação de pacotes.
-Pori gerencia discos e montagens; PCManFM-Qt é o gerenciador padrão de diretórios e ícones da área de trabalho via `pcmanfm-qt --desktop --profile=dinx`. O 7-Zip gerencia arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
+Pori gerencia discos e montagens; o `rediwm-files` integrado ao RediWM é o gerenciador padrão de diretórios e da área de trabalho. O 7-Zip gerencia arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
 A configuração de display vive nas próprias configurações e no TOML do RediWM; nenhum daemon externo de display ou salvador de perfil é distribuído. O RediWM é o único componente de sessão selecionável.
 
-Para navegação web, o perfil instala o release oficial x86_64 do Floorp, fixado por checksum, como manipulador padrão de HTML/XHTML/HTTP/HTTPS. As políticas gerenciadas em `/usr/lib/floorp/distribution/policies.json` desativam superfícies patrocinadas, telemetria, recomendações, alguns recursos de IA e o atualizador interno do Floorp. Os pins do Floorp são mantidos pelo fluxo revisado de atualização de pacotes DINX; entrar em uma conta Mozilla continua opcional.
-O perfil também inclui btop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Video Trimmer, Haruna, Gapless (G4Music), elementary Calculator, `wl-clipboard`, pwvucontrol, BlueZ/Blueman/UPower, `nm-connection-editor`, o runtime Flatpak e uma entrada de roster Flatpak para Sessions. SANE e `scanimage` não fazem parte do NEXT.
+Para navegação web, o perfil instala o release oficial x86_64 do LibreWolf, fixado por checksum, como manipulador padrão de HTML/XHTML/HTTP/HTTPS. As políticas gerenciadas desativam superfícies promocionais, recomendações e o atualizador interno; entrar em uma conta continua opcional.
+O perfil também inclui btop/htop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Free Download Manager, elementary Calculator, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower, `nm-connection-editor`, o runtime Flatpak e as entradas Flatpak de Sessions e Video Trimmer. SANE e `scanimage` não fazem parte da ISO genérica.
 
 ### Nomes dos launchers
 
@@ -225,34 +225,41 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 
 | Aplicativo | English | Português (Brasil) |
 | --- | --- | --- |
-| Mission Center | System Monitor | Monitor do Sistema |
-| DinitUI | Services | Serviços |
-| DINXPanel | Control Center | Central de Controle |
-| Dintor | Editor | Editor |
+| RediWM | Desktop shell | Shell da área de trabalho |
+| Ptyxis | Terminal | Terminal |
 | Pori | Disks & Mounts | Discos e Montagens |
-| PCManFM | Files & Desktop | Arquivos e Desktop |
-| Configuração de display | Display Settings | Ajustes de Tela |
 | Octopi | Add/Remove Software | Adicionar/remover programas |
 | elementary Calculator | Calculator | Calculadora |
 | GParted | Partition Editor | Particionador |
-| PaintFE | Image Editor | Editor de Imagens |
-| Firefox | Web Browser | Navegador Web |
-| Krita | Digital Painting | Pintura Digital |
-| Inkscape | Vector Graphics | Gráficos Vetoriais |
-| Godot | Game Engine | Motor de Jogos |
-| Pixelorama | Pixel Art & Animation | Arte de Pixel e Animação |
-| Patchy | Image Editor | Editor de Imagens |
-| Video Trimmer | Video Trimmer | Cortador de Vídeo |
-| EuroOffice | Office & PDF Editors | Suíte de Escritório e PDF |
-| Audionaut | Audionaut | Audionaut |
-| Gapless | Music Player | Tocador de Música |
-| Haruna | Media Player | Tocador de Mídia |
-| Blueman | Bluetooth | Bluetooth |
-| Conexões de rede | Network Connections | Ajustes de Rede |
-| pwvucontrol | Audio Control | Ajustes de Áudio |
-| 7-Zip | Archive Manager | Descompactador |
-| Instalador DINX | Install DINX | Instalar DINX |
+| Free Download Manager | Download Manager | Gerenciador de downloads |
+| LibreWolf | Web Browser | Navegador Web |
+| Faro | Faro | Faro |
+| TailRemote | Remote Access | Acesso remoto |
+| DeskVNCViewer | VNC Viewer | Visualizador VNC |
+| qBittorrent | BitTorrent client | Cliente BitTorrent |
+| LocalSend | File Sharing | Compartilhamento de arquivos |
+| Tailscale | Mesh VPN | VPN mesh |
+| Godot | Game Engine | Motor de jogos |
+| Pixelorama | Pixel Art & Animation | Arte de pixel e animação |
+| BeeModel | 3D Model Viewer | Visualizador 3D |
+| OxyBrush | Painting | Pintura |
+| Arandu | Arandu | Arandu |
+| Notepad Studio | Text Editor | Editor de texto |
+| Flameshot | Screenshots | Capturas de tela |
+| Audacity | Audio Editor | Editor de áudio |
+| Paint.software | Image Editor | Editor de imagens |
+| Inkscape | Vector Graphics | Gráficos vetoriais |
+| Krita | Digital Painting | Pintura digital |
+| Patchy | Image Editor | Editor de imagens |
+| DucksDrive | Cloud Storage | Armazenamento em nuvem |
+| Tauridium | Web App | Aplicativo web |
+| Pi | Notes | Notas |
+| Top Player | Media Player | Tocador de mídia |
+| Por-AI | AI Chat | Chat de IA |
+| 7-Zip | Archive Manager | Gerenciador de arquivos compactados |
 | Configuração de Firewall | Firewall | Firewall |
+| Sessions Flatpak | Sessions | Sessions |
+| Video Trimmer Flatpak | Video Trimmer | Cortador de vídeo |
 
 O payload de gerenciamento adiciona `paru`, o Octopi e o `pacman-contrib` ao lado do `pacman` do próprio Artix. paru é compilado a partir do release fonte fixado contra o ALPM do Artix; o Octopi é compilado do release upstream fixado por tag e eleva por `pkexec` e polkit com o `lxqt-policykit-agent`, porque a DINX não envia sudo, e o `pacman-contrib` fornece o `checkupdates` para descoberta somente leitura de atualizações. O Octopi não tem interface de linha de comando: é a GUI interativa aberta pelo botão `Package manager` da DINXPanel e pelo dock. Os metadados não têm dependência ou unidade `systemd`, nenhum repositório Arch é adicionado e receitas AUR continuam sujeitas a revisão. Nenhum deles inicia automaticamente no boot.
 Para gaming, o grupo `gaming` tem `iso:false`; Gamescope, Steam, regras de dispositivos Steam, GameMode, MangoHud e bibliotecas de 32 bits ficam fora do rootfs/livefs base. O perfil base mantém firmware AMDGPU e Intel, Mesa RADV e ferramentas Vulkan de 64 bits. O P0 não habilita mais o repositório Artix `[lib32]` para montar a ISO; o usuário pode optar por habilitá-lo depois da instalação seguindo o [`guia de instalação`](../../docs/pt-BR/install.md). Nenhum repositório Arch é adicionado.

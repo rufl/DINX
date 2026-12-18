@@ -204,11 +204,11 @@ GTK 3/4 system and skeleton defaults use Adwaita with `gtk-application-prefer-da
 
 
 The runtime payload is Wayland/XWayland only: legacy Xorg/XLibre servers, drivers and Plasma session entries are omitted. Xvfb remains builder-only for package qualification.
-Pori manages disks and mounts; PCManFM-Qt is the default directory handler and owns desktop icons via `pcmanfm-qt --desktop --profile=dinx`. 7-Zip handles archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
+Pori manages disks and mounts; the RediWM-integrated `rediwm-files` is the default directory and desktop surface. 7-Zip handles archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
 Display configuration lives in RediWM's own settings and TOML configuration; no external display daemon or profile saver is shipped. RediWM is the only selectable session component.
 
-For web browsing, the profile installs the checksum-pinned official Floorp x86_64 release and makes it the default HTML/XHTML/HTTP/HTTPS handler. Managed policies at `/usr/lib/floorp/distribution/policies.json` disable sponsored surfaces, telemetry, recommendations, selected AI features and Floorp's built-in updater. Floorp source pins are maintained through DINX's reviewed package-update workflow; Mozilla account sign-in remains optional.
-The profile also ships btop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, Video Trimmer, Haruna, Gapless (G4Music), elementary Calculator, `wl-clipboard`, pwvucontrol, BlueZ/Blueman/UPower, `nm-connection-editor`, the Flatpak runtime and a Sessions Flatpak roster entry. SANE and `scanimage` are not included in NEXT.
+For web browsing, the profile installs the checksum-pinned official LibreWolf x86_64 release and makes it the default HTML/XHTML/HTTP/HTTPS handler. Managed policies disable promotional surfaces, recommendations and the built-in updater; account sign-in remains optional.
+The profile also ships btop/htop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, Free Download Manager, elementary Calculator, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower, `nm-connection-editor`, the Flatpak runtime, and Sessions plus Video Trimmer in the Flatpak roster. SANE and `scanimage` are not included in the generic ISO.
 
 ### Application launcher labels
 
@@ -216,34 +216,41 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 
 | App | English | Português (Brasil) |
 | --- | --- | --- |
-| Mission Center | System Monitor | System Monitor |
-| DinitUI | Services | Serviços |
-| DINXPanel | Control Center | Central de Controle |
-| Dintor | Editor | Editor |
+| RediWM | Desktop shell | Shell da área de trabalho |
+| Ptyxis | Terminal | Terminal |
 | Pori | Disks & Mounts | Discos e Montagens |
-| PCManFM | Files & Desktop | Files & Desktop |
-| Display setup | Display Settings | Ajustes de Tela |
 | Octopi | Add/Remove Software | Adicionar/remover programas |
 | elementary Calculator | Calculator | Calculadora |
 | GParted | Partition Editor | Particionador |
-| PaintFE | Image Editor | Editor de Imagens |
-| Firefox | Web Browser | Navegador Web |
-| Krita | Digital Painting | Pintura Digital |
-| Inkscape | Vector Graphics | Gráficos Vetoriais |
-| Godot | Game Engine | Motor de Jogos |
-| Pixelorama | Pixel Art & Animation | Arte de Pixel e Animação |
-| Patchy | Image Editor | Editor de Imagens |
-| Video Trimmer | Video Trimmer | Cortador de Vídeo |
-| EuroOffice | Office & PDF Editors | Suíte de Escritório e PDF |
-| Audionaut | Audionaut | Audionaut |
-| Gapless | Music Player | Tocador de Música |
-| Haruna | Media Player | Tocador de Mídia |
-| Blueman | Bluetooth | Bluetooth |
-| Network connections | Network Connections | Ajustes de Rede |
-| pwvucontrol | Audio Control | Ajustes de Áudio |
-| 7-Zip | Archive Manager | Descompactador |
-| DINX installer | Install DINX | Instalar DINX |
+| Free Download Manager | Download Manager | Gerenciador de downloads |
+| LibreWolf | Web Browser | Navegador Web |
+| Faro | Faro | Faro |
+| TailRemote | Remote Access | Acesso remoto |
+| DeskVNCViewer | VNC Viewer | Visualizador VNC |
+| qBittorrent | BitTorrent client | Cliente BitTorrent |
+| LocalSend | File Sharing | Compartilhamento de arquivos |
+| Tailscale | Mesh VPN | VPN mesh |
+| Godot | Game Engine | Motor de jogos |
+| Pixelorama | Pixel Art & Animation | Arte de pixel e animação |
+| BeeModel | 3D Model Viewer | Visualizador 3D |
+| OxyBrush | Painting | Pintura |
+| Arandu | Arandu | Arandu |
+| Notepad Studio | Text Editor | Editor de texto |
+| Flameshot | Screenshots | Capturas de tela |
+| Audacity | Audio Editor | Editor de áudio |
+| Paint.software | Image Editor | Editor de imagens |
+| Inkscape | Vector Graphics | Gráficos vetoriais |
+| Krita | Digital Painting | Pintura digital |
+| Patchy | Image Editor | Editor de imagens |
+| DucksDrive | Cloud Storage | Armazenamento em nuvem |
+| Tauridium | Web App | Aplicativo web |
+| Pi | Notes | Notas |
+| Top Player | Media Player | Tocador de mídia |
+| Por-AI | AI Chat | Chat de IA |
+| 7-Zip | Archive Manager | Gerenciador de arquivos compactados |
 | Firewall configuration | Firewall | Firewall |
+| Flatpak Sessions | Sessions | Sessions |
+| Flatpak Video Trimmer | Video Trimmer | Cortador de vídeo |
 
 CUPS is intentionally outside the offline profile. After installation,
 DINXPanel offers the fixed `cups-dinit` download from the configured Artix

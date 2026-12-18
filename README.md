@@ -61,6 +61,18 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 - o módulo de kernel **ntfs3** para leitura e escrita NTFS na ISO live e no sistema instalado;
 - **Mesa/RADV e gráficos:** qualificação no QEMU mais smoke manual inicial de boot live em Intel N4000, AMD E-350/HP dm1 e Intel Arc 140/Lenovo; a detecção automática cobre VMs sem GPU dedicada, enquanto o boot direto no VirtualBox ainda precisa de qualificação formal. Veja o [guia de instalação](docs/pt-BR/install.md);
 - **DINX Gaming** mantém o launcher manual oculto; o conjunto gaming (Gamescope, Steam, GameMode, MangoHud, 32 bits) é opcional após a instalação.
+### Roster atual da ISO da main
+
+A ISO live/instalada atual da `main` inclui:
+
+- **Desktop e terminal:** shell integrado do RediWM, Ptyxis, btop, htop, nvtop, ícones MoreWaita;
+- **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Shelly, firewall-config, pavucontrol-qt, 7-Zip, elementary Calculator;
+- **Web e conectividade:** LibreWolf, Free Download Manager, Faro, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
+- **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Patchy, DucksDrive, Tauridium, Pi, Top Player, Por-AI;
+- **Roster Flatpak:** Sessions (`com.pojtinger.felicitas.Sessions`) e Video Trimmer (`org.gnome.gitlab.YaLTeR.VideoTrimmer`).
+
+QTerminal, Qhostty, Deetty, Ghostty, calculadoras alternativas, lxqt-archiver, Swayimg, WIZP/WIZP-lite e CEF não fazem parte do roster genérico da ISO.
+
 
 `dinx-doctor` produz um relatório somente leitura da sessão, do dinit, dos caminhos de armazenamento/display e dos pacotes DINX. Defina `DINX_DOCTOR_QUERY_DINIT=1` somente quando também quiser consultar o socket do dinit do usuário. Ele não inicia serviços, monta dispositivos, executa transações de pacotes nem acessa a rede. Os contratos `scripts/check_dinx_doctor.sh` e `scripts/smoke_dinx_doctor.sh` verificam esse limite.
 

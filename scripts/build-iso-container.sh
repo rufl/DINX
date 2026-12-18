@@ -371,6 +371,8 @@ trap finish EXIT
                 fi
               }
               package_cache_recipe_sha256=$(
+                { declare -f package_cache_as_build_user; \
+                  declare -f build_package; } | sha256sum
               )
               package_cache_recipe_sha256=${package_cache_recipe_sha256%% *}
               # Artix btop ships file capabilities. The disposable builder's restricted makepkg

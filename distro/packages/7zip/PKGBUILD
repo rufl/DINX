@@ -36,6 +36,7 @@ EOF
 [Desktop Entry]
 Type=Application
 Name=7-Zip
+Name[pt_BR]=7-Zip
 Comment=File archiver with high compression ratio
 Exec=/usr/bin/7z %F
 Icon=7zip

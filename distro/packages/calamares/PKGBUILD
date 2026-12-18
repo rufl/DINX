@@ -9,7 +9,8 @@ source_env="$startdir/source.env"
 : "${CALAMARES_SOURCE_URL:?missing CALAMARES_SOURCE_URL}"
 : "${CALAMARES_SOURCE_SHA256:?missing CALAMARES_SOURCE_SHA256}"
 pkgver="$CALAMARES_VERSION"
-pkgrel=6
+# Rebuild against the current kpmcore ABI; the previous artifact linked libkpmcore.so.13.
+pkgrel=7
 pkgdesc='Distribution-independent installer framework for DINX'
 arch=('x86_64')
 url='https://calamares.io/'

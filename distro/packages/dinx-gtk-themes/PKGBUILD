@@ -89,7 +89,7 @@ build() {
             cp -a "$jasper/src/assets/gtk/scalable/." "$td/assets/"
           fi
         done
-        printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=DINX port of the %s GTK theme\nEncoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nMetacityTheme=%s\nIconTheme=Papirus\nCursorTheme=Adwaita\nButtonLayout=close,minimize,maximize:menu\n' \
+        printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=DINX port of the %s GTK theme\nEncoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nMetacityTheme=%s\nIconTheme=MoreWaita\nCursorTheme=Adwaita\nButtonLayout=close,minimize,maximize:menu\n' \
           "$name" "$brand" "$name" "$name" > "$out/$name/index.theme"
         cp "$license_file" "$out/$name/COPYING"
       done
@@ -148,7 +148,7 @@ EOF
         cp -a "$orchis/src/gtk/assets" "$td/assets"
         cp -a "$orchis/src/gtk/scalable/." "$td/assets/"
       done
-      printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=An flat Materia Gtk+ theme based on Elegant Design\nEncoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nMetacityTheme=%s\nIconTheme=Papirus\nCursorTheme=Adwaita\nButtonLayout=close,minimize,maximize:menu\n' \
+      printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=An flat Materia Gtk+ theme based on Elegant Design\nEncoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nMetacityTheme=%s\nIconTheme=MoreWaita\nCursorTheme=Adwaita\nButtonLayout=close,minimize,maximize:menu\n' \
         "$name" "$name" "$name" > "$out/$name/index.theme"
       cp "$orchis/COPYING" "$out/$name/COPYING"
     done

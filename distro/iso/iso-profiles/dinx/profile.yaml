@@ -78,7 +78,6 @@ rootfs:
     - qbittorrent
     - oxybrush
     - notepad-studio
-    - losslesscut
     - flameshot
     - localsend
     - audacity
@@ -110,7 +109,6 @@ rootfs:
     - btop
     - htop
     - brightnessctl
-    - swaylock
     - dialog
     - morewaita-icon-theme
     - fzf
@@ -144,9 +142,7 @@ rootfs:
     - por-ai
     - ducksdrive
     - tauridium
-    - phinger-cursors
     - pi
-    - dintor
     - swayimg
     - top-player
     - upower
@@ -154,7 +150,6 @@ rootfs:
     - wl-clipboard
     - os-prober
     - tailscale
-    - papirus-icon-theme
   packages-init:
     dinit:
       - userspawn-dinit

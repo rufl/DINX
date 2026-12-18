@@ -25,13 +25,13 @@ chmod 700 "$runtime"
 printf 'user-db:user\n' >"$profile"
 cp "$seed_palette" "$config_home/qt6ct/colors/DINX.conf"
 for version in 3.0 4.0; do
-  printf '[Settings]\ngtk-icon-theme-name=Papirus\ngtk-application-prefer-dark-theme=0\n' >"$config_home/gtk-$version/settings.ini"
+  printf '[Settings]\ngtk-icon-theme-name=MoreWaita\ngtk-application-prefer-dark-theme=0\n' >"$config_home/gtk-$version/settings.ini"
 done
 cat >"$config_home/qt6ct/qt6ct.conf" <<'INI'
 [Appearance]
 color_scheme_path=~/.config/qt6ct/colors/Light.conf
 custom_palette=false
-icon_theme=Papirus
+icon_theme=MoreWaita
 style=Fusion
 [Fonts]
 general="Noto Sans,10"
@@ -64,12 +64,12 @@ env HOME="$home" XDG_CONFIG_HOME="$config_home" XDG_RUNTIME_DIR="$runtime" DCONF
       settings="$config_home/gtk-$gtk_version/settings.ini"
       [[ $(ini_value "$settings" gtk-application-prefer-dark-theme) == 1 ]]
       [[ $(ini_value "$settings" gtk-theme-name) == Orchis-Dark ]]
-      [[ $(ini_value "$settings" gtk-icon-theme-name) == Papirus ]]
+      [[ $(ini_value "$settings" gtk-icon-theme-name) == MoreWaita ]]
     done
     qt_config="$config_home/qt6ct/qt6ct.conf"
     [[ $(ini_value "$qt_config" color_scheme_path) == "$config_home/qt6ct/colors/DINX.conf" ]]
     [[ $(ini_value "$qt_config" custom_palette) == true ]]
-    [[ $(ini_value "$qt_config" icon_theme) == Papirus ]]
+    [[ $(ini_value "$qt_config" icon_theme) == MoreWaita ]]
     [[ $(ini_value "$qt_config" style) == Fusion ]]
     grep -Fqx '\''general="Noto Sans,10"'\'' "$qt_config"
     grep -Fq "family=Orchis variant=dark corners=rounded gtk_theme=Orchis-Dark prefer_dark=1" "$tmp/stdout"
@@ -114,7 +114,7 @@ env HOME="$home" XDG_CONFIG_HOME="$config_home" XDG_RUNTIME_DIR="$runtime" DCONF
     export XDG_CONFIG_HOME
     for gtk_version in 3.0 4.0; do
       rm -f -- "$config_home/gtk-$gtk_version/settings.ini"
-      printf "%s\n%s\n" "[Settings]" "gtk-icon-theme-name=Papirus" >"$config_home/gtk-$gtk_version/settings.ini"
+      printf "%s\n%s\n" "[Settings]" "gtk-icon-theme-name=MoreWaita" >"$config_home/gtk-$gtk_version/settings.ini"
     done
     mkdir -p "$config_home/dinx"
     cp "$tmp/appearance-port.json" "$config_home/dinx/appearance.json"
@@ -123,7 +123,7 @@ env HOME="$home" XDG_CONFIG_HOME="$config_home" XDG_RUNTIME_DIR="$runtime" DCONF
       settings="$config_home/gtk-$gtk_version/settings.ini"
       [[ $(ini_value "$settings" gtk-theme-name) == Jasper-Square-Light ]]
       [[ $(ini_value "$settings" gtk-application-prefer-dark-theme) == 0 ]]
-      [[ $(ini_value "$settings" gtk-icon-theme-name) == Papirus ]]
+      [[ $(ini_value "$settings" gtk-icon-theme-name) == MoreWaita ]]
     done
     [[ $(ini_value "$config_home/qt6ct/qt6ct.conf" custom_palette) == false ]]
 
@@ -142,4 +142,4 @@ env HOME="$home" XDG_CONFIG_HOME="$config_home" XDG_RUNTIME_DIR="$runtime" DCONF
     [[ ! -s "$tmp/empty-stdout" ]]
   ' smoke_dinx_theme_sync "$theme_sync" "$config_home" "$tmp"
 
-printf 'dinx_theme_sync_smoke orchis_dark_default=true appearance_selection=true ported_family_variant=true light_variant=true retired_family_fallback=true dconf_scheme=true gtk3=true gtk4=true qt6=true papirus_default=true icon_settings_preserved=true idempotent=true symlink_guard=true fresh_home=true empty_home=true\n'
+printf 'dinx_theme_sync_smoke orchis_dark_default=true appearance_selection=true ported_family_variant=true light_variant=true retired_family_fallback=true dconf_scheme=true gtk3=true gtk4=true qt6=true morewaita_default=true icon_settings_preserved=true idempotent=true symlink_guard=true fresh_home=true empty_home=true\n'

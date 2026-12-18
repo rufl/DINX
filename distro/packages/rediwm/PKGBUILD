@@ -101,7 +101,7 @@ package() {
     install -dm755 "$pkgdir/usr/local/share"
     cp -a "$stage/share/." "$pkgdir/usr/local/share/"
     chmod -R u=rwX,go=rX "$pkgdir/usr/local/share"
-    # phinger-cursors is packaged separately; drop RediWM's bundled copy to avoid conflicts.
+    # DINX uses Adwaita cursors; remove RediWM's unused bundled Phinger copy.
     rm -rf "$pkgdir/usr/local/share/icons/phinger-cursors-"*
     # DINX ships its own greeter session entry (dinx-rediwm.desktop).
     rm -rf "$pkgdir/usr/local/share/wayland-sessions"

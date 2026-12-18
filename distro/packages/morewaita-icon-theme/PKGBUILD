@@ -15,21 +15,16 @@ url='https://github.com/somepaulo/MoreWaita'
 license=('GPL-3.0-only')
 depends=('glibc')
 options=('!strip' '!debug')
-noextract=("MoreWaita-${pkgver}.tar.xz")
-source=("MoreWaita-${pkgver}.tar.xz::${MOREWAITA_SOURCE_URL}")
+source=("MoreWaita-${pkgver}.tar.gz::${MOREWAITA_SOURCE_URL}")
 sha256sums=("${MOREWAITA_SOURCE_SHA256}")
 
 package() {
-  install -dm755 "$pkgdir/usr/share/icons/hicolor/16x16/apps"
-  cp -r "$srcdir/MoreWaita-${pkgver}"/* "$pkgdir/usr/share/icons/hicolor/16x16/apps/"
-  
-  install -Dm644 "$srcdir/MoreWaita-${pkgver}/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  
-  install -Dm644 "$srcdir/MoreWaita-${pkgver}/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
-  
-  # Create desktop file
-  install -Dm644 "$srcdir/MoreWaita-${pkgver}/morewaita.desktop" "$pkgdir/usr/share/applications/morewaita-icon-theme.desktop"
-  
-  # Create desktop file
-  install -Dm644 "$srcdir/MoreWaita-${pkgver}/morewaita.desktop" "$pkgdir/usr/share/applications/morewaita-icon-theme.desktop"
+  local source_dir="$srcdir/MoreWaita-${pkgver}"
+  install -dm755 "$pkgdir/usr/share/icons/MoreWaita"
+  cp -a "$source_dir/16x16" "$source_dir/scalable" "$source_dir/symbolic" \
+    "$source_dir/index.theme" "$pkgdir/usr/share/icons/MoreWaita/"
+  install -Dm644 "$source_dir/LICENSE" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$source_dir/README.md" \
+    "$pkgdir/usr/share/doc/$pkgname/README.md"
 }

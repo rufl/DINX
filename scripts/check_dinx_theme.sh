@@ -219,9 +219,8 @@ PY
 grep -Fqx '    - qt6ct' "$profile" || fail 'profile does not install qt6ct'
 grep -Fqx '    - adw-gtk-theme' "$profile" || fail 'profile does not install adw-gtk-theme'
 grep -Fqx '    - dinx-noto-latin' "$profile" || fail 'profile does not install the custom Noto Latin subset'
-if grep -Fqx '    - dinx-gtk-themes' "$profile"; then
-  fail 'profile still installs the disabled DINX GTK theme package'
-fi
+grep -Fqx '    - dinx-gtk-themes' "$profile" \
+  || fail 'profile does not install the DINX GTK theme package'
 if grep -Fqx '    - dinx-pearl-themes' "$profile"; then
   fail 'profile still installs the retired theme package'
 fi
@@ -237,16 +236,15 @@ for gtk_theme_name in Orchis-Light Orchis-Dark Orchis-Square-Light Orchis-Square
   grep -Fq "$gtk_theme_name" "$gtk_themes_pkgbuild" \
     || fail "GTK theme package does not ship the ported theme: $gtk_theme_name"
 done
-if grep -Fq '"dinx-gtk-themes",' "$feature_groups"; then
-  fail 'feature groups still list the disabled DINX GTK theme package'
-fi
+grep -Fq '"dinx-gtk-themes",' "$feature_groups" \
+  || fail 'feature groups do not list the DINX GTK theme package'
 if grep -Eiq 'pearl|matugen' "$gtk_themes_pkgbuild"; then
   fail 'GTK theme package recipe still depends on the retired shell theme stack'
 fi
 
 # --- fixed dark session defaults ----------------------------------------------
 grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$profile_shell" || fail 'DINX color scheme environment contract is missing'
-grep -Fqx 'export DINTOR_THEME=prefer-dark' "$profile_shell" || fail 'DINX editor dark scheme contract is missing'
+grep -Fqx 'export EDITOR="${EDITOR:-nano}"' "$profile_shell" || fail 'DINX editor default is not nano'
 grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$session_wrapper" || fail 'RediWM session does not export the DINX dark scheme'
 if grep -Eq 'ADW_COLOR_SCHEME_FORCE_DARK|GTK_THEME=' "$session_wrapper" "$profile_shell"; then
   fail 'session defaults override the selected GTK theme or libadwaita color scheme'
@@ -267,7 +265,7 @@ if grep -Fq 'preferences.json' "$session_wrapper"; then
 fi
 grep -Fq 'color_scheme_path=~/.config/qt6ct/colors/DINX.conf' "$qt" || fail 'Qt6ct does not consume DINX colors'
 grep -Fq 'custom_palette=true' "$qt" || fail 'Qt6ct does not enable the DINX custom palette'
-grep -Fq 'icon_theme=Papirus' "$qt" || fail 'Qt6ct default icon theme is not Papirus'
+grep -Fq 'icon_theme=MoreWaita' "$qt" || fail 'Qt6ct default icon theme is not MoreWaita'
 python - "$qt_palette" "$palette" <<'PY'
 import configparser
 import json
@@ -476,7 +474,7 @@ if find "$overlay/usr/share/themes/DINX" -type f -print -quit 2>/dev/null | grep
 fi
 for gtk_settings in "$gtk3_settings" "$gtk4_settings" "$system_gtk3" "$system_gtk4"; do
   grep -Fq 'gtk-theme-name=Orchis-Dark' "$gtk_settings" || fail "GTK settings do not default to Orchis-Dark: $gtk_settings"
-  grep -Fq 'gtk-icon-theme-name=Papirus' "$gtk_settings" || fail "GTK settings omit the Papirus icon default: $gtk_settings"
+  grep -Fq 'gtk-icon-theme-name=MoreWaita' "$gtk_settings" || fail "GTK settings omit the MoreWaita icon default: $gtk_settings"
   grep -Fq 'gtk-font-name=Noto Sans 10' "$gtk_settings" || fail "GTK settings omit Noto Sans 10: $gtk_settings"
   grep -Fq 'gtk-application-prefer-dark-theme=1' "$gtk_settings" || fail "GTK settings omit dark preference: $gtk_settings"
 done

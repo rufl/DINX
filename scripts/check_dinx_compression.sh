@@ -56,7 +56,7 @@ mkdir -p "$fixture_root/usr/share/doc/demo" "$fixture_root/usr/share/man/man1" \
   "$fixture_root/usr/share/aclocal" \
   "$fixture_root/usr/lib/python3.14/__pycache__" "$fixture_root/usr/lib/python3.14/idlelib" \
   "$fixture_root/usr/share/i18n/locales" "$fixture_root/usr/share/i18n/charmaps" \
-  "$fixture_root/usr/share/icons/Papirus-Dark" "$fixture_root/usr/share/icons/Papirus" \
+  "$fixture_root/usr/share/icons/MoreWaita" "$fixture_root/usr/share/icons/breeze-dark" \
   "$fixture_root/usr/lib/python3.14/config-3.14-x86_64-linux-gnu" \
   "$fixture_root/usr/lib/gettext" "$fixture_root/usr/lib/python3.14/Tools/i18n" \
   "$fixture_root/usr/share/gettext" "$fixture_root/usr/share/gettext-1.0/its" \
@@ -122,9 +122,9 @@ done
    && -f "$fixture_root/usr/share/i18n/charmaps/UTF-8.gz" \
    && ! -e "$fixture_root/usr/share/i18n/charmaps/IBM437.gz" ]] \
   || fail 'glibc i18n trim did not keep EuroOffice locales and UTF-8 charmaps'
-[[ ! -e "$fixture_root/usr/share/icons/Papirus-Dark" \
-   && -d "$fixture_root/usr/share/icons/Papirus" ]] \
-  || fail 'unused icon variants remain or the selected Papirus theme was removed'
+[[ ! -e "$fixture_root/usr/share/icons/breeze-dark" \
+   && -d "$fixture_root/usr/share/icons/MoreWaita" ]] \
+  || fail 'unused icon variants remain or the selected MoreWaita theme was removed'
 [[ ! -e "$fixture_root/usr/lib/libdemo.a" \
    && ! -e "$fixture_root/usr/lib/python3.14/config-3.14-x86_64-linux-gnu" ]] \
   || fail 'static archives or Python build configuration remain in the final filesystem'

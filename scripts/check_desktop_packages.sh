@@ -41,7 +41,7 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf papirus-icon-theme; do
+for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|ghostty-vt-runtime)([[:space:]]|$)' "$profile"; then

@@ -322,6 +322,7 @@ required_paths=(
   usr/bin/qt6ct
   usr/share/themes/adw-gtk3/gtk-3.0/gtk.css
   usr/share/themes/adw-gtk3/gtk-4.0/gtk.css
+  usr/share/icons/MoreWaita/index.theme
   usr/bin/xdg-user-dirs-update
   usr/local/libexec/dinx-sync-session-theme
   usr/local/libexec/dinx-set-theme
@@ -370,7 +371,6 @@ required_paths=(
   usr/bin/rsync
   usr/bin/nm-connection-editor
   usr/bin/swayimg
-  usr/bin/dintor
   usr/bin/qalculate-qt
   usr/bin/paru
   usr/bin/checkupdates
@@ -394,7 +394,6 @@ required_paths=(
   usr/lib/librewolf/librewolf
   usr/lib/librewolf/distribution/policies.json
   usr/share/applications/librewolf.desktop
-  usr/share/applications/org.dinx.Dintor.desktop
   usr/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/share/glib-2.0/schemas/gschemas.compiled
   usr/share/applications/swayimg.desktop
@@ -536,9 +535,6 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
 done
 grep -Eq '/var/lib/pacman/local/dinx-noto-latin-[^/]*/' <<<"$manifest" \
   || fail 'DINX Noto Latin provider package metadata is missing from the installed rootfs'
-if grep -Eq '/var/lib/pacman/local/dinx-gtk-themes-[^/]*/' <<<"$manifest"; then
-  fail 'disabled DINX GTK themes package is present in the installed rootfs'
-fi
 iso_profile_roster="$script_dir/../distro/iso/iso-profiles/dinx/profile.yaml"
 [[ -r "$iso_profile_roster" ]] || fail 'DINX ISO profile roster is not readable'
 for roster_package in rediwm dinx-first-run; do
@@ -567,7 +563,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in dintor octopi rediwm dinx-first-run; do
+for package in octopi rediwm dinx-first-run; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -577,7 +573,7 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean; do
+for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -595,8 +591,8 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fi
   done
 done
-grep -Eq '/var/lib/pacman/local/papirus-icon-theme-[^/]*/' <<<"$manifest" \
-  || fail 'Papirus icon theme package metadata is missing from the ISO rootfs'
+grep -Eq '/var/lib/pacman/local/morewaita-icon-theme-[^/]*/' <<<"$manifest" \
+  || fail 'MoreWaita icon theme package metadata is missing from the ISO rootfs'
 for package in kparts kio kiconthemes breeze-icons; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "Calamares dependency chain package is missing from ISO rootfs: $package"
@@ -627,7 +623,7 @@ if grep -Eiq 'Artix' <<<"$cli_issue"; then
   fail 'CLI login banner still identifies Artix'
 fi
 for image_manifest in "$manifest" "$livefs_manifest"; do
-  # Calamares -> KParts -> KIO -> KIconThemes requires breeze-icons; Papirus remains the selected theme.
+  # Calamares -> KParts -> KIO -> KIconThemes requires breeze-icons; MoreWaita is the selected theme.
   if forbidden_matches=$(grep -E '/var/lib/pacman/local/(breeze-[0-9]|breeze-cursors-|plasma-integration-|plasma-workspace-|qogir-icon-theme-|qqc2-breeze-style-|xdg-desktop-portal-kde-|zathura-|zathura-pdf-mupdf-|libmupdf-)[^/]*/' <<<"$image_manifest"); then
     printf '%s\n' "$forbidden_matches" >&2
     fail 'retired Qogir/Breeze style/cursor, Plasma, Zathura or MuPDF packages remain in the ISO'
@@ -1055,7 +1051,6 @@ fi
 if profile_has_package rufin; then
   grep -Fq 'app.rufin.rufin.desktop' <<<"$manifest" || fail 'Rufin desktop entry is not in the ISO payload'
 fi
-grep -Fq 'org.dinx.Dintor.desktop' <<<"$manifest" || fail 'Dintor desktop entry is not in the ISO payload'
 grep -Fq 'io.github.Qalculate.qalculate-qt.desktop' <<<"$manifest" || fail 'Qalculate desktop entry is not in the ISO payload'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
 grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is not in the ISO payload'
@@ -1069,13 +1064,10 @@ grep -Fq '"mSurface": "#0b0d12"' <<<"$theme_json" || fail 'DINX surface palette 
 grep -Fq '"mPrimary": "#8fb8ff"' <<<"$theme_json" || fail 'DINX primary palette is missing'
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk3_settings" || fail 'GTK3 default theme is not Orchis-Dark'
 grep -Fq 'gtk-font-name=Noto Sans 10' <<<"$gtk3_settings" || fail 'GTK3 Noto Sans font contract is missing'
-grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk3_settings" || fail 'GTK3 default icon theme is not Papirus'
+grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk3_settings" || fail 'GTK3 default icon theme is not MoreWaita'
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_settings" || fail 'GTK4 default theme is not Orchis-Dark'
 grep -Fq 'gtk-font-name=Noto Sans 10' <<<"$gtk4_settings" || fail 'GTK4 Noto Sans font contract is missing'
-grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk4_settings" || fail 'GTK4 default icon theme is not Papirus'
-if grep -Fq 'squashfs-root/usr/share/themes/Orchis-Dark/' <<<"$manifest"; then
-  fail 'disabled Orchis-Dark GTK theme is present in the ISO payload'
-fi
+grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk4_settings" || fail 'GTK4 default icon theme is not MoreWaita'
 if printf '%s\n' "$manifest" | grep -Fq 'p2p-kiwi'; then
   fail 'disabled p2p-kiwi package is present in the ISO payload'
 fi
@@ -1088,7 +1080,7 @@ if grep -Eq 'border-radius: [1-9]|#(31415d|151923|2859a8)' <<<"$calamares_styles
 fi
 qt6ct_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/qt6ct/qt6ct.conf)
 grep -Fq 'color_scheme_path=~/.config/qt6ct/colors/DINX.conf' <<<"$qt6ct_config" || fail 'Qt6ct DINX color path is missing'
-grep -Fq 'icon_theme=Papirus' <<<"$qt6ct_config" || fail 'Qt6ct default icon theme is not Papirus'
+grep -Fq 'icon_theme=MoreWaita' <<<"$qt6ct_config" || fail 'Qt6ct default icon theme is not MoreWaita'
 grep -Fq 'general="Noto Sans,10' <<<"$qt6ct_config" || fail 'Qt6ct Noto Sans font contract is missing'
 qt6ct_palette=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/qt6ct/colors/DINX.conf)
 grep -Fq 'active_colors=#ffd7dde8, #ff11151d' <<<"$qt6ct_palette" || fail 'Qt6ct DINX palette has an incorrect QPalette role order'
@@ -1099,12 +1091,12 @@ grep -Fq 'swayimg.text.size = 10' <<<"$swayimg_config" || fail 'Swayimg text siz
 
 gtk3_system_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/gtk-3.0/settings.ini)
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk3_system_settings" || fail 'System GTK3 theme default is not Orchis-Dark'
-grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk3_system_settings" || fail 'System GTK3 icon default is not Papirus'
+grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk3_system_settings" || fail 'System GTK3 icon default is not MoreWaita'
 grep -Fq 'gtk-application-prefer-dark-theme=1' <<<"$gtk3_system_settings" || fail 'System GTK3 dark preference is missing'
 gtk4_system_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/gtk-4.0/settings.ini)
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_system_settings" || fail 'System GTK4 theme default is not Orchis-Dark'
 grep -Fq 'gtk-application-prefer-dark-theme=1' <<<"$gtk4_system_settings" || fail 'System GTK4 dark preference is missing'
-grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk4_system_settings" || fail 'System GTK4 icon default is not Papirus'
+grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk4_system_settings" || fail 'GTK4 system icon default is not MoreWaita'
 for boot_link_manifest in "$manifest" "$livefs_manifest"; do
   grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinx-firewall -> ../dinx-firewall' <<<"$boot_link_manifest" \
     || fail 'DINX nftables firewall service is not enabled for both installed rootfs and livefs'
@@ -1216,8 +1208,9 @@ if profile_has_package rufin; then
       || fail "Rufin is not the default audio handler for $audio_mime"
   done
 fi
-grep -Fq 'text/plain=org.dinx.Dintor.desktop;' <<<"$mimeapps_config" \
-  || fail 'Dintor is not the default text/plain handler'
+if grep -Fq 'org.dinx.Dintor.desktop' <<<"$mimeapps_config"; then
+  fail 'retired Dintor text handler remains in the ISO'
+fi
 if grep -Fq 'strawberry' <<<"$mimeapps_config"; then
   fail 'retired Strawberry handlers remain in the ISO'
 fi

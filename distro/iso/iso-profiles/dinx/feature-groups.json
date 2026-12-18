@@ -67,7 +67,6 @@
         "qbittorrent",
         "oxybrush",
         "notepad-studio",
-        "losslesscut",
         "flameshot",
         "localsend",
         "audacity",
@@ -99,7 +98,6 @@
         "btop",
         "htop",
         "brightnessctl",
-        "swaylock",
         "dialog",
         "morewaita-icon-theme",
         "fzf",
@@ -133,17 +131,14 @@
         "por-ai",
         "ducksdrive",
         "tauridium",
-        "phinger-cursors",
         "pi",
-        "dintor",
         "swayimg",
         "top-player",
         "upower",
         "usbutils",
         "wl-clipboard",
         "os-prober",
-        "tailscale",
-        "papirus-icon-theme"
+        "tailscale"
       ]
     },
     "gaming": {

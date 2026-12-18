@@ -49,7 +49,7 @@ reduced_motion = "on"
 
 [input]
 natural_scroll = false
-cursor_theme = "phinger-cursors-light"
+cursor_theme = "Adwaita"
 xkb_layout = "br"
 xkb_variant = "abnt2"
 

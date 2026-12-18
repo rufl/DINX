@@ -398,12 +398,12 @@ generate_i18n_locales() {
   done < "$locale_gen"
 }
 
-# Only Papirus (and breeze for Calamares KIconThemes) is selected; the extra
+# Only MoreWaita (and breeze for Calamares KIconThemes) is selected; the extra
 # icon theme variants are never referenced by the DINX theme contracts.
 trim_icon_variants() {
   local root=$1 variant
   [[ "$root" != / && -d "$root/usr/share/icons" ]] || return 0
-  for variant in Papirus-Dark Papirus-Light breeze-dark; do
+  for variant in breeze-dark; do
     rm -rf -- "$root/usr/share/icons/$variant"
   done
   printf '%s\n' 'dinx-final-squashfs: removed unused icon theme variants'

@@ -5,7 +5,7 @@ if not set -q TERMINAL
     set -gx TERMINAL qterminal
 end
 if not set -q EDITOR
-    set -gx EDITOR dintor
+    set -gx EDITOR nano
 end
 if not set -q VISUAL
     set -gx VISUAL $EDITOR
@@ -14,9 +14,8 @@ if not set -q XDG_CURRENT_DESKTOP
     set -gx XDG_CURRENT_DESKTOP river
 end
 set -gx DINX_COLOR_SCHEME dark
-set -gx DINTOR_THEME prefer-dark
 set -gx QT_STYLE_OVERRIDE Fusion
-set -gx XCURSOR_THEME phinger-cursors-light
+set -gx XCURSOR_THEME Adwaita
 set -gx XCURSOR_SIZE 24
 
 if status is-interactive

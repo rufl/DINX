@@ -55,7 +55,6 @@
       "packages": [
         "adw-gtk-theme",
         "dinx-gtk-themes",
-        "papirus-icon-theme",
         "dconf",
         "gsettings-desktop-schemas",
         "blueman",
@@ -69,7 +68,9 @@
         "dinx-noto-latin",
         "curl",
         "dialog",
-        "file-roller",
+        "7zip",
+        "freedownloadmanager",
+        "morewaita-icon-theme",
         "firewall-config",
         "diffutils",
         "river",
@@ -77,12 +78,13 @@
         "kwim",
         "redbean",
         "quickshell",
-        "ibis-office",
         "beemodel",
         "rapidraw",
         "oxybrush",
-        "waveedit",
         "losslesscut",
+        "flameshot",
+        "localsend",
+        "audacity",
         "dinx-first-run",
         "pcmanfm-qt",
         "pori",
@@ -102,7 +104,7 @@
         "nano",
         "nm-connection-editor",
         "nvtop",
-        "deetty",
+        "notepad-studio",
         "openssh",
         "audionaut",
         "tuxmanager",
@@ -134,7 +136,8 @@
         "udisks2",
         "udisks2-btrfs",
         "paint-software",
-        "firefox",
+        "librewolf",
+        "faro",
         "dinx-greeter"
       ]
     },
@@ -170,8 +173,6 @@
       "external": true,
       "packages": [
         "cups-dinit",
-        "wizp",
-        "wizp-lean",
         "zls"
       ]
     }

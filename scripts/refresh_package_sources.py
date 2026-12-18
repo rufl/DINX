@@ -16,7 +16,7 @@ import urllib.request
 from pathlib import Path
 from typing import Callable
 
-VERSION_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)*(?:-(?:alpha|beta|rc)\.[0-9]+)?$")
+VERSION_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)*(?:-(?:alpha|beta|rc)(?:\.[0-9]+)?)?$")
 MAX_SOURCE_BYTES = 1024 * 1024 * 1024
 USER_AGENT = "DINX-upstream-package-refresh/1"
 
@@ -34,7 +34,12 @@ def version_tuple(value: str) -> tuple[tuple[int, ...], int, int]:
     components += (0,) * max(0, 3 - len(components))
     if not separator:
         return components, 3, 0
-    stage, stage_number = prerelease.split(".", 1)
+    # Handle prerelease without .N suffix (e.g. v0.18.14-alpha)
+    if "." not in prerelease:
+        stage = prerelease
+        stage_number = 0
+    else:
+        stage, stage_number = prerelease.split(".", 1)
     stage_rank = {"alpha": 0, "beta": 1, "rc": 2}[stage]
     return components, stage_rank, int(stage_number)
 
@@ -73,6 +78,7 @@ def latest_tag(
 ) -> str:
     provider = entry["provider"]
     repository = entry["repository"]
+    tag_prefix = entry.get("tag_prefix", "")
     if provider == "github":
         endpoint = f"https://api.github.com/repos/{repository}/releases/latest"
     elif provider == "codeberg":
@@ -102,6 +108,10 @@ def latest_tag(
     tag = release.get("tag_name")
     if not isinstance(tag, str) or not tag:
         fail(f"{entry['name']}: upstream response has no tag_name")
+    try:
+        source_version(tag, tag_prefix)
+    except ValueError:
+        return latest_github_tag(entry, token, get_json)
     return tag
 
 def latest_github_tag(
@@ -128,9 +138,13 @@ def latest_github_tag(
             continue
         name = item.get("name")
         if isinstance(name, str) and name:
-            tags.append(name)
+            try:
+                source_version(name, entry.get("tag_prefix", ""))
+                tags.append(name)
+            except ValueError:
+                pass  # skip non-version release tags (e.g. dinit-userservd-0.92.0)
     if not tags:
-        fail(f"{entry['name']}: upstream tag response has no tag names: {endpoint}")
+        fail(f"{entry['name']}: upstream tag response has no parseable tags: {endpoint}")
     tag = max(tags, key=lambda value: version_tuple(source_version(value, entry.get("tag_prefix", ""))))
     source_version(tag, entry.get("tag_prefix", ""))
     return tag

@@ -1,0 +1,11 @@
+--- a/build.zig
++++ b/build.zig
+@@ -145,7 +145,7 @@
+                             var library = std.mem.splitBackwardsScalar(u8, path, '-');
+                             const name = library.first();
+                             const description = b.fmt("Enable {s}", .{name});
+-                            const option_name = b.fmt("enable-{s}", .{name});
++                            const option_name = b.fmt("enable_{s}", .{name});
+                             break :opt b.option(bool, option_name, description);
+                         },
+                         false => null,

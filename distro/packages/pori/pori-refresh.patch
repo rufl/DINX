@@ -1,0 +1,135 @@
+--- a/Pori.Ui/src/pages/drives.zig
++++ b/Pori.Ui/src/pages/drives.zig
+@@ -62,6 +62,7 @@
+     selected_name: [name_buf_len]u8,
+     selected_name_len: usize,
+     busy: bool,
++    refresh_pending: bool,
+ 
+     action_buttons: std.ArrayList(*gtk.Button),
+ 
+@@ -121,16 +122,16 @@
+             .selected_name = undefined,
+             .selected_name_len = 0,
+             .busy = false,
++            .refresh_pending = false,
+             .action_buttons = .empty,
+         };
+ 
+         _ = gtk.Button.signals.clicked.connect(refresh_btn, *DrivesPage, &onRefresh, self, .{});
+         _ = gtk.ListBox.signals.row_selected.connect(list_box, *DrivesPage, &onRowSelected, self, .{});
+ 
+-        self.refresh();
+-
+         watch_page = self;
+         watch.start(&onWatchChange);
++        self.refresh();
+         return self;
+     }
+ 
+@@ -138,14 +139,97 @@
+         return ui.widget(self.root);
+     }
+ 
++    const RefreshResult = struct {
++        page: *DrivesPage,
++        arena: std.heap.ArenaAllocator,
++        snapshot: ?devices.Snapshot = null,
++        unit_list: []const units.MountUnit = &.{},
++        failure: ?[]const u8 = null,
++    };
++
+     pub fn refresh(self: *DrivesPage) void {
+-        self.arena.deinit();
+-        self.arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+-        const alloc = self.arena.allocator();
+-        const empty: devices.Snapshot = .{ .disks = &.{}, .devices = &.{} };
+-        const snap = devices.snapshot(alloc) catch empty;
+-        self.disks = snap.disks;
+-        self.list = snap.devices;
+-        self.unit_list = units.listManaged(alloc) catch &.{};
++        if (self.busy) {
++            self.refresh_pending = true;
++            return;
++        }
++        self.busy = true;
++        self.updateActions();
++        ui.widget(self.refresh_btn).setSensitive(0);
++        self.spinner.start();
++        ui.widget(self.spinner).setVisible(1);
++        ui.setStatus(self.status, ui.z("dim-label"), ui.z("Refreshing drives…"));
++        const result = std.heap.page_allocator.create(RefreshResult) catch {
++            self.finishRefreshError("Unable to allocate drive refresh");
++            return;
++        };
++        result.* = .{ .page = self, .arena = std.heap.ArenaAllocator.init(std.heap.page_allocator) };
++        ui.spawnJob(RefreshResult, scanRefresh, result) catch {
++            result.arena.deinit();
++            std.heap.page_allocator.destroy(result);
++            self.finishRefreshError("Unable to start drive refresh");
++        };
++    }
++
++    fn scanRefresh(result: *RefreshResult) void {
++        const alloc = result.arena.allocator();
++        result.snapshot = devices.snapshot(alloc) catch |err| {
++            result.failure = @errorName(err);
++            ui.idle(RefreshResult, completeRefresh, result);
++            return;
++        };
++        result.unit_list = units.listManaged(alloc) catch |err| {
++            result.failure = @errorName(err);
++            ui.idle(RefreshResult, completeRefresh, result);
++            return;
++        };
++        ui.idle(RefreshResult, completeRefresh, result);
++    }
++
++    fn completeRefresh(result: *RefreshResult) void {
++        const self = result.page;
++        if (result.failure) |message| {
++            result.arena.deinit();
++            std.heap.page_allocator.destroy(result);
++            self.finishRefreshError(message);
++            return;
++        }
++        self.arena.deinit();
++        self.arena = result.arena;
++        const snap = result.snapshot.?;
++        self.disks = snap.disks;
++        self.list = snap.devices;
++        self.unit_list = result.unit_list;
++        std.heap.page_allocator.destroy(result);
++        self.renderRefresh();
++        self.finishRefresh();
++    }
++
++    fn finishRefreshError(self: *DrivesPage, message: []const u8) void {
++        self.busy = false;
++        self.updateActions();
++        ui.widget(self.refresh_btn).setSensitive(1);
++        self.spinner.stop();
++        ui.widget(self.spinner).setVisible(0);
++        ui.setStatus(self.status, ui.z("error-label"), ui.zFmt("Drive refresh failed: {s}", .{message}));
++        if (self.refresh_pending) {
++            self.refresh_pending = false;
++            self.refresh();
++        }
++    }
++
++    fn finishRefresh(self: *DrivesPage) void {
++        self.busy = false;
++        self.updateActions();
++        ui.widget(self.refresh_btn).setSensitive(1);
++        self.spinner.stop();
++        ui.widget(self.spinner).setVisible(0);
++        if (self.refresh_pending) {
++            self.refresh_pending = false;
++            self.refresh();
++        }
++    }
++
++    fn renderRefresh(self: *DrivesPage) void {
++        const alloc = self.arena.allocator();
+         self.list_box.removeAll();
+         self.action_buttons.clearRetainingCapacity();

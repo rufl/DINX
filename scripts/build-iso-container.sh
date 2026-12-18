@@ -244,41 +244,6 @@ trap finish EXIT
               }
 
 
-              prepare_wizp_lean() {
-                local wizp_source_root=/tmp/dinx-wizp-source
-                local wizp_runtime_root=/tmp/dinx-eurooffice-runtime
-                local wizp_output_root=/tmp/dinx-wizp-lean-package
-                local wizp_source_archive
-                local wizp_source_stage
-                source /workspace/distro/packages/wizp-lean/source.env
-                : "${DINX_EUROOFFICE_SQUASHFS:?EuroOffice squashfs is required for wizp-lean}"
-                [[ -s "$DINX_EUROOFFICE_SQUASHFS" ]] || {
-                  printf 'build-iso-container: EuroOffice squashfs is missing: %s\n' \
-                    "$DINX_EUROOFFICE_SQUASHFS" >&2
-                  return 1
-                }
-                wizp_source_stage="$makepkg_source_cache/wizp-lean"
-                wizp_source_archive="$wizp_source_stage/${WIZP_VERSION}-${WIZP_SOURCE_COMMIT}.tar.gz"
-                scripts/cache-verified-download.sh \
-                  "$wizp_source_archive" "$WIZP_SOURCE_URL" "$WIZP_SOURCE_SHA256"
-                rm -rf -- "$wizp_source_root" "$wizp_runtime_root" "$wizp_output_root"
-                mkdir -p -- "$wizp_source_root"
-                tar -xzf "$wizp_source_archive" --strip-components=1 -C "$wizp_source_root"
-                unsquashfs -no-progress -d "$wizp_runtime_root" "$DINX_EUROOFFICE_SQUASHFS" >/dev/null
-                [[ -f "$wizp_runtime_root/opt/eurooffice/libcef.so" ]] || {
-                  printf 'build-iso-container: EuroOffice squashfs lacks /opt/eurooffice/libcef.so\n' >&2
-                  return 1
-                }
-                chown -R dinxbuild:dinxbuild "$wizp_source_root" "$wizp_runtime_root"
-                runuser -u dinxbuild -- env \
-                  WIZP_SOURCE_DIR="$wizp_source_root" \
-                  WIZP_SOURCE_COMMIT="$WIZP_SOURCE_COMMIT" \
-                  WIZP_LEAN_OUTPUT_DIR="$wizp_output_root" \
-                  EUROOFFICE_ROOT="$wizp_runtime_root/opt/eurooffice" \
-                  bash /workspace/distro/packages/wizp-lean/build.sh
-                [[ -x "$wizp_output_root/bin/launcher" ]]
-              }
-
               build_package() {
                 local package_name="$1"
                 local package_dir="/workspace/distro/packages/$package_name"
@@ -370,9 +335,6 @@ trap finish EXIT
                 if [[ -n ${DINX_CACHE_DIRTY_MARKER:-} ]]; then
                   touch -- "$DINX_CACHE_DIRTY_MARKER"
                 fi
-                if [[ "$package_name" == wizp-lean ]]; then
-                  prepare_wizp_lean
-                fi
                 rm -rf -- "$package_output"
                 mkdir -p -- "$package_output" "$package_source_cache" \
                   "$cargo_target_cache/$package_name" "$zig_cache/$package_name"
@@ -428,7 +390,7 @@ trap finish EXIT
                 fi
               }
               package_cache_recipe_sha256=$(
-                { declare -f package_cache_as_build_user; declare -f prepare_wizp_lean; \
+                { declare -f package_cache_as_build_user; \
                   declare -f build_package; } | sha256sum
               )
               package_cache_recipe_sha256=${package_cache_recipe_sha256%% *}
@@ -489,8 +451,13 @@ trap finish EXIT
               build_package beemodel
               build_package rapidraw
               build_package oxybrush
-              build_package waveedit
+              build_package notepad-studio
               build_package losslesscut
+              build_package flameshot
+              build_package localsend
+              build_package audacity
+              build_package 7zip
+              build_package freedownloadmanager
               build_package dinx-greeter
               pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
@@ -581,9 +548,6 @@ trap finish EXIT
               GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$eurooffice_package"
               export DINX_EUROOFFICE_SQUASHFS="$eurooffice_stage_dir/$eurooffice_squashfs"
               printf 'dinx-build-timing phase=eurooffice-staged package=%s\n' "$eurooffice_package"
-              if [[ "${DINX_ENABLE_WIZP_LEAN:-false}" == true ]]; then
-                build_package wizp-lean
-              fi
               if [[ "$package_repository_only" != true ]]; then
               repository_seed_started=$SECONDS
               GNUPGHOME="$signing_home" repo-add --include-sigs --sign --key "$signing_key" \

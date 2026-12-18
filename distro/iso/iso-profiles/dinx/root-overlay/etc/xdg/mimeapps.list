@@ -1,10 +1,10 @@
 [Default Applications]
 inode/directory=pcmanfm-qt.desktop;
-text/html=firefox.desktop;
-application/xhtml+xml=firefox.desktop;
-x-scheme-handler/http=firefox.desktop;
-x-scheme-handler/https=firefox.desktop;
-application/pdf=firefox.desktop;
+text/html=librewolf.desktop;
+application/xhtml+xml=librewolf.desktop;
+x-scheme-handler/http=librewolf.desktop;
+x-scheme-handler/https=librewolf.desktop;
+application/pdf=librewolf.desktop;
 image/png=swayimg.desktop;
 image/jpeg=swayimg.desktop;
 image/gif=swayimg.desktop;
@@ -22,7 +22,6 @@ audio/x-mp3=com.github.neithern.g4music.desktop;
 audio/ogg=com.github.neithern.g4music.desktop;
 audio/x-vorbis=com.github.neithern.g4music.desktop;
 audio/x-vorbis+ogg=com.github.neithern.g4music.desktop;
-audio/x-opus+ogg=com.github.neithern.g4music.desktop;
 audio/flac=com.github.neithern.g4music.desktop;
 audio/x-flac=com.github.neithern.g4music.desktop;
 audio/wav=com.github.neithern.g4music.desktop;

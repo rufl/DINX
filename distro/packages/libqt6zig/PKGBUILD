@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+pkgname=libqt6zig
+pkgver=6.8.2
+pkgrel=1
+pkgdesc='Qt 6 bindings for Zig applications'
+arch=(x86_64)
+url='https://github.com/rcalixte/libqt6zig'
+license=(MIT)
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+source=("libqt6zig-${LIBQT6ZIG_COMMIT}.tar.gz::${LIBQT6ZIG_SOURCE_URL}"
+        "disable-optional-modules.patch")
+sha256sums=("$LIBQT6ZIG_SOURCE_SHA256"
+            'SKIP')
+depends=(qt6-base)
+makedepends=()
+
+prepare() {
+  cd "$srcdir/libqt6zig-${LIBQT6ZIG_COMMIT}"
+  # Zig 0.17 rejects hyphens in -D option names; use underscores so consumers
+  # can disable optional modules (e.g. -Dlibqt6zig:enable_qscintilla=false).
+  patch -Np1 -i "$srcdir/disable-optional-modules.patch"
+}
+
+package() {
+  cd "$srcdir/libqt6zig-${LIBQT6ZIG_COMMIT}"
+  install -d "$pkgdir/usr/share/libqt6zig"
+  cp -a -- . "$pkgdir/usr/share/libqt6zig/"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

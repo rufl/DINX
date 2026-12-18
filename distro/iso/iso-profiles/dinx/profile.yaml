@@ -12,12 +12,13 @@ live-session:
     - dinx-greeter
     - bluetoothd
     - dinx-live-session
+    - polkit
+    - polkit-gnome
   user-services:
     - dbus
     - pipewire
     - pipewire-pulse
     - wireplumber
-
 rootfs:
   packages:
     - accountsservice
@@ -47,7 +48,6 @@ rootfs:
     - exfatprogs
     - ffmpeg
     - fish
-    - file-roller
     - flatpak
     - fuse2
     - galculator
@@ -69,7 +69,6 @@ rootfs:
     - vulkan-tools
     - nano
     - tinyxxd
-    - deetty
     - ghostty-vt-runtime
     - qt6-wayland
     - qt6ct
@@ -77,14 +76,16 @@ rootfs:
     - wdisplays
     - adw-gtk-theme
     - dinx-gtk-themes
-    - papirus-icon-theme
-    - firefox
-    - ibis-office
+    - librewolf
+    - faro
     - beemodel
     - rapidraw
     - oxybrush
-    - waveedit
+    - notepad-studio
     - losslesscut
+    - flameshot
+    - localsend
+    - audacity
     - paint-software
     - dconf
     - gsettings-desktop-schemas
@@ -107,7 +108,8 @@ rootfs:
     - bluez-utils
     - btop
     - brightnessctl
-    - dialog
+    - dialog,
+    - morewaita-icon-theme,
     - fzf
     - libnewt
     - openssh

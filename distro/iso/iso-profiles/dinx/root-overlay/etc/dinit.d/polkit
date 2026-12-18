@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# polkitd under dinit supervision. Artix ships no polkit-dinit package,
+# so without this definition polkitd only starts on D-Bus activation --
+# and clients that merely check NameHasOwner (e.g. Shelly) then wrongly
+# conclude polkit is missing. Keep the daemon always on the system bus.
+# depends-on dbus: starting at local.target raced the system bus -- polkitd
+# exited 1 (no bus socket yet) and only recovered via the dinit restart.
+type = process
+command = /usr/lib/polkit-1/polkitd --no-debug
+restart = true
+depends-on = dbus
+log-type = buffer

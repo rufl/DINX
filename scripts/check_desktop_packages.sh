@@ -49,6 +49,12 @@ for package in octopi pacman-contrib libdecor rediwm ptyxis 7zip; do
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
+for rediwm_app in rediwm-files rediwm-video rediwm-terminal rediwm-calculator; do
+  if grep -Fqx "    - $rediwm_app" "$profile" \
+    || jq -e --arg package "$rediwm_app" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null; then
+    fail "$rediwm_app must not be selected as a separate roster package"
+  fi
+done
 for package in wizp wizp-lite wizp-lean; do
   if grep -Fqx "    - $package" "$profile" \
     || jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null; then

@@ -57,7 +57,6 @@ depends=(
   'xorg-xwayland'
 )
 makedepends=('gcc' 'pkgconf' 'wayland-protocols' 'wlroots0.20' 'zig')
-optdepends=('squashfs-tools: browse SquashFS archives in rediwm-files')
 options=('!strip' '!debug')
 source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
   'vmsvga-gl.c'

@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=top-player
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${TOP_PLAYER_VERSION:?missing TOP_PLAYER_VERSION}"
+: "${TOP_PLAYER_SOURCE_URL:?missing TOP_PLAYER_SOURCE_URL}"
+: "${TOP_PLAYER_SOURCE_SHA256:?missing TOP_PLAYER_SOURCE_SHA256}"
+pkgver="${TOP_PLAYER_VERSION}"
+pkgrel=1
+pkgdesc='High-performance, lightweight native media player powered by Qt6 and libmpv'
+arch=('x86_64')
+url='https://github.com/Henok-Enyew/top-player-linux'
+license=('MIT')
+depends=('qt6-base' 'mpv' 'zlib' 'libxcb' 'hicolor-icon-theme')
+optdepends=('qt6-wayland: native Wayland support' 'ffmpeg: Cut / Extract Media')
+options=('!strip' '!debug')
+noextract=("top-player-${pkgver}-1-x86_64.pkg.tar.zst")
+source=("top-player-${pkgver}-1-x86_64.pkg.tar.zst::${TOP_PLAYER_SOURCE_URL}")
+sha256sums=("${TOP_PLAYER_SOURCE_SHA256}")
+
+package() {
+  bsdtar -xf "$srcdir/top-player-${pkgver}-1-x86_64.pkg.tar.zst" \
+    --exclude='.BUILDINFO' \
+    --exclude='.MTREE' \
+    --exclude='.PKGINFO' \
+    -C "$pkgdir"
+}

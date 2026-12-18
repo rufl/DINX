@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+[theme]
+start_button_icon = "/usr/share/dinx/branding/dinx-emblem.png"
+font = "Noto Sans"
+font_size = 14
+title_size = 14.5
+button_font_size = 13.5
+taskbar_title_size = 13.5
+font_rendering = "smooth"
+chrome_height = 40
+chrome_control_gap = 4
+border_glow_enabled = false
+button_hover_glow_enabled = false
+window_bg = "rgba(8,9,11,1)"
+radius = 4
+radius_md = 4
+radius_lg = 4
+app_sidebar_item_radius = 4
+notification_radius = 4
+field_radius = 4
+start_menu_radius = 4
+popup_radius = 4
+popup_card_radius = 4
+settings_radius = 4
+settings_sidebar_radius = 4
+settings_card_radius = 4
+toggle_radius = 4
+swatch_radius = 4
+dialog_badge_radius = 4
+dialog_inset_radius = 4
+switcher_radius = 4
+switcher_item_radius = 4
+switcher_icon_radius = 4
+switcher_selection_radius = 4
+calendar_radius = 4
+osd_radius = 4
+start_button_radius = 4
+shadow_size = 0
+shadow = "rgba(0,0,0,0)"
+glass = "rgba(15,19,38,1)"
+taskbar_bg = "rgba(24,28,34,1)"
+
+[animations]
+enabled = false
+speed = 2.0
+reduced_motion = "on"
+
+[input]
+natural_scroll = false
+cursor_theme = "phinger-cursors-light"
+xkb_layout = "br"
+xkb_variant = "abnt2"
+
+[desktop]
+enabled = true
+
+[region]
+language = "pt_BR.utf8"
+formats = "pt_BR.utf8"
+
+# DINX: dinx-lock drives the power menu over IPC; synthetic input is
+# refused unless automation is on.
+[ipc]
+automation = true

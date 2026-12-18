@@ -39,9 +39,8 @@ gtk4_settings="$overlay/etc/skel/.config/gtk-4.0/settings.ini"
 system_gtk3="$overlay/etc/xdg/gtk-3.0/settings.ini"
 system_gtk4="$overlay/etc/xdg/gtk-4.0/settings.ini"
 dconf_dark="$overlay/etc/dconf/db/local.d/99-dinx-dark"
-session_wrapper="$overlay/usr/local/libexec/dinx-river-session"
+session_wrapper="$overlay/usr/local/libexec/dinx-rediwm-session"
 theme_sync="$overlay/usr/local/libexec/dinx-sync-session-theme"
-kwm_config="$overlay/etc/xdg/kwm/config.zon"
 gtk_themes_pkgbuild="$repo_root/distro/packages/dinx-gtk-themes/PKGBUILD"
 patchy_launcher="$repo_root/distro/packages/patchy/patchy"
 patchy_force_darkest="$repo_root/distro/packages/patchy/patchy-force-darkest"
@@ -220,7 +219,9 @@ PY
 grep -Fqx '    - qt6ct' "$profile" || fail 'profile does not install qt6ct'
 grep -Fqx '    - adw-gtk-theme' "$profile" || fail 'profile does not install adw-gtk-theme'
 grep -Fqx '    - dinx-noto-latin' "$profile" || fail 'profile does not install the custom Noto Latin subset'
-grep -Fqx '    - dinx-gtk-themes' "$profile" || fail 'profile does not install the DINX GTK theme package'
+if grep -Fqx '    - dinx-gtk-themes' "$profile"; then
+  fail 'profile still installs the disabled DINX GTK theme package'
+fi
 if grep -Fqx '    - dinx-pearl-themes' "$profile"; then
   fail 'profile still installs the retired theme package'
 fi
@@ -236,8 +237,9 @@ for gtk_theme_name in Orchis-Light Orchis-Dark Orchis-Square-Light Orchis-Square
   grep -Fq "$gtk_theme_name" "$gtk_themes_pkgbuild" \
     || fail "GTK theme package does not ship the ported theme: $gtk_theme_name"
 done
-grep -Fq '"dinx-gtk-themes",' "$feature_groups" \
-  || fail 'feature groups do not list the DINX GTK theme package'
+if grep -Fq '"dinx-gtk-themes",' "$feature_groups"; then
+  fail 'feature groups still list the disabled DINX GTK theme package'
+fi
 if grep -Eiq 'pearl|matugen' "$gtk_themes_pkgbuild"; then
   fail 'GTK theme package recipe still depends on the retired shell theme stack'
 fi
@@ -245,16 +247,15 @@ fi
 # --- fixed dark session defaults ----------------------------------------------
 grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$profile_shell" || fail 'DINX color scheme environment contract is missing'
 grep -Fqx 'export DINTOR_THEME=prefer-dark' "$profile_shell" || fail 'DINX editor dark scheme contract is missing'
-grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$session_wrapper" || fail 'River session does not export the DINX dark scheme'
-grep -Fqx 'export DINTOR_THEME=prefer-dark' "$session_wrapper" || fail 'River session does not export the dark editor scheme'
+grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$session_wrapper" || fail 'RediWM session does not export the DINX dark scheme'
 if grep -Eq 'ADW_COLOR_SCHEME_FORCE_DARK|GTK_THEME=' "$session_wrapper" "$profile_shell"; then
   fail 'session defaults override the selected GTK theme or libadwaita color scheme'
 fi
-grep -Fqx 'export QT_QPA_PLATFORMTHEME=qt6ct' "$session_wrapper" || fail 'River session does not force Qt6ct for GUI apps'
+grep -Fqx 'export QT_QPA_PLATFORMTHEME=qt6ct' "$session_wrapper" || fail 'RediWM session does not force Qt6ct for GUI apps'
 grep -Fq 'qt6ct/qt6ct.conf' "$session_wrapper" || fail 'River session does not seed the Qt6ct config for existing users'
 grep -Fq 'qt6ct/colors/DINX.conf' "$session_wrapper" || fail 'River session does not seed the DINX Qt palette for existing users'
 grep -Fq 'dinx-qt6ct-palette-seed' "$session_wrapper" \
-  || fail 'River session does not safely migrate the stock Qt6ct palette'
+  || fail 'RediWM session does not safely migrate the stock Qt6ct palette'
 [[ -x "$qt_palette_seed" ]] || fail 'Qt6ct palette seed helper is not executable'
 sh -n "$qt_palette_seed" || fail 'Qt6ct palette seed helper has invalid shell syntax'
 grep -Fq 'if [ -L "$target" ]; then' "$qt_palette_seed" \
@@ -262,7 +263,7 @@ grep -Fq 'if [ -L "$target" ]; then' "$qt_palette_seed" \
 grep -Fq 'install -Dm644 "$seed" "$target"' "$qt_palette_seed" \
   || fail 'Qt6ct palette seed helper does not install the DINX palette'
 if grep -Fq 'preferences.json' "$session_wrapper"; then
-  fail 'River session still reads a saved shell theme selection'
+  fail 'RediWM session still reads a saved shell theme selection'
 fi
 grep -Fq 'color_scheme_path=~/.config/qt6ct/colors/DINX.conf' "$qt" || fail 'Qt6ct does not consume DINX colors'
 grep -Fq 'custom_palette=true' "$qt" || fail 'Qt6ct does not enable the DINX custom palette'
@@ -359,6 +360,22 @@ grep -Fq "scheme='DINX Dark'" "$haruna_wrapper" || fail 'Haruna does not select 
 if grep -Fq 'preferences.json' "$haruna_wrapper"; then
   fail 'Haruna still reads the retired shell theme selection'
 fi
+app_env_helper="$overlay/usr/local/libexec/dinx-app-env"
+[[ -x "$app_env_helper" ]] || fail 'shared app environment helper is missing or not executable'
+grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' "$app_env_helper" \
+  || fail 'wrapped apps do not force the DINX qt6ct palette'
+grep -Fq 'Orchis-Dark' "$app_env_helper" \
+  || fail 'wrapped apps do not default to the Orchis-Dark GTK theme'
+grep -Fq 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$app_env_helper" \
+  || fail 'wrapped apps do not prefer the dark GTK variant'
+for kde_app in krita kdenlive; do
+  grep -Fq -- '--key ColorScheme DINXDark' "$overlay/usr/local/bin/$kde_app" \
+    || fail "KDE app does not seed DINXDark into kdeglobals: $kde_app"
+done
+grep -Fq 'export BEEMODEL_THEME=dark' "$overlay/usr/local/bin/beemodel" \
+  || fail 'BeeModel does not force its dark theme'
+grep -Fq -- '-set ui_style 1' "$overlay/usr/local/bin/vengi-voxedit" \
+  || fail 'VoxEdit does not force its dark UI style'
 [[ -x "$patchy_force_darkest" ]] || fail 'Patchy Darkest-theme helper is not executable'
 sh -n "$patchy_force_darkest" || fail 'Patchy Darkest-theme helper has invalid shell syntax'
 grep -Fq '/usr/lib/patchy/patchy-force-darkest' "$patchy_launcher" || fail 'Patchy does not force its internal Darkest theme'
@@ -405,18 +422,22 @@ awk '
 grep -Fq 'set kopts="quiet splash"' "$live_grub_cfg" || fail 'live ISO GRUB does not enable Plymouth and quiet boot'
 grep -Fq 'grub_theme=/boot/grub/themes/artix/theme.txt' "$live_grub_variable" \
   || fail 'live ISO GRUB does not select the DINX boot theme'
-[[ $(grep -Fc 'menuentry ' "$live_grub_kernels") -eq 4 ]] \
-  || fail 'live ISO GRUB does not define exactly the default, compatibility, safe-graphics and verbose DINX boot options'
+[[ $(grep -Fc 'menuentry ' "$live_grub_kernels") -eq 5 ]] \
+  || fail 'live ISO GRUB does not define exactly the default, compatibility, software-GL, safe-graphics and verbose DINX boot options'
 grep -Fq 'menuentry "Start DINX Linux"' "$live_grub_kernels" \
   || fail 'DINX default boot option is missing'
 grep -Fq 'menuentry "Start DINX Linux (compatibility)"' "$live_grub_kernels" \
   || fail 'DINX compatibility boot option is missing'
+grep -Fq 'menuentry "Start DINX Linux (software GL)"' "$live_grub_kernels" \
+  || fail 'DINX software-GL boot option is missing'
 grep -Fq 'menuentry "Start DINX Linux (safe graphics)"' "$live_grub_kernels" \
   || fail 'DINX safe-graphics boot option is missing'
 grep -Fqx '        linux /boot/vmlinuz-$2' "$live_grub_kernels" \
   || fail 'DINX default boot option does not use the stock kernel parameters'
 grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll' "$live_grub_kernels" \
   || fail 'DINX compatibility boot option does not pass the legacy interrupt parameters'
+grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll dinx.software-gl=1' "$live_grub_kernels" \
+  || fail 'DINX software-GL boot option does not pass the software-GL kernel parameter'
 grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll nomodeset plymouth.enable=0' "$live_grub_kernels" \
   || fail 'DINX safe-graphics boot option does not disable the GPU modeset and splash'
 grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll ignore_loglevel loglevel=8 plymouth.enable=0 vt.default_utf8=0' "$live_grub_kernels" \
@@ -431,6 +452,20 @@ grep -Fq 'fwsetup' "$live_grub_cfg" || fail 'live ISO GRUB firmware option does 
 grep -Fq 'productIcon: "dinx-ray-mark.svg"' "$calamares_branding" || fail 'Calamares icon does not use the DINX D-ray mark'
 grep -Fq 'productLogo: "dinx-emblem.png"' "$calamares_branding" || fail 'Calamares logo does not use the DINX emblem'
 grep -Fq 'productWelcome: "dinx-emblem.png"' "$calamares_branding" || fail 'Calamares welcome does not use the DINX emblem'
+grep -Fq 'start_button_icon = "/usr/share/dinx/branding/dinx-emblem.png"' "$overlay/etc/skel/.config/rediwm/config.toml" \
+  || fail 'RediWM start button does not use the DINX emblem art'
+cmp -s "$overlay/usr/share/dinx/branding/dinx-emblem.png" \
+  "$repo_root/distro/packages/dinx-plymouth-theme/dinx-logo.png" \
+  || fail 'RediWM start button emblem differs from the Plymouth bootscreen logo'
+cmp -s "$overlay/usr/share/dinx/branding/dinx-emblem.png" \
+  "$overlay/etc/calamares/branding/dinx/dinx-emblem.png" \
+  || fail 'RediWM start button emblem differs from the Calamares product logo'
+grep -Fq 'HOOKS=(${HOOKS[@]/udev/udev plymouth})' "$overlay/etc/mkinitcpio.conf.d/20-dinx-plymouth.conf" \
+  || fail 'mkinitcpio drop-in does not enable the plymouth hook (splash never starts)'
+grep -Fq 'restartNowCommand: "loginctl reboot"' "$overlay/etc/calamares/modules/finished.conf" \
+  || fail 'Calamares finished page does not restart via loginctl on this dinit system'
+grep -Fq 'mainWindowStateV7=' "$overlay/etc/skel/.config/PaintDali/PaintDali.conf" \
+  || fail 'skel paint.software config does not seed the docked Paint.NET layout'
 grep -Fq "desktop-color: \"${dark_token[mSurface]}\"" "$grub" || fail 'GRUB surface does not use DINX background'
 grep -Fq "selected_item_color = \"${dark_token[mPrimary]}\"" "$grub" || fail 'GRUB selection does not use DINX primary color'
 if grep -Eq '^[[:space:]]*(desktop-image|menu_pixmap_style|selected_item_pixmap_style)[[:space:]]*=' "$grub"; then
@@ -452,8 +487,6 @@ done
 if rg -n 'GTK_THEME=DINX|DINX:dark' "$overlay/usr/local" "$repo_root/distro/packages/patchy" >/dev/null; then
   fail 'a launcher still forces the removed DINX GTK theme'
 fi
-grep -Fq '    .width = 0,' "$kwm_config" \
-  || fail 'KWM compositor border must be disabled for rounded GTK client borders'
 grep -Fq "background: ${dark_token[mSurface]}" "$calamares" || fail 'Calamares surface does not use DINX background'
 grep -Fq "background: ${dark_token[mSurfaceVariant]}" "$calamares" || fail 'Calamares control surface does not use DINX panel'
 grep -Fq "background: ${dark_token[mHover]}" "$calamares" || fail 'Calamares hover state does not use DINX hover'
@@ -490,4 +523,4 @@ grep -Fq "background: ${dark_token[mSurface]}" "$dinxpanel_source" || fail 'DINX
 grep -Fq "color: ${dark_token[mOnSurface]}" "$dinxpanel_source" || fail 'DINXPanel output text does not use DINX foreground'
 grep -Fq "background-color: ${dark_token[mPrimary]}" "$dinxpanel_source" || fail 'DINXPanel action does not use DINX primary'
 grep -Fq "color: ${dark_token[mOnPrimary]}" "$dinxpanel_source" || fail 'DINXPanel action text does not use DINX on-primary'
-printf 'dinx_theme_contract session=river appearance_selectable=true orchis_dark_default=true palette=true gtk_package=true qt=true qt_palette=true qt_session_seed=true dconf_scheme=true theme_sync_input=appearance.json theme_families=Skeuos+Orchis+Fluent+Jasper patchy_darkest=true swayimg=true haruna_dark=true no_pearl=true grub=true calamares=true branding=true wordmark_d_geometry=true ascii_logo=true boot_mark=true\n'
+printf 'dinx_theme_contract session=rediwm appearance_selectable=true orchis_dark_default=true palette=true gtk_package=true qt=true qt_palette=true qt_session_seed=true dconf_scheme=true theme_sync_input=appearance.json theme_families=Skeuos+Orchis+Fluent+Jasper patchy_darkest=true swayimg=true haruna_dark=true no_pearl=true grub=true calamares=true branding=true wordmark_d_geometry=true ascii_logo=true boot_mark=true\n'

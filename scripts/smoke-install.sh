@@ -241,22 +241,19 @@ printf 'smoke-install: root UUID=%s\n' "$root_uuid"
 printf 'smoke-install: checking installed runtime payload before boot\n'
 mkdir -p "$target_dir/var/lib/dinx"
 [[ -d "$target_dir/var/lib/pacman/local" ]] || fail 'installed pacman database is missing'
-chroot "$target_dir" /usr/bin/pacman -Q dinit dinitui dinxpanel redbean quickshell dinx-greeter dinx-first-run octopi pcmanfm-qt tuxmanager \
+chroot "$target_dir" /usr/bin/pacman -Q dinit rediwm dinx-first-run octopi \
   >/dev/null 2>&1 || fail 'installed core packages are missing'
-for retired in morghulis pcmanfm mission-center; do
+for retired in morghulis pcmanfm mission-center dinx-greeter; do
   if chroot "$target_dir" /usr/bin/pacman -Q "$retired" >/dev/null 2>&1; then
     fail "retired desktop package remains installed: $retired"
   fi
 done
-[[ -x "$target_dir/usr/bin/redbean" ]] || fail 'installed Redbean launcher is missing'
-[[ -x "$target_dir/usr/bin/dinx-greeter" ]] || fail 'installed DINX Greeter binary is missing'
-[[ -r "$target_dir/usr/share/redbean/shell.qml" ]] || fail 'installed Redbean Quickshell UI is missing'
-[[ -r "$target_dir/usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop" ]] \
-  || fail 'installed Redbean session desktop entry is missing'
-[[ -r "$target_dir/usr/share/applications/pcmanfm-qt.desktop" ]] \
-  || fail 'installed PCManFM-Qt desktop entry is missing'
+[[ -x "$target_dir/usr/local/bin/rediwm" ]] || fail 'installed RediWM binary is missing'
+[[ -x "$target_dir/usr/local/bin/rediwm-dm" ]] || fail 'installed RediWM greeter binary is missing'
+[[ -r "$target_dir/usr/share/wayland-sessions/dinx-rediwm.desktop" ]] \
+  || fail 'installed RediWM session desktop entry is missing'
 printf 'smoke-install: checking installed runtime libraries\n'
-for binary in /usr/bin/dinitui /usr/bin/dinxpanel /usr/bin/redbeanctl /usr/bin/quickshell /usr/bin/dinx-greeter /usr/bin/pcmanfm-qt /usr/bin/tux-manager /usr/bin/dinx-first-run /usr/bin/octopi; do
+for binary in /usr/local/bin/rediwm /usr/local/bin/rediwm-dm /usr/bin/dinx-first-run /usr/bin/octopi /usr/bin/Arandu; do
   [[ -x "$target_dir$binary" ]] || fail "installed binary is missing: ${binary##*/}"
   ldd_output=$(chroot "$target_dir" /usr/bin/ldd "$binary" 2>&1) \
     || fail "installed library check failed: ${binary##*/}"
@@ -461,16 +458,46 @@ if [[ "$monitor_ready" == true ]]; then
   done
   if [[ "$greeter_ready" != true ]]; then
     [[ -s "$serial_log" ]] && cat "$serial_log" >&2 || true
-    fail "installed tuigreet did not start before the QEMU timeout: ${greeter_output}"
+    fail "installed RediWM greeter did not start before the QEMU timeout: ${greeter_output}"
   fi
   [[ -s "$screen_path" ]] || fail "installed greeter screenshot was not created: $screen_path"
-  printf 'sendkey ctrl-alt-f2\n' \
-    | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
-    || fail 'QEMU could not switch to recovery TTY 2'
-  sleep 3
-  printf 'screendump "%s"\n' "$recovery_screen_path" \
-    | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
-    || fail "QEMU could not capture recovery TTY 2: $recovery_screen_path"
+  desktop_screen_path="$output_dir/dinx-installed${output_suffix}-desktop-screen.ppm"
+  rm -f -- "$desktop_screen_path"
+  for key in d i n x ret; do
+    printf 'sendkey %s\n' "$key" \
+      | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
+      || fail "QEMU could not send login key ($key) to the RediWM greeter"
+    sleep 0.2
+  done
+  installed_desktop_ready=false
+  for _ in $(seq 1 10); do
+    sleep 2
+    printf 'screendump "%s"\n' "$desktop_screen_path" \
+      | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
+      || continue
+    if [[ -s "$desktop_screen_path" ]] \
+      && "$script_dir/check_dinx_qemu_session.sh" "$desktop_screen_path" >/dev/null 2>&1; then
+      installed_desktop_ready=true
+      printf 'smoke-install: installed desktop session ready screenshot=%s\n' "$desktop_screen_path"
+      break
+    fi
+  done
+  [[ "$installed_desktop_ready" == true ]] \
+    || fail "installed graphical desktop session did not become ready after greeter login: $desktop_screen_path"
+  for _ in 1 2 3; do
+    printf 'sendkey ctrl-alt-f2\n' \
+      | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
+      || fail 'QEMU could not switch to recovery TTY 2'
+    sleep 3
+    printf 'screendump "%s"\n' "$recovery_screen_path" \
+      | socat - "UNIX-CONNECT:$monitor_path" >/dev/null 2>&1 \
+      || fail "QEMU could not capture recovery TTY 2: $recovery_screen_path"
+    if [[ -s "$recovery_screen_path" ]] \
+      && tesseract "$recovery_screen_path" stdout -l "${DINX_QEMU_OCR_LANG:-eng}" --psm 6 2>/dev/null \
+        | grep -Eiq '(^|[^[:alnum:]_])login([^[:alnum:]_]|$)'; then
+      break
+    fi
+  done
   [[ -s "$recovery_screen_path" ]] || fail "recovery TTY screenshot was not created: $recovery_screen_path"
   for ((attempt = 0; attempt < timeout_seconds; attempt++)); do
     if grep -Fq '[  OK  ] NetworkManager' "$serial_log" \

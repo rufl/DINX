@@ -1,4 +1,14 @@
 #!/bin/sh
+# Lock through RediWM's power menu (Lock is its first tile), via IPC.
+# The old single key-press call with key "super+l" never worked: RediWM
+# resolves single keysyms only (UnknownKey) and synthetic keycode chords
+# do not register modifiers. Navigate the menu instead: Right focuses the
+# Lock tile, Return activates it. Requires [ipc] automation=true
+# (session-seeded).
 set -eu
 
-exec swaylock -f
+rediwm-msg close-panel power_menu 2>/dev/null || true
+rediwm-msg action open-power-menu
+sleep 0.5
+rediwm-msg action key-press --key Right
+rediwm-msg action key-press --key Return

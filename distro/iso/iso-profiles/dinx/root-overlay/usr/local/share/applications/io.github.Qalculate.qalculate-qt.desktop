@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[pt_BR]=Calculadora
+Comment=Perform scientific and everyday calculations
+Comment[pt_BR]=Realize cálculos científicos e do dia a dia
+Exec=qalculate-qt
+TryExec=qalculate-qt
+Icon=qalculate-qt
+Terminal=false
+Categories=Utility;Calculator;Qt;

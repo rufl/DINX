@@ -81,6 +81,42 @@ PY
     || fail "Tesseract could not inspect the enlarged session panel with language '$ocr_language': $screenshot"
 fi
 if [[ -z "${recognized//[[:space:]]/}" ]]; then
+  ocr_dark_tmp=$(mktemp)
+  trap 'rm -f "${ocr_tmp:-}" "$ocr_dark_tmp"' EXIT
+  python3 - "$screenshot" "$ocr_dark_tmp" <<'PY'
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1]).read_bytes()
+try:
+    magic, dimensions, maximum, pixels = data.split(b"\n", 3)
+    width, height = map(int, dimensions.split())
+    max_value = int(maximum)
+except ValueError:
+    sys.exit(1)
+if magic.strip() != b"P6" or width < 1 or height < 1 or max_value != 255 or len(pixels) != width * height * 3:
+    sys.exit(1)
+
+# Convert dark-mode UI (light text on dark surfaces) to high-contrast black-on-white PGM.
+out = bytearray(width * height)
+mv = memoryview(pixels)
+for idx in range(width * height):
+    off = idx * 3
+    peak = mv[off]
+    if mv[off + 1] > peak:
+        peak = mv[off + 1]
+    if mv[off + 2] > peak:
+        peak = mv[off + 2]
+    out[idx] = 0 if peak >= 96 else 255
+
+with Path(sys.argv[2]).open("wb") as output:
+    output.write(f"P5\n{width} {height}\n255\n".encode())
+    output.write(out)
+PY
+  recognized=$(tesseract "$ocr_dark_tmp" stdout -l "$ocr_language" --psm 6 2>/dev/null) \
+    || fail "Tesseract could not inspect the dark-mode session screenshot with language '$ocr_language': $screenshot"
+fi
+if [[ -z "${recognized//[[:space:]]/}" ]]; then
   fail "no readable text in QEMU session screenshot: $screenshot"
 fi
 
@@ -90,15 +126,14 @@ if [[ "$mode" == greeter ]]; then
     exit 1
   fi
   greeter_text=$(printf '%s' "$recognized" | tr -cd '[:alnum:]')
-  # dinx-greeter renders DINX Linux + Username/Password/Sign in + Session;
-  # tuigreet renders Username/Password + Choose session / Change command.
-  # Both distinguish a real greetd greeter from a plain getty or agreety TTY.
-  if ! grep -Eiq 'username|signin|pas[[:alpha:]]{0,4}rd' <<<"$greeter_text" \
-    || ! grep -Eiq 'session|changecommand' <<<"$greeter_text"; then
+  # The RediWM greeter renders a Password field and a Session selector;
+  # both distinguish a real rediwm-dm greeter from a plain getty TTY.
+  if ! grep -Eiq 'username|signin|pas[[:alpha:]]{0,4}rd|usu[a-z]*rio|utilizador|senha|palavrapasse|entrar|contrase|iniciarses' <<<"$greeter_text" \
+    || ! grep -Eiq 'session|changecommand|sess[a-z]*o|sesi[a-z]*n|rediwm' <<<"$greeter_text"; then
     printf 'dinx-qemu-session: greeter authentication prompt and session selector are not visible:\n%s\n' "$recognized" >&2
     exit 1
   fi
-  printf 'dinx-qemu-session: greeter_ready=true marker=dinx-greeter+Authentication+Session screenshot=%s\n' "$screenshot"
+  printf 'dinx-qemu-session: greeter_ready=true marker=rediwm-greeter+Password+Session screenshot=%s\n' "$screenshot"
   exit 0
 fi
 
@@ -115,7 +150,7 @@ while IFS= read -r title_line; do
   printf 'dinx-qemu-session: unsupported compositor title: %s\n' "$title_line" >&2
   exit 1
 done < <(grep -Ei '[^[:space:]][[:space:]]+-[[:space:]]*Wayland([[:space:]]|$)' <<<"$recognized" \
-  | grep -Eiv '(^|[^[:alnum:]_])(river|kwm)([^[:alnum:]_]|$)')
+  | grep -Eiv '(^|[^[:alnum:]_])(rediwm)([^[:alnum:]_]|$)')
 
 if [[ "$mode" == first-run ]]; then
   if grep -Eiq 'Install[[:space:]]+DINX' <<<"$recognized"; then
@@ -129,10 +164,10 @@ if [[ "$mode" == first-run ]]; then
   exit 0
 fi
 marker=identity
-if grep -Eiq '(^|[^[:alnum:]_])(Redbean|Zenkai|Start|DINX|River|PCManFM|Desktop)([^[:alnum:]_]|$)' <<<"$recognized"; then
-  marker=redbean-desktop
+if grep -Eiq '(^|[^[:alnum:]_])(RediWM|DINX|PCManFM|Desktop|Install|Files|Terminal|Firefox)([^[:alnum:]_]|$)' <<<"$recognized"; then
+  marker=dinx-desktop
 else
-  printf 'dinx-qemu-session: no Redbean/DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2
+  printf 'dinx-qemu-session: no RediWM/DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2
   exit 1
 fi
 printf 'dinx-qemu-session: graphical_ready=true marker=%s screenshot=%s\n' "$marker" "$screenshot"

@@ -20,12 +20,17 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - dinxpanel' "$profile"; then
+  printf 'dinxpanel_contract disabled=true\n'
+  exit 0
+fi
+
 for path in "$pkgbuild" "$frontend" "$optional_packages" "$kernels" "$desktop" "$readme" "$profile" "$workflow" "$theme_helper" "$desktop_helper"; do
   [[ -r "$path" ]] || fail "missing $path"
 done
 
 grep -Fqx 'pkgname=dinxpanel' "$pkgbuild" || fail 'PKGBUILD package name is not dinxpanel'
-grep -Fq 'depends=(gtk4 libadwaita dinitui pacman deetty nano inxi nm-connection-editor blueman pwvucontrol qt6ct firewalld firewall-config firewalld-dinit brightnessctl swaylock wdisplays tuxmanager pcmanfm-qt pori gparted file-roller networkmanager pipewire usbutils upower elogind)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
+grep -Fq 'depends=(gtk4 libadwaita dinitui pacman deetty nano inxi nm-connection-editor blueman pavucontrol-qt qt6ct firewalld firewall-config firewalld-dinit brightnessctl swaylock wdisplays tuxmanager pcmanfm-qt pori gparted lxqt-archiver networkmanager pipewire usbutils upower elogind)' "$pkgbuild" || fail 'runtime dependency contract is incomplete'
 grep -Fq 'zig_target_flags=(-Dcpu=baseline)' "$pkgbuild" \
   || fail 'DINXPanel build target must be generic x86_64 GNU/Linux'
 grep -Fq 'zig build "${zig_target_flags[@]}" -Doptimize=ReleaseSafe' "$pkgbuild" \
@@ -87,7 +92,7 @@ for direct_call in \
   'launch(&.{"pcmanfm-qt"})' \
   'launch(&.{"pori"})' \
   'launch(&.{"gparted"})' \
-  'launch(&.{"file-roller"})'; do
+  'launch(&.{"lxqt-archiver"})'; do
   grep -Fq "$direct_call" "$frontend" || fail "system tool action is missing: $direct_call"
 done
 grep -Fq 'requestPowerAction' "$frontend" || fail 'power actions do not use the confirmation flow'
@@ -108,9 +113,6 @@ grep -Fq -- '--install-gpu-drivers' "$frontend" || fail 'GPU installation action
 # package manager and has no CLI, so it is launched as an app, not queried here.
 grep -Fq '"checkupdates"' "$frontend" || fail 'official-repository update discovery is missing'
 grep -Fq '"paru", "-Qu"' "$frontend" || fail 'AUR update discovery is missing'
-if grep -Fq 'shelly' "$frontend"; then
-  fail 'DINXPanel still invokes the retired Shelly upgrade workflow'
-fi
 grep -Fq '"fwupdmgr", "refresh"' "$frontend" || fail 'fwupd metadata refresh is missing'
 grep -Fq '"fwupdmgr", "get-updates"' "$frontend" || fail 'firmware update discovery is missing'
 for terminal_call in \

@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=qhostty
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${QHOSTTY_VERSION:?missing QHOSTTY_VERSION}"
+: "${QHOSTTY_COMMIT:?missing QHOSTTY_COMMIT}"
+: "${QHOSTTY_SOURCE_URL:?missing QHOSTTY_SOURCE_URL}"
+: "${QHOSTTY_SOURCE_SHA256:?missing QHOSTTY_SOURCE_SHA256}"
+pkgver="${QHOSTTY_VERSION}"
+pkgrel=2
+pkgdesc="Native Qt 6 frontend for the Ghostty terminal core"
+arch=('x86_64')
+url='https://github.com/angristan/qhostty'
+license=('MIT')
+depends=('qt6-base' 'fontconfig' 'freetype2' 'harfbuzz' 'libglvnd' 'ghostty-terminfo')
+makedepends=('cmake' 'ninja' 'pkgconf')
+source=("qhostty-${QHOSTTY_COMMIT}.tar.gz::${QHOSTTY_SOURCE_URL}")
+sha256sums=("${QHOSTTY_SOURCE_SHA256}")
+
+build() {
+  cd "qhostty-${QHOSTTY_COMMIT}"
+  cmake -S qt -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DZIG_EXECUTABLE="${ZIG:-zig}" \
+    -DQHOSTTY_GHOSTTY_OPTIMIZE=ReleaseFast \
+    -DQHOSTTY_GHOSTTY_CPU=baseline
+  cmake --build build --parallel
+}
+
+package() {
+  cd "qhostty-${QHOSTTY_COMMIT}"
+  DESTDIR="$pkgdir" cmake --install build --prefix /usr
+  if [[ -r LICENSE ]]; then
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  fi
+}

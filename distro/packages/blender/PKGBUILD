@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${BLENDER_SOURCE_URL:?missing BLENDER_SOURCE_URL}"
 : "${BLENDER_SOURCE_SHA256:?missing BLENDER_SOURCE_SHA256}"
 pkgver="$BLENDER_VERSION"
-pkgrel=5
+pkgrel=6
 epoch=17
 options=(!lto)
 # Blender links libshaderc_shared.so.1 for Vulkan GLSL compilation; keep

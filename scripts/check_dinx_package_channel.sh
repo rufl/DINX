@@ -39,6 +39,10 @@ grep -Fqx 'command = /usr/local/libexec/dinx-keyring-bootstrap' \
   || fail 'installed DINX keyring bootstrap command is incorrect'
 grep -Fqx 'depends-on = local.target' "$keyring/dinx-keyring-bootstrap.service" \
   || fail 'installed DINX keyring bootstrap does not wait for local.target'
+grep -Fq 'DINX_PACMAN_SYNC_SEED_DIR' "$keyring/dinx-keyring-bootstrap" \
+  || fail 'keyring bootstrap does not seed missing pacman sync databases'
+grep -Fq '/usr/share/dinx/pacman-sync' "$keyring/dinx-keyring-bootstrap" \
+  || fail 'keyring bootstrap does not use the ISO pacman sync seed directory'
 grep -Fq 'boot.d/dinx-keyring-populate' "$keyring/PKGBUILD" \
   || fail 'DINX keyring population service is not enabled at boot'
 grep -Fqx 'command = /usr/local/libexec/dinx-keyring-populate' "$live_keyring_service" \

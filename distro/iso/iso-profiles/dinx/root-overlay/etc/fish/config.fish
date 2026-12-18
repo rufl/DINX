@@ -2,7 +2,7 @@
 set -gx SHELL /bin/fish
 
 if not set -q TERMINAL
-    set -gx TERMINAL deetty
+    set -gx TERMINAL qhostty
 end
 if not set -q EDITOR
     set -gx EDITOR dintor
@@ -16,7 +16,7 @@ end
 set -gx DINX_COLOR_SCHEME dark
 set -gx DINTOR_THEME prefer-dark
 set -gx QT_STYLE_OVERRIDE fusion
-set -gx XCURSOR_THEME Adwaita
+set -gx XCURSOR_THEME phinger-cursors-light
 set -gx XCURSOR_SIZE 24
 
 if status is-interactive

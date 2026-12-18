@@ -34,14 +34,9 @@ def version_tuple(value: str) -> tuple[tuple[int, ...], int, int]:
     components += (0,) * max(0, 3 - len(components))
     if not separator:
         return components, 3, 0
-    # Handle prerelease without .N suffix (e.g. v0.18.14-alpha)
-    if "." not in prerelease:
-        stage = prerelease
-        stage_number = 0
-    else:
-        stage, stage_number = prerelease.split(".", 1)
+    stage, separator, stage_number = prerelease.partition(".")
     stage_rank = {"alpha": 0, "beta": 1, "rc": 2}[stage]
-    return components, stage_rank, int(stage_number)
+    return components, stage_rank, int(stage_number) if separator else 0
 
 
 def source_version(tag: str, tag_prefix: str = "") -> str:
@@ -78,7 +73,6 @@ def latest_tag(
 ) -> str:
     provider = entry["provider"]
     repository = entry["repository"]
-    tag_prefix = entry.get("tag_prefix", "")
     if provider == "github":
         endpoint = f"https://api.github.com/repos/{repository}/releases/latest"
     elif provider == "codeberg":
@@ -108,11 +102,46 @@ def latest_tag(
     tag = release.get("tag_name")
     if not isinstance(tag, str) or not tag:
         fail(f"{entry['name']}: upstream response has no tag_name")
-    try:
-        source_version(tag, tag_prefix)
-    except ValueError:
-        return latest_github_tag(entry, token, get_json)
+    if provider == "github":
+        try:
+            source_version(tag, entry.get("tag_prefix", ""))
+        except ValueError:
+            return latest_github_release_tag(entry, token, get_json)
     return tag
+
+
+def latest_github_release_tag(
+    entry: dict,
+    token: str,
+    get_json: Callable[[str, str], dict],
+) -> str:
+    """Scan the releases list for the first version-shaped tag.
+
+    /releases/latest names the newest non-prerelease release, which some
+    repositories use for non-version artifacts (euro-office-lite publishes a
+    "dependencies" release while every versioned release is a prerelease).
+    The unfiltered list is newest-first and includes prereleases.
+    """
+    repository = entry["repository"]
+    endpoint = f"https://api.github.com/repos/{repository}/releases?per_page=30"
+    try:
+        response = get_json(endpoint, token)
+    except urllib.error.HTTPError as error:
+        fail(f"{entry['name']}: upstream release lookup returned HTTP {error.code}: {endpoint}")
+    if not isinstance(response, list):
+        fail(f"{entry['name']}: upstream release response is not a list: {endpoint}")
+    for item in response:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("tag_name")
+        if not isinstance(name, str) or not name:
+            continue
+        try:
+            source_version(name, entry.get("tag_prefix", ""))
+        except ValueError:
+            continue
+        return name
+    fail(f"{entry['name']}: unsupported release tag: no versioned tag in release list: {endpoint}")
 
 def latest_github_tag(
     entry: dict,
@@ -138,13 +167,9 @@ def latest_github_tag(
             continue
         name = item.get("name")
         if isinstance(name, str) and name:
-            try:
-                source_version(name, entry.get("tag_prefix", ""))
-                tags.append(name)
-            except ValueError:
-                pass  # skip non-version release tags (e.g. dinit-userservd-0.92.0)
+            tags.append(name)
     if not tags:
-        fail(f"{entry['name']}: upstream tag response has no parseable tags: {endpoint}")
+        fail(f"{entry['name']}: upstream tag response has no tag names: {endpoint}")
     tag = max(tags, key=lambda value: version_tuple(source_version(value, entry.get("tag_prefix", ""))))
     source_version(tag, entry.get("tag_prefix", ""))
     return tag

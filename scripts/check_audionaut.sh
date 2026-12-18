@@ -16,6 +16,11 @@ fail() {
   exit 1
 }
 
+if ! grep -Fqx '    - audionaut' "$profile"; then
+  printf 'audionaut_contract disabled=true\n'
+  exit 0
+fi
+
 source "$source_file"
 [[ "$AUDIONAUT_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid Audionaut version: $AUDIONAUT_VERSION"
 [[ "$AUDIONAUT_SOURCE_URL" == "https://github.com/kvoltmer/Audionaut/releases/download/v${AUDIONAUT_VERSION}/Audionaut-${AUDIONAUT_VERSION}-x86_64.AppImage" ]] \
@@ -23,11 +28,6 @@ source "$source_file"
 for checksum in "$AUDIONAUT_SOURCE_SHA256" "$AUDIONAUT_LICENSE_SHA256"; do
   [[ "$checksum" =~ ^[0-9a-f]{64}$ ]] || fail 'Audionaut checksum is invalid'
 done
-# Keep validating the optional package recipe without making it an ISO input.
-if grep -Fqx '    - audionaut' "$profile" \
-  || grep -Fqx audionaut <<<"$iso_packages"; then
-  fail 'Audionaut is disabled for the NEXT ISO but remains selected'
-fi
 if grep -Eq '^[[:space:]-]*transit([",]|$)' "$profile" || grep -Fqx transit <<<"$iso_packages"; then
   fail 'Transit remains selected in the DINX profile'
 fi

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# The session creates $XDG_RUNTIME_DIR/pulse before starting this listener.
+type = process
+command = /usr/local/libexec/dinx-audio-activate pipewire-pulse
+socket-listen = $XDG_RUNTIME_DIR/pulse/native
+socket-permissions = 0600
+depends-on = dbus
+restart = true
+log-type = buffer
+log-buffer-size = 16384

@@ -19,6 +19,11 @@ fail() {
     exit 1
 }
 
+if ! grep -Fqx '    - redbean' "$profile"; then
+    printf 'redbean_contract disabled=true\n'
+    exit 0
+fi
+
 for path in "$pkgbuild" "$build_zig" "$backend" "$shell_qml" "$button_qml" "$wrapper" "$supervisor" "$profile" "$groups" "$builder"; do
     [[ -r "$path" ]] || fail "missing input: ${path#$root/}"
 done
@@ -41,15 +46,11 @@ grep -Fq 'start_required shell redbean' "$supervisor" || fail 'session superviso
 if grep -Fq 'morghulis' "$supervisor"; then
     fail 'session supervisor still references Morghulis'
 fi
-grep -Fq 'start_optional dock dinx-dock' "$supervisor" || fail 'session supervisor does not start the Qt6 dock'
 grep -Fqx '    - redbean' "$profile" || fail 'Redbean is missing from the profile'
 grep -Fq '    - quickshell' "$profile" || fail 'Quickshell is missing from the profile'
-grep -Fq '    - zenkai' "$profile" || fail 'Zenkai is missing from the profile'
 grep -Fq '"redbean",' "$groups" || fail 'Redbean is missing from feature groups'
-grep -Fq '"zenkai",' "$groups" || fail 'Zenkai is missing from feature groups'
 grep -Fq 'build_package redbean' "$builder" || fail 'ISO builder does not build Redbean'
-grep -Fq 'build_package zenkai' "$builder" || fail 'ISO builder does not build Zenkai'
 
 [[ ! -d "$root/distro/packages/astal" ]] || fail 'Astal package remains'
 [[ ! -d "$root/distro/packages/morghulis" ]] || fail 'Morghulis package remains'
-printf 'redbean_contract package=quickshell backend=redbeanctl panel=qt6+quickshell astal=false morghulis=false zenkai=true\n'
+printf 'redbean_contract package=quickshell backend=redbeanctl panel=qt6+quickshell astal=false morghulis=false zenkai=false\n'

@@ -8,15 +8,15 @@ frontend="$pkgdir/src/main.zig"
 desktop="$pkgdir/resources/dinx-first-run.desktop"
 glue="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-desktop-first-run"
 theme_sync="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-sync-session-theme"
-supervisor="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor"
+rediwm_session="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
+rediwm_ready="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session-ready"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
-kwm_config="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/xdg/kwm/config.zon"
 fail() {
   printf 'dinx_first_run_contract: %s\n' "$*" >&2
   exit 1
 }
 
-for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$supervisor" "$profile" "$kwm_config"; do
+for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$rediwm_session" "$profile"; do
   [[ -r "$path" ]] || fail "missing input: $path"
 done
 
@@ -45,10 +45,6 @@ fi
 # user's appearance choice is committed.
 grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK' "$frontend" \
   || fail 'first-run does not force the dark libadwaita scheme at startup'
-grep -Fq '    .width = 0,' "$kwm_config" \
-  || fail 'KWM window border must be disabled so GTK rounded borders are not wrapped by a square compositor border'
-grep -Fq '0x3a4352ff' "$kwm_config" \
-  || fail 'KWM focused border is not the neutral DINX border'
 for variant in 'prefer-dark' 'prefer-light'; do
   grep -Fq "$variant" "$frontend" || fail "first-run does not offer the $variant color scheme"
 done
@@ -80,13 +76,20 @@ grep -Fq 'c.adw_application_window_set_content(window, toolbar);' "$frontend" \
 sh -n "$glue" || fail 'first-run glue has invalid shell syntax'
 grep -Fq 'DINX_FIRST_RUN_COMMAND' "$glue" || fail 'first-run glue does not allow overriding the wizard command'
 grep -Fq 'dinx-sync-session-theme' "$glue" || fail 'first-run glue does not run the theme synchronizer'
-if ! grep -Fq "GTK_THEME='Orchis-Dark'" "$glue" \
+if ! grep -Fq 'gtk-theme-name=' "$glue" \
   || ! grep -Fq 'GTK_APPLICATION_PREFER_DARK_THEME=1' "$glue" \
   || ! grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK=1' "$glue"; then
-  fail 'first-run glue does not force the Orchis dark toolkit environment before launching the wizard'
+  fail 'first-run glue does not launch the wizard with the session GTK theme from gtk-4.0/settings.ini and the dark toolkit environment'
 fi
+grep -Fq 'gtk-4.0/gtk.css' "$root/distro/packages/dinx-first-run/src/main.zig" \
+  || fail 'first-run wizard does not load the session GTK theme stylesheet (libadwaita ignores GTK_THEME)'
 grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the locale to session children'
-grep -Fq 'dinx-desktop-first-run' "$supervisor" || fail 'the supervisor does not run the first-run glue'
+grep -Fq "tr '-' '_'" "$glue" || fail 'first-run glue does not convert the BCP47 language to a gettext LANGUAGE for session children'
+if grep -Fq 'export LANGUAGE=$language_value' "$glue"; then
+  fail 'first-run glue exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
+fi
+grep -Fq 'dinx-rediwm-session-ready' "$rediwm_session" || fail 'the RediWM session does not launch the session-ready helper'
+grep -Fq 'dinx-desktop-first-run' "$rediwm_ready" || fail 'the session-ready helper does not run the first-run glue'
 grep -Fq '    - dinx-first-run' "$profile" || fail 'the DINX profile does not install dinx-first-run'
 
-printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=true installer_preferences=true marker=true redbean_bar=appearance_json theme_variant=true glue=locale+sync supervisor_hook=true systemd=false\n'
+printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=true installer_preferences=true marker=true redbean_bar=appearance_json theme_variant=true glue=locale+sync session_hook=true systemd=false\n'

@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# Kdenlive (KDE/Qt): language follows LANG/LANGUAGE (Qt translations),
+# theme follows the DINXDark KDE color scheme, seeded like haruna.
+. /usr/local/libexec/dinx-app-env
+dinx_kdeglobals=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/kdeglobals
+if command -v kwriteconfig6 >/dev/null 2>&1 && [ ! -L "$dinx_kdeglobals" ]; then
+  kwriteconfig6 --file "$dinx_kdeglobals" --group General --key ColorScheme DINXDark || true
+fi
+unset dinx_kdeglobals
+exec /usr/bin/kdenlive "$@"

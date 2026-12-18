@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+type = process
+command = /usr/bin/seatd -g seat
+restart = true
+depends-on = local.target
+logfile = /var/log/dinit/seatd.log

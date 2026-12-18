@@ -6,11 +6,11 @@ profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 feature_groups="$root/distro/iso/iso-profiles/dinx/feature-groups.json"
 iso_check="$root/scripts/check-iso-content.sh"
 mimeapps="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/xdg/mimeapps.list"
-file_roller_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/org.gnome.FileRoller.desktop"
+file_roller_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/lxqt-archiver.desktop"
 file_roller_mime_cache="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/mimeinfo.cache"
 bluetooth_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-bluetooth-manager"
 pcmanfm_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm-qt.desktop"
-retired_overrides=(qps.desktop org.aqueous.Phyto.desktop com.shellyorg.shelly.desktop org.aqueous.Dome.desktop pcmanfm.desktop)
+retired_overrides=(qps.desktop org.aqueous.Phyto.desktop org.aqueous.Dome.desktop pcmanfm.desktop)
 local_apps="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications"
 calamares_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/calamares.desktop"
 dinx_installer="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/dinx-installer.desktop"
@@ -18,10 +18,13 @@ desktop_installer="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/Desk
 godot_settings="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/godot/editor_settings-4.tres"
 godot_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/godot"
 desktop_approval="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-approve-desktop-launcher"
-display_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/network.cycles.wdisplays.desktop"
 live_policy="$root/distro/iso/iso-profiles/dinx/live-overlay/etc/polkit-1/rules.d/00-dinx-live-passwordless.rules"
 haruna_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/haruna"
 haruna_scheme="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/color-schemes/DINXDark.colors"
+deskvnc_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/deskvncviewer"
+deskvnc_recipe="$root/distro/packages/deskvncviewer/PKGBUILD"
+deskvnc_source="$root/distro/packages/deskvncviewer/source.env"
+obs_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/obs"
 
 fail() {
   printf 'desktop_packages_contract: FAIL: %s\n' "$1" >&2
@@ -39,13 +42,11 @@ if grep -Fqx '    - godot' "$profile"; then
 fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
-grep -Fqx 'Name=Display Settings' "$display_launcher" || fail 'Display launcher English name is incorrect'
-grep -Fqx 'Exec=dinx-wdisplays' "$display_launcher" || fail 'Display launcher does not use the persistence wrapper'
 
-for package in firewalld firewall-config file-roller fwupd galculator gapless gparted haruna flatpak paint-software pixelorama patchy pori shikane udisks2 udisks2-btrfs wdisplays firefox papirus-icon-theme tuxmanager; do
+for package in firewalld firewall-config lxqt-archiver fwupd qalculate-qt gparted dintor flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs firefox papirus-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for package in pcmanfm-qt audionaut octopi pacman-contrib libdecor redbean quickshell; do
+for package in octopi pacman-contrib libdecor rediwm; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -63,7 +64,7 @@ for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-s
   fi
 done
 for retired in vlc vlc-cli wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto floorp topgrade \
-  qps glances sane blockbench transit phyto dome shelly seafoam-settings morghulis pcmanfm; do
+  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm; do
   # glances stays in scripts/iso-builder/packages.txt for the builder-only Deetty P2
   # qualification; it must not be selected for the ISO itself.
   if grep -Fqx "    - $retired" "$profile" || grep -Fq "\"$retired\"" "$feature_groups"; then
@@ -75,7 +76,7 @@ for retired_override in "${retired_overrides[@]}"; do
     fail "retired $retired_override desktop override remains in the ISO overlay"
   fi
 done
-for retired_recipe in blockbench transit phyto dome shelly seafoam-settings; do
+for retired_recipe in blockbench transit phyto dome seafoam-settings; do
   if [[ -e "$root/distro/packages/$retired_recipe/PKGBUILD" ]]; then
     fail "retired $retired_recipe package recipe remains in the tree"
   fi
@@ -99,38 +100,111 @@ grep -Fqx 'BackgroundNormal=11,13,18' "$haruna_scheme" || fail 'DINX KDE color s
 grep -Fq 'pkgver="$HARUNA_VERSION"' "$haruna_recipe" || fail 'Haruna package version is not wired to source.env'
 grep -Fq '${HARUNA_SOURCE_URL}' "$haruna_recipe" || fail 'Haruna source URL is not wired to source.env'
 grep -Fq '"$HARUNA_SOURCE_SHA256"' "$haruna_recipe" || fail 'Haruna checksum is not wired to source.env'
-grep -Fq 'build_package haruna' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Haruna'
+source "$deskvnc_source"
+[[ "$DESKVNCVIEWER_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid DeskVNCViewer version: $DESKVNCVIEWER_VERSION"
+[[ "$DESKVNCVIEWER_SOURCE_URL" == "https://github.com/psmux/DeskVNC/releases/download/v${DESKVNCVIEWER_VERSION}/DeskVNCViewer_${DESKVNCVIEWER_VERSION}_amd64.deb" ]] \
+  || fail 'DeskVNCViewer source URL does not match its release pin'
+[[ "$DESKVNCVIEWER_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail 'DeskVNCViewer source checksum is invalid'
+[[ -x "$deskvnc_wrapper" ]] || fail 'DeskVNCViewer launcher is missing or not executable'
+sh -n "$deskvnc_wrapper" || fail 'DeskVNCViewer launcher has invalid shell syntax'
+grep -Fq 'exec /usr/bin/deskvncviewer "$@"' "$deskvnc_wrapper" || fail 'DeskVNCViewer launcher does not preserve launch arguments'
+grep -Fq 'pkgver="$DESKVNCVIEWER_VERSION"' "$deskvnc_recipe" || fail 'DeskVNCViewer package version is not wired to source.env'
+grep -Fq '${DESKVNCVIEWER_SOURCE_URL}' "$deskvnc_recipe" || fail 'DeskVNCViewer source URL is not wired to source.env'
+grep -Fqx '    - deskvncviewer' "$profile" || fail 'ISO profile is missing DeskVNCViewer'
+grep -Fq 'build_package deskvncviewer' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build DeskVNCViewer'
+
+# Wrapped apps force the first-run language (via dinx-app-env) and the
+# DINX dark toolkit stack. Absolute-Exec package desktops need a
+# /usr/local/share override pointing at the wrapper; bare-Exec ones
+# resolve the wrapper through the session PATH (/usr/local/bin first).
+app_env_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-app-env"
+[[ -x "$app_env_helper" ]] || fail 'shared DINX app environment helper is missing or not executable'
+sh -n "$app_env_helper" || fail 'shared DINX app environment helper has invalid shell syntax'
+grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' "$app_env_helper" \
+  || fail 'app environment helper does not force qt6ct'
+grep -Fq 'Orchis-Dark' "$app_env_helper" \
+  || fail 'app environment helper does not default GTK_THEME to Orchis-Dark'
+grep -Fq 'DINX_APP_LOCALE' "$app_env_helper" \
+  || fail 'app environment helper does not export the resolved DINX locale'
+grep -Fq "tr '-' '_'" "$app_env_helper" \
+  || fail 'app environment helper does not convert the BCP47 wizard language to a gettext LANGUAGE'
+if grep -Fq 'export LANGUAGE=$dinx_app_env_language' "$app_env_helper"; then
+  fail 'app environment helper exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
+fi
+for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit waveedit altered-audio-editor oxybrush tauridium shelly-ui deskvncviewer obs; do
+  wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
+  [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"
+  sh -n "$wrapped_launcher" || fail "wrapped app launcher has invalid shell syntax: $wrapped_app"
+  grep -Fqx '. /usr/local/libexec/dinx-app-env' "$wrapped_launcher" \
+    || fail "wrapped app launcher does not source the DINX app environment: $wrapped_app"
+  grep -Fq "exec /usr/bin/$wrapped_app \"\$@\"" "$wrapped_launcher" \
+    || fail "wrapped app launcher does not exec the packaged binary: $wrapped_app"
+done
+grep -Fq 'export BEEMODEL_THEME=dark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/beemodel" \
+  || fail 'BeeModel wrapper does not force the dark theme env'
+grep -Fq -- '-set ui_style 1' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/vengi-voxedit" \
+  || fail 'VoxEdit wrapper does not force the dark UI style'
+grep -Fq 'MESA_LOADER_DRIVER_OVERRIDE=llvmpipe' "$obs_wrapper" \
+  || fail 'OBS launcher does not force the llvmpipe Mesa loader on software-GL profiles'
+grep -Fq 'cpu|vmsvga' "$obs_wrapper" \
+  || fail 'OBS launcher does not scope the llvmpipe override to cpu/vmsvga profiles'
+dinx_lock_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-lock"
+[[ -x "$dinx_lock_helper" ]] || fail 'DINX lock helper is missing or not executable'
+sh -n "$dinx_lock_helper" || fail 'DINX lock helper has invalid shell syntax'
+grep -Fq 'action open-power-menu' "$dinx_lock_helper" \
+  || fail 'DINX lock helper does not open the RediWM power menu'
+grep -Fq 'key-press --key Return' "$dinx_lock_helper" \
+  || fail 'DINX lock helper does not activate the Lock tile'
+if grep -Fq -- '--key super+l' "$dinx_lock_helper"; then
+  fail 'DINX lock helper uses the super+l chord (UnknownKey in RediWM IPC)'
+fi
+grep -Fq 'automation = true' "$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml" \
+  || fail 'skel RediWM config does not enable IPC automation for dinx-lock'
+grep -Fq 'DINX ipc automation' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session" \
+  || fail 'RediWM session does not seed IPC automation for existing configs'
+for kde_app in krita kdenlive; do
+  grep -Fq -- '--key ColorScheme DINXDark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$kde_app" \
+    || fail "KDE wrapper does not seed DINXDark into kdeglobals: $kde_app"
+done
+for override in beemodel waveedit oxybrush com.shellyorg.shelly; do
+  override_file="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/$override.desktop"
+  [[ -r "$override_file" ]] || fail "desktop override for wrapped app is missing: $override"
+  grep -Fq 'Exec=/usr/local/bin/' "$override_file" \
+    || fail "desktop override does not launch the DINX wrapper: $override"
+  grep -Fq 'TryExec=/usr/local/bin/' "$override_file" \
+    || fail "desktop override lacks wrapper TryExec: $override"
+done
+if grep -Fqx '    - haruna' "$profile"; then
+  grep -Fq 'build_package haruna' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Haruna'
+  for mime in video/mp4 video/mpeg video/webm video/x-matroska; do
+    grep -Fqx "$mime=org.kde.haruna.desktop;" "$mimeapps" || fail "Haruna is not the default video handler for $mime"
+  done
+else
+  if grep -Fqx '    - mydia' "$profile"; then
+  grep -Fq 'build_package mydia' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Mydia'
+  for mime in video/mp4 video/mpeg video/webm video/x-matroska; do
+    grep -Fqx "$mime=mydia.desktop;" "$mimeapps" || fail "Mydia is not the default video handler for $mime"
+  done
+  fi
+fi
 for dependency in ffmpeg mpvqt qt6-base qt6-declarative; do
   grep -Fqx "  $dependency" "$haruna_recipe" || fail "Haruna dependency is missing: $dependency"
 done
 grep -Fqx 'makedepends=(extra-cmake-modules)' "$haruna_recipe" || fail 'Haruna extra-cmake-modules build dependency is missing'
 grep -Fqx 'extra-cmake-modules' "$root/scripts/iso-builder/packages.txt" || fail "Artix builder omits Haruna's build dependency"
-for mime in video/mp4 video/mpeg video/webm video/x-matroska; do
-  grep -Fqx "$mime=org.kde.haruna.desktop;" "$mimeapps" || fail "Haruna is not the default video handler for $mime"
-done
 for mime in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do
   grep -Fqx "$mime=firefox.desktop;" "$mimeapps" || fail "Firefox is not the default handler for $mime"
 done
 if grep -Fqx '    - eurooffice' "$profile"; then
   grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
 fi
-grep -Fqx 'inode/directory=pcmanfm-qt.desktop;' "$mimeapps" || fail 'PCManFM-Qt is not the default directory handler'
+grep -Fqx 'inode/directory=rediwm-files.desktop;' "$mimeapps" || fail 'RediWM Files is not the default directory handler'
 if grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps"; then
   fail 'retired GTK PCManFM remains the default directory handler'
 fi
 if grep -Fq 'org.aqueous.Phyto.desktop' "$mimeapps"; then
   fail 'MIME defaults retain the retired Phyto directory handler'
 fi
-[[ -r "$pcmanfm_override" ]] || fail 'the PCManFM-Qt file manager desktop override is missing'
-grep -Fqx 'Exec=pcmanfm-qt %U' "$pcmanfm_override" || fail 'the PCManFM-Qt desktop override command is incorrect'
-grep -Fqx 'TryExec=pcmanfm-qt' "$pcmanfm_override" || fail 'the PCManFM-Qt desktop override prerequisite is incorrect'
-if grep -Eq '^(Hidden|NoDisplay)=true$' "$pcmanfm_override"; then
-  fail 'the PCManFM-Qt desktop override is hidden'
-fi
-grep -Fq 'start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-session-supervisor" \
-  || fail 'the DINX session supervisor does not require the PCManFM-Qt desktop surface'
-grep -Fq 'exec pcmanfm-qt --desktop --profile=dinx' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-pcmanfm-desktop" \
-  || fail 'the desktop surface does not start PCManFM-Qt'
 if grep -Fq 'floorp.desktop\|onlyoffice.desktop' "$mimeapps"; then
   fail 'MIME defaults retain a retired browser or office desktop entry'
 fi
@@ -173,21 +247,14 @@ grep -Fqx 'exec /opt/paintfe/AppRun "$@"' "$paintfe_launcher" \
 grep -Fqx 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$paintfe_launcher" \
   || fail 'PaintFE launcher does not request the dark GTK theme'
 
-tuxmanager_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/tux-manager"
 blender_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/blender"
 blender_desktop_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/blender.desktop"
 eurooffice_desktop_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/eurooffice.desktop"
 eurooffice_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/eurooffice"
-for wrapper in "$tuxmanager_wrapper" "$blender_wrapper" "$eurooffice_wrapper"; do
+for wrapper in "$blender_wrapper" "$eurooffice_wrapper"; do
   [[ -x "$wrapper" ]] || fail "DINX wrapper is missing or not executable: ${wrapper#$root/}"
   sh -n "$wrapper" || fail "DINX wrapper has invalid shell syntax: ${wrapper#$root/}"
 done
-grep -Fqx 'export QT_QPA_PLATFORMTHEME=qt6ct' "$tuxmanager_wrapper" \
-  || fail 'TuxManager wrapper does not use qt6ct'
-grep -Fqx 'export QT_STYLE_OVERRIDE=fusion' "$tuxmanager_wrapper" \
-  || fail 'TuxManager wrapper does not force the Fusion dark-capable style'
-grep -Fqx 'exec /usr/bin/tux-manager "$@"' "$tuxmanager_wrapper" \
-  || fail 'TuxManager wrapper does not exec the packaged binary'
 grep -Fqx 'exec /usr/bin/blender --factory-startup "$@"' "$blender_wrapper" \
   || fail 'Blender wrapper does not bypass a broken user startup.blend'
 grep -Fqx 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$eurooffice_wrapper" \
@@ -244,6 +311,7 @@ if grep -Eq '^(Hidden|NoDisplay)=true$' "$pixelorama_desktop"; then
   fail 'Pixelorama desktop entry is hidden'
 fi
 grep -Fq 'build_package pixelorama' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Pixelorama'
+if grep -Fqx '    - audionaut' "$profile"; then
 audionaut_source="$root/distro/packages/audionaut/source.env"
 audionaut_recipe="$root/distro/packages/audionaut/PKGBUILD"
 audionaut_launcher="$root/distro/packages/audionaut/audionaut"
@@ -276,6 +344,7 @@ if grep -Eq '^(Hidden|NoDisplay)=true$' "$audionaut_desktop"; then
   fail 'Audionaut desktop entry is hidden'
 fi
 grep -Fq 'build_package audionaut' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build Audionaut'
+fi
 
 fi
 octopi_dir="$root/distro/packages/octopi"
@@ -345,11 +414,6 @@ fi
 grep -Fq 'packed_tag=$(gh api' "$root/distro/graphics/blender/detect-release.sh" \
   || fail 'Blender detector does not compare published package releases'
 
-if grep -RqF 'shelly' "$root/distro/packages/dinxpanel/src/main.zig" "$root/distro/packages/redbean/src/main.zig"; then
-  fail 'the retired Shelly package manager still backs DINXPanel or Redbean'
-fi
-grep -Fq '"octopi.desktop"' "$root/distro/packages/redbean/src/main.zig" || fail 'Redbean does not offer octopi.desktop'
-grep -Fq '"pcmanfm-qt.desktop"' "$root/distro/packages/redbean/src/main.zig" || fail 'Redbean does not pin pcmanfm-qt.desktop'
 grep -Fq '"octopi"' "$root/distro/packages/dinxpanel/src/main.zig" || fail 'DINXPanel does not launch Octopi as the package manager'
 grep -Fq '"checkupdates"' "$root/distro/packages/dinxpanel/src/main.zig" || fail 'DINXPanel does not use checkupdates from pacman-contrib'
 for artix_only in pcmanfm-qt pacman-contrib quickshell; do
@@ -367,6 +431,6 @@ grep -Fq 'theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not persist the dark Office theme'
 grep -Fq -- '--theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not pass the dark theme to DesktopEditors'
-printf 'desktop_packages_contract pcmanfm_qt=true redbean=true quickshell=true=true blender=true audionaut=true octopi=true pacman-contrib=true directory_handler=pcmanfm-qt.desktop retired_appimage=false\n'
+printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=rediwm-files.desktop retired_appimage=false\n'
 
 

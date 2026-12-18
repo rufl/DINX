@@ -60,7 +60,7 @@ run_multi_case() {
 
 run_case qemu-virgl virtio_gpu true virtual-gl
 run_case virtualbox-vmsvga-no-render-node vmwgfx false cpu
-run_case virtualbox-vmsvga-render-node vmwgfx true cpu
+run_case virtualbox-vmsvga-render-node vmwgfx true vmsvga
 run_case virtualbox-legacy vboxvideo true cpu
 run_case headless-no-render-node "" false cpu
 run_case qemu-bochs-no-render-node bochs false cpu
@@ -83,6 +83,7 @@ check_renderers() {
 }
 
 check_renderers cpu pixman,unset
+check_renderers vmsvga pixman,unset
 check_renderers virtual-gl gles2,unset
 check_renderers legacy-gl gles2,unset
 check_renderers vulkan vulkan,unset
@@ -101,12 +102,25 @@ if dinx_apply_graphics_environment unknown >/dev/null 2>&1; then
   exit 1
 fi
 
+(
+  unset LIBGL_ALWAYS_SOFTWARE WLR_RENDER_DRM_DEVICE
+  dinx_apply_rediwm_graphics_environment vmsvga "$tmp_dir/empty-drm" "$tmp_dir/empty-dri"
+  [[ "$WLR_RENDERER:$GSK_RENDERER:${LIBGL_ALWAYS_SOFTWARE:-}" == gles2:cairo:1 && ! -v WLR_RENDER_DRM_DEVICE ]]
+) || { printf 'check_dinx_graphics_profile: VirtualBox without a working SVGA3D device lost software GLES2\n' >&2; exit 1; }
+
+(
+  export LIBGL_ALWAYS_SOFTWARE=1
+  unset WLR_RENDER_DRM_DEVICE
+  dinx_apply_rediwm_graphics_environment vmsvga
+  [[ "$LIBGL_ALWAYS_SOFTWARE" == 1 && ! -v WLR_RENDER_DRM_DEVICE ]]
+) || { printf 'check_dinx_graphics_profile: VirtualBox did not honor the explicit software GL override\n' >&2; exit 1; }
+
 # The detector (dinx-graphics-profile) and the handler
 # (dinx-graphics-environment.sh) are an atomic pair: a session launcher does
 # `profile=$(dinx-graphics-profile); dinx_apply_graphics_environment "$profile"`
 # under `set -eu`, so any profile the detector can emit but the handler does
-# not accept makes the whole desktop die at login. dinx-river-session,
-# dinx-aqueous-pearl and dinx-pearl-greeter-host all rely on this. Assert the
+# not accept makes the whole desktop die at login. dinx-rediwm-session and
+# rediwm-greeter-launch both rely on this. Assert the
 # two vocabularies stay identical so a partial cherry-pick of one file without
 # the other fails here instead of at runtime.
 emitted_profiles=$(grep -oE "printf '%s\\\\n' [a-z-]+" "$helper" | awk '{print $NF}' | LC_ALL=C sort -u)

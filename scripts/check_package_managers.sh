@@ -67,8 +67,9 @@ grep -Fq 'Do not add Arch Linux repositories' distro/packages/paru/paru.conf || 
 
 grep -Fq '    - paru' distro/iso/iso-profiles/dinx/profile.yaml || fail 'paru is missing from the DINX payload'
 grep -Fq '    - octopi' distro/iso/iso-profiles/dinx/profile.yaml || fail 'octopi is missing from the DINX payload'
+grep -Fq '    - shelly' distro/iso/iso-profiles/dinx/profile.yaml || fail 'shelly is missing from the DINX payload'
 grep -Fq '    - pacman-contrib' distro/iso/iso-profiles/dinx/profile.yaml || fail 'pacman-contrib (checkupdates) is missing from the DINX payload'
-for retired in shelly seafoam-settings; do
+for retired in seafoam-settings; do
   if grep -Fqx "    - $retired" distro/iso/iso-profiles/dinx/profile.yaml; then
     fail "retired package-manager component remains in the profile: $retired"
   fi
@@ -77,5 +78,9 @@ done
 builder=scripts/build-iso-container.sh
 grep -Fq 'build_package paru' "$builder" || fail 'ISO builder does not build paru'
 grep -Fq 'build_package octopi' "$builder" || fail 'ISO builder does not build octopi'
-printf 'package_managers_contract paru=%s octopi=%s elevation=pkexec artix_policy=true pinned_payload=true systemd_dependencies=false shelly_removed=true\n' \
+grep -Fq 'build_package shelly' "$builder" || fail 'ISO builder does not build shelly'
+if grep -Eiq '(systemd|systemctl|libsystemd)' distro/packages/shelly/PKGBUILD; then
+  fail 'shelly PKGBUILD contains a systemd dependency or integration'
+fi
+printf 'package_managers_contract paru=%s octopi=%s shelly=true elevation=pkexec artix_policy=true pinned_payload=true systemd_dependencies=false\n' \
   "$PARU_VERSION" "$OCTOPI_VERSION"

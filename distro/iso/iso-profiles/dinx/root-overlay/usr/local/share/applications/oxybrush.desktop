@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OxyBrush
+Comment=Digital painting and sculpting application
+Exec=/usr/local/bin/oxybrush %f
+TryExec=/usr/local/bin/oxybrush
+Icon=oxybrush
+Terminal=false
+Categories=Graphics;2DGraphics;

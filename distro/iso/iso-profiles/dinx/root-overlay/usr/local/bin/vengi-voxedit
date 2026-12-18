@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# VoxEdit (vengi, SDL/ImGui) ignores LANG for its own UI strings: the
+# dictionary is selected by the core_language cvar, and only de_DE and
+# ja_JP catalogues ship upstream. The default ui_style follows the
+# system dark mode, which is unreliable under RediWM, so force the dark
+# style (1) through -set; user-supplied -set args later on the command
+# line still win.
+. /usr/local/libexec/dinx-app-env
+set -- -set ui_style 1 "$@"
+case ${DINX_APP_LANGUAGE:-} in
+  de) set -- -set core_language de_DE "$@" ;;
+  ja) set -- -set core_language ja_JP "$@" ;;
+esac
+exec /usr/bin/vengi-voxedit "$@"

@@ -1,0 +1,218 @@
+diff --git a/src/audio/pipewire.zig b/src/audio/pipewire.zig
+index 8ca7cfd..4981928 100644
+--- a/src/audio/pipewire.zig
++++ b/src/audio/pipewire.zig
+@@ -133,6 +133,10 @@ pub const AudioManager = struct {
+     reconnect_failures: u8 = 0,
+     /// Set by `deinit`: the context terminating then is not a lost server.
+     shutting_down: bool = false,
++    /// Set once the PA thread has been started by `ensureStarted`.
++    started: bool = false,
++    /// `createAsync` argument, deferred until `ensureStarted`.
++    bass_filter: bool = false,
+ 
+     sinks: std.ArrayList(SinkInfo) = .empty,
+     sources: std.ArrayList(SourceInfo) = .empty,
+@@ -154,14 +158,17 @@ pub const AudioManager = struct {
+         return self.default_source_name[0..self.default_source_name_len];
+     }
+ 
+-    /// Connect and populate on PA's existing thread. A slow or unresponsive
+-    /// sound server must not delay the first frame or the compositor event
+-    /// loop; one that is not running yet is waited for. Returns an error
+-    /// (never crashes) only if libpulse itself cannot start — callers log a
+-    /// warning and leave audio support disabled, matching every other
+-    /// optional subsystem in this compositor. `bass_filter` is
+-    /// `launch_policy.wantsBassFilter`; without it bass and treble read as
+-    /// unavailable and mute acts on the sink at once.
++    /// Create the manager without connecting: the PA thread (and with it
++    /// any PulseAudio server) starts lazily at the first `ensureStarted`
++    /// call from a mutating operation, so simply logging in spawns no
++    /// audio server. Population then happens on PA's own thread, so a slow
++    /// or unresponsive sound server must not delay the first frame or the
++    /// compositor event loop; one that is not running yet is waited for.
++    /// Returns an error (never crashes) only if libpulse itself cannot
++    /// start — callers log a warning and leave audio support disabled,
++    /// matching every other optional subsystem in this compositor.
++    /// `bass_filter` is `launch_policy.wantsBassFilter`; without it bass
++    /// and treble read as unavailable and mute acts on the sink at once.
+     pub fn createAsync(allocator: Allocator, bass_filter: bool) !*AudioManager {
+         const mainloop = pa.pa_threaded_mainloop_new() orelse return error.MainloopCreateFailed;
+         errdefer pa.pa_threaded_mainloop_free(mainloop);
+@@ -182,13 +189,29 @@ pub const AudioManager = struct {
+ 
+         pa.pa_context_set_state_callback(context, stateCallback, self);
+ 
++        self.bass_filter = bass_filter;
++        return self;
++    }
++
++    /// Start the PA thread (and bass filter) if not already running.
++    /// Called at the top of every mutating operation; readers deliberately
++    /// do not start it, so an idle login spawns no PulseAudio server.
++    pub fn ensureStarted(self: *AudioManager) void {
++        self.lock();
++        if (self.started) {
++            self.unlock();
++            return;
++        }
++        self.started = true;
+         // A server that refuses now (NOFAIL cannot wait on D-Bus with
+         // PULSE_SERVER set, or without a bus) is retried like a lost one.
+-        // PA's thread is not running yet, so no lock is needed.
+-        if (pa.pa_context_connect(context, null, pa.PA_CONTEXT_NOFAIL, null) < 0) self.connectionLostLocked();
+-        if (pa.pa_threaded_mainloop_start(mainloop) < 0) return error.MainloopStartFailed;
+-        if (bass_filter) self.bass = rediwm_bass_create(bassChanged, self);
+-        return self;
++        if (pa.pa_context_connect(self.context, null, pa.PA_CONTEXT_NOFAIL, null) < 0) self.connectionLostLocked();
++        self.unlock();
++        if (pa.pa_threaded_mainloop_start(self.mainloop) < 0) {
++            log.warn("audio: could not start PulseAudio thread", .{});
++            return;
++        }
++        if (self.bass_filter) self.bass = rediwm_bass_create(bassChanged, self);
+     }
+ 
+     /// Runs on PA's thread for every connection that becomes ready.
+@@ -240,7 +263,7 @@ pub const AudioManager = struct {
+         }
+         pa.pa_context_disconnect(self.context);
+         pa.pa_threaded_mainloop_unlock(self.mainloop);
+-        pa.pa_threaded_mainloop_stop(self.mainloop);
++        if (self.started) pa.pa_threaded_mainloop_stop(self.mainloop);
+         pa.pa_context_unref(self.context);
+         pa.pa_threaded_mainloop_free(self.mainloop);
+ 
+@@ -293,10 +316,12 @@ pub const AudioManager = struct {
+     }
+ 
+     pub fn setBass(self: *AudioManager, gain: f32) bool {
++        self.ensureStarted();
+         return rediwm_bass_set(self.bass, gain);
+     }
+ 
+     pub fn setTreble(self: *AudioManager, treble: f32) bool {
++        self.ensureStarted();
+         return rediwm_bass_set_treble(self.bass, treble);
+     }
+ 
+@@ -363,18 +388,21 @@ pub const AudioManager = struct {
+     // it arrives, which is the only safe option from inside a PA callback. ----
+ 
+     pub fn refreshSinks(self: *AudioManager) void {
++        self.ensureStarted();
+         self.lock();
+         defer self.unlock();
+         self.refreshSinksLocked(true);
+     }
+ 
+     pub fn refreshSources(self: *AudioManager) void {
++        self.ensureStarted();
+         self.lock();
+         defer self.unlock();
+         self.refreshSourcesLocked(true);
+     }
+ 
+     pub fn refreshSinkInputs(self: *AudioManager) void {
++        self.ensureStarted();
+         self.lock();
+         defer self.unlock();
+         self.refreshSinkInputsLocked(true);
+@@ -409,6 +437,7 @@ pub const AudioManager = struct {
+     /// Serialize read/modify/write operations against server state. Reusing
+     /// the subscription cache here loses fast key presses before it refreshes.
+     pub fn hardwareAction(self: *AudioManager, action: HardwareAction) void {
++        self.ensureStarted();
+         self.enqueueAction(switch (action) {
+             .volume_up => .volume_up,
+             .volume_down => .volume_down,
+@@ -462,17 +491,20 @@ pub const AudioManager = struct {
+ 
+     pub fn setMasterVolume(self: *AudioManager, volume: f32) void {
+         if (!std.math.isFinite(volume)) return;
++        self.ensureStarted();
+         self.enqueueAction(.{ .set_volume = std.math.clamp(volume, 0, 1) });
+     }
+ 
+     pub fn setMasterBalance(self: *AudioManager, balance: f32) void {
+         if (!std.math.isFinite(balance)) return;
++        self.ensureStarted();
+         self.enqueueAction(.{ .set_balance = std.math.clamp(balance, -1, 1) });
+     }
+ 
+     /// A mixer gesture at any positive level also asks to unmute the output.
+     pub fn setMasterVolumeFromSlider(self: *AudioManager, volume: f32) void {
+         if (!std.math.isFinite(volume)) return;
++        self.ensureStarted();
+         self.enqueueAction(.{ .set_slider_volume = std.math.clamp(volume, 0, 1) });
+     }
+ 
+@@ -532,6 +564,7 @@ pub const AudioManager = struct {
+     }
+ 
+     pub fn toggleMasterMute(self: *AudioManager) void {
++        self.ensureStarted();
+         self.lock();
+         defer self.unlock();
+         for (self.sinks.items) |sink| {
+@@ -563,6 +596,7 @@ pub const AudioManager = struct {
+     }
+ 
+     pub fn setInputVolume(self: *AudioManager, volume: f32) void {
++        self.ensureStarted();
+         self.lock();
+         defer self.unlock();
+         const clamped = std.math.clamp(volume, 0, 1);
+@@ -576,6 +610,7 @@ pub const AudioManager = struct {
+     }
+ 
+     pub fn toggleInputMute(self: *AudioManager) void {
++        self.ensureStarted();
+         self.lock();
+         defer self.unlock();
+         for (self.sources.items) |source| {
+@@ -591,6 +626,7 @@ pub const AudioManager = struct {
+     // unique per stream (one app can own several sink inputs). ----
+ 
+     pub fn setSinkInputVolume(self: *AudioManager, index: u32, volume: f32) void {
++        self.ensureStarted();
+         self.lock();
+         defer self.unlock();
+         const clamped = std.math.clamp(volume, 0, 1);
+@@ -604,6 +640,7 @@ pub const AudioManager = struct {
+     }
+ 
+     pub fn setSinkInputMute(self: *AudioManager, index: u32, muted: bool) void {
++        self.ensureStarted();
+         self.lock();
+         defer self.unlock();
+         for (self.sink_inputs.items) |sink_input| {
+@@ -617,6 +654,7 @@ pub const AudioManager = struct {
+     // ---- Default device selection. ----
+ 
+     pub fn setDefaultSink(self: *AudioManager, name: []const u8) void {
++        self.ensureStarted();
+         var buf: [256]u8 = undefined;
+         const name_z = std.fmt.bufPrintSentinel(&buf, "{s}", .{name}, 0) catch return;
+         self.lock();
+@@ -625,6 +663,7 @@ pub const AudioManager = struct {
+     }
+ 
+     pub fn setDefaultSource(self: *AudioManager, name: []const u8) void {
++        self.ensureStarted();
+         var buf: [256]u8 = undefined;
+         const name_z = std.fmt.bufPrintSentinel(&buf, "{s}", .{name}, 0) catch return;
+         self.lock();
+diff --git a/src/volume_popup.zig b/src/volume_popup.zig
+--- a/src/volume_popup.zig
++++ b/src/volume_popup.zig
+@@ -92,8 +92,8 @@ pub const Popup = struct {
+         scene.SceneData.attach(&self.node_data, &node.node);
+         node.setFilterMode(.bilinear);
+         self.slide.retargetTo(anim.nowMs(), 1, anim.curveFor(.panel_slide));
+-        self.syncAudio();
+         if (self.tree.root.children.len == 0) self.rebuild(null);
++        self.syncAudio();
+         return self;
+     }
+ 

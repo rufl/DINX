@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Venturi
+Comment=Linux-first, performance oriented minimal video editor
+Comment[pt_BR]=Editor de vídeo minimalista focado em desempenho
+Exec=venturi %F
+TryExec=venturi
+Icon=video-x-generic
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;

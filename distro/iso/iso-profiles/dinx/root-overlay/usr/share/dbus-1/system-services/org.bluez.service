@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# D-Bus-activated bluetoothd (no boot enablement): the system bus starts it
+# on first use. Overrides the packaged file, whose Exec=/bin/false +
+# SystemdService= form only works under systemd.
+[D-BUS Service]
+Name=org.bluez
+Exec=/usr/lib/bluetooth/bluetoothd
+User=root

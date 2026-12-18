@@ -116,7 +116,7 @@ trap finish EXIT
                   "$zig_archive_path" "$zig_sha256" "$zig_version" zig "$zig_root"
               export PATH="$zig_root:$PATH"
               printf "zig_version=%s\n" "$(zig version)"
-              # Zig 0.16 is required by phyto, dome, kwm and kwim. The pin
+              # Zig 0.16 is required by qhostty. The pin
               # lives here rather than in a package's source.env because it is
               # a builder toolchain, not a package source.
               zig016_version=0.16.0
@@ -244,6 +244,41 @@ trap finish EXIT
               }
 
 
+              prepare_wizp_lean() {
+                local wizp_source_root=/tmp/dinx-wizp-source
+                local wizp_runtime_root=/tmp/dinx-eurooffice-runtime
+                local wizp_output_root=/tmp/dinx-wizp-lean-package
+                local wizp_source_archive
+                local wizp_source_stage
+                source /workspace/distro/packages/wizp-lean/source.env
+                : "${DINX_EUROOFFICE_SQUASHFS:?EuroOffice squashfs is required for wizp-lean}"
+                [[ -s "$DINX_EUROOFFICE_SQUASHFS" ]] || {
+                  printf 'build-iso-container: EuroOffice squashfs is missing: %s\n' \
+                    "$DINX_EUROOFFICE_SQUASHFS" >&2
+                  return 1
+                }
+                wizp_source_stage="$makepkg_source_cache/wizp-lean"
+                wizp_source_archive="$wizp_source_stage/${WIZP_VERSION}-${WIZP_SOURCE_COMMIT}.tar.gz"
+                scripts/cache-verified-download.sh \
+                  "$wizp_source_archive" "$WIZP_SOURCE_URL" "$WIZP_SOURCE_SHA256"
+                rm -rf -- "$wizp_source_root" "$wizp_runtime_root" "$wizp_output_root"
+                mkdir -p -- "$wizp_source_root"
+                tar -xzf "$wizp_source_archive" --strip-components=1 -C "$wizp_source_root"
+                unsquashfs -no-progress -d "$wizp_runtime_root" "$DINX_EUROOFFICE_SQUASHFS" >/dev/null
+                [[ -f "$wizp_runtime_root/opt/eurooffice/libcef.so" ]] || {
+                  printf 'build-iso-container: EuroOffice squashfs lacks /opt/eurooffice/libcef.so\n' >&2
+                  return 1
+                }
+                chown -R dinxbuild:dinxbuild "$wizp_source_root" "$wizp_runtime_root"
+                runuser -u dinxbuild -- env \
+                  WIZP_SOURCE_DIR="$wizp_source_root" \
+                  WIZP_SOURCE_COMMIT="$WIZP_SOURCE_COMMIT" \
+                  WIZP_LEAN_OUTPUT_DIR="$wizp_output_root" \
+                  EUROOFFICE_ROOT="$wizp_runtime_root/opt/eurooffice" \
+                  bash /workspace/distro/packages/wizp-lean/build.sh
+                [[ -x "$wizp_output_root/bin/launcher" ]]
+              }
+
               build_package() {
                 local package_name="$1"
                 local package_dir="/workspace/distro/packages/$package_name"
@@ -261,7 +296,7 @@ trap finish EXIT
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
                 case "$package_name" in
-                  dinitui|dinxpanel|redbean|dinx-dock|dinx-greeter|dinx-first-run)
+                  dinitui|dinxpanel|dinx-dock|dinx-first-run)
                     # These packages build directly from checked-in source trees.
                     ;;
                   *)
@@ -279,9 +314,9 @@ trap finish EXIT
                 if [[ "$package_name" == cyan-skillfish-governor-smu ]]; then
                   extra_env+=(CARGO_BUILD_JOBS=1)
                 fi
-                if [[ "$package_name" == kwm || "$package_name" == kwim ]]; then
+                if [[ "$package_name" == qhostty ]]; then
                   extra_env+=("ZIG=$zig016_root/zig")
-                elif [[ "$package_name" == pori ]]; then
+                elif [[ "$package_name" == pori || "$package_name" == dintor ]]; then
                   extra_env+=("ZIG=$zig_root/zig")
                 elif [[ "$package_name" == wizp-lean ]]; then
                   extra_env+=("WIZP_PACKAGE_DIR=/tmp/dinx-wizp-lean-package")
@@ -334,6 +369,9 @@ trap finish EXIT
                 fi
                 if [[ -n ${DINX_CACHE_DIRTY_MARKER:-} ]]; then
                   touch -- "$DINX_CACHE_DIRTY_MARKER"
+                fi
+                if [[ "$package_name" == wizp-lean ]]; then
+                  prepare_wizp_lean
                 fi
                 rm -rf -- "$package_output"
                 mkdir -p -- "$package_output" "$package_source_cache" \
@@ -390,28 +428,10 @@ trap finish EXIT
                 fi
               }
               package_cache_recipe_sha256=$(
-                { declare -f package_cache_as_build_user; \
+                { declare -f package_cache_as_build_user; declare -f prepare_wizp_lean; \
                   declare -f build_package; } | sha256sum
               )
               package_cache_recipe_sha256=${package_cache_recipe_sha256%% *}
-              build_package ghostty-vt-runtime
-              ghostty_vt_package=$(find "$package_repo" -maxdepth 1 -type f -name 'ghostty-vt-runtime-*.pkg.tar.zst' -print -quit)
-              [[ -n "$ghostty_vt_package" ]]
-              pacman -Rdd --noconfirm ghostty
-              pacman_install_local "$ghostty_vt_package"
-              scripts/check_ghostty_vt_runtime.sh "$ghostty_vt_package"
-              source /workspace/distro/packages/deetty/source.env
-              [[ -n "$DEETTY_VERSION" ]]
-              icon_svg=/tmp/dinx-dintor-icon.svg
-              icon_png=/usr/share/icons/hicolor/128x128/apps/org.dinx.Dintor.png
-              tar -xOf \
-                "/workspace/distro/packages/deetty/deetty-${DEETTY_VERSION}.tar.gz" \
-                "deetty-${DEETTY_VERSION}/resources/com.deetty.NoctEd.svg" \
-                > "$icon_svg"
-              mkdir -p "$(dirname "$icon_png")"
-              rsvg-convert -w 128 -h 128 -o "$icon_png" "$icon_svg"
-              gtk-update-icon-cache -f /usr/share/icons/hicolor
-              rm -f "$icon_svg"
               # Artix btop ships file capabilities. The disposable builder's restricted makepkg
               # environment rejects that executable; the ISO installs its own btop package.
               btop_path=$(command -v btop)
@@ -423,43 +443,26 @@ trap finish EXIT
                 printf 'build-iso-container: could not clear builder btop file capabilities: %s\n' "$btop_path" >&2
                 exit 1
               }
-              build_package deetty
-              pacman_install_local "$package_repo"/deetty-*.pkg.tar.zst
               build_package paru
-              build_package dinitui
-              pacman_install_local "$package_repo"/dinitui-*.pkg.tar.zst
-              DINITUI_BIN=/usr/bin/dinitui scripts/dinitui_dinit_qualification.sh
               build_package calamares
               pacman_install_local "$package_repo"/calamares-*.pkg.tar.zst
               if pacman -Qq plasma-integration >/dev/null 2>&1; then
                 pacman -Rns --noconfirm plasma-integration
               fi
               scripts/smoke_calamares_startup.sh
-              build_package shikane
-              pacman_install_local "$package_repo"/shikane-*.pkg.tar.zst
-              pacman_sync_install wdisplays qt6ct
-              build_package kwm
-              build_package kwim
-              pacman_install_local \
-                "$package_repo"/kwm-*.pkg.tar.zst \
-                "$package_repo"/kwim-*.pkg.tar.zst
-              # Redbean is a Zig backend plus a Quickshell Qt6 layer-shell UI.
-              # Explicit dependencies are required because makepkg runs --nodeps.
-              pacman_sync_install quickshell pcmanfm-qt qt6-declarative qt6-wayland
-              build_package redbean
+              pacman_sync_install qt6ct qt6-wayland layer-shell-qt
               build_package ibis-office
               build_package beemodel
+              build_package arandu
               build_package rapidraw
+              build_package greycard
+              build_package rustdesk
+              build_package tailremote
+              build_package p2p-kiwi
+              build_package deskvncviewer
               build_package oxybrush
-              build_package notepad-studio
-              build_package losslesscut
-              build_package flameshot
-              build_package localsend
-              build_package audacity
-              build_package 7zip
-              build_package freedownloadmanager
-              build_package dinx-greeter
-              pacman_install_local "$package_repo"/redbean-*.pkg.tar.zst
+              build_package vengi-voxedit
+              build_package waveedit
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
               # explicitly because makepkg runs --nodeps.
               pacman_sync_install \
@@ -468,7 +471,9 @@ trap finish EXIT
               build_package octopi
               pacman_install_local "$package_repo"/octopi-*.pkg.tar.zst
               build_package tuxmanager
-              pacman_install_local "$package_repo"/tuxmanager-*.pkg.tar.zst
+              pacman_sync_install \
+                alsa-lib ladspa lv2 lilv libsndfile libvorbis libogg libsamplerate
+              build_package qtractor
               # Blender packages are generated on the blender branch and pinned on main.
               # Bootstrap builds keep the old source recipe until the first generated
               # release has been published and pinned.
@@ -502,8 +507,6 @@ trap finish EXIT
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori
               pacman_install_local "$package_repo"/pori-*.pkg.tar.zst
-              build_package dinxpanel
-              pacman_install_local "$package_repo"/dinxpanel-*.pkg.tar.zst
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good
               build_package dinx-noto-latin
               build_package dinx-gtk-themes
@@ -519,24 +522,52 @@ trap finish EXIT
               ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
               ! grep -Fq 'waits-for = firewalld' <<<"$live_session_service"
               build_package swayimg
-              build_package gapless
+              build_package rufin
+              build_package mydia
+              build_package top-player
+              pacman_sync_install gtksourceview4
+              build_package dintor
               build_package dinx-keyring
-              build_package dinx-firewalld-dinit
-              firewalld_boot_package=$(find "$package_repo" -maxdepth 1 -type f -name 'dinx-firewalld-dinit-*.pkg.tar.zst' -print -quit)
-              [[ -n "$firewalld_boot_package" ]]
-              firewalld_boot_package_manifest=$(bsdtar -tvf "$firewalld_boot_package")
-              grep -Fq 'etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld' <<<"$firewalld_boot_package_manifest"
+              build_package dinx-boot-services
+              boot_services_package=$(find "$package_repo" -maxdepth 1 -type f -name 'dinx-boot-services-*.pkg.tar.zst' -print -quit)
+              [[ -n "$boot_services_package" ]]
+              boot_services_package_manifest=$(bsdtar -tvf "$boot_services_package")
+              grep -Fq 'etc/dinit.d/boot.d/dinx-firewall -> ../dinx-firewall' <<<"$boot_services_package_manifest"
+              grep -Fq 'etc/dinit.d/boot.d/dinx-zram -> ../dinx-zram' <<<"$boot_services_package_manifest"
+              ! grep -Fq 'etc/dinit.d/boot.d/firewalld' <<<"$boot_services_package_manifest"
+              # Exercise native socket activation with the actual packaged helper,
+              # including Pulse/native clients and Unix FD passing, before assembly.
+              pacman_sync_install dinit-base pipewire pipewire-pulse wireplumber libpulse
+              audio_helper_stage=$(mktemp -d /tmp/dinx-audio-helper.XXXXXX)
+              bsdtar -xf "$boot_services_package" -C "$audio_helper_stage" \
+                usr/local/libexec/dinx-audio-activate
+              DINX_AUDIO_ACTIVATE="$audio_helper_stage/usr/local/libexec/dinx-audio-activate" \
+                python3 scripts/smoke_dinx_audio_activation.py
+              rm -rf -- "$audio_helper_stage"
               build_package patchy
-              build_package audionaut
+              build_package ladybird
+              build_package altered-editor
+              build_package por-ai
+              build_package qhostty
+              build_package shelly
+              build_package ducksdrive
+              build_package tauridium
+              build_package phinger-cursors
+              build_package paseo
+              build_package pi
+              pacman_sync_install wlroots0.20 poppler-glib vulkan-headers \
+                libtorrent-rasterbar glib2 json-glib boost openssl
+              build_package rediwm
+              build_package venturi
               build_package paint-software
               build_package pixelorama
-              # Build Haruna against its Artix runtime/build dependencies. Artix does not package it.
+              # Install KDE/Qt6 build dependencies for KTailctl.
               pacman_sync_install \
-                extra-cmake-modules ffmpeg kcolorscheme kconfig kcoreaddons kcrash \
-                kdeclarative kdsingleapplication kfilemetadata ki18n kio kirigami \
-                kitemmodels kservice kwindowsystem mpvqt qqc2-desktop-style \
-                qt6-5compat qt6-declarative
-              build_package haruna
+                extra-cmake-modules kconfig kcoreaddons ki18n kirigami \
+                kwindowsystem qt6-declarative threadweaver \
+                go breeze-icons kdbusaddons kguiaddons kiconthemes \
+                kirigami-addons knotifications qt6-svg
+              build_package ktailctl
               eurooffice_stage_dir=$(scripts/lib/stage-eurooffice.sh)
               [[ -n "$eurooffice_stage_dir" ]] || {
                 printf 'build-iso-container: EuroOffice staging is required by the DINX profile\n' >&2
@@ -548,6 +579,9 @@ trap finish EXIT
               GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$eurooffice_package"
               export DINX_EUROOFFICE_SQUASHFS="$eurooffice_stage_dir/$eurooffice_squashfs"
               printf 'dinx-build-timing phase=eurooffice-staged package=%s\n' "$eurooffice_package"
+              if [[ "${DINX_ENABLE_WIZP_LEAN:-false}" == true ]]; then
+                build_package wizp-lean
+              fi
               if [[ "$package_repository_only" != true ]]; then
               repository_seed_started=$SECONDS
               GNUPGHOME="$signing_home" repo-add --include-sigs --sign --key "$signing_key" \
@@ -555,6 +589,10 @@ trap finish EXIT
               rm -f "$package_repo/dinx.db" "$package_repo/dinx.db.sig"
               cp -- "$package_repo/dinx.db.tar.gz" "$package_repo/dinx.db"
               cp -- "$package_repo/dinx.db.tar.gz.sig" "$package_repo/dinx.db.sig"
+              # build-iso.sh seeds the ISO sync DBs from the builder sync dir;
+              # the local DINX repo is only served to pacstrap, so copy its DB here.
+              install -d -m 0755 /var/lib/pacman/sync
+              cp -- "$package_repo/dinx.db" /var/lib/pacman/sync/dinx.db
               printf 'dinx-build-timing phase=package-repository-seed elapsed_seconds=%s exit_status=0\n' \
                 "$((SECONDS - repository_seed_started))"
 
@@ -579,7 +617,6 @@ trap finish EXIT
                   print "NoExtract = usr/bin/systemd"
                   print "NoExtract = usr/bin/systemctl"
                   print "NoExtract = usr/share/wayland-sessions/plasma.desktop"
-                  print "NoExtract = usr/share/wayland-sessions/river.desktop"
                   print "NoExtract = usr/bin/uwsm"
                   print "NoExtract = etc/calamares-config-switcher.conf"
                   print "NoExtract = usr/bin/calamares-config-switcher"
@@ -607,7 +644,6 @@ trap finish EXIT
               grep -Fqx 'NoExtract = usr/lib/systemd/*' "$pacman_conf"
               grep -Fqx 'NoExtract = etc/systemd/*' "$pacman_conf"
               grep -Fqx 'NoExtract = usr/share/uwsm/*' "$pacman_conf"
-              grep -Fqx 'NoExtract = usr/share/wayland-sessions/river.desktop' "$pacman_conf"
               grep -Fqx 'NoExtract = usr/share/doc/*' "$pacman_conf"
               grep -Fqx 'NoExtract = usr/share/info/*' "$pacman_conf"
               grep -Fqx 'NoExtract = usr/share/man/*' "$pacman_conf"

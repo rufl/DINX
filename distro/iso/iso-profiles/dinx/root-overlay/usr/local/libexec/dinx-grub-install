@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# Calamares copies the named EFI image to the default boot path only after
+# grub-install succeeds. Keep normal NVRAM registration when it works.
+efi=false
+for arg do
+  case "$arg" in --target=*-efi) efi=true ;; esac
+done
+if [ "$efi" = false ]; then
+  exec grub-install "$@"
+fi
+
+errors=$(mktemp)
+trap 'rm -f -- "$errors"' EXIT
+status=0
+LC_ALL=C grub-install "$@" 2>"$errors" || status=$?
+cat "$errors" >&2
+[ "$status" -ne 0 ] || exit 0
+
+# Do not convert an unrelated disk, mount, or GRUB error into a fallback.
+grep -Fq 'error: efibootmgr failed to register the boot entry:' "$errors" || exit "$status"
+printf '%s\n' 'DINX: EFI boot entry registration failed; installing GRUB without changing NVRAM.' >&2
+grub-install "$@" --no-nvram

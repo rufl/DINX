@@ -366,6 +366,25 @@ const Selections = struct {
         };
     }
 
+    /// Full /usr/share/themes directory name, mirroring the mapping
+    /// dinx-sync-session-theme applies to the RediWM session.
+    fn gtkThemeName(self: Selections) []const u8 {
+        const suffix = switch (self.variant) {
+            .dark => "Dark",
+            .light => "Light",
+        };
+        const square = self.corners == .square;
+        const base = switch (self.theme) {
+            .skeuos => "Skeuos-Blue",
+            .orchis => "Orchis",
+            .fluent => "Fluent",
+            .jasper => "Jasper",
+        };
+        if (square and self.theme == .skeuos) return std.fmt.allocPrint(allocator, "{s}-{s}-Square", .{ base, suffix }) catch "Orchis-Dark";
+        if (square) return std.fmt.allocPrint(allocator, "{s}-Square-{s}", .{ base, suffix }) catch "Orchis-Dark";
+        return std.fmt.allocPrint(allocator, "{s}-{s}", .{ base, suffix }) catch "Orchis-Dark";
+    }
+
     fn variantName(self: Selections) []const u8 {
         return switch (self.variant) {
             .dark => "dark",
@@ -672,6 +691,7 @@ const App = struct {
     corners_button: ?*c.GtkSwitch = null,
     bar_top_button: ?*c.GtkCheckButton = null,
     bar_bottom_button: ?*c.GtkCheckButton = null,
+    theme_provider: ?*c.GtkCssProvider = null,
 
     /// Reads the live widget state into the selection record.
     fn collect(self: *App) void {
@@ -873,6 +893,7 @@ const App = struct {
 
     fn buildWindow(self: *App) void {
         applyFirstRunTheme();
+        applyGtkThemeCss(&self.theme_provider, self.selections.gtkThemeName());
         if (self.window_ready) return;
         self.window_ready = true;
 
@@ -945,6 +966,9 @@ const App = struct {
         if (self.theme_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, 0);
         self.dark_button = self.addSwitch(appearance_page, "Tema escuro / Dark theme", true);
         self.corners_button = self.addSwitch(appearance_page, "Cantos arredondados / Rounded corners", true);
+        if (self.theme_dropdown) |dropdown| connect(dropdown, "notify::selected", &onAppearanceChanged, self);
+        if (self.dark_button) |sw| connect(sw, "notify::active", &onAppearanceChanged, self);
+        if (self.corners_button) |sw| connect(sw, "notify::active", &onAppearanceChanged, self);
         self.addButton(appearance_page, "Continuar / Continue", &onAppearanceContinue);
 
         // P4 bar: the top button leads the group, bottom is the DINX default.
@@ -999,6 +1023,33 @@ fn connect(instance: anytype, signal: [*:0]const u8, callback: anytype, app: *Ap
 
 fn asApp(data: ?*anyopaque) *App {
     return @ptrCast(@alignCast(data));
+}
+
+/// libadwaita ignores GTK_THEME, so the wizard loads the session theme's
+/// GTK4 stylesheet itself: same /usr/share/themes/<name>/gtk-4.0/gtk.css the
+/// RediWM session renders through GTK_THEME. Missing theme directory (e.g.
+/// dinx-gtk-themes not installed) leaves the stock Adwaita style, matching
+/// the session fallback. Priority 800 beats libadwaita's own stylesheet.
+fn applyGtkThemeCss(current: *?*c.GtkCssProvider, theme_name: []const u8) void {
+    const display = c.gdk_display_get_default() orelse return;
+    if (current.*) |provider| {
+        c.gtk_style_context_remove_provider_for_display(display, @ptrCast(provider));
+        current.* = null;
+    }
+    const path = std.fmt.allocPrintSentinel(allocator, "/usr/share/themes/{s}/gtk-4.0/gtk.css", .{theme_name}, 0) catch return;
+    defer allocator.free(path);
+    const css_bytes = readWholeFile(path.ptr) orelse return;
+    defer freeFile(css_bytes);
+    const provider = c.gtk_css_provider_new() orelse return;
+    c.gtk_css_provider_load_from_path(provider, path.ptr);
+    c.gtk_style_context_add_provider_for_display(display, @ptrCast(provider), 800);
+    current.* = provider;
+}
+
+fn onAppearanceChanged(_: *c.GObject, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    app.collect();
+    applyGtkThemeCss(&app.theme_provider, app.selections.gtkThemeName());
 }
 
 fn onActivate(_: *c.GApplication, data: ?*anyopaque) callconv(.c) void {
@@ -1111,6 +1162,11 @@ pub fn main(init: std.process.Init) !void {
     if (c.gtk_init_check() == 0) {
         app.commit(.{});
         finishOk();
+    }
+    if (std.mem.eql(u8, init.environ_map.get("DINX_FIRST_RUN_REDUCED_MOTION") orelse "", "1")) {
+        if (c.gtk_settings_get_default()) |settings| {
+            c.g_object_set(@ptrCast(settings), "gtk-enable-animations", @as(c.gboolean, 0), @as(?*anyopaque, null));
+        }
     }
 
     const application = c.adw_application_new(app_id, c.G_APPLICATION_NON_UNIQUE) orelse {

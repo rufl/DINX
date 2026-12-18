@@ -2,4 +2,4 @@
 type = scripted
 command = /usr/local/libexec/dinx-plymouth-quit
 restart = false
-depends-on = greetd
+depends-on = rediwm-dm

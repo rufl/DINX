@@ -14,7 +14,7 @@ source_env="$startdir/source.env"
 : "${PIXELORAMA_MIME_URL:?missing PIXELORAMA_MIME_URL}"
 : "${PIXELORAMA_MIME_SHA256:?missing PIXELORAMA_MIME_SHA256}"
 pkgver="$PIXELORAMA_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='Pixel art and animation editor'
 arch=('x86_64')
 url='https://github.com/Orama-Interactive/Pixelorama'
@@ -34,7 +34,7 @@ sha256sums=(
   "$PIXELORAMA_LICENSE_SHA256"
   "$PIXELORAMA_ICON_SHA256"
   "$PIXELORAMA_MIME_SHA256"
-  'c2943eb4604ac629e9030f353b261ad6836b99b833dc679e82f84839eb5aabbb'
+  '2e75a579478562232556e9e708119dad3a2aa0867d777f86f1fc5cfc334b69f4'
   '0a777e23313d6c0c33343b4abeca0ea56a2a74c5eddd056b6d65305b3e6ed7c5'
 )
 

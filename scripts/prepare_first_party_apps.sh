@@ -56,6 +56,10 @@ actual_sha=$(sha256sum "$tmp_archive" | awk '{print $1}')
 chmod 0644 "$tmp_archive"
 mv -f -- "$tmp_archive" "$archive"
 tmp_archive=
+if [[ -d "$repo_root/distro/packages/dintor" ]]; then
+  cp -f -- "$archive" "$repo_root/distro/packages/dintor/dintor-$version.tar.gz"
+  chmod 0644 "$repo_root/distro/packages/dintor/dintor-$version.tar.gz"
+fi
 
 printf 'first_party_apps package=deetty source=Deetty version=%s ref=%s sha256=%s archive=%s dintor_included=true\n' \
   "$version" "$ref" "$actual_sha" "$archive"

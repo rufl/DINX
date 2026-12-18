@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# Inkscape (GTK): language follows LANG/LANGUAGE, theme follows the GTK
+# theme (Orchis-Dark unless the session theme sync selected a variant).
+. /usr/local/libexec/dinx-app-env
+exec /usr/bin/inkscape "$@"

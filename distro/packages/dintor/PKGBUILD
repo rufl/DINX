@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=dintor
+source_env="$startdir/../deetty/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${DEETTY_VERSION:?missing DEETTY_VERSION}"
+: "${DEETTY_SOURCE_SHA256:?missing DEETTY_SOURCE_SHA256}"
+pkgver="$DEETTY_VERSION"
+pkgrel=1
+pkgdesc='Native Zig/GTK3 code and text editor for DINX (standalone Dintor)'
+arch=('x86_64')
+url='https://github.com/rufl/DEETTY'
+license=('MIT')
+depends=('gtk3' 'gtksourceview4' 'glib2' 'cairo' 'pango' 'gdk-pixbuf2' 'git' 'hicolor-icon-theme')
+makedepends=('zig>=0.17' 'pkgconf' 'gtk3' 'gtksourceview4')
+source=("dintor-$pkgver.tar.gz" 'build-dintor.zig')
+sha256sums=("$DEETTY_SOURCE_SHA256" 'a59739830da251581d81275f4bc466e2ad37bc128f6018f3cc1d3edbea20b88a')
+
+prepare() {
+  cd "$srcdir/deetty-$pkgver"
+  cp -- "$srcdir/build-dintor.zig" build.zig
+}
+
+build() {
+  cd "$srcdir/deetty-$pkgver"
+  "${ZIG:-zig}" build -Doptimize=ReleaseSafe
+}
+
+package() {
+  cd "$srcdir/deetty-$pkgver"
+  "${ZIG:-zig}" build -Doptimize=ReleaseSafe --prefix "$pkgdir/usr"
+}

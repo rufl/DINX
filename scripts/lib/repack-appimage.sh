@@ -7,8 +7,8 @@
 #   repack-appimage.sh <AppImage> <dest-dir> [--strip] [--trim-locales]
 #
 # --strip        strip --strip-unneeded every ELF file (best effort)
-# --trim-locales keep only en*/pt* system locales, Qt translations and
-#                Chromium/Electron locale paks
+# --trim-locales keep only en*/pt*/es* system locales, Qt translations and
+#                Chromium/Electron locale paks (en-US, en-GB, pt-BR, pt-PT, es, es-419)
 set -euo pipefail
 
 if [ "$#" -lt 2 ]; then
@@ -46,19 +46,21 @@ fi
 if [ "$trim" = 1 ]; then
   for locdir in "$tree/usr/share/locale" "$tree/usr/lib/locale"; do
     [ -d "$locdir" ] || continue
-    find "$locdir" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name 'pt*' -exec rm -rf {} +
+    find "$locdir" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name 'pt*' ! -name 'es*' -exec rm -rf {} +
   done
   while IFS= read -r -d '' qm; do
     base=${qm##*/}
     case "$base" in
-      en*|pt*) ;;
+      en*|pt*|es*|*_en.qm|*_en_*.qm|*_pt.qm|*_pt_*.qm|*_es.qm|*_es_*.qm) ;;
       *) rm -f "$qm" ;;
     esac
   done < <(find "$tree" -type f -name '*.qm' -print0)
   for pakdir in "$tree/locales" "$tree/usr/bin/locales"; do
     [ -d "$pakdir" ] || continue
     find "$pakdir" -maxdepth 1 -type f -name '*.pak' \
-      ! -name 'en-US.pak' ! -name 'en-GB.pak' ! -name 'pt-BR.pak' ! -name 'pt-PT.pak' \
+      ! -name 'en-US.pak' ! -name 'en-GB.pak' \
+      ! -name 'pt-BR.pak' ! -name 'pt-PT.pak' \
+      ! -name 'es.pak' ! -name 'es-419.pak' \
       -delete
   done
 fi

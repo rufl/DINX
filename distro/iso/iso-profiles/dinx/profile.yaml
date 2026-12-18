@@ -8,9 +8,8 @@ live-session:
   services:
     - metalog
     - NetworkManager
-    - greetd
-    - dinx-greeter
-    - bluetoothd
+    - rediwm-dm
+    - polkit
     - dinx-live-session
     - polkit
     - polkit-gnome
@@ -29,19 +28,10 @@ rootfs:
     - squashfs-tools
     - dinit
     - dinit-rc
-    - dinitui
-    - dinxpanel
     - dinx-keyring
     - dinx-plymouth-theme
-    - tuxmanager
-    - river
-    - kwm
-    - kwim
-    - redbean
-    - quickshell
+    - rediwm
     - dinx-first-run
-    - greetd-agreety
-    - pcmanfm-qt
     - e2fsprogs
     - efibootmgr
     - elogind
@@ -50,36 +40,42 @@ rootfs:
     - fish
     - flatpak
     - fuse2
-    - galculator
+    - qalculate-qt
     - gparted
+    - godot
     - pixelorama
     - libdecor
     - libva
     - pori
-    - greetd
-    - dinx-greeter
     - fwupd
     - linux-firmware-amdgpu
     - linux-firmware-intel
     - linux-firmware-radeon
+    - linux-firmware-broadcom
+    - linux-firmware-realtek
     - mesa
     - networkmanager
     - vulkan-radeon
+    - vulkan-intel
+    - intel-media-driver
     - vulkan-swrast
     - vulkan-tools
     - nano
     - tinyxxd
     - ghostty-vt-runtime
     - qt6-wayland
+    - qt6-translations
     - qt6ct
-    - shikane
-    - wdisplays
+    - qt6-declarative
     - adw-gtk-theme
     - dinx-gtk-themes
     - librewolf
     - faro
     - beemodel
-    - rapidraw
+    - tailremote
+    - deskvncviewer
+    - arandu
+    - qbittorrent
     - oxybrush
     - notepad-studio
     - losslesscut
@@ -87,11 +83,14 @@ rootfs:
     - localsend
     - audacity
     - paint-software
+    - inkscape
+    - krita
     - dconf
     - gsettings-desktop-schemas
     - dinx-noto-latin
     - pipewire
     - pipewire-pulse
+    - pipewire-jack
     - zenity
     - polkit
     - lxqt-policykit
@@ -101,12 +100,15 @@ rootfs:
     - wayland
     - wireplumber
     - xdg-desktop-portal
+    - xdg-desktop-portal-gtk
     - xdg-desktop-portal-wlr
     - xorg-xwayland
+    - xkeyboard-config
     - bluez
     - blueman
     - bluez-utils
     - btop
+    - htop
     - brightnessctl
     - dialog,
     - morewaita-icon-theme,
@@ -131,37 +133,35 @@ rootfs:
     - nm-connection-editor
     - nvtop
     - octopi
+    - shelly
     - pacman-contrib
     - paru
     - pciutils
-    - pwvucontrol
+    - pavucontrol-qt
     - rsync
-    - gapless
-    - audionaut
+    - por-ai
+    - ducksdrive
+    - tauridium
+    - phinger-cursors
+    - pi
+    - dintor
     - swayimg
-    - swayidle
-    - swaylock
-    - wlopm
-    - haruna
+    - top-player
     - upower
     - usbutils
     - wl-clipboard
     - os-prober
+    - tailscale
   packages-init:
     dinit:
       - userspawn-dinit
       - metalog-dinit
       - networkmanager-dinit
-      - bluez-dinit
       - elogind-dinit
       - dbus-dinit
-      - pipewire-dinit
-      - pipewire-pulse-dinit
-      - wireplumber-dinit
-      - greetd-dinit
+      - dbus-dinit-user
+      - dinx-boot-services
       - artix-live-dinit
-      - firewalld-dinit
-      - dinx-firewalld-dinit
 livefs:
   packages:
     - artix-grub-live
@@ -172,9 +172,6 @@ livefs:
       - userspawn-dinit
       - networkmanager-dinit
       - dbus-dinit
+      - dbus-dinit-user
       - elogind-dinit
-      - firewalld-dinit
-      - dinx-firewalld-dinit
-      - pipewire-dinit
-      - pipewire-pulse-dinit
-      - wireplumber-dinit
+      - dinx-boot-services

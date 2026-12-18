@@ -317,29 +317,8 @@ compile_glib_schemas() {
 }
 
 merge_eurooffice() {
-  local root=$1
-  local desktop="$root/usr/share/applications/eurooffice.desktop"
-  local desktop_backup=''
-  [[ -n "${DINX_EUROOFFICE_SQUASHFS:-}" && -s "${DINX_EUROOFFICE_SQUASHFS}" ]] || return 0
-  [[ "$root" != / && -d "$root" ]] || return 0
-  command -v unsquashfs >/dev/null 2>&1 || {
-    printf 'dinx-final-squashfs: unsquashfs unavailable; cannot merge EuroOffice\n' >&2
-    return 1
-  }
-  if [[ -f "$desktop" ]]; then
-    desktop_backup=$(mktemp)
-    cp -- "$desktop" "$desktop_backup"
-  fi
-  if ! unsquashfs -f -d "$root" "$DINX_EUROOFFICE_SQUASHFS" >/dev/null; then
-    [[ -z "$desktop_backup" ]] || rm -f -- "$desktop_backup"
-    printf 'dinx-final-squashfs: failed to merge EuroOffice tree into %s\n' "$root" >&2
-    return 1
-  fi
-  if [[ -n "$desktop_backup" ]]; then
-    cp -- "$desktop_backup" "$desktop"
-    rm -f -- "$desktop_backup"
-  fi
-  printf 'dinx-final-squashfs: merged EuroOffice lean tree root=%s\n' "$root"
+  # EuroOffice is retired from the generic feat/next ISO.
+  return 0
 }
 
 # Regenerable Python bytecode and unused stdlib payloads are dead weight in
@@ -372,6 +351,53 @@ trim_i18n_locales() {
   printf '%s\n' 'dinx-final-squashfs: trimmed glibc i18n locales to EuroOffice language coverage + UTF-8/ISO-8859-1'
 }
 
+# Compile the locales listed in /etc/locale.conf's companion
+# /etc/locale.gen into /usr/lib/locale. The live/install images
+# otherwise ship no compiled locale beyond glibc's C/POSIX defaults, so
+# the pt_BR.UTF-8 from /etc/locale.conf (and every first-run wizard
+# choice forwarded through LC_ALL) silently fell back to English.
+# Directory-form locales are generated from the target's own i18n
+# sources; this runs before trim_i18n_locales reduces those sources to
+# the /etc/locale.gen set, because locale definitions copy includes
+# from other sources (pt_BR copies pt_PT, which copies i18n). Most real
+# glibc sources are only a few KiB, so there is no size heuristic: a
+# listed locale without a source fails the build instead of silently
+# falling back to English.
+generate_i18n_locales() {
+  local root=$1 locale_gen="$1/etc/locale.gen" locale_name charmap source target
+  [[ "$root" != / && -r "$locale_gen" && -d "$root/usr/share/i18n/locales" ]] || return 0
+  command -v localedef >/dev/null 2>&1 || {
+    printf 'dinx-final-squashfs: etc/locale.gen present but localedef is unavailable; cannot generate locales\n' >&2
+    return 1
+  }
+  while read -r locale_name charmap _; do
+    [[ -n "$locale_name" && "$locale_name" != \#* ]] || continue
+    source="$root/usr/share/i18n/locales/${locale_name%%.*}"
+    [[ -f "$source" ]] || {
+      printf 'dinx-final-squashfs: locale %s has no source in the image (%s missing)\n' "$locale_name" "$source" >&2
+      return 1
+    }
+    [[ -f "$root/usr/share/i18n/charmaps/${charmap}.gz" \
+      || -f "$root/usr/share/i18n/charmaps/$charmap" ]] || {
+      printf 'dinx-final-squashfs: charmap %s for locale %s is missing from the image\n' "$charmap" "$locale_name" >&2
+      return 1
+    }
+    target="$root/usr/lib/locale/$locale_name"
+    mkdir -p -- "$root/usr/lib/locale" || return 1
+    rm -rf -- "$target"
+    # I18NPATH: `copy "..."` includes (pt_BR copies pt_PT, which copies
+    # i18n) resolve against the target's own i18n sources, never the
+    # builder host's, and generation runs before trim_i18n_locales
+    # deletes the unlisted sources those includes need.
+    I18NPATH="$root/usr/share/i18n/locales${I18NPATH:+:$I18NPATH}" \
+      localedef -i "$source" -f "$charmap" "$target" || {
+      printf 'dinx-final-squashfs: failed to generate locale %s\n' "$locale_name" >&2
+      return 1
+    }
+    printf 'dinx-final-squashfs: generated locale %s\n' "$locale_name"
+  done < "$locale_gen"
+}
+
 # Only Papirus (and breeze for Calamares KIconThemes) is selected; the extra
 # icon theme variants are never referenced by the DINX theme contracts.
 trim_icon_variants() {
@@ -396,12 +422,31 @@ strip_static_libs() {
   printf '%s\n' 'dinx-final-squashfs: removed static archives and Python build configuration'
 }
 
+# Artix userspawn-dinit (20260810+) Provides/Replaces the old dinit-user-spawn
+# package but ships its service as `userspawn`; the ISO build still leaves a
+# boot.d/dinit-user-spawn entry with no matching service file, which dinit
+# reports as an unresolved dependency at every boot. The resolving
+# boot.d/userspawn entry is shipped by the package itself. Prune only the
+# dangling old-name entry, and only while no dinit-user-spawn service exists.
+prune_dangling_user_spawn_entry() {
+  local root=$1 entry="$1/etc/dinit.d/boot.d/dinit-user-spawn"
+  [[ "$root" != / && -d "$root/etc/dinit.d/boot.d" ]] || return 0
+  [[ -e "$entry" || -L "$entry" ]] || return 0
+  [[ ! -e "$root/etc/dinit.d/dinit-user-spawn" ]] || return 0
+  rm -f -- "$entry" || {
+    printf 'dinx-final-squashfs: cannot remove dangling boot.d/dinit-user-spawn from %s\n' "$root" >&2
+    return 1
+  }
+  printf '%s\n' 'dinx-final-squashfs: removed dangling etc/dinit.d/boot.d/dinit-user-spawn entry (superseded by boot.d/userspawn)'
+}
+
 if [[ -n "$source_root" ]]; then
   merge_eurooffice "$source_root"
   prune_excluded_packages "$source_root"
   strip_documentation "$source_root"
   strip_build_metadata "$source_root"
   strip_python_bytecode "$source_root"
+  generate_i18n_locales "$source_root"
   trim_i18n_locales "$source_root"
   trim_icon_variants "$source_root"
   strip_static_libs "$source_root"
@@ -410,6 +455,7 @@ if [[ -n "$source_root" ]]; then
   # covers schemas the EuroOffice payload contributes and no pruned schema is
   # left dangling in it.
   compile_glib_schemas "$source_root"
+  prune_dangling_user_spawn_entry "$source_root"
 fi
 
 # Keep package caches and logs out of the compressed filesystem.

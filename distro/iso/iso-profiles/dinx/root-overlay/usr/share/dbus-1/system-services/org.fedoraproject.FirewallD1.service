@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# D-Bus-activated firewalld (not boot-enabled; nftables service covers idle
+# periods). Overrides the packaged file, whose Exec=/bin/false +
+# SystemdService= form only works under systemd. firewall-config opens
+# this on demand.
+[D-BUS Service]
+Name=org.fedoraproject.FirewallD1
+Exec=/usr/bin/firewalld
+User=root

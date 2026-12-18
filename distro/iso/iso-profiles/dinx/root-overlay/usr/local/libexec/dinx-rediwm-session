@@ -1,0 +1,221 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+state_home=${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}
+mkdir -p "$state_home/rediwm"
+exec >>"$state_home/rediwm/session.log" 2>&1
+
+export PATH="/usr/local/bin:$PATH"
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
+locale_charmap=$(locale charmap 2>/dev/null || true)
+case "$locale_charmap" in
+  *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
+  *)
+    unset LC_ALL
+    export LC_CTYPE=C.UTF-8
+    case "${LANG:-}" in ''|C|POSIX) export LANG=C.UTF-8 ;; esac
+    ;;
+esac
+export XDG_CURRENT_DESKTOP=rediwm
+export XDG_SESSION_DESKTOP=rediwm
+export XDG_SESSION_TYPE=wayland
+export TERMINAL="${TERMINAL:-qhostty}"
+export EDITOR="${EDITOR:-dintor}"
+export VISUAL="${VISUAL:-$EDITOR}"
+export DINTOR_THEME="${DINTOR_THEME:-prefer-dark}"
+export QT_QPA_PLATFORM='wayland;xcb'
+export GDK_BACKEND='wayland,x11'
+export SDL_VIDEODRIVER='wayland,x11'
+export QT_QPA_PLATFORMTHEME=qt6ct
+# Qt Quick inherits the widget style override and resolves it case-sensitively.
+export QT_STYLE_OVERRIDE=Fusion
+export QT_QUICK_CONTROLS_STYLE=Fusion
+export DINX_COLOR_SCHEME=dark
+export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
+export NO_AT_BRIDGE=1
+export XCURSOR_THEME="${XCURSOR_THEME:-phinger-cursors-light}"
+export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET
+unset QT_WAYLAND_DISABLE_WINDOWDECORATION
+
+if [ -z "${LIBSEAT_BACKEND:-}" ]; then
+  if [ -S /run/seatd.sock ] \
+    && id -nG 2>/dev/null | tr ' ' '\n' | grep -qx seat; then
+    export LIBSEAT_BACKEND=seatd
+  else
+    export LIBSEAT_BACKEND=logind
+  fi
+fi
+
+graphics_profile=$(/usr/local/libexec/dinx-graphics-profile)
+. /usr/local/libexec/dinx-graphics-environment.sh
+dinx_apply_rediwm_graphics_environment "$graphics_profile"
+
+if [ "${DINX_LIVE_SESSION:-}" = 1 ] && [ -d /run/dinx-session ]; then
+  XDG_RUNTIME_DIR=/run/dinx-session
+  export XDG_RUNTIME_DIR
+  if [ -d "/run/user/$(id -u)" ]; then
+    export PIPEWIRE_RUNTIME_DIR="${PIPEWIRE_RUNTIME_DIR:-/run/user/$(id -u)}"
+    export PULSE_SERVER="${PULSE_SERVER:-unix:/run/user/$(id -u)/pulse/native}"
+  fi
+elif [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+  XDG_RUNTIME_DIR="/run/user/$(id -u)"
+  export XDG_RUNTIME_DIR
+fi
+mkdir -p "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/dconf"
+chmod 0700 "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/dconf"
+
+if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+  xdg-user-dirs-update || true
+fi
+
+config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
+if [ -n "${HOME:-}" ] && [ ! -e "$config_home/rediwm/config.toml" ] \
+  && [ -r /etc/skel/.config/rediwm/config.toml ]; then
+  install -Dm644 /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"
+fi
+
+is_vm=false
+case "$graphics_profile" in
+  cpu|virtual-gl|vmsvga) is_vm=true ;;
+esac
+if [ "$is_vm" = false ]; then
+  dmi_info=$(cat /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/board_vendor 2>/dev/null || true)
+  case "$dmi_info" in
+    *VirtualBox*|*innotek*|*Oracle*|*QEMU*|*KVM*|*VMware*|*VMW*|*Bochs*|*Parallels*|*Xen*|*Microsoft\ Corporation*Virtual*)
+      is_vm=true
+      ;;
+  esac
+fi
+if [ "$is_vm" = false ] && [ -r /proc/cpuinfo ] && grep -qw hypervisor /proc/cpuinfo 2>/dev/null; then
+  is_vm=true
+fi
+if [ "$is_vm" = true ] && [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] \
+  && ! grep -q '^\[animations\]' "$config_home/rediwm/config.toml" 2>/dev/null; then
+  printf '\n[animations]\nspeed = 0.5\n' >> "$config_home/rediwm/config.toml"
+fi
+if [ "$graphics_profile" = legacy-gl ] && [ -n "${HOME:-}" ] \
+  && [ -w "$config_home/rediwm/config.toml" ] \
+  && ! grep -q 'DINX legacy-GL performance' "$config_home/rediwm/config.toml" 2>/dev/null \
+  && ! grep -q '^desktop_mode' "$config_home/rediwm/config.toml" 2>/dev/null; then
+  # Pre-GCN radeon (e.g. E-350/HD 6310): the canvas/panorama camera, spring
+  # animations, glass backdrop blur and night-light gamma commits are
+  # unaffordable on r600 and starve the legacy page-flip queue. Remove this
+  # block from config.toml to restore stock behaviour.
+  printf '%s\n' \
+    '' \
+    '# DINX legacy-GL performance defaults. Delete this block to restore.' \
+    '[compositor]' \
+    'desktop_mode = "classic"' \
+    'renderer = "gles2"' \
+    'mini_map_enabled = false' \
+    'inactive_dim = false' \
+    'drag_feedback = false' \
+    '[animations]' \
+    'enabled = false' \
+    '[night_light]' \
+    'enabled = false' \
+    '[theme]' \
+    'glass = "rgba(15,19,38,1)"' \
+    >>"$config_home/rediwm/config.toml"
+fi
+if [ "${DINX_LIVE_SESSION:-}" = "1" ] && [ -n "${HOME:-}" ] \
+  && [ -w "$config_home/rediwm/config.toml" ] \
+  && ! grep -q 'DINX live-session single pane' "$config_home/rediwm/config.toml" 2>/dev/null \
+  && ! grep -q '^canvas_columns' "$config_home/rediwm/config.toml" 2>/dev/null; then
+  # The live ISO boots on one screen: a 3x3 canvas would open on a
+  # nine-pane desktop the installer user neither needs nor expects.
+  # Delete this block from config.toml (or set canvas_columns/canvas_rows)
+  # to restore the installed 3x3 default.
+  printf '%s\n' \
+    '' \
+    '# DINX live-session single pane. Delete this block to restore.' \
+    '[compositor]' \
+    'canvas_columns = 1' \
+    'canvas_rows = 1' \
+    >>"$config_home/rediwm/config.toml"
+fi
+if [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] \
+  && ! grep -q 'DINX ipc automation' "$config_home/rediwm/config.toml" 2>/dev/null \
+  && ! grep -q '^\[ipc\]' "$config_home/rediwm/config.toml" 2>/dev/null; then
+  # dinx-lock drives the RediWM power menu over IPC (rediwm-msg synthetic
+  # input is refused unless automation is on). Delete this block to restore
+  # the stock refusal.
+  printf '%s\n' \
+    '' \
+    '# DINX ipc automation for dinx-lock. Delete this block to restore.' \
+    '[ipc]' \
+    'automation = true' \
+    >>"$config_home/rediwm/config.toml"
+fi
+if [ -n "${HOME:-}" ] && [ ! -e "$config_home/qt6ct/qt6ct.conf" ] \
+  && [ -r /etc/skel/.config/qt6ct/qt6ct.conf ]; then
+  install -Dm644 /etc/skel/.config/qt6ct/qt6ct.conf "$config_home/qt6ct/qt6ct.conf"
+fi
+if [ -n "${HOME:-}" ] && [ -x /usr/local/libexec/dinx-qt6ct-palette-seed ]; then
+  /usr/local/libexec/dinx-qt6ct-palette-seed \
+    "$config_home/qt6ct/colors/DINX.conf" \
+    /etc/skel/.config/qt6ct/colors/DINX.conf || true
+fi
+
+if [ "${DINX_LIVE_SESSION:-}" = "1" ] \
+  && [ -n "${HOME:-}" ] \
+  && [ -r "/etc/skel/Desktop/Install DINX.desktop" ]; then
+  desktop_dir=$(xdg-user-dir DESKTOP 2>/dev/null || printf '%s/Desktop' "$HOME")
+  case "$desktop_dir" in
+    /*)
+      mkdir -p -- "$desktop_dir"
+      installer_seed="/etc/skel/Desktop/Install DINX.desktop"
+      installer_desktop="$desktop_dir/Install DINX.desktop"
+      if [ ! -e "$installer_desktop" ]; then
+        installer_tmp="$desktop_dir/.Install DINX.desktop.tmp.$$"
+        if install -m755 "$installer_seed" "$installer_tmp"; then
+          mv -n -- "$installer_tmp" "$installer_desktop"
+        fi
+        rm -f -- "$installer_tmp"
+      fi
+      if [ -x /usr/local/libexec/dinx-approve-desktop-launcher ]; then
+        /usr/local/libexec/dinx-approve-desktop-launcher \
+          "$installer_desktop" "$installer_seed" || true
+      fi
+      ;;
+  esac
+fi
+
+if [ -x /usr/local/libexec/dinx-sync-session-theme ]; then
+  /usr/local/libexec/dinx-sync-session-theme >/dev/null 2>&1 || true
+fi
+
+# Dinit owns the audio sockets and processes. The listeners wait for a native
+# PipeWire/Pulse client; WirePlumber starts with the first PipeWire connection.
+# Keep audio in the userspawn runtime even when live Wayland uses /run/dinx-session.
+pw_runtime=${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}
+export PIPEWIRE_RUNTIME_DIR="$pw_runtime"
+export PULSE_SERVER="${PULSE_SERVER:-unix:$pw_runtime/pulse/native}"
+mkdir -p "$pw_runtime/pulse"
+if command -v dinitctl >/dev/null 2>&1 \
+  && timeout 3 dinitctl --user is-started dbus >/dev/null 2>&1; then
+  if XDG_RUNTIME_DIR="$pw_runtime" dinitctl --user setenv \
+    XDG_RUNTIME_DIR PIPEWIRE_RUNTIME_DIR PULSE_SERVER DBUS_SESSION_BUS_ADDRESS \
+    && dinitctl --user start pipewire \
+    && dinitctl --user start pipewire-pulse; then
+    :
+  else
+    printf '%s\n' 'dinx-rediwm-session: could not start the Dinit audio listeners' >&2
+  fi
+else
+  # Direct/manual sessions without a user service manager still have audio.
+  for audio_command in pipewire wireplumber pipewire-pulse; do
+    if command -v "$audio_command" >/dev/null 2>&1 \
+      && ! pgrep -u "$(id -u)" -x "$audio_command" >/dev/null 2>&1; then
+      XDG_RUNTIME_DIR="$pw_runtime" "$audio_command" >/dev/null 2>&1 &
+    fi
+  done
+fi
+
+# RediWM launches this command after its first frame, with its own display
+# environment. Scanning the runtime directory can pick a stale or unrelated socket.
+exec /usr/local/bin/rediwm "exec /usr/local/libexec/dinx-rediwm-session-ready '$is_vm'"

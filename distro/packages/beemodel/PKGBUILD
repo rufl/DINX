@@ -2,26 +2,39 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=beemodel
 pkgver=1.3.1
-pkgrel=1
+pkgrel=2
 pkgdesc='BeeModel 3D modeling application'
 arch=('x86_64')
 url='https://github.com/bartbeecoders/beemodel'
 license=('MIT')
-depends=('glibc' 'libglvnd' 'libx11' 'wayland')
+depends=('bash' 'gawk' 'qemu-user')
 options=('!strip' '!debug')
 source=("beemodel-${pkgver}-linux-x86_64.tar.gz::https://github.com/bartbeecoders/beemodel/releases/download/v${pkgver}/beemodel-${pkgver}-linux-x86_64.tar.gz")
 sha256sums=('991d9c24f38f658df187db1e8f4675aace3c8efe4c655d7d8cfb47eb5f51204d')
 
 package() {
+  local release="$srcdir/beemodel-${pkgver}-linux-x86_64"
+  [[ -x "$release/beemodel" ]] || { printf 'BeeModel release executable missing\n' >&2; return 1; }
   install -dm755 "$pkgdir/opt/beemodel"
-  cp -a "$srcdir"/* "$pkgdir/opt/beemodel/"
-  rm -f "$pkgdir/opt/beemodel/beemodel-${pkgver}-linux-x86_64.tar.gz"
-  local bin_path
-  bin_path=$(find "$pkgdir/opt/beemodel" -maxdepth 3 -type f -name 'beemodel*' -executable | head -n1)
+  cp -a "$release/." "$pkgdir/opt/beemodel/"
+  install -Dm644 "$release/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -dm755 "$pkgdir/usr/bin"
-  if [ -n "$bin_path" ]; then
-    ln -sf "/opt/beemodel/${bin_path#$pkgdir/opt/beemodel/}" "$pkgdir/usr/bin/beemodel"
-  fi
+  cat > "$pkgdir/usr/bin/beemodel" <<'EOF'
+#!/bin/sh
+# The upstream Wayland client uses SSE4.1 for text, SSE4.2 for PNG and POPCNT
+# for mesh operations. Bobcat has SSE4a, which is not SSE4.1 or SSE4.2.
+if awk '/^flags[[:space:]]*:/ {
+  supported = ($0 ~ /[[:space:]]sse4_1([[:space:]]|$)/ &&
+               $0 ~ /[[:space:]]sse4_2([[:space:]]|$)/ &&
+               $0 ~ /[[:space:]]popcnt([[:space:]]|$)/)
+  exit
+} END { exit !supported }' /proc/cpuinfo; then
+  exec /opt/beemodel/beemodel "$@"
+fi
+
+exec /usr/bin/qemu-x86_64 -cpu max /opt/beemodel/beemodel "$@"
+EOF
+  chmod 0755 "$pkgdir/usr/bin/beemodel"
   install -dm755 "$pkgdir/usr/share/applications"
   cat > "$pkgdir/usr/share/applications/beemodel.desktop" <<'EOF'
 [Desktop Entry]

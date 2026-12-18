@@ -1,0 +1,63 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+[ "$#" -gt 0 ] || {
+  printf '%s\n' 'usage: dinx-session-bus COMMAND [ARGS...]' >&2
+  exit 64
+}
+
+# userspawn owns this runtime even when Wayland uses /run/dinx-session.
+user_runtime=/run/user/$(id -u)
+canonical_bus=unix:path=$user_runtime/bus
+export DINIT_SOCKET_PATH=${DINIT_SOCKET_PATH:-$user_runtime/dinitctl}
+
+bus_works() {
+  [ -n "$1" ] && timeout 1 dbus-send --bus="$1" --type=method_call \
+    --dest=org.freedesktop.DBus --print-reply --reply-timeout=500 /org/freedesktop/DBus \
+    org.freedesktop.DBus.GetId >/dev/null 2>&1
+}
+
+# PAM and userspawn can start concurrently. Never create a private bus merely
+# because the user's manager has not opened its control socket yet.
+attempt=0
+while [ "$attempt" -lt 20 ]; do
+  manager_status=0
+  timeout 0.5 dinitctl --user list >/dev/null 2>&1 || manager_status=$?
+  if [ "$manager_status" -eq 0 ]; then
+    if ! timeout 5 dinitctl --user start dbus; then
+      printf '%s\n' 'dinx-session-bus: user Dinit could not start dbus' >&2
+      exit 1
+    fi
+    export DBUS_SESSION_BUS_ADDRESS=$canonical_bus
+    # A process service can be reported started just before its socket binds.
+    ready=0
+    while [ "$ready" -lt 20 ]; do
+      if bus_works "$DBUS_SESSION_BUS_ADDRESS"; then
+        exec "$@"
+      fi
+      ready=$((ready + 1))
+      sleep 0.1
+    done
+    printf '%s\n' 'dinx-session-bus: user dbus did not become ready' >&2
+    exit 1
+  fi
+  if [ "$manager_status" -eq 124 ] || [ "$manager_status" -eq 137 ]; then
+    printf '%s\n' 'dinx-session-bus: user Dinit is not responding' >&2
+    exit 1
+  fi
+  if [ -S "$user_runtime/bus" ] && bus_works "$canonical_bus"; then
+    export DBUS_SESSION_BUS_ADDRESS=$canonical_bus
+    exec "$@"
+  fi
+  if [ "$attempt" -eq 0 ] && bus_works "${DBUS_SESSION_BUS_ADDRESS:-}"; then
+    exec "$@"
+  fi
+  attempt=$((attempt + 1))
+  sleep 0.1
+done
+
+# Standalone use without userspawn: dbus-run-session owns and cleans up this
+# daemon. Do not retain an inherited address that failed the liveness probe.
+unset DBUS_SESSION_BUS_ADDRESS
+exec dbus-run-session -- "$@"

@@ -1,0 +1,29 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Compressed RAM swap at half of physical memory. Non-fatal: systems without
+# zram support simply boot without it.
+set -u
+
+modprobe zram num_devices=1 2>/dev/null || true
+[ -e /sys/class/zram-control/hot_add ] || exit 0
+[ -b /dev/zram0 ] || { echo 1 >/sys/class/zram-control/hot_add || exit 0; }
+if swapon --show=NAME --noheadings 2>/dev/null | grep -qx /dev/zram0; then
+  exit 0
+fi
+
+algo=lz4
+for candidate in zstd lz4; do
+  if grep -qw "$candidate" /sys/block/zram0/comp_algorithm 2>/dev/null; then
+    algo=$candidate
+    break
+  fi
+done
+echo "$algo" >/sys/block/zram0/comp_algorithm || exit 0
+
+mem_bytes=$(awk '/^MemTotal:[[:space:]]*[0-9]+/ { print int($2 * 1024 / 2) }' /proc/meminfo)
+[ -n "$mem_bytes" ] || exit 0
+echo "$mem_bytes" >/sys/block/zram0/disksize || exit 0
+
+mkswap /dev/zram0 >/dev/null || exit 0
+swapon --priority 100 /dev/zram0 || true

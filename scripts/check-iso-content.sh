@@ -18,6 +18,8 @@ iso_path=${1:-}
 [[ -f "$iso_path" ]] || fail "ISO not found: $iso_path"
 script_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 source "$script_dir/lib/iso-content-manifest.sh"
+iso_profile="$script_dir/../distro/iso/iso-profiles/dinx/profile.yaml"
+profile_has_package() { grep -Fqx "    - $1" "$iso_profile"; }
 
 for command in jq mktemp rm xorriso unsquashfs grep cmp python3; do
   command -v "$command" >/dev/null 2>&1 || fail "required command not found: $command"
@@ -77,13 +79,16 @@ for live_path in \
   etc/artools/live.conf \
   etc/dinit.d/dinx-live-autologin \
   etc/dinit.d/dinx-keyring-populate \
-  etc/dinit.d/boot.d/greetd \
+  etc/dinit.d/boot.d/rediwm-dm \
   etc/dinit.d/boot.d/dinx-live-autologin \
   etc/dinit.d/root-ro \
   etc/dinit.d/early-root-rw.target \
   usr/local/libexec/dinx-live-autologin \
   usr/local/libexec/dinx-live-session \
   etc/polkit-1/rules.d/00-dinx-live-passwordless.rules \
+  "etc/skel/Desktop/Install DINX.desktop" \
+  usr/share/applications/dinx-installer.desktop \
+  usr/lib/firefox/browser/defaults/preferences/dinx-live.js \
   etc/issue; do
   grep -Fq "squashfs-root/$live_path" <<<"$livefs_manifest" \
     || fail "missing livefs path: $live_path"
@@ -93,9 +98,9 @@ grep -Fq 'DINX Linux' <<<"$live_cli_issue" || fail 'live CLI login banner is not
 if grep -Eiq 'Artix' <<<"$live_cli_issue"; then
   fail 'live CLI login banner still identifies Artix'
 fi
-# The livefs is an overlay; greetd's service file is inherited from rootfs.
-grep -Fq 'squashfs-root/etc/dinit.d/boot.d/greetd -> /etc/dinit.d/greetd' <<<"$livefs_manifest" \
-  || fail 'livefs greetd boot link does not target the inherited rootfs service'
+# The livefs is an overlay; rediwm-dm's service file is inherited from rootfs.
+grep -Fq 'squashfs-root/etc/dinit.d/boot.d/rediwm-dm -> /etc/dinit.d/rediwm-dm' <<<"$livefs_manifest" \
+  || fail 'livefs rediwm-dm boot link does not target the inherited rootfs service'
 
 if grep -Fq '/etc/dinit.d/root-ro' <<<"$manifest" \
   || grep -Fq '/etc/dinit.d/early-root-rw.target' <<<"$manifest"; then
@@ -146,21 +151,21 @@ grep -Eq '^AUTOLOGIN=true$' <<<"$live_conf" \
 live_autologin=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/local/libexec/dinx-live-autologin)
 grep -Fq 'install -d -o dinx -g dinx -m 0700 /run/dinx-session' <<<"$live_autologin" \
   || fail 'livefs autologin does not provision the private session runtime dir'
-live_greetd_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/greetd/config.toml)
-grep -Fq '[initial_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the live desktop automatically'
-grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
-  || fail 'live initial session does not use the packaged live-session wrapper'
-grep -Fq '[default_session]' <<<"$live_greetd_config" || fail 'live greetd has no post-logout greeter'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
-  || fail 'live logout does not return to dinx-greeter'
-live_redbean=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop)
-grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session redbean' <<<"$live_redbean" \
-  || fail 'live Redbean session does not select Redbean through the live wrapper'
-live_greetd_unit=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/greetd)
-grep -Fqx 'type             = process' <<<"$live_greetd_unit" || fail 'live dinit does not supervise greetd'
-grep -Fqx 'command          = /usr/bin/greetd' <<<"$live_greetd_unit" || fail 'live greetd service is not active'
+live_dm_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/rediwm/dm.conf)
+grep -Fqx 'autologin_user = dinx' <<<"$live_dm_config" || fail 'live rediwm-dm does not autologin the live user'
+grep -Fqx 'autologin_session = dinx-rediwm' <<<"$live_dm_config" \
+  || fail 'live rediwm-dm autologin does not select the DINX RediWM session'
+grep -Fqx 'greeter_user = rediwm-greeter' <<<"$live_dm_config" || fail 'live rediwm-dm does not use the greeter account'
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' <<<"$live_dm_config" \
+  || fail 'live rediwm-dm does not launch the RediWM greeter after logout'
+live_rediwm=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$live_rediwm" \
+  || fail 'live RediWM session does not launch through the live wrapper'
+live_dm_unit=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/rediwm-dm)
+grep -Fqx 'type             = process' <<<"$live_dm_unit" || fail 'live dinit does not supervise rediwm-dm'
+grep -Fqx 'command          = /usr/local/bin/rediwm-dm' <<<"$live_dm_unit" || fail 'live rediwm-dm service is not active'
 ! grep -Fq '/usr/bin/pacman-key' <<<"$live_autologin" \
-  || fail 'live greeter setup runs keyring operations before greetd'
+  || fail 'live greeter setup runs keyring operations before rediwm-dm'
 live_autologin_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/dinx-live-autologin)
 grep -Fq 'command = /usr/local/libexec/dinx-live-autologin' <<<"$live_autologin_service" \
   || fail 'livefs autologin service command is incorrect'
@@ -179,20 +184,33 @@ live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs
   || fail 'live preparation must not be called from the River launcher'
 ! grep -Fq '/usr/local/libexec/dinx-plymouth-quit' <<<"$live_session_launcher" \
   || fail 'Plymouth handoff must not be called from the River launcher'
-grep -Fq 'dbus-run-session /usr/local/libexec/dinx-redbean-session' <<<"$live_session_launcher" \
-  || fail 'live session launcher does not start the River/KWM/Redbean session'
-root_greetd_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/greetd)
-grep -Eq '^command[[:space:]]*=[[:space:]]*/usr/bin/greetd$' <<<"$root_greetd_service" \
-  || fail 'installed greetd service command is incorrect'
-grep -Eq '^smooth-recovery[[:space:]]*=[[:space:]]*true$' <<<"$root_greetd_service" \
-  || fail 'installed greetd service does not preserve smooth recovery'
-grep -Eq '^restart-delay[[:space:]]*=[[:space:]]*7$' <<<"$root_greetd_service" \
-  || fail 'installed greetd service does not wait for greeter teardown'
-grep -Eq '^depends-on[[:space:]]*=[[:space:]]*login\.target$' <<<"$root_greetd_service" \
-  || fail 'installed greetd service does not use the login target'
-if grep -Fq 'dinx-live-autologin' <<<"$root_greetd_service"; then
-  fail 'live-only autologin dependency leaked into the installed greetd service'
+grep -Fq 'dinx-session-bus /usr/local/libexec/dinx-rediwm-session' <<<"$live_session_launcher" \
+  || fail 'live session launcher does not start the RediWM session'
+root_dm_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/rediwm-dm)
+grep -Eq '^command[[:space:]]*=[[:space:]]*/usr/local/bin/rediwm-dm$' <<<"$root_dm_service" \
+  || fail 'installed rediwm-dm service command is incorrect'
+grep -Eq '^smooth-recovery[[:space:]]*=[[:space:]]*true$' <<<"$root_dm_service" \
+  || fail 'installed rediwm-dm service does not preserve smooth recovery'
+grep -Eq '^restart-delay[[:space:]]*=[[:space:]]*7$' <<<"$root_dm_service" \
+  || fail 'installed rediwm-dm service does not wait for greeter teardown'
+grep -Eq '^depends-on[[:space:]]*=[[:space:]]*login\.target$' <<<"$root_dm_service" \
+  || fail 'installed rediwm-dm service does not use the login target'
+if grep -Fq 'dinx-live-autologin' <<<"$root_dm_service"; then
+  fail 'live-only autologin dependency leaked into the installed rediwm-dm service'
 fi
+root_seatd_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/seatd)
+grep -Fqx 'command = /usr/bin/seatd -g seat' <<<"$root_seatd_service" \
+  || fail 'installed seatd service is missing or does not restrict clients to the seat group'
+root_services_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/services-artix.conf)
+grep -Fqx '  - name: "seatd"' <<<"$root_services_config" \
+  || fail 'Calamares does not enable seatd on installed systems (rediwm greeter has no seat backend)'
+root_polkit_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/polkit)
+grep -Fqx 'command = /usr/lib/polkit-1/polkitd --no-debug' <<<"$root_polkit_service" \
+  || fail 'installed polkit dinit service is missing (polkitd never reaches the system bus; Shelly reports polkit missing)'
+grep -Fqx 'depends-on = dbus' <<<"$root_polkit_service" \
+  || fail 'installed polkit service does not wait for the system bus (polkitd exits 1 before dbus starts)'
+grep -Fqx '  - name: "polkit"' <<<"$root_services_config" \
+  || fail 'Calamares does not enable polkit on installed systems'
 keyring_bootstrap_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-keyring-bootstrap)
 grep -Fqx 'command = /usr/local/libexec/dinx-keyring-bootstrap' <<<"$keyring_bootstrap_service" \
   || fail 'installed DINX keyring bootstrap command is incorrect'
@@ -221,14 +239,23 @@ required_paths=(
   etc/calamares/modules/mount.conf
   etc/calamares/modules/bootloader.conf
   etc/calamares/modules/postcfg.conf
+  etc/calamares/modules/finished.conf
+  etc/mkinitcpio.conf.d/20-dinx-plymouth.conf
   etc/calamares/modules/services-artix.conf
   etc/calamares/modules/unpackfs.conf
   etc/calamares/modules/users.conf
   etc/calamares/modules/welcome.conf
   etc/calamares/settings.conf
   etc/default/grub.d/40-dinx-windows.cfg
-  etc/dinit.d/greetd
-  etc/pam.d/greetd
+  etc/dinit.d/rediwm-dm
+  etc/rediwm/dm.conf
+  etc/pam.d/rediwm-dm
+  etc/pam.d/rediwm-dm-autologin
+  etc/pam.d/rediwm-greeter
+  usr/local/bin/rediwm-dm
+  usr/local/bin/rediwm
+  usr/share/xkeyboard-config-2/rules/evdev
+  usr/local/libexec/rediwm-greeter-launch
   etc/dinit.d/dinx-plymouth-quit
   etc/dinit.d/boot.d/dinx-plymouth-quit
   etc/dinit.d/dinx-keyring-bootstrap
@@ -249,22 +276,10 @@ required_paths=(
   usr/share/plymouth/themes/dinx/dinx.script
   usr/share/plymouth/themes/dinx/logo.png
   usr/bin/unsquashfs
-  etc/greetd/config.toml
-  usr/bin/dinx-greeter
-  usr/local/libexec/dinx-greeter-session
-  usr/local/libexec/dinx-greeter-init
   usr/local/libexec/dinx-graphics-environment.sh
   usr/bin/reboot
   usr/bin/poweroff
-  usr/bin/dinitui
-  usr/bin/dinxpanel
-  usr/share/applications/dinitui.desktop
-  usr/share/applications/dinxpanel.desktop
-  usr/share/icons/hicolor/scalable/apps/org.dinx.DinitUI.svg
   usr/share/applications/dinx-lock.desktop
-  usr/share/icons/hicolor/scalable/apps/org.dinx.DinxPanel.svg
-  usr/share/licenses/dinitui/LICENSE
-  usr/share/licenses/dinxpanel/LICENSE
   usr/local/libexec/dinx-gaming
   usr/bin/setsid
   usr/local/bin/dinx-alpha7-hardware-report
@@ -274,19 +289,22 @@ required_paths=(
   usr/bin/fwupdmgr
   usr/local/bin/haruna
   usr/share/color-schemes/DINXDark.colors
-  etc/dinit.d/bluetoothd
-  usr/bin/river
-  usr/bin/kwm
-  usr/bin/kwim
-  usr/bin/redbean
-  usr/bin/redbeanctl
-  usr/bin/quickshell
-  usr/share/redbean/shell.qml
-  usr/share/redbean/RedbeanButton.qml
+  usr/share/dbus-1/system-services/org.bluez.service
+  usr/share/dbus-1/system-services/org.fedoraproject.FirewallD1.service
+  etc/dinit.d/dinx-firewall
+  etc/dinit.d/dinx-zram
+  usr/local/libexec/dinx-nft-firewall
+  usr/local/libexec/dinx-zram-setup
+  etc/nftables.d/dinx.nft
+  usr/local/libexec/dinx-audio-activate
+  usr/local/libexec/dinx-session-bus
+  etc/dinit.d/user/pipewire
+  etc/dinit.d/user/pipewire-pulse
+  etc/dinit.d/user/wireplumber
+  usr/local/bin/rediwm
   usr/bin/dinx-first-run
   usr/share/applications/dinx-first-run.desktop
   usr/local/libexec/dinx-desktop-first-run
-  etc/xdg/kwm/config.zon
   usr/local/libexec/dinx-qt6ct-palette-seed
   etc/profile.d/dinx.sh
   etc/default/useradd
@@ -298,45 +316,24 @@ required_paths=(
   etc/skel/.config/qt6ct/colors/DINX.conf
   etc/skel/.config/swayimg/init.lua
   etc/skel/.bashrc
-  etc/skel/.config/shikane/config.toml
-  "etc/skel/Desktop/Install DINX.desktop"
-  usr/share/themes/Orchis-Dark/gtk-3.0/gtk.css
-  usr/share/themes/Orchis-Dark/gtk-4.0/gtk.css
-  usr/share/themes/Orchis-Dark/gtk-3.0/gtk-dark.css
-  usr/share/themes/Orchis-Dark/gtk-4.0/gtk-dark.css
-  usr/share/themes/Orchis-Dark/index.theme
   usr/bin/qt6ct
   usr/share/themes/adw-gtk3/gtk-3.0/gtk.css
   usr/share/themes/adw-gtk3/gtk-4.0/gtk.css
   usr/bin/xdg-user-dirs-update
-  usr/local/libexec/dinx-river-session
-  usr/local/libexec/dinx-redbean-session
-  usr/local/libexec/dinx-river-init
   usr/local/libexec/dinx-sync-session-theme
   usr/local/libexec/dinx-set-theme
-  usr/local/libexec/dinx-pcmanfm-desktop
   usr/local/libexec/dinx-graphics-profile
   usr/lib/dri/virtio_gpu_dri.so
   usr/lib/dri/vmwgfx_dri.so
   usr/share/dinx/theme/DINX.json
-  usr/bin/pcmanfm-qt
-  usr/bin/tux-manager
-  usr/local/bin/tux-manager
-  usr/share/icons/hicolor/scalable/apps/tux_manager_icon.svg
-  usr/share/applications/io.github.benapetr.TuxManager.desktop
-  usr/share/metainfo/io.github.benapetr.TuxManager.metainfo.xml
   usr/bin/octopi
   usr/lib/octopi/octphelper
-  usr/share/applications/pcmanfm-qt.desktop
   usr/share/applications/octopi.desktop
   usr/bin/pori
   usr/local/libexec/pori-mount-service
-  usr/bin/file-roller
+  usr/bin/lxqt-archiver
   usr/bin/gparted
   usr/share/polkit-1/actions/org.gnome.gparted.policy
-  usr/bin/shikane
-  usr/bin/shikanectl
-  usr/bin/wdisplays
   usr/bin/fish
   usr/bin/nano
   usr/bin/ffmpeg
@@ -348,10 +345,9 @@ required_paths=(
   usr/bin/tmux
   usr/bin/watch
   usr/bin/whiptail
-  usr/share/kio/servicemenus/deettyhere.desktop
   usr/lib/ssh/sftp-server
   usr/bin/nvtop
-  usr/bin/pwvucontrol
+  usr/bin/pavucontrol-qt
   usr/bin/blueman-manager
   usr/bin/bluetoothctl
   usr/bin/upower
@@ -365,9 +361,8 @@ required_paths=(
   usr/bin/rsync
   usr/bin/nm-connection-editor
   usr/bin/swayimg
-  usr/bin/haruna
-  usr/bin/g4music
-  usr/bin/galculator
+  usr/bin/dintor
+  usr/bin/qalculate-qt
   usr/bin/paru
   usr/bin/checkupdates
   usr/lib/firmware/amdgpu/cyan_skillfish2_pfp.bin.zst
@@ -383,13 +378,8 @@ required_paths=(
   usr/lib/firefox/firefox
   usr/lib/firefox/distribution/policies.json
   usr/share/applications/firefox.desktop
-  usr/share/applications/org.kde.haruna.desktop
-  usr/share/licenses/haruna/LICENSE
-  usr/share/applications/com.github.neithern.g4music.desktop
-  usr/share/applications/galculator.desktop
-  usr/share/licenses/gapless/COPYING
-  usr/share/dbus-1/services/com.github.neithern.g4music.service
-  usr/share/glib-2.0/schemas/com.github.neithern.g4music.gschema.xml
+  usr/share/applications/org.dinx.Dintor.desktop
+  usr/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/share/glib-2.0/schemas/gschemas.compiled
   usr/share/applications/swayimg.desktop
   usr/bin/firewall-cmd
@@ -398,26 +388,10 @@ required_paths=(
   usr/bin/firewall-config
   usr/share/applications/firewall-config.desktop
   usr/share/polkit-1/actions/org.fedoraproject.FirewallD1.desktop.policy.choice
-  etc/dinit.d/firewalld
   usr/bin/wl-copy
   usr/bin/wl-paste
   usr/lib/bluetooth/bluetoothd
-  usr/share/applications/com.saivert.pwvucontrol.desktop
-  usr/lib/libghostty-vt.so.0
-  usr/include/ghostty/vt.h
-  usr/share/licenses/ghostty-vt-runtime/LICENSE
-  usr/bin/deetty
-  usr/bin/dintor
-  usr/share/applications/org.dinx.Deetty.desktop
-  usr/share/applications/org.dinx.Dintor.desktop
-  usr/share/icons/hicolor/scalable/apps/org.dinx.Deetty.svg
-  usr/share/icons/hicolor/scalable/apps/org.dinx.Dintor.svg
-  usr/share/kio/servicemenus/deettyhere.desktop
-  usr/share/dintor/language-specs/zig.lang
-  usr/share/dintor/language-specs/svelte.lang
-  usr/share/dintor/language-specs/kof.lang
-  usr/share/dintor/styles/dintor-dark.xml
-  usr/share/dintor/styles/dintor-light.xml
+  usr/share/applications/pavucontrol-qt.desktop
   usr/bin/calamares
   usr/share/polkit-1/actions/io.calamares.calamares.policy
   usr/bin/dconf
@@ -425,8 +399,40 @@ required_paths=(
   etc/dconf/profile/user
   etc/dconf/db/local
   etc/dconf/db/local.d/99-dinx-dark
-  usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop
-  usr/local/libexec/dinx-idle
+  usr/share/wayland-sessions/dinx-rediwm.desktop
+  usr/local/libexec/dinx-rediwm-session
+  usr/local/libexec/dinx-vmsvga-gl
+  etc/dinit.d/user/dbus
+  etc/skel/.config/fastfetch/config.jsonc
+  etc/skel/.config/PaintDali/PaintDali.conf
+  usr/local/bin/ibis-office
+  usr/local/libexec/dinx-app-env
+  usr/local/bin/krita
+  usr/local/bin/kdenlive
+  usr/local/bin/inkscape
+  usr/local/bin/beemodel
+  usr/local/bin/Arandu
+  usr/local/bin/vengi-voxedit
+  usr/local/bin/waveedit
+  usr/local/bin/altered-audio-editor
+  usr/local/bin/oxybrush
+  usr/local/bin/tauridium
+  usr/local/bin/shelly-ui
+  usr/local/share/applications/beemodel.desktop
+  usr/bin/beemodel
+  usr/bin/qemu-x86_64
+  opt/beemodel/beemodel
+  etc/xdg/kdenliverc
+  usr/local/libexec/dinx-grub-install
+  usr/local/libexec/dinx-rediwm-session-ready
+  etc/mkinitcpio.conf.d/20-dinx-emmc.conf
+  usr/local/share/applications/waveedit.desktop
+  usr/local/share/applications/oxybrush.desktop
+  usr/local/share/applications/com.shellyorg.shelly.desktop
+  etc/locale.gen
+  usr/lib/locale/pt_BR.UTF-8/LC_IDENTIFICATION
+  usr/lib/locale/de_DE.UTF-8/LC_IDENTIFICATION
+  usr/lib/locale/en_US.UTF-8/LC_IDENTIFICATION
   usr/local/libexec/dinx-lock
   usr/bin/dbus-send
   usr/bin/lxqt-policykit-agent
@@ -439,33 +445,22 @@ required_paths=(
   usr/local/libexec/dinx-approve-desktop-launcher
   usr/bin/python3
   usr/bin/ps
-  usr/share/applications/dinx-installer.desktop
   usr/share/applications/calamares.desktop
-  "etc/skel/Desktop/Install DINX.desktop"
-  usr/local/bin/dinx-save-shikane-profile
-  usr/local/bin/dinx-wdisplays
   usr/bin/brightnessctl
-  usr/bin/swayidle
-  usr/bin/swaylock
-  usr/bin/wlopm
   usr/share/applications/com.pori.app.desktop
-  usr/share/applications/org.gnome.FileRoller.desktop
-  usr/local/share/applications/org.gnome.FileRoller.desktop
-  usr/local/share/applications/pcmanfm-qt.desktop
-  usr/local/share/applications/galculator.desktop
+  usr/share/applications/lxqt-archiver.desktop
+  usr/local/share/applications/lxqt-archiver.desktop
+  usr/local/share/applications/io.github.Qalculate.qalculate-qt.desktop
   usr/local/share/applications/gparted.desktop
   usr/local/share/applications/swayimg.desktop
-  usr/local/share/applications/com.github.neithern.g4music.desktop
-  usr/local/share/applications/org.kde.haruna.desktop
   usr/local/share/applications/blueman-manager.desktop
   usr/local/libexec/dinx-bluetooth-manager
   usr/local/share/applications/nm-connection-editor.desktop
-  usr/local/share/applications/com.saivert.pwvucontrol.desktop
+  usr/local/share/applications/pavucontrol-qt.desktop
   usr/local/share/applications/btop.desktop
   usr/local/share/applications/nvtop.desktop
   usr/local/share/applications/mimeinfo.cache
   usr/share/applications/gparted.desktop
-  usr/share/applications/network.cycles.wdisplays.desktop
   usr/share/grub/themes/artix/theme.txt
   etc/calamares/branding/dinx/dinx.svg
   etc/calamares/branding/dinx/dinx-ray-mark.svg
@@ -475,34 +470,32 @@ required_paths=(
   usr/lib/calamares/modules/postcfg/main.py
   usr/lib/calamares/modules/postcfg/module.desc
   usr/share/dinx/branding/dinx-ray-mark.txt
+  usr/share/dinx/branding/dinx-ray-mark.svg
+  usr/share/dinx/branding/dinx-emblem.png
   usr/share/fonts/dinx-noto-latin/NotoSans-Regular.ttf
   usr/share/fonts/dinx-noto-latin/NotoSans-Bold.ttf
   usr/share/fonts/dinx-noto-latin/NotoSans-Italic.ttf
   usr/share/fonts/dinx-noto-latin/NotoSans-BoldItalic.ttf
   usr/share/fonts/dinx-noto-latin/NotoSansMono-Regular.ttf
   usr/share/grub/themes/artix/logo.png
-  usr/share/themes/Orchis-Light/index.theme
-  usr/share/themes/Orchis-Dark/index.theme
-  usr/share/themes/Orchis-Square-Light/index.theme
-  usr/share/themes/Orchis-Square-Dark/index.theme
-  usr/share/themes/Skeuos-Blue-Light/index.theme
-  usr/share/themes/Skeuos-Blue-Dark/index.theme
-  usr/share/themes/Skeuos-Blue-Light-Square/index.theme
-  usr/share/themes/Skeuos-Blue-Dark-Square/index.theme
-  usr/share/themes/Fluent-Light/index.theme
-  usr/share/themes/Fluent-Dark/index.theme
-  usr/share/themes/Fluent-Square-Light/index.theme
-  usr/share/themes/Fluent-Square-Dark/index.theme
-  usr/share/themes/Jasper-Light/index.theme
-  usr/share/themes/Jasper-Dark/index.theme
-  usr/share/themes/Jasper-Square-Light/index.theme
-  usr/share/themes/Jasper-Square-Dark/index.theme
 )
 
 for path in "${required_paths[@]}"; do
   iso_manifest_contains_path "$path" <<<"$manifest" \
     || fail "missing ISO path (exact path required): $path"
 done
+if profile_has_package mydia; then
+  for path in usr/bin/mydia usr/share/applications/mydia.desktop; do
+    iso_manifest_contains_path "$path" <<<"$manifest" \
+      || fail "missing ISO path (exact path required): $path"
+  done
+fi
+if profile_has_package rufin; then
+  for path in usr/bin/rufin usr/share/applications/app.rufin.rufin.desktop; do
+    iso_manifest_contains_path "$path" <<<"$manifest" \
+      || fail "missing ISO path (exact path required): $path"
+  done
+fi
 for image_manifest in "$manifest" "$livefs_manifest"; do
   for shadow_wrapper in usr/local/bin/gparted usr/local/bin/firewall-config; do
     if iso_manifest_contains_path "$shadow_wrapper" <<<"$image_manifest"; then
@@ -511,8 +504,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
   done
   for unused_path in \
     etc/skel/.config/dinx/theme.json \
-    usr/share/dinx/branding/dinx-linux-logo.svg \
-    usr/share/dinx/branding/dinx-ray-mark.svg; do
+    usr/share/dinx/branding/dinx-linux-logo.svg; do
     if grep -Fq "/$unused_path" <<<"$image_manifest"; then
       fail "unreferenced branding/config payload remains in the ISO: $unused_path"
     fi
@@ -528,15 +520,16 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
 done
 grep -Eq '/var/lib/pacman/local/dinx-noto-latin-[^/]*/' <<<"$manifest" \
   || fail 'DINX Noto Latin provider package metadata is missing from the installed rootfs'
-grep -Eq '/var/lib/pacman/local/dinx-gtk-themes-[^/]*/' <<<"$manifest" \
-  || fail 'DINX GTK themes package metadata is missing from the installed rootfs'
+if grep -Eq '/var/lib/pacman/local/dinx-gtk-themes-[^/]*/' <<<"$manifest"; then
+  fail 'disabled DINX GTK themes package is present in the installed rootfs'
+fi
 iso_profile_roster="$script_dir/../distro/iso/iso-profiles/dinx/profile.yaml"
 [[ -r "$iso_profile_roster" ]] || fail 'DINX ISO profile roster is not readable'
-for roster_package in river kwm kwim redbean quickshell pcmanfm-qt tuxmanager dinx-first-run dinx-greeter greetd; do
+for roster_package in rediwm dinx-first-run; do
   grep -Eq "^[[:space:]]+- ${roster_package}([[:space:]]|$)" "$iso_profile_roster" \
-    || fail "the River/KWM/Redbean session roster entry is missing from the ISO profile: $roster_package"
+    || fail "the RediWM session roster entry is missing from the ISO profile: $roster_package"
 done
-for retired_roster_package in aqueous pearl dinx-pearl-themes matugen; do
+for retired_roster_package in aqueous pearl dinx-pearl-themes matugen river kwm kwim greetd greetd-agreety dinx-greeter; do
   if grep -Eq "^[[:space:]]+- ${retired_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
     printf '%s\n' "retired roster entry: $retired_roster_package" >&2
     fail "retired Aqueous/Pearl package remains in the ISO profile roster: $retired_roster_package"
@@ -558,11 +551,17 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in haruna pcmanfm-qt octopi redbean quickshell dinx-first-run tuxmanager; do
+for package in dintor octopi rediwm dinx-first-run; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
-for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit shelly qps glances sane seafoam-settings phyto dome morghulis pcmanfm mission-center; do
+for package in mydia rufin; do
+  if profile_has_package "$package"; then
+    grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
+      || fail "required desktop application is not installed in rootfs: $package"
+  fi
+done
+for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -777,38 +776,40 @@ while IFS= read -r desktop_path; do
   [[ -n "$desktop_path" ]] || continue
   desktop_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${desktop_path#squashfs-root/}")
   if grep -Eq '^Categories=.*TerminalEmulator(;|$)' <<<"$desktop_config" \
-    && ! grep -Eq '^(Exec|TryExec)=(deetty|/usr/bin/deetty)([[:space:]]|$)' <<<"$desktop_config"; then
-    fail "terminal-emulator desktop entry does not launch Deetty: ${desktop_path#squashfs-root/}"
+    && ! grep -Eq '^(Exec|TryExec)=(deetty|qhostty|qterminal|/usr/bin/deetty|/usr/bin/qhostty|/usr/bin/qterminal)([[:space:]]|$)' <<<"$desktop_config"; then
+    fail "terminal-emulator desktop entry does not launch an approved terminal: ${desktop_path#squashfs-root/}"
   fi
 done <<<"$terminal_desktops"
-for deetty_path in \
-  usr/bin/deetty \
-  usr/bin/dintor \
-  usr/share/applications/org.dinx.Deetty.desktop \
-  usr/share/applications/org.dinx.Dintor.desktop \
-  usr/share/icons/hicolor/scalable/apps/org.dinx.Deetty.svg \
-  usr/share/icons/hicolor/scalable/apps/org.dinx.Dintor.svg \
-  usr/share/licenses/deetty/LICENSE; do
-  grep -Fq "/$deetty_path" <<<"$manifest" \
-    || fail "Deetty/Dintor runtime payload is missing: $deetty_path"
-done
-deetty_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/org.dinx.Deetty.desktop)
-grep -Fqx 'Name=Deetty' <<<"$deetty_desktop" || fail 'Deetty desktop entry has the wrong product name'
-grep -Fqx 'TryExec=deetty' <<<"$deetty_desktop" || fail 'Deetty desktop entry does not launch Deetty'
-grep -Fqx 'Exec=deetty --open-uri %u' <<<"$deetty_desktop" || fail 'Deetty URI handler does not launch Deetty'
-dintor_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/org.dinx.Dintor.desktop)
-grep -Fqx 'Name=Editor' <<<"$dintor_desktop" || fail 'Dintor desktop entry has the wrong launcher name'
-grep -Fqx 'Exec=dintor %F' <<<"$dintor_desktop" || fail 'Dintor desktop entry does not launch Dintor'
-grep -Fq '/var/lib/pacman/local/deetty-' <<<"$manifest" || fail 'Deetty package metadata is missing from the installed rootfs'
+if grep -Fq '/var/lib/pacman/local/deetty-' <<<"$manifest"; then
+  for deetty_path in \
+    usr/bin/deetty \
+    usr/bin/dintor \
+    usr/share/applications/org.dinx.Deetty.desktop \
+    usr/share/applications/org.dinx.Dintor.desktop \
+    usr/share/icons/hicolor/scalable/apps/org.dinx.Deetty.svg \
+    usr/share/icons/hicolor/scalable/apps/org.dinx.Dintor.svg \
+    usr/share/licenses/deetty/LICENSE; do
+    grep -Fq "/$deetty_path" <<<"$manifest" \
+      || fail "Deetty/Dintor runtime payload is missing: $deetty_path"
+  done
+  deetty_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/org.dinx.Deetty.desktop)
+  grep -Fqx 'Name=Deetty' <<<"$deetty_desktop" || fail 'Deetty desktop entry has the wrong product name'
+  grep -Fqx 'TryExec=deetty' <<<"$deetty_desktop" || fail 'Deetty desktop entry does not launch Deetty'
+  grep -Fqx 'Exec=deetty --open-uri %u' <<<"$deetty_desktop" || fail 'Deetty URI handler does not launch Deetty'
+  dintor_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/org.dinx.Dintor.desktop)
+  grep -Fqx 'Name=Editor' <<<"$dintor_desktop" || fail 'Dintor desktop entry has the wrong launcher name'
+  grep -Fqx 'Exec=dintor %F' <<<"$dintor_desktop" || fail 'Dintor desktop entry does not launch Dintor'
+fi
 grep -Fq '/var/lib/pacman/local/squashfs-tools-' <<<"$manifest" \
   || fail 'SquashFS runtime package metadata is missing from the ISO rootfs'
-grep -Fq '/var/lib/pacman/local/ghostty-vt-runtime-' <<<"$manifest" || fail 'Ghostty VT-only runtime package metadata is missing from the installed rootfs'
 if grep -Eq '/var/lib/pacman/local/ghostty-[0-9][^/]*/' <<<"$manifest"; then
   fail 'full Ghostty terminal package metadata is present in the installed rootfs'
 fi
 dinit_tmpfiles=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/tmpfiles.d/dinx-dinit.conf)
 grep -Fqx 'd /var/log/dinit 0755 root root -' <<<"$dinit_tmpfiles" \
   || fail 'ISO does not recreate the Dinit service log directory at boot'
+grep -Fq 'usr/share/dinx/pacman-sync/dinx.db' <<<"$manifest" \
+  || fail 'ISO rootfs is missing the seeded DINX sync database'
 doctor=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/bin/dinx-doctor)
 grep -Fq 'schema dinx-doctor/v1' <<<"$doctor" || fail 'DINX doctor schema is missing'
 grep -Fq 'mode read-only' <<<"$doctor" || fail 'DINX doctor is not read-only'
@@ -826,40 +827,16 @@ gaming_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" u
 grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-gaming' <<<"$gaming_session" || fail 'DINX gaming session command is incorrect'
 grep -Fq 'Hidden=true' <<<"$gaming_session" || fail 'DINX gaming session is not hidden'
 grep -Fq 'NoDisplay=true' <<<"$gaming_session" || fail 'DINX gaming session remains selectable'
-river_kwm_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop)
-grep -Fq 'Name=River + KWM + Redbean (DINX)' <<<"$river_kwm_session" || fail 'DINX River/KWM/Redbean session name is incorrect'
-grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-river-session' <<<"$river_kwm_session" || fail 'DINX River/KWM session command is incorrect'
-grep -Fq 'TryExec=/usr/local/libexec/dinx-river-session' <<<"$river_kwm_session" || fail 'DINX River/KWM session TryExec is missing'
-grep -Fq 'DesktopNames=river;kwm;redbean' <<<"$river_kwm_session" || fail 'DINX River/KWM/Redbean session does not advertise its desktop names'
-river_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-session)
-river_init=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-init)
-session_supervisor=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-session-supervisor)
-grep -Fqx 'export XDG_CURRENT_DESKTOP=river' <<<"$river_session" \
-  || fail 'DINX River session does not advertise the river desktop identity'
-grep -Fq 'export XDG_SESSION_DESKTOP=river' <<<"$river_session" \
-  || fail 'DINX River session does not advertise the river session desktop'
-river_session_listing=$(grep -m1 -F 'squashfs-root/usr/local/libexec/dinx-river-session' <<<"$manifest")
-grep -Eq '^-rwxr-xr-x[[:space:]]' <<<"$river_session_listing" \
-  || fail 'DINX River session wrapper is not executable in the ISO'
-river_init_listing=$(grep -m1 -F 'squashfs-root/usr/local/libexec/dinx-river-init' <<<"$manifest")
-grep -Eq '^-rwxr-xr-x[[:space:]]' <<<"$river_init_listing" \
-  || fail 'DINX River session init is not executable in the ISO'
-grep -Fq 'graphics_profile=$(/usr/local/libexec/dinx-graphics-profile)' <<<"$river_session" \
-  || fail 'DINX River session does not detect the graphics profile'
-grep -Fq '. /usr/local/libexec/dinx-graphics-environment.sh' <<<"$river_session" \
-  || fail 'DINX River session does not load the shared graphics environment policy'
-grep -Fq 'dinx_apply_graphics_environment "$graphics_profile"' <<<"$river_session" \
-  || fail 'DINX River session does not apply the selected renderer policy'
-grep -Fq 'grep -qx seat' <<<"$river_session" \
-  || fail 'DINX River session does not verify seatd group membership before selecting the seatd backend'
-grep -Fq 'export LIBSEAT_BACKEND=seatd' <<<"$river_session" \
-  || fail 'DINX River session does not select the seatd libseat backend'
-grep -Fq 'export LIBSEAT_BACKEND=logind' <<<"$river_session" \
-  || fail 'DINX River session does not fall back to elogind for libseat'
+rediwm_session_entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
+grep -Fq 'Name=RediWM (DINX)' <<<"$rediwm_session_entry" || fail 'DINX RediWM session name is incorrect'
+grep -Fq 'Exec=/usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session command is incorrect'
+grep -Fq 'TryExec=/usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session TryExec is missing'
+grep -Fq 'DesktopNames=rediwm' <<<"$rediwm_session_entry" || fail 'DINX RediWM session does not advertise its desktop name'
+rediwm_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-rediwm-session)
 graphics_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-profile)
 graphics_environment=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-environment.sh)
 grep -Fq 'export WLR_RENDERER=gles2' <<<"$graphics_environment" || fail 'DINX QEMU renderer policy is not set to GLES2'
-grep -Fq 'export WLR_RENDERER=vulkan' <<<"$graphics_environment" || fail 'DINX VirtualBox/default renderer policy is not set to Vulkan'
+grep -Fq 'export WLR_RENDERER=vulkan' <<<"$graphics_environment" || fail 'DINX Vulkan renderer policy is missing'
 grep -Fq 'export WLR_RENDERER=pixman' <<<"$graphics_environment" || fail 'DINX CPU compatibility renderer policy is missing'
 grep -Fq 'unset GSK_RENDERER' <<<"$graphics_environment" || fail 'DINX virtual graphics profiles do not leave GTK4 renderer selection automatic'
 for graphics_module in virtio-gpu vmwgfx; do
@@ -872,8 +849,8 @@ grep -Fq 'gtk-application-prefer-dark-theme' <<<"$theme_sync" || fail 'GTK dark/
 grep -Fq 'custom_palette' <<<"$theme_sync" || fail 'Qt6ct dark/light palette selection is not synchronized'
 first_run=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-desktop-first-run)
 grep -Fq 'desktop-first-run-complete' <<<"$first_run" || fail 'DINX first-run marker is missing'
-if grep -Eiq 'systemd|systemctl|uwsm|loginctl' <<<"$river_session$river_init$session_supervisor$theme_sync$first_run"; then
-  fail 'DINX River/Redbean session contains a forbidden systemd or uwsm integration'
+if grep -Eiq 'systemd|systemctl|uwsm|loginctl' <<<"$rediwm_session$theme_sync$first_run"; then
+  fail 'DINX RediWM session contains a forbidden systemd or uwsm integration'
 fi
 
 
@@ -881,18 +858,15 @@ session_entries=$(grep -oE '/usr/share/(wayland-sessions|xsessions)/[^[:space:]]
 while IFS= read -r session_path; do
   [[ -n "$session_path" ]] || continue
   case "$session_path" in
-    /usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop)
+    /usr/share/wayland-sessions/dinx-rediwm.desktop)
       session_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${session_path#/}")
-      grep -Fq 'Exec=dbus-run-session /usr/local/libexec/dinx-river-session' <<<"$session_config" \
-        || fail "Redbean session command is incorrect: $session_path"
+      grep -Fq 'Exec=/usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediwm-session' <<<"$session_config" \
+        || fail "RediWM session command is incorrect: $session_path"
       ;;
     /usr/share/wayland-sessions/dinx-gaming.desktop) ;;
     *) fail "unsupported user session remains: $session_path" ;;
   esac
 done <<<"$session_entries"
-if grep -Eq '^(Hidden|NoDisplay)=true$' <<<"$river_session"; then
-  fail 'the DINX River/KWM session is hidden from the greeter session list'
-fi
 
 
 grub_theme=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/grub/themes/artix/theme.txt)
@@ -948,12 +922,14 @@ grep -Eq 'label=DINX_[0-9]{6}([[:space:]]|$)' "$tmp_dir/iso-grub-kernels.cfg" \
 if grep -Eq 'label=ARTIX_[0-9]{6}([[:space:]]|$)' "$tmp_dir/iso-grub-kernels.cfg"; then
   fail 'DINX ISO GRUB kernel parameters retain the stale Artix volume label'
 fi
-[[ $(grep -Fc 'menuentry ' "$tmp_dir/iso-grub-kernels.cfg") -eq 4 ]] \
-  || fail 'DINX ISO GRUB does not contain exactly the default, compatibility, safe-graphics and verbose live boot choices'
+[[ $(grep -Fc 'menuentry ' "$tmp_dir/iso-grub-kernels.cfg") -eq 5 ]] \
+  || fail 'DINX ISO GRUB does not contain exactly the default, compatibility, software-GL, safe-graphics and verbose live boot choices'
 grep -Fq 'menuentry "Start DINX Linux"' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX default live boot choice is missing'
 grep -Fq 'menuentry "Start DINX Linux (compatibility)"' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX compatibility live boot choice is missing'
+grep -Fq 'menuentry "Start DINX Linux (software GL)"' "$tmp_dir/iso-grub-kernels.cfg" \
+  || fail 'DINX software-GL live boot choice is missing'
 grep -Fq 'menuentry "Start DINX Linux (safe graphics)"' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX safe-graphics live boot choice is missing'
 grep -Fq 'menuentry "Start DINX Linux (verbose boot)"' "$tmp_dir/iso-grub-kernels.cfg" \
@@ -962,6 +938,8 @@ grep -Fqx '        linux /boot/vmlinuz-$2' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX default live boot choice does not boot the stock kernel parameters'
 grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX compatibility live boot choice does not pass the legacy interrupt parameters'
+grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll dinx.software-gl=1' "$tmp_dir/iso-grub-kernels.cfg" \
+  || fail 'DINX software-GL live boot choice does not pass the software-GL kernel parameter'
 grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll nomodeset plymouth.enable=0' "$tmp_dir/iso-grub-kernels.cfg" \
   || fail 'DINX safe-graphics live boot choice does not disable the GPU modeset and splash'
 grep -Fq 'linux /boot/vmlinuz-$2 noapic irqpoll ignore_loglevel loglevel=8 plymouth.enable=0 vt.default_utf8=0' "$tmp_dir/iso-grub-kernels.cfg" \
@@ -1002,8 +980,8 @@ grep -Fqx 'ScriptFile=/usr/share/plymouth/themes/dinx/dinx.script' <<<"$plymouth
 plymouth_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/dinx-plymouth-quit)
 grep -Fqx 'command = /usr/local/libexec/dinx-plymouth-quit' <<<"$plymouth_service" \
   || fail 'Dinit Plymouth handoff service command is incorrect'
-grep -Fqx 'depends-on = greetd' <<<"$plymouth_service" \
-  || fail 'Dinit Plymouth handoff does not wait for greetd'
+grep -Fqx 'depends-on = rediwm-dm' <<<"$plymouth_service" \
+  || fail 'Dinit Plymouth handoff does not wait for rediwm-dm'
 plymouth_quit=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-plymouth-quit)
 grep -Fq '/usr/bin/plymouth --ping' <<<"$plymouth_quit" || fail 'Dinit Plymouth handoff does not check the daemon'
 grep -Fq 'exec /usr/bin/plymouth quit' <<<"$plymouth_quit" || fail 'Dinit Plymouth handoff does not quit the splash'
@@ -1019,47 +997,66 @@ for gpu_firmware_dir in i915 xe; do
   grep -Eq "squashfs-root/usr/lib/firmware/${gpu_firmware_dir}/[^[:space:]]" <<<"$manifest" \
     || fail "rootfs omits Intel GPU firmware files: $gpu_firmware_dir"
 done
-# Legacy ATI Radeon GPUs need their microcode in the live rootfs: without it
-# `radeon` hangs in KMS init right after `[drm] radeon kernel modesetting
-# enabled.`, which the HP dm1 (AMD E-350 Zacate / Radeon HD 6310 = SUMO2)
-# reports as a black screen. Assert the directory plus the exact SUMO2 files
-# that board loads, so the omission cannot silently return.
-grep -Eq 'squashfs-root/usr/lib/firmware/radeon/[^[:space:]]' <<<"$manifest" \
-  || fail 'rootfs omits ATI Radeon GPU firmware files: radeon'
-for radeon_firmware in SUMO2_me.bin.zst SUMO2_pfp.bin.zst; do
-  grep -Fq "squashfs-root/usr/lib/firmware/radeon/${radeon_firmware}" <<<"$manifest" \
-    || fail "rootfs omits Radeon HD 6310 (Zacate) firmware: ${radeon_firmware}"
+# The Radeon HD 6310 (PCI 1002:9802) is PALM: its command processor uses
+# PALM ME/PFP and SUMO RLC; its H.264 decoder uses SUMO UVD firmware.
+for radeon_firmware in PALM_me PALM_pfp SUMO_rlc SUMO_uvd SUMO2_me SUMO2_pfp; do
+  grep -Eq "squashfs-root/usr/lib/firmware/radeon/${radeon_firmware}\.bin(\.(zst|xz|gz))?([[:space:]]|$)" <<<"$manifest" \
+    || fail "rootfs omits legacy Radeon firmware: $radeon_firmware"
 done
 
+# Wi-Fi firmware must ship in the live rootfs: without it the kernel loads
+# the wireless driver but firmware requests fail and no interface appears
+# (observed on the Intel N4000 mini PC: audio/GPU fine, Wi-Fi absent).
+# ath10k (Qualcomm) and mediatek firmware are intentionally not shipped:
+# no target machine (dm1, M2 Air, BC-250) uses them, and the ISO size
+# budget does not allow every firmware family.
+for wifi_firmware_dir in intel/iwlwifi brcm rtw88; do
+  grep -Eq "squashfs-root/usr/lib/firmware/${wifi_firmware_dir}/[^[:space:]]" <<<"$manifest" \
+    || fail "rootfs omits Wi-Fi firmware files: $wifi_firmware_dir"
+done
+# TP-Link Archer T2U Nano (USB 2357:011e, Realtek RTL8811AU) binds to the
+# mainline rtw88_8821au module and needs rtw8821a firmware: pin both files
+# so an Artix kernel/firmware update cannot silently drop the adapter.
+grep -Eq 'kernel/drivers/net/wireless/realtek/rtw88/rtw88_8821au\.ko' <<<"$manifest" \
+  || fail 'rootfs omits the rtw88_8821au module (TP-Link Archer T2U Nano 2357:011e)'
+grep -Fq 'usr/lib/firmware/rtw88/rtw8821a_fw.bin' <<<"$manifest" \
+  || fail 'rootfs omits rtw8821a firmware (TP-Link Archer T2U Nano 2357:011e)'
+grep -Fq 'squashfs-root/usr/share/vulkan/icd.d/intel_icd.json' <<<"$manifest" \
+  || fail 'rootfs omits the Intel Vulkan ICD (vulkan-intel)'
 
-root_greetd_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/greetd/config.toml)
-grep -Fq '[general]' <<<"$root_greetd_config" || fail 'installed greetd general section is missing'
-grep -Fq 'source_profile = false' <<<"$root_greetd_config" || fail 'installed greetd sources the greeter profile'
-grep -Fq 'vt = 7' <<<"$root_greetd_config" \
-  || fail 'installed greetd does not use the dedicated VT, separate from tty1 getty'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session"' <<<"$root_greetd_config" \
-  || fail 'installed greetd does not launch dinx-greeter-session'
-grep -Fq 'user = "greeter"' <<<"$root_greetd_config" \
-  || fail 'installed greetd does not use the greeter account'
-if grep -Fq '[initial_session]' <<<"$root_greetd_config"; then
-  fail 'installed greetd unexpectedly enables live autologin'
+
+root_dm_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/rediwm/dm.conf)
+grep -Fqx 'vt = 7' <<<"$root_dm_config" \
+  || fail 'installed rediwm-dm does not use the dedicated VT, separate from tty1 getty'
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' <<<"$root_dm_config" \
+  || fail 'installed rediwm-dm does not launch the RediWM greeter'
+grep -Fqx 'greeter_user = rediwm-greeter' <<<"$root_dm_config" \
+  || fail 'installed rediwm-dm does not use the greeter account'
+if grep -Fq 'autologin_user' <<<"$root_dm_config"; then
+  fail 'installed rediwm-dm unexpectedly enables live autologin'
 fi
-if grep -Eiq 'systemd|systemctl' <<<"$root_greetd_config"; then
-  fail 'installed greetd config contains a systemd integration'
+if grep -Eiq 'systemd|systemctl' <<<"$root_dm_config"; then
+  fail 'installed rediwm-dm config contains a systemd integration'
 fi
+root_dm_greeter_pam=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/pam.d/rediwm-greeter)
+grep -Fq 'pam_permit.so' <<<"$root_dm_greeter_pam" \
+  || fail 'installed greeter PAM does not admit the greeter account subject to pam_succeed_if'
+grep -Fq 'user = rediwm-greeter' <<<"$root_dm_greeter_pam" \
+  || fail 'installed greeter PAM does not pin the greeter user'
 
 grep -Fq '/usr/share/applications/swayimg.desktop' <<<"$manifest" || fail 'Swayimg desktop entry is not in the ISO payload'
-grep -Fq 'org.kde.haruna.desktop' <<<"$manifest" || fail 'Haruna desktop entry is not in the ISO payload'
-grep -Fq 'com.github.neithern.g4music.desktop' <<<"$manifest" || fail 'Gapless desktop entry is not in the ISO payload'
-grep -Fq 'galculator.desktop' <<<"$manifest" || fail 'Galculator desktop entry is not in the ISO payload'
-grep -Fq '/usr/share/applications/pcmanfm-qt.desktop' <<<"$manifest" || fail 'PCManFM-Qt desktop entry is not in the ISO payload'
-redbean_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/bin/redbean)
-grep -Fq 'exec quickshell -p /usr/share/redbean/shell.qml "$@"' <<<"$redbean_launcher" \
-  || fail 'Redbean does not launch its packaged Quickshell UI'
-desktop_surface=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-pcmanfm-desktop)
-grep -Fq 'exec pcmanfm-qt --desktop --profile=dinx' <<<"$desktop_surface" \
-  || fail 'PCManFM-Qt does not own the desktop surface'
+if profile_has_package mydia; then
+  grep -Fq 'mydia.desktop' <<<"$manifest" || fail 'Mydia desktop entry is not in the ISO payload'
+fi
+if profile_has_package rufin; then
+  grep -Fq 'app.rufin.rufin.desktop' <<<"$manifest" || fail 'Rufin desktop entry is not in the ISO payload'
+fi
+grep -Fq 'org.dinx.Dintor.desktop' <<<"$manifest" || fail 'Dintor desktop entry is not in the ISO payload'
+grep -Fq 'io.github.Qalculate.qalculate-qt.desktop' <<<"$manifest" || fail 'Qalculate desktop entry is not in the ISO payload'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
+grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is not in the ISO payload'
+grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry is not in the ISO payload'
+grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
 gtk3_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-3.0/settings.ini)
 gtk4_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-4.0/settings.ini)
 
@@ -1072,9 +1069,12 @@ grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk3_settings" || fail 'GTK3 default
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_settings" || fail 'GTK4 default theme is not Orchis-Dark'
 grep -Fq 'gtk-font-name=Noto Sans 10' <<<"$gtk4_settings" || fail 'GTK4 Noto Sans font contract is missing'
 grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk4_settings" || fail 'GTK4 default icon theme is not Papirus'
-gtk_index=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/themes/Orchis-Dark/index.theme)
-grep -Fq 'Name=Orchis-Dark' <<<"$gtk_index" || fail 'Orchis GTK theme index is missing'
-grep -Fq 'GtkTheme=Orchis-Dark' <<<"$gtk_index" || fail 'Orchis GTK theme index does not select Orchis-Dark'
+if grep -Fq 'squashfs-root/usr/share/themes/Orchis-Dark/' <<<"$manifest"; then
+  fail 'disabled Orchis-Dark GTK theme is present in the ISO payload'
+fi
+if printf '%s\n' "$manifest" | grep -Fq 'p2p-kiwi'; then
+  fail 'disabled p2p-kiwi package is present in the ISO payload'
+fi
 calamares_stylesheet=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/branding/dinx/stylesheet.qss)
 grep -Fq 'font-family: Noto Sans;' <<<"$calamares_stylesheet" || fail 'Calamares font family is missing'
 grep -Fq 'font-size: 10pt;' <<<"$calamares_stylesheet" || fail 'Calamares font size is missing'
@@ -1101,13 +1101,21 @@ gtk4_system_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.
 grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_system_settings" || fail 'System GTK4 theme default is not Orchis-Dark'
 grep -Fq 'gtk-application-prefer-dark-theme=1' <<<"$gtk4_system_settings" || fail 'System GTK4 dark preference is missing'
 grep -Fq 'gtk-icon-theme-name=Papirus' <<<"$gtk4_system_settings" || fail 'System GTK4 icon default is not Papirus'
-for firewall_link_manifest in "$manifest" "$livefs_manifest"; do
-  grep -Fq 'squashfs-root/etc/dinit.d/boot.d/firewalld -> /etc/dinit.d/firewalld' <<<"$firewall_link_manifest" \
-    || fail 'Firewalld Dinit service is not enabled for both installed rootfs and livefs'
+for boot_link_manifest in "$manifest" "$livefs_manifest"; do
+  grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinx-firewall -> ../dinx-firewall' <<<"$boot_link_manifest" \
+    || fail 'DINX nftables firewall service is not enabled for both installed rootfs and livefs'
+  grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinx-zram -> ../dinx-zram' <<<"$boot_link_manifest" \
+    || fail 'DINX zram swap service is not enabled for both installed rootfs and livefs'
+  if grep -Fq 'squashfs-root/etc/dinit.d/boot.d/firewalld' <<<"$boot_link_manifest"; then
+    fail 'Firewalld daemon must not be boot-enabled; the nftables service covers idle periods'
+  fi
+  if grep -Fq 'squashfs-root/etc/dinit.d/boot.d/bluetoothd' <<<"$boot_link_manifest"; then
+    fail 'bluetoothd must not be boot-enabled; D-Bus activation starts it on demand'
+  fi
 done
-for firewall_package in firewalld firewall-config firewalld-dinit dinx-firewalld-dinit; do
+for firewall_package in firewalld firewall-config dinx-boot-services; do
   grep -Eq "/var/lib/pacman/local/${firewall_package}-[^/]*/" <<<"$manifest" \
-    || fail "Firewalld package is missing from installed rootfs: $firewall_package"
+    || fail "Firewall package is missing from installed rootfs: $firewall_package"
 done
 for required_package in firefox; do
   grep -Eq "/var/lib/pacman/local/${required_package}-[^/]*/" <<<"$manifest" \
@@ -1125,7 +1133,6 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     etc/dinit.d/boot.d/portmaster \
     usr/share/applications/portmaster.desktop \
     usr/share/licenses/portmaster/LICENSE \
-    usr/lib/libayatana-appindicator3.so.1 \
     usr/bin/ufw \
     usr/bin/gufw \
     usr/bin/gufw-pkexec \
@@ -1147,7 +1154,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fi
   done
   # Artix iproute2 requires libxtables; iptables may provide it transitively.
-  for retired_package in portmaster libayatana-appindicator; do
+  for retired_package in portmaster; do
     if iso_manifest_contains_package "$retired_package" <<<"$image_manifest"; then
       fail "retired package remains in a final ISO filesystem: $retired_package"
     fi
@@ -1159,64 +1166,31 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
   done
 done
 
-grep -Fq 'flock -n 9' <<<"$river_session" \
-  || fail 'River session does not reject a duplicate compositor instance'
-grep -Fq 'XDG_RUNTIME_DIR=/run/dinx-session' <<<"$river_session" \
-  || fail 'River live session does not use its private runtime directory'
-if grep -Eq 'GTK_THEME=' <<<"$river_session"; then
-  fail 'River session forces a fixed GTK theme instead of honoring user selections'
+if grep -Eq 'GTK_THEME=' <<<"$rediwm_session"; then
+  fail 'RediWM session forces a fixed GTK theme instead of honoring user selections'
 fi
-grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' <<<"$river_session" || fail 'Live GUI session does not force Qt6ct'
-grep -Fq 'export TERMINAL="${TERMINAL:-deetty}"' <<<"$river_session" || fail 'River session does not default to Deetty'
-grep -Fq 'qt6ct/qt6ct.conf' <<<"$river_session" || fail 'Live and installed sessions do not seed Qt6ct for existing users'
-grep -Fq 'qt6ct/colors/DINX.conf' <<<"$river_session" || fail 'Live and installed sessions do not seed the DINX Qt palette'
-grep -Fq 'if [ "${DINX_LIVE_SESSION:-}" = 1 ] &&' <<<"$river_session" \
-  || fail 'live-only River safety config is not restricted to the live session'
-grep -Fq 'install -Dm644 /etc/xdg/kwm/config.zon "$config_home/kwm/config.zon"' <<<"$river_session" \
-  || fail 'River session does not seed the system KWM configuration for the user'
-grep -Fq '[ ! -e "$config_home/kwm/config.zon" ]' <<<"$river_session" \
-  || fail 'River session may overwrite a saved KWM configuration'
-if grep -Fq 'riverctl' <<<"$river_init"; then
-  fail 'River 0.5 rejects any riverctl string in its init file, including comments'
-fi
-grep -Fq 'start_required wm kwm' <<<"$session_supervisor" || fail 'River session supervisor does not require KWM'
-grep -Fq 'start_required shikane shikane' <<<"$session_supervisor" || fail 'River session supervisor does not require the display authority'
-grep -Fq 'start_required policykit lxqt-policykit-agent' <<<"$session_supervisor" || fail 'River session supervisor does not require the Polkit authentication agent'
-grep -Fq 'start_required idle "$libexec_dir/dinx-idle"' <<<"$session_supervisor" || fail 'River session supervisor does not require the DINX idle manager'
-grep -Fq 'start_required shell redbean' <<<"$session_supervisor" || fail 'River session supervisor does not require Redbean'
-grep -Fq 'start_required desktop "$libexec_dir/dinx-pcmanfm-desktop"' <<<"$session_supervisor" || fail 'River session supervisor does not start the PCManFM-Qt desktop'
-grep -Fq 'dinx-desktop-first-run' <<<"$session_supervisor" \
-  || fail 'River session supervisor does not run the GTK4 first-run wizard'
+grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' <<<"$rediwm_session" || fail 'Live GUI session does not force Qt6ct'
+grep -Fq 'qt6ct/qt6ct.conf' <<<"$rediwm_session" || fail 'Live and installed sessions do not seed Qt6ct for existing users'
+grep -Fq 'qt6ct/colors/DINX.conf' <<<"$rediwm_session" || fail 'Live and installed sessions do not seed the DINX Qt palette'
 first_run_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-desktop-first-run)
 grep -Fq '/usr/bin/dinx-first-run' <<<"$first_run_helper" \
   || fail 'installed first-run helper does not launch the GTK4 wizard'
-if grep -Eiq 'labwc|noctalia|systemd|uwsm' <<<"$river_session
-$river_init
-$session_supervisor"; then
-  fail 'River/KWM session contains a retired session or init integration'
-fi
-idle_wrapper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-idle)
-grep -Fq 'wlopm --off "*"' <<<"$idle_wrapper" || fail 'DINX live idle manager does not blank displays'
-grep -Fq 'wlopm --on "*"' <<<"$idle_wrapper" || fail 'DINX live idle manager does not wake displays'
-lock_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/dinx-lock.desktop)
-grep -Fq 'Exec=/usr/local/libexec/dinx-lock' <<<"$lock_desktop" || fail 'DINX lock launcher is missing'
 shell_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/profile.d/dinx.sh)
-grep -Fq 'export TERMINAL="${TERMINAL:-deetty}"' <<<"$shell_config" || fail 'DINX shell does not default to Deetty'
-grep -Fq 'export TERMINAL="${TERMINAL:-deetty}"' <<<"$river_session" || fail 'River session does not default to Deetty'
+grep -Fq 'export TERMINAL="${TERMINAL:-qhostty}"' <<<"$shell_config" || fail 'DINX shell does not default to Qhostty'
 grep -Fq 'EDITOR=' <<<"$shell_config" || fail 'DINX shell editor default is missing'
 grep -Fq 'QT_QPA_PLATFORMTHEME=' <<<"$shell_config" || fail 'Qt6ct session integration is missing'
 grep -Fq 'DINX_COLOR_SCHEME=' <<<"$shell_config" || fail 'DINX color scheme session integration is missing'
 grep -Fq 'export SHELL=/bin/fish' <<<"$shell_config" || fail 'DINX POSIX shell default is not Fish'
 fish_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/fish/config.fish)
 grep -Fq 'set -gx SHELL /bin/fish' <<<"$fish_config" || fail 'DINX Fish shell default is missing'
-grep -Fq 'set -gx TERMINAL deetty' <<<"$fish_config" || fail 'DINX Fish does not default to Deetty'
+grep -Fq 'set -gx TERMINAL qhostty' <<<"$fish_config" || fail 'DINX Fish does not default to Qhostty'
 useradd_defaults=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/default/useradd)
 grep -Fq 'SHELL=/bin/fish' <<<"$useradd_defaults" || fail 'new-user shell default is not Fish'
 users_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/users.conf)
 grep -Fq 'shell: /bin/fish' <<<"$users_config" || fail 'Calamares user shell is not Fish'
 grep -Fq '    - render' <<<"$users_config" || fail 'Calamares users are missing DRM render-node access'
 mimeapps_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/mimeapps.list)
-grep -Fq 'inode/directory=pcmanfm-qt.desktop;' <<<"$mimeapps_config" || fail 'PCManFM-Qt is not the default directory handler'
+grep -Fq 'inode/directory=rediwm-files.desktop;' <<<"$mimeapps_config" || fail 'RediWM Files is not the default directory handler'
 grep -Fq 'text/html=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default HTML handler'
 grep -Fq 'application/xhtml+xml=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default XHTML handler'
 grep -Fq 'x-scheme-handler/http=firefox.desktop;' <<<"$mimeapps_config" || fail 'Firefox is not the default HTTP handler'
@@ -1226,25 +1200,25 @@ if grep -Fq 'application/epub+zip=' <<<"$mimeapps_config"; then
   fail 'orphan EPUB handler remains after Zathura removal'
 fi
 grep -Fq 'image/png=swayimg.desktop;' <<<"$mimeapps_config" || fail 'Swayimg is not the default PNG handler'
-for video_mime in video/mp4 video/mpeg video/webm video/x-matroska; do
-  grep -Fq "$video_mime=org.kde.haruna.desktop;" <<<"$mimeapps_config" \
-    || fail "Haruna is not the default video handler for $video_mime"
-done
-for audio_mime in audio/mpeg audio/x-mpeg audio/x-mp3 audio/ogg audio/x-vorbis audio/x-vorbis+ogg audio/x-opus+ogg audio/flac audio/x-flac audio/wav audio/x-wav; do
-  grep -Fq "$audio_mime=com.github.neithern.g4music.desktop;" <<<"$mimeapps_config" \
-    || fail "Gapless is not the default audio handler for $audio_mime"
-done
+if profile_has_package mydia; then
+  for video_mime in video/mp4 video/mpeg video/webm video/x-matroska; do
+    grep -Fq "$video_mime=mydia.desktop;" <<<"$mimeapps_config" \
+      || fail "Mydia is not the default video handler for $video_mime"
+  done
+fi
+if profile_has_package rufin; then
+  for audio_mime in audio/mpeg audio/x-mpeg audio/x-mp3 audio/ogg audio/x-vorbis audio/x-vorbis+ogg audio/x-opus+ogg audio/flac audio/x-flac audio/wav audio/x-wav; do
+    grep -Fq "$audio_mime=app.rufin.rufin.desktop;" <<<"$mimeapps_config" \
+      || fail "Rufin is not the default audio handler for $audio_mime"
+  done
+fi
+grep -Fq 'text/plain=org.dinx.Dintor.desktop;' <<<"$mimeapps_config" \
+  || fail 'Dintor is not the default text/plain handler'
 if grep -Fq 'strawberry' <<<"$mimeapps_config"; then
   fail 'retired Strawberry handlers remain in the ISO'
 fi
-gapless_schema=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/glib-2.0/schemas/com.github.neithern.g4music.gschema.xml)
-grep -A2 -F '<key name="gapless-playback" type="b">' <<<"$gapless_schema" \
-  | grep -Fq '<default>true</default>' || fail 'Gapless gapless playback is not enabled by default'
-gapless_dbus=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dbus-1/services/com.github.neithern.g4music.service)
-grep -Fq 'Name=com.github.neithern.g4music' <<<"$gapless_dbus" || fail 'Gapless D-Bus activation name is missing'
-grep -Fq 'Exec=/usr/bin/g4music --gapplication-service' <<<"$gapless_dbus" || fail 'Gapless D-Bus activation command is missing'
 for archive_mime in application/zip application/x-7z-compressed application/vnd.rar application/x-tar application/gzip application/x-bzip2 application/x-xz application/zstd; do
-  grep -Fq "$archive_mime=org.gnome.FileRoller.desktop;" <<<"$mimeapps_config" || fail "File Roller is not the default archive handler for $archive_mime"
+  grep -Fq "$archive_mime=lxqt-archiver.desktop;" <<<"$mimeapps_config" || fail "File Roller is not the default archive handler for $archive_mime"
 done
 
 # Artix desktop packages may ship inert compatibility unit files; reject the init/runtime itself.
@@ -1453,7 +1427,7 @@ grep -Fq 'productIcon: "dinx-ray-mark.svg"' <<<"$calamares_branding_desc" \
 grep -Fq 'productLogo: "dinx-emblem.png"' <<<"$calamares_branding_desc" \
   || fail 'Calamares product logo does not use the DINX emblem'
 
-installer_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/dinx-installer.desktop)
+installer_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/applications/dinx-installer.desktop)
 grep -Fq 'Name=Install DINX' <<<"$installer_desktop" || fail 'DINX installer English desktop name is missing'
 grep -Fq 'Name[pt_BR]=Instalar DINX' <<<"$installer_desktop" || fail 'DINX installer Portuguese desktop name is missing'
 grep -Fqx 'TryExec=/usr/local/libexec/dinx-installer' <<<"$installer_desktop" || fail 'DINX installer launcher prerequisite is incorrect'
@@ -1469,71 +1443,37 @@ grep -Fqx 'NoDisplay=true' <<<"$calamares_desktop" || fail 'Calamares Artix laun
 if grep -Eiq 'Install Artix|Instalar Artix|^(Exec|TryExec)=' <<<"$calamares_desktop"; then
   fail 'Calamares desktop-ID mask retains an Artix identity or executable'
 fi
-installer_seed=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "etc/skel/Desktop/Install DINX.desktop")
+installer_seed=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" "etc/skel/Desktop/Install DINX.desktop")
 grep -Fq 'Name=Install DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut English name is missing'
 grep -Fq 'Name[pt_BR]=Instalar DINX' <<<"$installer_seed" || fail 'live-user desktop shortcut Portuguese name is missing'
 grep -Fqx 'Exec=/usr/local/libexec/dinx-installer' <<<"$installer_seed" || fail 'live-user desktop shortcut does not use the DINX launcher'
-live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-river-session)
+live_session_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-rediwm-session)
 grep -Fq 'xdg-user-dir DESKTOP' <<<"$live_session_launcher" || fail 'live session does not resolve the user desktop directory'
 grep -Fq 'installer_seed="/etc/skel/Desktop/Install DINX.desktop"' <<<"$live_session_launcher" || fail 'live session does not seed its pre-existing user from /etc/skel'
 grep -Fq 'mv -n -- "$installer_tmp" "$installer_desktop"' <<<"$live_session_launcher" || fail 'live installer shortcut seeding is not atomic and non-overwriting'
 grep -Fq '/usr/local/libexec/dinx-approve-desktop-launcher' <<<"$live_session_launcher" || fail 'live session does not preapprove the trusted installer shortcut for the desktop'
 grep -Fq 'DINX_LIVE_SESSION:-' <<<"$live_session_launcher" || fail 'automatic desktop launcher approval is not restricted to the live session'
-deetty_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/org.dinx.Deetty.desktop)
-grep -Fq 'TryExec=deetty' <<<"$deetty_desktop" || fail 'Deetty desktop launcher is missing'
-grep -Fq 'Exec=deetty --open-uri %u' <<<"$deetty_desktop" || fail 'Deetty desktop URI command is incorrect'
-
-dintor_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/org.dinx.Dintor.desktop)
-grep -Fq 'Exec=dintor %F' <<<"$dintor_desktop" || fail 'Dintor desktop launcher is missing'
-grep -Fq 'Icon=org.dinx.Dintor' <<<"$dintor_desktop" || fail 'Dintor desktop icon is missing'
-grep -Fq 'Name=Editor' <<<"$dintor_desktop" || fail 'Dintor English desktop name is missing'
-grep -Fq 'Name[pt_BR]=Editor' <<<"$dintor_desktop" || fail 'Dintor Portuguese desktop name is missing'
-dinitui_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/dinitui.desktop)
-grep -Fq 'Exec=dinitui' <<<"$dinitui_desktop" || fail 'DinitUI desktop launcher is missing'
-grep -Fq 'Name=Services' <<<"$dinitui_desktop" || fail 'DinitUI English desktop name is missing'
-grep -Fq 'Name[pt_BR]=Serviços' <<<"$dinitui_desktop" || fail 'DinitUI Portuguese desktop name is missing'
-grep -Fq 'Icon=org.dinx.DinitUI' <<<"$dinitui_desktop" || fail 'DinitUI desktop icon contract is missing'
-dinxpanel_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/dinxpanel.desktop)
-grep -Fq 'Exec=dinxpanel' <<<"$dinxpanel_desktop" || fail 'DINXPanel desktop launcher is missing'
-grep -Fq 'Icon=org.dinx.DinxPanel' <<<"$dinxpanel_desktop" || fail 'DINXPanel desktop icon contract is missing'
-grep -Fq 'Name=Control Center' <<<"$dinxpanel_desktop" || fail 'DINXPanel English desktop name is missing'
-grep -Fq 'Name[pt_BR]=Central de Controle' <<<"$dinxpanel_desktop" || fail 'DINXPanel Portuguese desktop name is missing'
-file_roller_override=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/org.gnome.FileRoller.desktop)
+file_roller_override=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/lxqt-archiver.desktop)
 grep -Fq 'Name[pt_BR]=Descompactador' <<<"$file_roller_override" || fail 'File Roller Portuguese desktop name is missing'
 grep -Fq 'Name=Archive Manager' <<<"$file_roller_override" || fail 'File Roller English desktop name is missing'
-tuxmanager_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/io.github.benapetr.TuxManager.desktop)
-grep -Fq 'Exec=tux-manager' <<<"$tuxmanager_desktop" || fail 'TuxManager desktop launcher is missing'
-grep -Fq 'Name=Tux Manager' <<<"$tuxmanager_desktop" || fail 'TuxManager desktop name is missing'
-grep -Fq 'Icon=tux_manager_icon' <<<"$tuxmanager_desktop" || fail 'TuxManager desktop icon contract is missing'
-tuxmanager_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/bin/tux-manager)
-grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' <<<"$tuxmanager_launcher" \
-  || fail 'TuxManager launcher does not force qt6ct'
-grep -Fq 'export QT_STYLE_OVERRIDE=fusion' <<<"$tuxmanager_launcher" \
-  || fail 'TuxManager launcher does not force the Fusion style'
-grep -Fq 'exec /usr/bin/tux-manager "$@"' <<<"$tuxmanager_launcher" \
-  || fail 'TuxManager launcher does not exec the packaged binary'
 while IFS='|' read -r path english portuguese command; do
   launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$path")
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'
-usr/local/share/applications/pcmanfm-qt.desktop|File Manager|Gerenciador de Arquivos|pcmanfm-qt %U
-usr/local/share/applications/galculator.desktop|Calculator|Calculadora|galculator
+usr/local/share/applications/io.github.Qalculate.qalculate-qt.desktop|Calculator|Calculadora|qalculate-qt
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
 usr/local/share/applications/swayimg.desktop|Image Viewer|Visualizador de Imagens|swayimg %F
-usr/local/share/applications/com.github.neithern.g4music.desktop|Music Player|Tocador de Música|g4music %U
-usr/local/share/applications/org.kde.haruna.desktop|Media Player|Tocador de Mídia|haruna %U
 usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/local/libexec/dinx-bluetooth-manager
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor
-usr/local/share/applications/com.saivert.pwvucontrol.desktop|Audio Control|Ajustes de Áudio|pwvucontrol
-usr/local/share/applications/org.gnome.FileRoller.desktop|Archive Manager|Descompactador|file-roller %U
-usr/share/applications/network.cycles.wdisplays.desktop|Display Settings|Ajustes de Tela|dinx-wdisplays
+usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt
+usr/local/share/applications/lxqt-archiver.desktop|Archive Manager|Descompactador|lxqt-archiver %U
 usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
 EOF
 swayimg_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/swayimg.desktop)
 grep -Fqx 'NoDisplay=true' <<<"$swayimg_desktop" || fail 'Swayimg is unexpectedly exposed in the app menu'
 file_roller_mime_cache=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/mimeinfo.cache)
 for mime in application/zip application/x-7z-compressed application/vnd.rar application/x-rar application/x-tar application/gzip application/x-gzip application/x-bzip2 application/x-xz application/zstd; do
-  grep -Fqx "$mime=org.gnome.FileRoller.desktop;" <<<"$file_roller_mime_cache" || fail "File Roller MIME cache is missing $mime"
+  grep -Fqx "$mime=lxqt-archiver.desktop;" <<<"$file_roller_mime_cache" || fail "File Roller MIME cache is missing $mime"
 done
 if grep -E '/var/lib/pacman/local/zls-[^/]*/' <<<"$manifest"; then
   fail 'optional ZLS package metadata is present in the generic ISO'
@@ -1562,23 +1502,6 @@ for retired_eurooffice_path in \
     fail "optional EuroOffice payload is present in the generic ISO: $retired_eurooffice_path"
   fi
 done
-grep -Fq '/usr/bin/dinitui' <<<"$manifest" || fail 'DinitUI executable is missing'
-grep -Fq '/usr/bin/dinxpanel' <<<"$manifest" || fail 'DINXPanel executable is missing'
-grep -Fq '/usr/share/icons/hicolor/scalable/apps/org.dinx.DinitUI.svg' <<<"$manifest" || fail 'DinitUI icon is missing'
-grep -Fq '/usr/share/icons/hicolor/scalable/apps/org.dinx.DinxPanel.svg' <<<"$manifest" || fail 'DINXPanel icon is missing'
-# The two native Zig control apps force the DINX dark palette from compiled-in CSS.
-# Assert the shipped binaries carry it, not just their source: a recipe change that
-# leaves pkgrel unchanged makes the builder install a stale precompiled artifact whose
-# binary predates the theme, which is how DinitUI shipped a light UI while
-# check_dinitui.sh still passed on the source.
-for native_dark_app in dinitui dinxpanel; do
-  native_dark_binary="$tmp_dir/$native_dark_app"
-  unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "usr/bin/$native_dark_app" > "$native_dark_binary" \
-    || fail "could not extract $native_dark_app for compiled theme inspection"
-  grep -aFq 'window.background { background-color: #0b0d12; }' "$native_dark_binary" \
-    || fail "$native_dark_app binary does not embed the DINX dark window background; a stale precompiled artifact may have been installed"
-done
-grep -Fq '/usr/share/dintor/styles/dintor-light.xml' <<<"$manifest" || fail 'Dintor light scheme is missing'
 
 
 livefs_required_paths=(
@@ -1588,14 +1511,14 @@ livefs_required_paths=(
   etc/dinit.d/boot.d/NetworkManager
   etc/dinit.d/boot.d/artix-live
   etc/dinit.d/boot.d/dinx-live-autologin
-  etc/dinit.d/boot.d/greetd
+  etc/dinit.d/boot.d/rediwm-dm \
   etc/dinit.d/boot.d/logind
   etc/dinit.d/boot.d/metalog
   etc/dinit.d/boot.d/pacman-init
   etc/dinit.d/boot.d/userspawn
-  etc/dinit.d/greetd
-  etc/greetd/config.toml
-  usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop
+  etc/dinit.d/rediwm-dm
+  etc/rediwm/dm.conf
+  usr/share/wayland-sessions/dinx-rediwm.desktop
   usr/local/libexec/dinx-live-session
   usr/share/grub/themes/artix/theme.txt
   usr/share/grub/themes/artix/logo.png
@@ -1607,6 +1530,12 @@ for path in "${livefs_required_paths[@]}"; do
     END { exit !found }
   ' <<<"$livefs_manifest" || fail "missing livefs path (exact path required): $path"
 done
+if grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinit-user-spawn' <<<"$livefs_manifest"; then
+  fail 'dangling boot.d/dinit-user-spawn entry remains in livefs (superseded by boot.d/userspawn)'
+fi
+if grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinit-user-spawn' <<<"$manifest"; then
+  fail 'dangling boot.d/dinit-user-spawn entry remains in rootfs (superseded by boot.d/userspawn)'
+fi
 live_hostname=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/hostname)
 grep -Fqx 'dinxlive' <<<"$live_hostname" || fail 'livefs hostname is not dinxlive'
 
@@ -1622,23 +1551,22 @@ grep -Fq "printf '%s\\n' 'dinxlive' > /etc/hostname" <<<"$live_autologin_wrapper
   || fail 'live boot does not persist hostname dinxlive'
 grep -Fq 'hostname dinxlive' <<<"$live_autologin_wrapper" \
   || fail 'live boot does not set the active hostname to dinxlive'
-live_greetd_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/greetd/config.toml)
-grep -Fq '[initial_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the River session automatically'
-grep -Fq 'command = "/usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
-  || fail 'live greetd initial session does not use the live wrapper'
-grep -Fq '[default_session]' <<<"$live_greetd_config" || fail 'live greetd does not start the greeter after logout'
-grep -Fq 'command = "/usr/local/libexec/dinx-greeter-session --cmd /usr/local/libexec/dinx-live-session"' <<<"$live_greetd_config" \
-  || fail 'live session logout does not present dinx-greeter'
-entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-river-kwm-redbean.desktop)
-grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session redbean' <<<"$entry" \
-  || fail 'live Redbean session does not select Redbean through wrapper'
+live_dm_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/rediwm/dm.conf)
+grep -Fqx 'autologin_user = dinx' <<<"$live_dm_config" || fail 'live rediwm-dm does not autologin the live user'
+grep -Fqx 'autologin_session = dinx-rediwm' <<<"$live_dm_config" \
+  || fail 'live rediwm-dm autologin does not select the DINX RediWM session'
+grep -Fqx 'greeter_command = /usr/local/libexec/rediwm-greeter-launch' <<<"$live_dm_config" \
+  || fail 'live rediwm-dm does not start the greeter after logout'
+entry=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" usr/share/wayland-sessions/dinx-rediwm.desktop)
+grep -Fqx 'Exec=/usr/local/libexec/dinx-live-session' <<<"$entry" \
+  || fail 'live RediWM session does not launch through wrapper'
 live_autologin_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/dinit.d/dinx-live-autologin)
 grep -Fq 'before = login.target' <<<"$live_autologin_service" \
   || fail 'live boot preparation does not precede the login target'
-grep -Fq 'before = greetd' <<<"$live_autologin_service" \
-  || fail 'live boot preparation does not precede greetd startup'
+grep -Fq 'before = rediwm-dm' <<<"$live_autologin_service" \
+  || fail 'live boot preparation does not precede rediwm-dm startup'
 
 live_passwd=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/passwd)
 grep -Eq '^dinx:' <<<"$live_passwd" || fail 'live session user dinx is missing'
 
-printf 'ISO content check passed: River/KWM/Redbean + DINX Dock + Zenkai + PCManFM-Qt + TuxManager + greetd/dinx-greeter + Calamares NEXT payload checks passed.\n'
+printf 'ISO content check passed: RediWM session + rediwm-dm greeter + PCManFM-Qt + TuxManager + Calamares NEXT payload checks passed.\n'

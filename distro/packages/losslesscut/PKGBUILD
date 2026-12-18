@@ -17,11 +17,11 @@ package() {
   cp -a "$srcdir"/* "$pkgdir/opt/losslesscut/"
   rm -f "$pkgdir/opt/losslesscut/LosslessCut-${pkgver}-linux-x64.tar.bz2"
   local bin_path
-  bin_path=$(find "$pkgdir/opt/losslesscut" -maxdepth 3 -type f -iname '*losslesscut*' -executable | head -n1)
+  bin_path=$(find "$pkgdir/opt/losslesscut" -maxdepth 3 -type f \( -name 'losslesscut' -o -name 'LosslessCut' \) | head -n1)
+  [[ -n "$bin_path" ]] || { printf 'losslesscut: binary not found in %s\n' "$pkgdir/opt/losslesscut" >&2; return 1; }
+  chmod 0755 "$bin_path"
   install -dm755 "$pkgdir/usr/bin"
-  if [ -n "$bin_path" ]; then
-    ln -sf "/opt/losslesscut/${bin_path#$pkgdir/opt/losslesscut/}" "$pkgdir/usr/bin/losslesscut"
-  fi
+  ln -sf "/opt/losslesscut/${bin_path#$pkgdir/opt/losslesscut/}" "$pkgdir/usr/bin/losslesscut"
   install -dm755 "$pkgdir/usr/share/applications"
   cat > "$pkgdir/usr/share/applications/losslesscut.desktop" <<'EOF'
 [Desktop Entry]

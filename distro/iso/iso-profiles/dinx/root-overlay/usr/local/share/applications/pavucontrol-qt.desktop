@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Audio Control
+Name[pt_BR]=Ajustes de Áudio
+Comment=Adjust the volume level
+Comment[pt_BR]=Ajuste o volume e dispositivos de áudio
+Exec=pavucontrol-qt
+TryExec=pavucontrol-qt
+Icon=multimedia-volume-control
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;Settings;Qt;

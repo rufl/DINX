@@ -77,7 +77,7 @@ const settings = [_]Setting{
     .{ .id = "dinxpanel.desktop", .name = "DINX Control Center", .description = "Hardware, network, audio, display, updates, and services" },
     .{ .id = "nm-connection-editor.desktop", .name = "Network connections", .description = "Manage Wi-Fi, wired, and VPN connections" },
     .{ .id = "blueman-manager.desktop", .name = "Bluetooth", .description = "Pair and manage Bluetooth devices" },
-    .{ .id = "com.saivert.pwvucontrol.desktop", .name = "Audio", .description = "Manage PipeWire devices and streams" },
+    .{ .id = "pavucontrol-qt.desktop", .name = "Audio", .description = "Manage PipeWire devices and streams" },
     .{ .id = "com.pori.app.desktop", .name = "Storage", .description = "Inspect disks and persistent mounts" },
     .{ .id = "wdisplays.desktop", .name = "Displays", .description = "Configure monitors and saved display profiles" },
     .{ .id = "octopi.desktop", .name = "Packages", .description = "Install, remove, and update packages" },
@@ -191,6 +191,7 @@ fn categoryToken(label: []const u8) ?[]const u8 {
     if (eql(label, "Internet")) return "Network";
     if (eql(label, "Office")) return "Office";
     if (eql(label, "Graphics")) return "Graphics";
+    if (eql(label, "Media")) return "AudioVideo";
     if (eql(label, "System")) return "System";
     if (eql(label, "Utilities")) return "Utility";
     return null;
@@ -381,7 +382,7 @@ fn action(arena: std.mem.Allocator, id: []const u8, argument: []const u8) !Reply
         else if (eql(id, "display.brightness_down")) .{ .argv = &.{ "/usr/bin/brightnessctl", "set", "5%-" }, .label = "Brightness down" }
         else if (eql(id, "system.network")) .{ .argv = &.{"/usr/bin/nm-connection-editor"}, .label = "Network settings" }
         else if (eql(id, "system.bluetooth")) .{ .argv = &.{"/usr/bin/blueman-manager"}, .label = "Bluetooth settings" }
-        else if (eql(id, "system.audio")) .{ .argv = &.{"/usr/bin/pwvucontrol"}, .label = "Audio settings" }
+        else if (eql(id, "system.audio")) .{ .argv = &.{"/usr/bin/pavucontrol-qt"}, .label = "Audio settings" }
         else if (eql(id, "system.packages")) .{ .argv = &.{"/usr/bin/octopi"}, .label = "Package manager" }
         else if (eql(id, "system.controls")) .{ .argv = &.{"/usr/bin/dinxpanel"}, .label = "Control center" }
         else null;
@@ -401,12 +402,44 @@ fn emit(arena: std.mem.Allocator, value: anytype) !void {
     }
     _ = write(1, "\n", 1);
 }
+extern "c" fn read(fd: c_int, buf: [*]u8, count: usize) isize;
+fn serveLoop(init: std.process.Init, path: []const u8) !void {
+    var buf: [4096]u8 = undefined;
+    var len: usize = 0;
+    while (true) {
+        if (len >= buf.len) len = 0;
+        const n = read(0, buf[len..].ptr, buf.len - len);
+        if (n <= 0) break;
+        len += @intCast(n);
+        while (std.mem.indexOfScalar(u8, buf[0..len], '\n')) |nl| {
+            const line = std.mem.trim(u8, buf[0..nl], " \t\r");
+            if (line.len > 0) {
+                var req_arena_state = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+                defer req_arena_state.deinit();
+                const req_arena = req_arena_state.allocator();
+                if (eql(line, "status")) {
+                    emit(req_arena, try currentStatus(req_arena)) catch {};
+                } else if (eql(line, "ping")) {
+                    emit(req_arena, Reply{ .ok = true, .status = "pong" }) catch {};
+                } else {
+                    _ = init;
+                    _ = path;
+                    emit(req_arena, Reply{ .ok = false, .status = "Unknown command" }) catch {};
+                }
+            }
+            const rest = len - (nl + 1);
+            if (rest > 0) std.mem.copyForwards(u8, buf[0..rest], buf[nl + 1 .. len]);
+            len = rest;
+        }
+    }
+}
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
     const args = try init.minimal.args.toSlice(arena);
     const path = try configPath(arena, init.environ_map);
     const config = loadConfig(init.io, arena, path);
     const command = if (args.len > 1) args[1] else "snapshot";
+    if (eql(command, "serve")) return serveLoop(init, path);
     if (eql(command, "snapshot")) return emit(arena, try snapshot(arena, init.environ_map, init.io, path, config, args));
     if (eql(command, "status")) return emit(arena, try currentStatus(arena));
     if (eql(command, "action")) {

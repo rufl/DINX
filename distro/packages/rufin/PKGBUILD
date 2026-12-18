@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=rufin
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${RUFIN_VERSION:?missing RUFIN_VERSION}"
+: "${RUFIN_SOURCE_URL:?missing RUFIN_SOURCE_URL}"
+: "${RUFIN_SOURCE_SHA256:?missing RUFIN_SOURCE_SHA256}"
+pkgver="${RUFIN_VERSION}"
+pkgrel=1
+pkgdesc='Native GTK4/libadwaita local and streaming music player'
+arch=('x86_64')
+url='https://github.com/rufin-app/rufin'
+license=('GPL-3.0-or-later')
+depends=(
+  'glibc'
+  'gcc-libs'
+  'gtk4'
+  'libadwaita'
+  'gstreamer'
+  'gst-plugins-base-libs'
+  'gst-plugins-base'
+  'gst-plugins-good'
+  'hicolor-icon-theme'
+)
+options=('!strip' '!debug')
+noextract=("rufin-${pkgver}-archlinux-x86_64.tar.zst")
+source=("rufin-${pkgver}-archlinux-x86_64.tar.zst::${RUFIN_SOURCE_URL}")
+sha256sums=("${RUFIN_SOURCE_SHA256}")
+
+package() {
+  bsdtar -xf "$srcdir/rufin-${pkgver}-archlinux-x86_64.tar.zst" \
+    --exclude='.BUILDINFO' \
+    --exclude='.MTREE' \
+    --exclude='.PKGINFO' \
+    -C "$pkgdir"
+}

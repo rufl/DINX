@@ -1,0 +1,97 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+# Shared per-application environment for DINX-wrapped apps. Source this
+# file (do not execute it) before exec'ing the real binary.
+#
+# Locale: the session inherits LANG from /etc/locale.conf (pt_BR.UTF-8),
+# not from the first-run wizard choice, so apps that read the system
+# locale directly would ignore the user's language. Like the ibis-office
+# wrapper, read ~/.config/dinx/appearance.json here: export the chosen
+# locale through LANG/LC_ALL only when `locale -a` lists it (the ISO
+# generates the 14 first-run defaults; a non-default regional variant the
+# wizard offers may have no compiled locale, in which case fall back to
+# the language default, then to LANG alone with LC_ALL unset). LANGUAGE
+# carries the underscore gettext/KF locale name (pt_BR), never the
+# wizard's BCP47 code (pt-BR): a dashed value matches no catalog and
+# overrides the correct LC_ALL, leaving gettext/KF apps in English.
+#
+# Theme: force the DINX dark toolkit stack (qt6ct DINX palette for Qt,
+# Orchis-Dark family for GTK) regardless of how the app was launched.
+
+dinx_app_env_config=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
+dinx_app_env_appearance=$dinx_app_env_config/dinx/appearance.json
+dinx_app_env_language=
+dinx_app_env_locale=
+dinx_app_env_default_locale=
+if command -v jq >/dev/null 2>&1 && [ -r "$dinx_app_env_appearance" ]; then
+  dinx_app_env_language=$(jq -er '.language | select(. == "en-US" or . == "pt-BR" or . == "fr" or . == "de" or . == "nl" or . == "da" or . == "pt-PT" or . == "es" or . == "it" or . == "en-GB" or . == "uk" or . == "ja" or . == "zh-CN" or . == "zh-TW")' "$dinx_app_env_appearance" 2>/dev/null) || dinx_app_env_language=
+  dinx_app_env_locale=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\\.UTF-8$"))' "$dinx_app_env_appearance" 2>/dev/null) || dinx_app_env_locale=
+fi
+
+case "$dinx_app_env_language" in
+  en-US) dinx_app_env_default_locale=en_US.UTF-8 ;;
+  pt-BR) dinx_app_env_default_locale=pt_BR.UTF-8 ;;
+  fr)    dinx_app_env_default_locale=fr_FR.UTF-8 ;;
+  de)    dinx_app_env_default_locale=de_DE.UTF-8 ;;
+  nl)    dinx_app_env_default_locale=nl_NL.UTF-8 ;;
+  da)    dinx_app_env_default_locale=da_DK.UTF-8 ;;
+  pt-PT) dinx_app_env_default_locale=pt_PT.UTF-8 ;;
+  es)    dinx_app_env_default_locale=es_ES.UTF-8 ;;
+  it)    dinx_app_env_default_locale=it_IT.UTF-8 ;;
+  en-GB) dinx_app_env_default_locale=en_GB.UTF-8 ;;
+  uk)    dinx_app_env_default_locale=uk_UA.UTF-8 ;;
+  ja)    dinx_app_env_default_locale=ja_JP.UTF-8 ;;
+  zh-CN) dinx_app_env_default_locale=zh_CN.UTF-8 ;;
+  zh-TW) dinx_app_env_default_locale=zh_TW.UTF-8 ;;
+esac
+
+dinx_app_env_locale_available() {
+  [ -n "$1" ] || return 1
+  locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g' \
+    | grep -Fqx "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g')"
+}
+
+DINX_APP_LANGUAGE=$dinx_app_env_language
+DINX_APP_LOCALE=
+if dinx_app_env_locale_available "$dinx_app_env_locale"; then
+  export LANG=$dinx_app_env_locale
+  export LC_ALL=$dinx_app_env_locale
+  DINX_APP_LOCALE=$dinx_app_env_locale
+elif dinx_app_env_locale_available "$dinx_app_env_default_locale"; then
+  export LANG=$dinx_app_env_default_locale
+  export LC_ALL=$dinx_app_env_default_locale
+  DINX_APP_LOCALE=$dinx_app_env_default_locale
+elif [ -n "$dinx_app_env_locale" ]; then
+  export LANG=$dinx_app_env_locale
+  unset LC_ALL
+  DINX_APP_LOCALE=$dinx_app_env_locale
+fi
+if [ -n "$dinx_app_env_language" ]; then
+  dinx_app_env_gettext_language=$(printf '%s' "$dinx_app_env_language" | tr '-' '_')
+elif [ -n "$DINX_APP_LOCALE" ]; then
+  dinx_app_env_gettext_language=$(printf '%s' "$DINX_APP_LOCALE" | sed 's/[.@].*//')
+else
+  dinx_app_env_gettext_language=
+fi
+if [ -n "$dinx_app_env_gettext_language" ]; then
+  case "$dinx_app_env_gettext_language" in
+    en|en_*) ;;
+    *) dinx_app_env_gettext_language="$dinx_app_env_gettext_language:en" ;;
+  esac
+  export LANGUAGE=$dinx_app_env_gettext_language
+fi
+export DINX_APP_LANGUAGE DINX_APP_LOCALE
+
+export QT_QPA_PLATFORMTHEME=qt6ct
+export QT_QUICK_CONTROLS_STYLE=${QT_QUICK_CONTROLS_STYLE:-Fusion}
+export DINX_COLOR_SCHEME=dark
+export GTK_APPLICATION_PREFER_DARK_THEME=1
+export ADW_COLOR_SCHEME_FORCE_DARK=1
+dinx_app_env_gtk_theme=$(sed -n 's/^gtk-theme-name=//p' "$dinx_app_env_config/gtk-4.0/settings.ini" 2>/dev/null | head -n 1)
+export GTK_THEME=${dinx_app_env_gtk_theme:-Orchis-Dark}
+
+unset dinx_app_env_config dinx_app_env_appearance dinx_app_env_language \
+  dinx_app_env_locale dinx_app_env_default_locale dinx_app_env_gettext_language \
+  dinx_app_env_gtk_theme
+unset -f dinx_app_env_locale_available

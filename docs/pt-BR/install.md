@@ -6,7 +6,7 @@
 
 A imagem atual da DINX é uma **ISO live de validação com um instalador de disco experimental**. O Calamares instala a partir do root filesystem da ISO sem exigir rede; cria o usuário, configura o dinit e o GRUB e remove os pacotes exclusivos da sessão live. Este guia cobre os caminhos seguros de download, verificação, boot e instalação experimental. Ele não promete suporte de hardware de produção, atualizações da ISO instalada, rollback do filesystem ou preservação de dados.
 
-O release publicado é o **alpha de sistema Alpha 12**, não um beta gaming: [v0.1.0-alpha.12](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.12), publicado pela execução marcada [41197618617](https://github.com/rufl/DINX/actions/runs/41197618617) a partir do commit `56a814575e33bfae6215993972784f11b7dae215`. A ISO direta tem 1.836.830.720 bytes e SHA-512 `ac1dbd237e484f8d61aab5438185218b13d9e23824ce671440ff67ed275ce7073b90dbcc14bc8d8f7008b2422d66e2756f1b3a88a0d5c21d8c7bbc67c9d60bf9`. A Beta 0.1 é um marco planejado e sem data para qualificação do sistema; veja o [roadmap](roadmap.md).
+O release publicado mais recente é o **Alpha 0.16** ([v0.1.0-alpha.16](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16)), também disponível pelo alias contínuo [`dinx-latest-x86_64.iso`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) (2.133.706.752 bytes, com [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512)). A Beta 0.1 é um marco planejado e sem data para qualificação do sistema; veja o [roadmap](roadmap.md).
 
 O P0 da main após a Alpha 10, [40894570770](https://github.com/rufl/DINX/actions/runs/40894570770), passou pelos gates de build, QEMU, instalação e recuperação, mas não alterou a ISO marcada. A Alpha 12 foi publicada depois; o qualificador compartilhado atual testa VGA padrão e Virtio-VGA. QEMU 11.1.2/KVM com `vmware-svga` trava no udev inicial quando `vmwgfx` carrega; esse caminho não qualifica o VirtualBox e o boot direto no VBox continua sem validação.
 
@@ -27,7 +27,7 @@ A alpha atual não possui bootloader assinado, caminho Secure Boot suportado nem
 
 ## 1. Obter o artefato ISO
 
-A Alpha 12, alpha de sistema publicada, oferece ISO direta e checksum correspondente no [release com tag](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.12). Use esse release como download principal. Os artefatos do workflow P0 são alternativas temporárias, retidas por sete dias e substituídas por execuções posteriores.
+O alpha de sistema publicado mais recente (**Alpha 0.16**) oferece ISO direta e checksum SHA-512 correspondente no [release com tag](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16) e pelo alias [`alpha-latest`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso). Use esse release como download principal. Os artefatos do workflow P0 são alternativas temporárias, retidas por sete dias e substituídas por execuções posteriores.
 
 ### Release alpha com tag
 
@@ -147,15 +147,15 @@ Use um gravador confiável como o Rufus. Selecione a ISO verificada e o pendrive
 2. Reinicie e abra o menu de boot (`F12`, `F11`, `Esc` ou a tecla específica do fabricante).
 3. Selecione a entrada UEFI do USB, ou a entrada USB simples/legada em máquinas só BIOS (por exemplo notebooks antigos como o HP dm1 com AMD E-350); o MBR híbrido abre o mesmo menu GRUB.
 4. Se o firmware recusar a imagem, desative Secure Boot para este teste; a alpha atual não fornece um caminho Secure Boot assinado.
-5. A imagem atual da main inicia diretamente em `River + KWM (DINX)`; a live não solicita usuário nem senha. A Alpha 12 publicada é anterior a esta pilha de sessão e não é coberta por este passo.
+5. A imagem atual da main inicia diretamente em `RediWM (DINX)`; a live não solicita usuário nem senha. A Alpha 12 publicada é anterior a esta pilha de sessão e não é coberta por este passo.
 
-A ISO live abre diretamente a conta descartável `dinx` em `River + KWM (DINX)`. Isso vale somente para a live; o login instalado e o autologin do Calamares continuam desativados. Quem consegue inicializar a ISO já controla a máquina live; nunca reutilize a senha pública `dinx` em outro lugar.
+A ISO live abre diretamente a conta descartável `dinx` em `RediWM (DINX)`. Isso vale somente para a live; o login instalado e o autologin do Calamares continuam desativados. Quem consegue inicializar a ISO já controla a máquina live; nunca reutilize a senha pública `dinx` em outro lugar.
 
-Quando o desktop aparecer, o estado gráfico testado é River/KWM. Rede, áudio, aceleração de GPU, suspensão/retomada e TTY de recuperação continuam áreas dependentes de validação em hardware.
-O River é o compositor ativo e o KWM o gerenciador de janelas ativo. O tema estático DINX é aplicado pelas bridges GTK/Qt versionadas; o greeter instalado é o agreety sob o greetd, executado pela conta `greeter` com `command = "env XDG_CACHE_HOME=/var/cache/agreety agreety --cmd /usr/local/libexec/dinx-river-session"`, sem arquivo JSON de greeter e sem X11 nem UWSM.
+Quando o desktop aparecer, o estado gráfico testado é RediWM. Rede, áudio, aceleração de GPU, suspensão/retomada e TTY de recuperação continuam áreas dependentes de validação em hardware.
+O RediWM é o compositor, gerenciador de janelas e shell embutido. O tema estático DINX é aplicado pelas bridges GTK/Qt versionadas; o login instalado usa o `rediwm-dm` apresentando o greeter embutido do RediWM no VT7, sem greetd, X11 nem UWSM.
 
-O KWM inicia por padrão em layout flutuante empilhado: a regra global empacotada marca toda janela gerenciada como flutuante, preserva a geometria e desativa o swallowing de terminais, fazendo as janelas se comportarem como em um desktop convencional de Windows/macOS em vez de mosaico. O usuário ainda pode editar `~/.config/kwm/config.zon` para escolher outro layout; o `dinx-river-session` semeia esse arquivo a partir de `/etc/xdg/kwm/config.zon` somente quando ele não existe, preservando alterações posteriores. River e KWM negociam `xdg-decoration`: janelas decoradas pelo compositor recebem a decoração própria dele, e clientes que mantêm suas próprias decorações não são decorados duas vezes. O layout fixo `:minimize,maximize,close` se aplica aos toolkits com decoração do cliente.
-O PCManFM é o manipulador padrão de diretórios e o gerenciador de arquivos, e renderiza os ícones de `~/Desktop` via `pcmanfm --desktop`. O File Roller fornece ações gráficas para abrir, criar e extrair arquivos compactados. O GParted edita partições fora do fluxo de instalação. O Pori é a interface de armazenamento para inspecionar discos e criar serviços persistentes de montagem do usuário; usa UDisks2 para descoberta e dinit para o ciclo de vida dos serviços. A ISO base inclui o wrapper DINX `dinx-wdisplays` para configuração interativa de displays Wayland; ao fechar, ele salva o layout atual como o perfil `DINX wdisplays` e recarrega o Shikane, que inicia dentro da sessão River/KWM e reaplica perfis correspondentes. O Dintor é o editor Zig incluso. River e KWM são os únicos componentes de sessão selecionáveis.
+O RediWM negocia `xdg-decoration`: janelas decoradas pelo compositor recebem a decoração própria dele, e clientes que mantêm suas próprias decorações não são decorados duas vezes. O layout fixo `:minimize,maximize,close` se aplica aos toolkits com decoração do cliente. O layout das janelas é configurável pelo usuário no TOML do RediWM em `~/.config/rediwm/config.toml`.
+O PCManFM-Qt é o manipulador padrão de diretórios (`rediwm-files.desktop`) e o gerenciador de arquivos. O File Roller fornece ações gráficas para abrir, criar e extrair arquivos compactados. O GParted edita partições fora do fluxo de instalação. O Pori é a interface de armazenamento para inspecionar discos e criar serviços persistentes de montagem do usuário; usa UDisks2 para descoberta e dinit para o ciclo de vida dos serviços. A configuração de saída vive nas próprias configurações do RediWM. O Dintor é o editor Zig incluso. O RediWM é o único componente de sessão selecionável.
 
 ### Suporte opcional à BC-250
 
@@ -221,7 +221,7 @@ A partir do desktop live:
    - **Substituir uma partição** apaga a partição selecionada. **Particionamento manual** é para usuários avançados; exige `/` e, em UEFI, uma partição EFI FAT32 montada em `/boot/efi`.
 5. Swap é opcional. O padrão é sem swap; a DINX instala e inicia sem uma partição de swap.
 6. Confira o disco-alvo, o modo do firmware, os pontos de montagem e as alterações previstas na página de resumo antes de confirmar.
-7. Para operações avançadas de armazenamento, abra o **Pori** pelo launcher de aplicativos. Ele descobre dispositivos de bloco pelo UDisks2 e persiste as montagens escolhidas pelo usuário como serviços dinit em `/etc/dinit.d`; use o **GParted** para editar partições fora do Calamares, o **File Roller** para trabalhar com arquivos compactados, o `dinx-wdisplays` para configurar saídas interativamente e persistir automaticamente o perfil Shikane.
+7. Para operações avançadas de armazenamento, abra o **Pori** pelo launcher de aplicativos. Ele descobre dispositivos de bloco pelo UDisks2 e persiste as montagens escolhidas pelo usuário como serviços dinit em `/etc/dinit.d`; use o **GParted** para editar partições fora do Calamares e o **File Roller** para trabalhar com arquivos compactados. A configuração de saída vive nas próprias configurações do RediWM.
 8. Mantenha a ISO/USB conectado até o instalador terminar. O primeiro perfil suporta ext4 e btrfs; o instalador copia o root filesystem sem rede.
 
 O root filesystem DINX ocupa cerca de 7 GiB instalado. No VirtualBox, use um disco virtual de pelo menos 16 GiB e mantenha espaço livre no host para o arquivo do disco virtual. Um disco-alvo pequeno ou o armazenamento do host cheio pode fazer o Calamares falhar ao copiar o root filesystem; o código 11 do rsync indica erro de E/S de arquivo, não uma causa específica.
@@ -233,11 +233,11 @@ A qualificação do Calamares da Alpha 12 cobre um layout GPT típico de Windows
 O contrato de instalação do CI inicializa o root filesystem copiado em discos BIOS e UEFI descartáveis e habilita `getty@tty2` e `getty@tty3` para recuperação. Esses são smokes em discos QEMU, não uma qualificação de hardware físico. Em uma instalação real, pressione `Ctrl+Alt+F2` ou `Ctrl+Alt+F3` no greeter do sistema instalado para abrir uma TTY e faça login com o usuário criado durante a instalação. Comandos úteis:
 
 ```bash
-dinitctl status greetd
-dinitctl restart greetd
+dinitctl status rediwm-dm
+dinitctl restart rediwm-dm
 ```
 
-Deetty é o único emulador de terminal da ISO live e da instalação nova. As sessões live e instalada definem `$TERMINAL` como `deetty`; Nano continua disponível como editor de recuperação. O agreety é a superfície de login do greetd, não uma configuração de sessão do usuário.
+Deetty é o único emulador de terminal da ISO live e da instalação nova quando seu pacote está habilitado; as sessões definem `$TERMINAL` de acordo. O Nano continua disponível como editor de recuperação. O greeter embutido do RediWM é a superfície de login, não uma configuração de sessão do usuário.
 
 Para registrar o estado sem alterar o sistema, execute:
 
@@ -254,9 +254,9 @@ O relatório usa o schema `dinx-doctor/v1` e marca capacidades ausentes como `mi
 ### Comprovado pelo smoke test atual
 
 - caminho de boot x86_64 em QEMU;
-- superfície de login agreety e configuração do greetd;
-- login gráfico na sessão River/KWM;
-- inicialização do River 0.5 pelo supervisor de sessão DINX, incluindo o KWM obrigatório e o KWIM gerenciado pelo KWM;
+- superfície de login do greeter embutido do RediWM via rediwm-dm;
+- login gráfico na sessão RediWM;
+- inicialização do RediWM pelo `dinx-rediwm-session`, incluindo detecção do perfil gráfico e seleção do backend de seat;
 - presença dos payloads esperados de dinit, rede, PipeWire e portais na ISO;
 - smoke transacional de layout GPT Windows side-by-side e manual: a ESP FAT32/caminho Microsoft e a partição NTFS existentes permanecem intactos enquanto a raiz DINX, o fstab e os dados GRUB são adicionados;
 - contrato de instalação do rootfs persistente em discos BIOS e UEFI descartáveis, primeiro boot dinit, Pori, PCManFM, caminho de armazenamento `ntfs3` e captura da TTY de recuperação no CI.
@@ -294,7 +294,7 @@ Quando a tela continua preta depois que `noapic irqpoll` resolve a travada de in
 
 ### A tela fica vazia
 
-O `dinx-graphics-profile` escolhe o perfil gráfico pelo driver sysfs de cada render node DRM acessível, não pela ordem dos dispositivos DRM, e o `dinx-river-session` aplica esse perfil por meio de `dinx_apply_graphics_environment`. QEMU `virtio_gpu`/virgl seleciona `virtual-gl` (`WLR_RENDERER=gles2`) quando seu render node é legível e gravável. VirtualBox VMSVGA (`vmwgfx`) e `vboxvideo` legado selecionam `cpu` (`WLR_RENDERER=pixman`) quando um render node acessível os identifica, pois o dispositivo Vulkan llvmpipe do VirtualBox pode falhar ao associar o dispositivo DRM. Sistemas sem render node acessível, incluindo o VGA padrão do QEMU com `bochs-drm`, selecionam `cpu` (`WLR_RENDERER=pixman`); QXL e outros render nodes 2D (`qxl`, `bochs`, `simpledrm`, `cirrus`) também selecionam `cpu`. Qualquer outro driver mantém o perfil `hardware`, sem override do compositor. `GSK_RENDERER` fica sem valor para que o GTK4 selecione seu renderer automaticamente.
+Com o VMSVGA do VirtualBox, o RediWM usa OpenGL ES por hardware somente quando o renderizador SVGA3D do convidado passa na verificação. Caso contrário, usa OpenGL ES por software. Se o 3D ainda causar tela preta, inicialize com **Start DINX Linux (software GL)**. O assistente inicial da VM desativa as próprias animações.
 
 O log fornecido do VirtualBox 7.2.22/Windows 11 informa VT-x indisponível e modo Hyper-V NEM “Snail execution mode”; isso indica uma via de execução mais lenta, não um resultado gráfico do guest. Ele não comprova se o desktop apareceu nem por que a VM desligou, e lista uma ISO Alpha 12 e um VDI chamado Alpha 0.10 sem checksum verificado da ISO ou confirmação da origem do boot. Considere essa execução não qualificada; repita em uma VM nova, com SHA-512 exato da ISO e sem VDI antigo anexado durante o boot live.
 
@@ -311,7 +311,7 @@ DINX_QEMU_VIDEO_DEVICE=virtio-vga-gl \
 scripts/smoke-iso.sh /caminho/para/dinx.iso
 ```
 
-No VirtualBox, qualifique a ISO reconstruída exata com SHA-512 verificado em uma VM descartável nova. Use VMSVGA e teste aceleração 3D desabilitada e habilitada como casos separados. O código atual seleciona `vulkan` com `WLR_RENDERER=vulkan` quando um render node acessível identifica `vmwgfx`/`vboxvideo`; sem render node acessível, usa o perfil `cpu` com `WLR_RENDERER=pixman`. Registre firmware e configurações da VM, confirme que o boot live chega ao desktop River/KWM e salve o log do VBox e capturas de tela. Não anexe um VDI de sistema antigo durante o teste de mídia live. Para testar o instalador, use um disco virtual descartável novo, ejete a ISO após a instalação, inicialize o disco e registre o resultado da sessão instalada. O smoke QEMU Virtio-VGA testa outro caminho gráfico, não aprova o VirtualBox.
+No VirtualBox, use uma VM descartável nova e verifique o SHA-512 da ISO. Teste o VMSVGA com a aceleração 3D desativada e ativada separadamente. Em cada boot, abra uma lista do assistente inicial e mova o ponteiro com ela aberta. Registre o firmware e as configurações da VM, o `VBox.log` e o `~/.local/state/rediwm/session.log` (procure `VMSVGA hardware GLES2` ou `software GLES2`). Não reutilize um VDI antigo no teste da mídia live. Para testar o instalador, instale em um disco descartável novo, ejete a ISO e confira a sessão instalada. O Virtio-VGA do QEMU não substitui esse teste.
 
 Para hardware real, use a matriz de dispositivos e o procedimento de relatório em [qualificação de hardware DINX](alpha7-qualification.md). Verifique o checksum exato da ISO e registre função da máquina, firmware, GPU e cada resultado observado; use um disco externo descartável para testes de instalação. Evidências de CI/QEMU e VirtualBox não substituem as verificações físicas de display, entrada, áudio, rede, suspensão/retomada, brilho e GPU.
 
@@ -358,7 +358,7 @@ precisar imprimir. O CUPS fica intencionalmente fora da ISO offline.
 
 ### A sessão live não abre
 
-O caminho esperado é autologin direto em `dinx`/`River + KWM (DINX)`. Se a tela de login do agreety aparecer em vez do autologin da live, ela deve oferecer somente `River + KWM (DINX)`; registre o commit do workflow e os detalhes do hardware se a sessão não iniciar. Não tente credenciais aleatórias.
+O caminho esperado é autologin direto em `dinx`/`RediWM (DINX)`. Se a tela de login do greeter RediWM aparecer em vez do autologin da live, ela deve oferecer somente `RediWM (DINX)`; registre o commit do workflow e os detalhes do hardware se a sessão não iniciar. Não tente credenciais aleatórias.
 
 ### O checksum falha
 

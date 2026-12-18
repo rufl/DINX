@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+type               = scripted
+command            = /usr/local/libexec/dinx-nft-firewall
+restart            = false
+logfile            = /var/log/dinit/dinx-firewall.log
+depends-ms         = local.target
+before             = login.target

@@ -10,8 +10,6 @@ live-session:
     - NetworkManager
     - rediwm-dm
     - polkit
-    - dinx-live-autologin
-    - polkit
     - polkit-gnome
   user-services:
     - dbus

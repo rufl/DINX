@@ -10,13 +10,15 @@ Os marcos são gates de capacidade, não promessas de calendário.
 
 **Próximo release de sistema:** Beta 0.1 está planejada, ainda não foi publicada e não tem data. É um marco de qualificação de hardware físico, instalação, atualização e recuperação; veja os critérios de saída abaixo. A qualificação gaming P5 continua separada e não significa que a Beta 0.1 esteja pronta para jogos.
 
+**Evidência manual de boot físico:** foi relatado que a ISO atual inicializa com sucesso em um notebook Intel N4000, em um HP Pavilion dm1 com gráficos AMD E-350 e em um notebook Lenovo com Intel Core Ultra 9 285H, gráficos Intel Arc 140 e 24 GB de RAM, abrindo um desktop RediWM utilizável. Esta é somente evidência inicial de boot live/sessão; não certifica instalação, rede, áudio, suspensão/retomada, brilho, recuperação da GPU ou atualizações nessas máquinas.
+
 As tags `v0.1.0-alpha.12` e `alpha-latest` apontam para o mesmo commit-fonte, e os arquivos ISO e checksums SHA-512 são iguais. O workflow com tag é a evidência do artefato publicado; commits posteriores somente de documentação na `main` não alteram esse artefato.
 
 ## Objetivo do produto
 
 A DINX busca ser um desktop Artix Linux amigável para iniciantes e pensado para iniciar pela sessão live: entrar direto em River/KWM/Morghulis sem pedir login na live; oferecer um conjunto focado de aplicativos cotidianos, incluindo PCManFM e Mission Center; e simplificar a instalação pelo Calamares, com opções guiada ou manual e swap opcional. O desenho permanece de sessão única e somente dinit: sem systemd ou UWSM. A distribuição é entregue em uma ISO x86_64 para download direto, abaixo do limite de 2 GiB por arquivo do GitHub.
 
-A Alpha 12 é um marco experimental, não uma afirmação geral de suporte a hardware. O CI verificou a sessão gráfica no QEMU e os caminhos de instalação/recuperação do workflow; a cobertura em máquinas físicas e o boot direto no VirtualBox VMSVGA continuam sem qualificação. O comportamento entre todos os toolkits também é um gate da Beta, não uma garantia universal.
+A Alpha 12 é um marco experimental de sistema, não uma afirmação geral de suporte a hardware. O CI verificou a sessão gráfica no QEMU e os caminhos de instalação/recuperação do workflow; a evidência manual de boot acima é um primeiro smoke físico, não uma qualificação completa de hardware. O boot direto no VirtualBox VMSVGA continua sem qualificação. O comportamento entre todos os toolkits também é um gate da Beta, não uma garantia universal.
 
 ## P0 — fundação
 
@@ -57,7 +59,7 @@ Concluído:
 
 Gates de release adiados:
 
-- relatórios de hardware físico e qualificação além da VM;
+- relatórios completos de hardware físico e qualificação além da evidência inicial de boot/sessão live;
 
 **Critério de saída:** atendido. Uma pessoa convidada consegue instalar o snapshot alpha pelo release público e pela documentação sem reconstruir o ambiente de desenvolvimento.
 
@@ -162,7 +164,7 @@ Gate de release P3:
 **Gates de release restantes:**
 
 - repetir a medição completa da ISO a cada candidata a release; a Alpha 12 estabelece a linha de base medida atual de 1.836.830.720 bytes;
-- completar a matriz física de desktop, laptop e BC-250;
+- expandir a evidência inicial de boot para a matriz física completa de desktop, laptop e BC-250;
 - qualificar upgrades da ISO instalada, recuperação do filesystem e rollback;
 - fechar os gates reais de DRM, Steam, controle, PipeWire, suspensão/retomada e recuperação da GPU.
 

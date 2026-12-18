@@ -10,13 +10,14 @@ Milestones are capability gates, not calendar promises.
 
 **Next system release:** Beta 0.1 is planned, not released, and has no date. It is a physical-hardware, installation, update and recovery qualification milestone; see the exit gates below. The P5 gaming qualification remains separate and does not imply that Beta 0.1 is gaming-ready.
 
+**Manual physical boot evidence:** the current ISO has been reported booting successfully into a usable RediWM desktop on an Intel N4000 notebook, an HP Pavilion dm1 with AMD E-350 graphics, and a Lenovo notebook with an Intel Core Ultra 9 285H, Intel Arc 140 graphics and 24 GB RAM. This is initial live-boot/session evidence only; it does not certify installation, networking, audio, suspend/resume, brightness, GPU recovery or updates on those machines.
 Tags `v0.1.0-alpha.12` and `alpha-latest` point to the same source commit, and their ISO assets and SHA-512 checksums match. The tagged workflow is the evidence for the published artifact; subsequent documentation-only commits on `main` do not change it.
 
 ## Product objective
 
 DINX aims to be a beginner-friendly, live-first Artix Linux desktop: boot straight into a usable River/KWM/Morghulis session without a live login prompt; provide a focused set of everyday apps including PCManFM and Mission Center; and make installation approachable through Calamares guided/manual choices with swap optional. The design stays single-session and dinit-only: no systemd or UWSM. The distribution is delivered as one directly downloadable x86_64 ISO below GitHub's 2 GiB per-file limit.
 
-Alpha 12 is an experimental milestone, not a blanket hardware-support claim. CI verified the graphical session in QEMU and the release workflow's install/recovery paths; physical-machine coverage and direct VirtualBox VMSVGA boot remain unqualified. Cross-toolkit window behavior is also a Beta gate, not a universal guarantee.
+Alpha 12 is an experimental milestone, not a blanket hardware-support claim. CI verified the graphical session in QEMU and the release workflow's install/recovery paths; the manual boot evidence above is a first physical smoke result, not full hardware qualification. Direct VirtualBox VMSVGA boot remains unqualified. Cross-toolkit window behavior is also a Beta gate, not a universal guarantee.
 
 ## P0 — foundation
 
@@ -57,7 +58,7 @@ Completed:
 
 Deferred release gates:
 
-- physical hardware reports and qualification beyond the VM;
+- full physical hardware reports and qualification beyond the initial live-boot/session smoke evidence;
 
 **Exit criterion:** met. An invited tester can install the alpha snapshot from the public release and documentation without reconstructing the development environment.
 
@@ -164,7 +165,7 @@ P3 release gate:
 **Remaining release gates:**
 
 - repeat a full ISO measurement for each release candidate; Alpha 12 establishes the current measured baseline of 1,836,830,720 bytes;
-- complete the physical desktop, laptop and BC-250 matrix;
+- expand the initial physical boot evidence into the complete desktop, laptop and BC-250 matrix;
 - qualify installed-ISO upgrades, filesystem recovery and rollback;
 - close the real DRM, Steam, controller, PipeWire, suspend/resume and GPU-recovery gates.
 

@@ -60,6 +60,18 @@ O RediWM é o compositor, gerenciador de janelas e shell embutido (painel, menu 
 
 DINX Gaming é um launcher manual oculto, não uma sessão de usuário selecionável. A ISO inclui o launcher/entrada desktop, mas os binários Gamescope/Steam e bibliotecas de 32 bits pertencem ao grupo Artix opcional `gaming`, não ao perfil base. RADV/Vulkan de 64 bits continuam instalados. O launcher verifica Gamescope e Steam antes de alterar o perfil Dinit; fixtures confirmam que a transição não ocorre quando faltam pacotes. Saída DRM real e gaming autenticado continuam fora da qualificação.
 
+## Evidência inicial de boot físico
+
+Os seguintes resultados manuais de smoke da ISO live foram registrados na imagem atual:
+
+| Máquina | Hardware relatado | Resultado |
+|---|---|---|
+| Notebook Intel N4000 | Plataforma Intel N4000 | Inicializou em um desktop RediWM utilizável |
+| HP Pavilion dm1 | Gráficos AMD E-350 | Inicializou em um desktop RediWM utilizável |
+| Notebook Lenovo | Intel Core Ultra 9 285H, Intel Arc 140, 24 GB de RAM | Inicializou em um desktop RediWM utilizável |
+
+Esta evidência cobre somente boot e usabilidade básica do desktop. Não afirma instalação, rede, áudio, suspensão/retomada, brilho, recuperação da GPU ou atualizações bem-sucedidas. Identificadores de dispositivo e produto não são registrados.
+
 ## Matriz de testes de compatibilidade
 
 | Área | Critério de aceitação |

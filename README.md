@@ -20,7 +20,7 @@
   <a href="LICENSE"><img alt="Licença Apache 2.0" src="https://img.shields.io/github/license/rufl/DINX?color=22c55e"></a>
 </p>
 
-> **Software alpha público.** Faça backup antes de testar. A ISO live e o instalador são experimentais; um boot bem-sucedido não é uma qualificação de hardware.
+> **Software alpha público.** Faça backup antes de testar. A ISO live e o instalador são experimentais; um boot bem-sucedido não é uma qualificação completa de hardware. A evidência manual inicial de boot live está registrada para um notebook Intel N4000, um HP Pavilion dm1 e um notebook Lenovo Core Ultra 9 285H/Intel Arc 140.
 
 ## Comece aqui
 
@@ -44,7 +44,7 @@
 | [`themes`](https://github.com/rufl/DINX/tree/themes) | Ports de temas (Skeuos/Orchis) para o formato de temas GTK da DINX |
 | [`tools`](https://github.com/rufl/DINX/tree/tools) | Tooling auxiliar de build, qualificação e lançamento |
 
-A `main` consome os releases lean do EuroOffice publicados pela branch `office` (pin + verificação SHA256 + merge no rootfs/livefs); as branches não são mergeadas entre si sem revisão.
+A `main` mantém disponível o pipeline de releases da branch `office`, mas os builds genéricos da ISO da `main` não fazem stage nem copiam o payload EuroOffice/CEF; as branches não são mergeadas entre si sem revisão.
 
 ## Em resumo
 
@@ -59,7 +59,7 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 - **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **Greycard**, **Venturi**, **WaveEdit**, **Altered Audio Editor**, **Qtractor**, **Mydia**, **Top Player**, **Rufin**, **Dintor** (editor de texto padrão), **Video Trimmer** e **Patchy** para criação 2D/3D/voxel/áudio/vídeo, edição e mídia;
 - **Tailscale + KTailctl** (serviço dinit desativado por padrão) para VPN mesh sob demanda e **RustDesk** para desktop remoto;
 - o módulo de kernel **ntfs3** para leitura e escrita NTFS na ISO live e no sistema instalado;
-- **Mesa/RADV e gráficos em VM:** qualificação em VGA padrão e Virtio-VGA do QEMU, com detecção automática de perfil gráfico (`LIBGL_ALWAYS_SOFTWARE=1`, `GSK_RENDERER=cairo` e `WEBKIT_DISABLE_DMABUF_RENDERER=1` em VMs sem GPU dedicada); boot direto no VirtualBox ainda precisa de qualificação formal. Veja o [guia de instalação](docs/pt-BR/install.md);
+- **Mesa/RADV e gráficos:** qualificação no QEMU mais smoke manual inicial de boot live em Intel N4000, AMD E-350/HP dm1 e Intel Arc 140/Lenovo; a detecção automática cobre VMs sem GPU dedicada, enquanto o boot direto no VirtualBox ainda precisa de qualificação formal. Veja o [guia de instalação](docs/pt-BR/install.md);
 - **DINX Gaming** mantém o launcher manual oculto; o conjunto gaming (Gamescope, Steam, GameMode, MangoHud, 32 bits) é opcional após a instalação.
 
 `dinx-doctor` produz um relatório somente leitura da sessão, do dinit, dos caminhos de armazenamento/display e dos pacotes DINX. Defina `DINX_DOCTOR_QUERY_DINIT=1` somente quando também quiser consultar o socket do dinit do usuário. Ele não inicia serviços, monta dispositivos, executa transações de pacotes nem acessa a rede. Os contratos `scripts/check_dinx_doctor.sh` e `scripts/smoke_dinx_doctor.sh` verificam esse limite.
@@ -107,13 +107,13 @@ Cinco automações independentes com concorrência controlada (detalhes em [Auto
 - **Renovação de fontes** (`upstream-package-refresh.yml`, 03:17 UTC): pins checksumados (SHA-256 64 hex / BLAKE2b 128 hex) abertos como PR;
 - **Auditoria de dependências** (`security-scan.yml`, 01:17 UTC + PR/push): SBOM SPDX + Grype/Trivy/OSV;
 - **ISO noturna** (`p0-iso.yml`, 02:17 UTC): build + gates P0 + boot QEMU + instalação descartável;
-- **Renovação do EuroOffice** (`eurooffice-refresh.yml`, a cada 3 dias): dispara o pipeline da branch `office`, verifica `SHA256SUMS`, fixa o pin e dispara o P0.
+- **Renovação do EuroOffice** (`eurooffice-refresh.yml`, a cada 3 dias): mantém artefatos opcionais da branch `office` e verifica `SHA256SUMS`; os builds genéricos da ISO da `main` não fazem stage do payload CEF.
 
 ## Evidência e limites
 
 | A qualificação atual cobre | Ainda não é alegado |
 |---|---|
-| Boot x86_64 e payload gráfico em QEMU | Matriz de hardware físico |
+| Boot x86_64 e payload gráfico em QEMU, mais smoke manual inicial de boot live em três notebooks | Matriz física completa, instalação e saúde de longo prazo dos dispositivos |
 | Contratos de particionamento Calamares BIOS/UEFI/Btrfs | Secure Boot |
 | Instalação descartável BIOS/UEFI, primeiro boot dinit e TTY de recuperação | Steam autenticado, jogo comercial, controle e áudio PipeWire |
 | ISO compacta, checksums, metadados, atestação e repositório assinado | Suspensão/retomada, recuperação de GPU e upgrade/rollback da ISO instalada |

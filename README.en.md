@@ -20,7 +20,7 @@
   <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/github/license/rufl/DINX?color=22c55e"></a>
 </p>
 
-> **Public alpha software.** Back up your data before testing. The live ISO and installer are experimental; a successful boot is not a hardware qualification.
+> **Public alpha software.** Back up your data before testing. The live ISO and installer are experimental; a successful boot is not full hardware qualification. Initial manual live-boot evidence is recorded for an Intel N4000 notebook, HP Pavilion dm1 and Lenovo Core Ultra 9 285H/Intel Arc 140 notebook.
 
 ## Start here
 
@@ -44,7 +44,7 @@
 | [`themes`](https://github.com/rufl/DINX/tree/themes) | Theme ports (Skeuos/Orchis) to the DINX GTK theme format |
 | [`tools`](https://github.com/rufl/DINX/tree/tools) | Auxiliary build, qualification and launcher tooling |
 
-`main` consumes the lean EuroOffice releases published by the `office` branch (pin + SHA256 verification + rootfs/livefs merge); branches are not merged into each other without review.
+`main` keeps the `office` branch release pipeline available, but generic `main` ISO builds do not stage or copy the EuroOffice/CEF payload; branches are not merged into each other without review.
 
 ## In brief
 
@@ -59,7 +59,7 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 - **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **Greycard**, **Venturi**, **WaveEdit**, **Altered Audio Editor**, **Qtractor**, **Mydia**, **Top Player**, **Rufin**, **Dintor** (default text editor), **Video Trimmer** and **Patchy** for 2D/3D/voxel/audio/video creation, editing and media;
 - **Tailscale + KTailctl** (dinit service disabled by default) for on-demand mesh VPN and **RustDesk** for remote desktop;
 - the kernel **ntfs3** module for NTFS read/write support in the live ISO and installed system;
-- **Mesa/RADV and VM graphics:** qualification on default VGA and Virtio-VGA in QEMU, with automatic graphics-profile detection (`LIBGL_ALWAYS_SOFTWARE=1`, `GSK_RENDERER=cairo` and `WEBKIT_DISABLE_DMABUF_RENDERER=1` on VMs without a dedicated GPU); direct VirtualBox boot still needs formal qualification. See the [install guide](docs/install.md);
+- **Mesa/RADV and graphics:** QEMU qualification plus initial manual live-boot smoke on Intel N4000, AMD E-350/HP dm1 and Intel Arc 140/Lenovo hardware; automatic graphics-profile detection covers VMs without a dedicated GPU, while direct VirtualBox boot still needs formal qualification. See the [install guide](docs/install.md);
 - **DINX Gaming** keeps its manual launcher hidden; the gaming stack (Gamescope, Steam, GameMode, MangoHud, 32-bit) is opt-in after installation.
 
 `dinx-doctor` produces a read-only report of the session, dinit, storage/display paths and DINX packages. It does not start services, mount devices, perform package transactions or access the network. Set `DINX_DOCTOR_QUERY_DINIT=1` only when you also want it to query the user dinit socket. The `scripts/check_dinx_doctor.sh` and `scripts/smoke_dinx_doctor.sh` contracts enforce this boundary.
@@ -107,13 +107,13 @@ Five independent, concurrency-controlled automations (details in [Automation](do
 - **Source refresh** (`upstream-package-refresh.yml`, 03:17 UTC): checksum-pinned updates (SHA-256 64 hex / BLAKE2b 128 hex) opened as PRs;
 - **Dependency audit** (`security-scan.yml`, 01:17 UTC + PR/push): SPDX SBOM + Grype/Trivy/OSV;
 - **Nightly ISO** (`p0-iso.yml`, 02:17 UTC): build + P0 gates + QEMU boot + disposable installation;
-- **EuroOffice refresh** (`eurooffice-refresh.yml`, every 3 days): dispatches the `office` branch pipeline, verifies `SHA256SUMS`, commits the pin and dispatches P0.
+- **EuroOffice refresh** (`eurooffice-refresh.yml`, every 3 days): maintains optional office-branch artifacts and verifies `SHA256SUMS`; generic `main` ISO builds do not stage the CEF payload.
 
 ## Evidence and limits
 
 | Current qualification covers | Not claimed yet |
 |---|---|
-| x86_64 boot and graphical payload in QEMU | Physical hardware matrix |
+| x86_64 boot and graphical payload in QEMU, plus initial manual live-boot smoke on three notebooks | Full physical hardware matrix, installation and long-run device health |
 | Calamares BIOS/UEFI/Btrfs partition contracts | Secure Boot |
 | Disposable BIOS/UEFI installation, dinit first boot and recovery TTY | Authenticated Steam, commercial game, controller and PipeWire audio |
 | Compact ISO, checksums, metadata, attestation and signed repository | Suspend/resume, GPU recovery and installed-ISO upgrade/rollback |

@@ -44,6 +44,18 @@ as `pass`.
 
 CI/QEMU evidence does not replace steps 3–8 on physical hardware. Record
 `fail` or `blocked` instead of inferring success from package presence.
+### Current manual boot smoke evidence
+
+The current ISO has been reported to boot into a usable RediWM desktop on:
+
+| Machine | Hardware | Result |
+|---|---|---|
+| Intel N4000 notebook | Intel N4000 platform | Live boot and desktop reported working |
+| HP Pavilion dm1 | AMD E-350 graphics | Live boot and desktop reported working |
+| Lenovo notebook | Intel Core Ultra 9 285H, Intel Arc 140, 24 GB RAM | Live boot and desktop reported working |
+
+These are initial boot/session observations, not full release qualification. Installation, network, audio, suspend/resume, brightness, GPU recovery and update results remain unrecorded unless tested separately. Do not include device or product identifiers in repository evidence.
+
 
 ## Three-machine manual matrix
 

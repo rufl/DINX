@@ -10,7 +10,7 @@ O release publicado mais recente é o **Alpha 0.16** ([v0.1.0-alpha.16](https://
 
 O P0 da main após a Alpha 10, [40894570770](https://github.com/rufl/DINX/actions/runs/40894570770), passou pelos gates de build, QEMU, instalação e recuperação, mas não alterou a ISO marcada. A Alpha 12 foi publicada depois; o qualificador compartilhado atual testa VGA padrão e Virtio-VGA. QEMU 11.1.2/KVM com `vmware-svga` trava no udev inicial quando `vmwgfx` carrega; esse caminho não qualifica o VirtualBox e o boot direto no VBox continua sem validação.
 
-O Pori é a ferramenta gráfica de armazenamento dinit. Use-o para inspecionar discos e criar serviços persistentes de montagem em `/etc/dinit.d`; use o File Roller para abrir, criar e extrair arquivos compactados, o GParted para editar partições fora do instalador e o Calamares para a transação final de particionamento e instalação.
+O Pori é a ferramenta gráfica de armazenamento dinit. Use-o para inspecionar discos e criar serviços persistentes de montagem em `/etc/dinit.d`; use o 7zip para abrir, criar e extrair arquivos compactados, o GParted para editar partições fora do instalador e o Calamares para a transação final de particionamento e instalação.
 
 Não use a ISO em uma máquina com dados que não possam ser restaurados. A sessão live e o instalador são software alpha.
 
@@ -155,7 +155,7 @@ Quando o desktop aparecer, o estado gráfico testado é RediWM. Rede, áudio, ac
 O RediWM é o compositor, gerenciador de janelas e shell embutido. O tema estático DINX é aplicado pelas bridges GTK/Qt versionadas; o login instalado usa o `rediwm-dm` apresentando o greeter embutido do RediWM no VT7, sem greetd, X11 nem UWSM.
 
 O RediWM negocia `xdg-decoration`: janelas decoradas pelo compositor recebem a decoração própria dele, e clientes que mantêm suas próprias decorações não são decorados duas vezes. O layout fixo `:minimize,maximize,close` se aplica aos toolkits com decoração do cliente. O layout das janelas é configurável pelo usuário no TOML do RediWM em `~/.config/rediwm/config.toml`.
-O PCManFM-Qt é o manipulador padrão de diretórios (`rediwm-files.desktop`) e o gerenciador de arquivos. O File Roller fornece ações gráficas para abrir, criar e extrair arquivos compactados. O GParted edita partições fora do fluxo de instalação. O Pori é a interface de armazenamento para inspecionar discos e criar serviços persistentes de montagem do usuário; usa UDisks2 para descoberta e dinit para o ciclo de vida dos serviços. A configuração de saída vive nas próprias configurações do RediWM. O Dintor é o editor Zig incluso. O RediWM é o único componente de sessão selecionável.
+O QTFM é o manipulador padrão de diretórios (`qtfm.desktop`) e o gerenciador de arquivos. O 7zip fornece ações gráficas para abrir, criar e extrair arquivos compactados. O GParted edita partições fora do fluxo de instalação. O Pori é a interface de armazenamento para inspecionar discos e criar serviços persistentes de montagem do usuário; usa UDisks2 para descoberta e dinit para o ciclo de vida dos serviços. A configuração de saída vive nas próprias configurações do RediWM. O Dintor é o editor Zig incluso. O RediWM é o único componente de sessão selecionável.
 
 ### Suporte opcional à BC-250
 
@@ -221,7 +221,7 @@ A partir do desktop live:
    - **Substituir uma partição** apaga a partição selecionada. **Particionamento manual** é para usuários avançados; exige `/` e, em UEFI, uma partição EFI FAT32 montada em `/boot/efi`.
 5. Swap é opcional. O padrão é sem swap; a DINX instala e inicia sem uma partição de swap.
 6. Confira o disco-alvo, o modo do firmware, os pontos de montagem e as alterações previstas na página de resumo antes de confirmar.
-7. Para operações avançadas de armazenamento, abra o **Pori** pelo launcher de aplicativos. Ele descobre dispositivos de bloco pelo UDisks2 e persiste as montagens escolhidas pelo usuário como serviços dinit em `/etc/dinit.d`; use o **GParted** para editar partições fora do Calamares e o **File Roller** para trabalhar com arquivos compactados. A configuração de saída vive nas próprias configurações do RediWM.
+7. Para operações avançadas de armazenamento, abra o **Pori** pelo launcher de aplicativos. Ele descobre dispositivos de bloco pelo UDisks2 e persiste as montagens escolhidas pelo usuário como serviços dinit em `/etc/dinit.d`; use o **GParted** para editar partições fora do Calamares e o **7zip** para trabalhar com arquivos compactados. A configuração de saída vive nas próprias configurações do RediWM.
 8. Mantenha a ISO/USB conectado até o instalador terminar. O primeiro perfil suporta ext4 e btrfs; o instalador copia o root filesystem sem rede.
 
 O root filesystem DINX ocupa cerca de 7 GiB instalado. No VirtualBox, use um disco virtual de pelo menos 16 GiB e mantenha espaço livre no host para o arquivo do disco virtual. Um disco-alvo pequeno ou o armazenamento do host cheio pode fazer o Calamares falhar ao copiar o root filesystem; o código 11 do rsync indica erro de E/S de arquivo, não uma causa específica.
@@ -259,7 +259,7 @@ O relatório usa o schema `dinx-doctor/v1` e marca capacidades ausentes como `mi
 - inicialização do RediWM pelo `dinx-rediwm-session`, incluindo detecção do perfil gráfico e seleção do backend de seat;
 - presença dos payloads esperados de dinit, rede, PipeWire e portais na ISO;
 - smoke transacional de layout GPT Windows side-by-side e manual: a ESP FAT32/caminho Microsoft e a partição NTFS existentes permanecem intactos enquanto a raiz DINX, o fstab e os dados GRUB são adicionados;
-- contrato de instalação do rootfs persistente em discos BIOS e UEFI descartáveis, primeiro boot dinit, Pori, PCManFM, caminho de armazenamento `ntfs3` e captura da TTY de recuperação no CI.
+- contrato de instalação do rootfs persistente em discos BIOS e UEFI descartáveis, primeiro boot dinit, Pori, QTFM, caminho de armazenamento `ntfs3` e captura da TTY de recuperação no CI.
 
 ### Ainda não suportado para produção
 

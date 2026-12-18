@@ -23,6 +23,20 @@
       ]
     },
     {
+      "name": "atlas-pm",
+      "provider": "github",
+      "repository": "Vatteck/Atlas",
+      "source_file": "distro/packages/atlas-pm/source.env",
+      "version_key": "ATLAS_PM_VERSION",
+      "package_version_key": "ATLAS_PM_VERSION",
+      "source_url_key": "ATLAS_PM_SOURCE_URL",
+      "checksum_key": "ATLAS_PM_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/Vatteck/Atlas/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/atlas-pm/PKGBUILD"
+    },
+    {
       "name": "calamares",
       "provider": "codeberg",
       "repository": "Calamares/calamares",
@@ -35,6 +49,48 @@
       "tag_prefix": "v",
       "url_template": "https://codeberg.org/Calamares/calamares/releases/download/{tag}/calamares-{version}.tar.gz",
       "bump_pkgrel_path": "distro/packages/calamares/PKGBUILD"
+    },
+    {
+      "name": "cine",
+      "provider": "github",
+      "repository": "diegopvlk/Cine",
+      "source_file": "distro/packages/cine/source.env",
+      "version_key": "CINE_VERSION",
+      "package_version_key": "CINE_VERSION",
+      "source_url_key": "CINE_SOURCE_URL",
+      "checksum_key": "CINE_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/diegopvlk/Cine/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/cine/PKGBUILD"
+    },
+    {
+      "name": "qtfm",
+      "provider": "github",
+      "repository": "rodlie/qtfm",
+      "source_file": "distro/packages/qtfm/source.env",
+      "version_key": "QTFM_VERSION",
+      "package_version_key": "QTFM_VERSION",
+      "source_url_key": "QTFM_SOURCE_URL",
+      "checksum_key": "QTFM_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "",
+      "url_template": "https://github.com/rodlie/qtfm/archive/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/qtfm/PKGBUILD"
+    },
+    {
+      "name": "sessions",
+      "provider": "github",
+      "repository": "pojntfx/sessions",
+      "source_file": "distro/packages/sessions/source.env",
+      "version_key": "SESSIONS_VERSION",
+      "package_version_key": "SESSIONS_VERSION",
+      "source_url_key": "SESSIONS_SOURCE_URL",
+      "checksum_key": "SESSIONS_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/pojntfx/sessions/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/sessions/PKGBUILD"
     },
     {
       "name": "pori",

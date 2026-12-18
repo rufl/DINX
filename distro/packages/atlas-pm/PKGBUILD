@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+pkgname=atlas-pm
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${ATLAS_PM_VERSION:?missing ATLAS_PM_VERSION}"
+: "${ATLAS_PM_SOURCE_URL:?missing ATLAS_PM_SOURCE_URL}"
+: "${ATLAS_PM_SOURCE_SHA256:?missing ATLAS_PM_SOURCE_SHA256}"
+pkgver="$ATLAS_PM_VERSION"
+pkgrel=1
+pkgdesc='Arch-focused graphical package manager for Arch, AUR, Flatpak and AppImage'
+arch=('any')
+url='https://github.com/Vatteck/Atlas'
+license=('Zlib')
+depends=(
+  gtk3
+  pacman
+  python
+  python-colorama
+  python-dateutil
+  python-gobject
+  python-pywebview
+  python-requests
+  python-yaml
+  webkit2gtk-4.1
+)
+makedepends=(python-build python-installer python-setuptools python-wheel)
+optdepends=(
+  'flatpak: manage Flatpak applications'
+  'git: build packages from the AUR'
+  'pacman-contrib: accurate repo update detection without root'
+)
+source=("${ATLAS_PM_SOURCE_URL}")
+sha256sums=("$ATLAS_PM_SOURCE_SHA256")
+
+build() {
+  cd "${srcdir}/Atlas-${pkgver}"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "${srcdir}/Atlas-${pkgver}"
+  python -m installer --destdir="${pkgdir}" dist/*.whl
+  install -Dm644 atlas/desktop/atlas-pm.desktop \
+    "${pkgdir}/usr/share/applications/atlas-pm.desktop"
+  install -Dm644 atlas/view/resources/img/logo.svg \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/atlas-pm.svg"
+  install -Dm644 atlas/view/resources/img/logo.png \
+    "${pkgdir}/usr/share/icons/hicolor/512x512/apps/atlas-pm.png"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=WaveEdit
-Comment=Audio editor
-Exec=/usr/local/bin/waveedit %F
-TryExec=/usr/local/bin/waveedit
-Icon=multimedia-audio-player
-Terminal=false
-Categories=AudioVideo;Audio;AudioVideoEditing;

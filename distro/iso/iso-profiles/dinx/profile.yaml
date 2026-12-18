@@ -39,6 +39,12 @@ rootfs:
     - flatpak
     - fuse2
     - elementary-calculator
+    - amberol
+    - cine
+    - kdenlive
+    - qtfm
+    - sessions
+    - video-trimmer
     - gparted
     - godot
     - pixelorama
@@ -69,7 +75,6 @@ rootfs:
     - dinx-gtk-themes
     - librewolf
     - freedownloadmanager
-    - faro
     - beemodel
     - tailremote
     - deskvncviewer
@@ -132,7 +137,7 @@ rootfs:
     - nm-connection-editor
     - nvtop
     - octopi
-    - shelly
+    - atlas-pm
     - pacman-contrib
     - paru
     - pciutils
@@ -142,7 +147,6 @@ rootfs:
     - ducksdrive
     - tauridium
     - pi
-    - top-player
     - upower
     - usbutils
     - wl-clipboard

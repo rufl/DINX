@@ -16,7 +16,7 @@ As tags `v0.1.0-alpha.12` e `alpha-latest` apontam para o mesmo commit-fonte, e 
 
 ## Objetivo do produto
 
-A DINX busca ser um desktop Artix Linux amigável para iniciantes e pensado para iniciar pela sessão live: entrar direto em River/KWM/Morghulis sem pedir login na live; oferecer um conjunto focado de aplicativos cotidianos, incluindo PCManFM e Mission Center; e simplificar a instalação pelo Calamares, com opções guiada ou manual e swap opcional. O desenho permanece de sessão única e somente dinit: sem systemd ou UWSM. A distribuição é entregue em uma ISO x86_64 para download direto, abaixo do limite de 2 GiB por arquivo do GitHub.
+A DINX busca ser um desktop Artix Linux amigável para iniciantes e pensado para iniciar pela sessão live: entrar diretamente em uma sessão RediWM utilizável sem pedir login na live; oferecer um conjunto focado de aplicativos cotidianos, incluindo QTFM, Atlas e Mission Center; e simplificar a instalação pelo Calamares, com opções guiada ou manual e swap opcional. O desenho permanece de sessão única e somente dinit: sem systemd ou UWSM. A distribuição é entregue em uma ISO x86_64 para download direto, abaixo do limite de 2 GiB por arquivo do GitHub.
 
 A Alpha 12 é um marco experimental de sistema, não uma afirmação geral de suporte a hardware. O CI verificou a sessão gráfica no QEMU e os caminhos de instalação/recuperação do workflow; a evidência manual de boot acima é um primeiro smoke físico, não uma qualificação completa de hardware. O boot direto no VirtualBox VMSVGA continua sem qualificação. O comportamento entre todos os toolkits também é um gate da Beta, não uma garantia universal.
 
@@ -33,7 +33,7 @@ Implementação entregue:
 - os defaults Fish, o limite do payload base e os smokes de build limpo/VM;
 - A sessão live inicia River/KWM sem pedir credenciais; sistemas instalados usam o agreety e não habilitam autologin. River/KWM é a única sessão, iniciada e supervisionada diretamente pelo dinit, sem payload de systemd ou UWSM.
 - O supervisor inicia o KWM como implementação obrigatória de `river-window-management-v1` antes de qualquer janela ser mapeada. A política empacotada inicia toda janela nova flutuante e empilhada, preserva a geometria e desativa auto-swallow; o usuário ainda pode optar por outro layout em `~/.config/kwm/config.zon`. A compatibilidade com todos os aplicativos GTK, Qt e XWayland ainda precisa ser qualificada.
-- Fish é o shell padrão e Ptyxis o único emulador de terminal. O roster base atual inclui RediWM, Calamares, GParted, Pori, Octopi, Shelly, LibreWolf, Free Download Manager, 7-Zip, elementary Calculator, Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Patchy, LocalSend, qBittorrent, Tailscale e as ferramentas DINX de controle/diagnóstico. Sessions e Video Trimmer ficam no roster Flatpak.
+- Fish é o shell padrão e Ptyxis o único emulador de terminal. O roster base atual inclui RediWM, QTFM, Atlas, Calamares, GParted, Pori, Octopi, LibreWolf, Free Download Manager, 7-Zip, elementary Calculator, Amberol, Cine, Kdenlive, Sessions, Video Trimmer, Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Patchy, LocalSend, qBittorrent, Tailscale e as ferramentas DINX de controle/diagnóstico. Sessions e Video Trimmer são pacotes normais; o runtime Flatpak não contém aplicativos pré-instalados.
 - GTK 3/4 usa o tema escuro DINX por padrão; a identidade visual do sistema não substitui ícones de aplicativos nem da área de trabalho. Os sistemas live e instalado usam o `ntfs3` do kernel para leitura e escrita em NTFS, e as alterações de configuração dos monitores podem ser salvas em perfis do Shikane.
 - O Calamares oferece particionamento guiado e manual, mantém opções destrutivas desmarcadas e deixa swap opcional. O CI cobre transações do instalador, mas a instalação em discos físicos e alegações de preservação de dados ainda exigem qualificação em hardware.
 
@@ -158,7 +158,7 @@ Gate de release P3:
 
 - o metadata do build agora vincula o tamanho em bytes e o SHA-512 registrados da ISO ao artefato exato verificado pelo CI e pelo preflight do release com tag;
 - o metadata registra os maiores pacotes instalados para que regressões de tamanho tenham um diagnóstico acionável;
-- os guias de qualificação em inglês e português agora incluem uma checklist do sistema instalado para persistência de display, leitura/escrita NTFS, Pori, PCManFM, File Roller, GParted, TTY de recuperação e comportamento de hardware.
+- os guias de qualificação em inglês e português agora incluem uma checklist do sistema instalado para persistência de display, leitura/escrita NTFS, Pori, QTFM, 7zip, GParted, TTY de recuperação e comportamento de hardware.
 - entregue River/KWM/Morghulis como a única sessão do usuário por wrappers DINX diretos: o autologin live e o greetd instalado iniciam a sessão River, o init wrapper inicia os helpers da DINX e o Morghulis, e nenhuma unidade upstream de `uwsm` ou systemd de usuário, biblioteca systemd ou runtime systemd é instalada;
 
 **Gates de release restantes:**

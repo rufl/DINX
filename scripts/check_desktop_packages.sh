@@ -7,7 +7,6 @@ feature_groups="$root/distro/iso/iso-profiles/dinx/feature-groups.json"
 iso_check="$root/scripts/check-iso-content.sh"
 mimeapps="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/xdg/mimeapps.list"
 bluetooth_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-bluetooth-manager"
-pcmanfm_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/pcmanfm-qt.desktop"
 retired_overrides=(qps.desktop org.aqueous.Phyto.desktop org.aqueous.Dome.desktop pcmanfm.desktop)
 local_apps="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications"
 calamares_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/applications/calamares.desktop"
@@ -39,7 +38,7 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd elementary-calculator gparted flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd elementary-calculator gparted flatpak amberol atlas-pm cine kdenlive qtfm sessions video-trimmer paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime)([[:space:]]|$)' "$profile"; then
@@ -58,10 +57,8 @@ for package in wizp wizp-lite wizp-lean; do
 done
 flatpak_roster="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/dinx/flatpak-apps.json"
 [[ -r "$flatpak_roster" ]] || fail 'Flatpak app roster is missing'
-jq -e '.schema == "dinx-flatpak-apps/v1" and any(.apps[]; .id == "com.pojtinger.felicitas.Sessions" and .url == "https://flathub.org/en/apps/com.pojtinger.felicitas.Sessions")' "$flatpak_roster" >/dev/null \
-  || fail 'Sessions Flatpak roster entry is missing'
-jq -e 'any(.apps[]; .id == "org.gnome.gitlab.YaLTeR.VideoTrimmer" and .url == "https://apps.gnome.org/VideoTrimmer/")' "$flatpak_roster" >/dev/null \
-  || fail 'Video Trimmer Flatpak roster entry is missing'
+jq -e '.schema == "dinx-flatpak-apps/v1" and (.apps | length == 0)' "$flatpak_roster" >/dev/null \
+  || fail 'Flatpak roster still contains preinstalled applications'
 for package in qalculate-qt galculator; do
   if grep -Fqx "    - $package" "$profile" \
     || grep -Fq "\"$package\"" "$feature_groups"; then
@@ -77,7 +74,7 @@ for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-s
   fi
 done
 for retired in vlc vlc-cli wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto floorp topgrade \
-  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm; do
+  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm faro top-player waveedit; do
   # glances stays in scripts/iso-builder/packages.txt for the builder-only Deetty P2
   # qualification; it must not be selected for the ISO itself.
   if grep -Fqx "    - $retired" "$profile" || grep -Fq "\"$retired\"" "$feature_groups"; then
@@ -144,7 +141,7 @@ grep -Fq "tr '-' '_'" "$app_env_helper" \
 if grep -Fq 'export LANGUAGE=$dinx_app_env_language' "$app_env_helper"; then
   fail 'app environment helper exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
 fi
-for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit waveedit altered-audio-editor oxybrush tauridium shelly-ui deskvncviewer obs; do
+for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush tauridium deskvncviewer obs; do
   wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
   [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"
   sh -n "$wrapped_launcher" || fail "wrapped app launcher has invalid shell syntax: $wrapped_app"
@@ -179,7 +176,7 @@ for kde_app in krita kdenlive; do
   grep -Fq -- '--key ColorScheme DINXDark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$kde_app" \
     || fail "KDE wrapper does not seed DINXDark into kdeglobals: $kde_app"
 done
-for override in beemodel waveedit oxybrush com.shellyorg.shelly; do
+for override in beemodel oxybrush; do
   override_file="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/$override.desktop"
   [[ -r "$override_file" ]] || fail "desktop override for wrapped app is missing: $override"
   grep -Fq 'Exec=/usr/local/bin/' "$override_file" \
@@ -211,7 +208,7 @@ done
 if grep -Fqx '    - eurooffice' "$profile"; then
   grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
 fi
-grep -Fqx 'inode/directory=rediwm-files.desktop;' "$mimeapps" || fail 'RediWM Files is not the default directory handler'
+grep -Fqx 'inode/directory=qtfm.desktop;' "$mimeapps" || fail 'QTFM is not the default directory handler'
 if grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps"; then
   fail 'retired GTK PCManFM remains the default directory handler'
 fi
@@ -444,6 +441,6 @@ grep -Fq 'theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not persist the dark Office theme'
 grep -Fq -- '--theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not pass the dark theme to DesktopEditors'
-printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=rediwm-files.desktop retired_appimage=false\n'
+printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=qtfm.desktop retired_appimage=false\n'
 
 

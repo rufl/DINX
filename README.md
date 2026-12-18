@@ -51,12 +51,12 @@ A `main` mantém disponível o pipeline de releases da branch `office`, mas os b
 DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e controlável:
 
 - **Artix Linux + dinit** como base, sem trocar o init por systemd;
-- **RediWM** como compositor Wayland e shell tudo-em-um em Zig (com painel, menu inicial com o emblema DINX, gerenciador de arquivos `rediwm-files`, configurações, monitor, editor, PDF e player integrados), iniciado diretamente sobre dinit; `greetd` usa `dinx-greeter` (com traduções em `pt-BR`, `pt-PT` e `es`) para login;
+- **RediWM** como compositor Wayland e shell tudo-em-um em Zig (com painel, menu inicial com o emblema DINX, configurações, monitor, editor, PDF e player integrados), iniciado diretamente sobre dinit; **QTFM** é o gerenciador de arquivos padrão; o greeter embutido do RediWM fornece o login;
 - **Ptyxis** como terminal, com **btop**, **htop**, **top**, **nvtop**, **glances** e **fastfetch**;
-- **TuxManager**, **Octopi**, **Shelly** e **Paru** para serviços dinit, hardware, drivers, kernels e gerenciamento de pacotes;
+- **TuxManager**, **Octopi**, **Atlas** e **Paru** para serviços dinit, hardware, drivers, kernels e gerenciamento de pacotes;
 - **Calamares** para a instalação experimental, **GParted** para particionamento separado, **Pori** para discos e montagens persistentes via dinit e **7-Zip** para arquivos compactados;
 - **Firefox** (com pacote `pt-BR`), **Ladybird** (navegador alternativo), **Ibis Office** (modo escuro), **Tauridium**, **DucksDrive** e **Por-AI** para web, escritório, nuvem e IA;
-- **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **Greycard**, **Venturi**, **WaveEdit**, **Altered Audio Editor**, **Qtractor**, **Mydia**, **Top Player**, **Rufin**, **Dintor** (editor de texto padrão), **Video Trimmer** e **Patchy** para criação 2D/3D/voxel/áudio/vídeo, edição e mídia;
+- **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **Greycard**, **Venturi**, **Altered Audio Editor**, **Qtractor**, **Mydia**, **Rufin**, **Dintor** (editor de texto padrão), **Amberol**, **Cine**, **Kdenlive**, **Video Trimmer** e **Patchy** para criação 2D/3D/voxel/áudio/vídeo, edição e mídia;
 - **Tailscale + KTailctl** (serviço dinit desativado por padrão) para VPN mesh sob demanda e **RustDesk** para desktop remoto;
 - o módulo de kernel **ntfs3** para leitura e escrita NTFS na ISO live e no sistema instalado;
 - **Mesa/RADV e gráficos:** qualificação no QEMU mais smoke manual inicial de boot live em Intel N4000, AMD E-350/HP dm1 e Intel Arc 140/Lenovo; a detecção automática cobre VMs sem GPU dedicada, enquanto o boot direto no VirtualBox ainda precisa de qualificação formal. Veja o [guia de instalação](docs/pt-BR/install.md);
@@ -66,10 +66,10 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 A ISO live/instalada atual da `main` inclui:
 
 - **Desktop e terminal:** shell integrado do RediWM, Ptyxis, btop, htop, nvtop, ícones MoreWaita;
-- **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Shelly, firewall-config, pavucontrol-qt, 7-Zip, elementary Calculator;
-- **Web e conectividade:** LibreWolf, Free Download Manager, Faro, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
-- **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Patchy, DucksDrive, Tauridium, Pi, Top Player, Por-AI;
-- **Roster Flatpak:** Sessions (`com.pojtinger.felicitas.Sessions`) e Video Trimmer (`org.gnome.gitlab.YaLTeR.VideoTrimmer`).
+- **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip, elementary Calculator;
+- **Web e conectividade:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
+- **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
+- **Pacotes normais:** Amberol, Cine, Kdenlive, QTFM, Sessions e Video Trimmer.
 
 QTerminal, Qhostty, Deetty, Ghostty, calculadoras alternativas, lxqt-archiver, Swayimg, WIZP/WIZP-lite e CEF não fazem parte do roster genérico da ISO.
 
@@ -78,7 +78,7 @@ QTerminal, Qhostty, Deetty, Ghostty, calculadoras alternativas, lxqt-archiver, S
 
 ## Pilha da sessão (Alpha 0.17 / `feat/next`)
 
-O **RediWM** é o desktop Wayland padrão da live e do sistema instalado (`dinx-rediwm.desktop`), com o `dinx-greeter` via `greetd` (sem systemd, `systemctl` ou UWSM). Os componentes legados (`redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `dinitui`, `dinxpanel`, `eurooffice`, `losslesscut`, `audionaut`, `omp`, `unityhub`) foram removidos ou aposentados da ISO base para manter a imagem enxuta e coesa (`132/145` pacotes no rootfs).
+O **RediWM** é o desktop Wayland padrão da live e do sistema instalado (`dinx-rediwm.desktop`), com o greeter embutido do RediWM via `rediwm-dm` (sem systemd, `systemctl` ou UWSM). O QTFM é o gerenciador de arquivos padrão. Os componentes legados (`redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `dinitui`, `dinxpanel`, `eurooffice`, `faro`, `top-player`, `waveedit`, `losslesscut`, `audionaut`, `omp`, `unityhub`) foram removidos ou aposentados da ISO base.
 
 ## Estado atual
 
@@ -95,7 +95,7 @@ O [limite por arquivo de release do GitHub](https://docs.github.com/en/repositor
 
 ## RediWM — compositor e shell da sessão
 
-**RediWM** é um compositor Wayland e shell completo escrito em Zig sobre `wlroots 0.20`, unificando barra, menu inicial (com o emblema `D` da DINX), gerenciador de arquivos (`rediwm-files` como handler padrão de `inode/directory`), configurações, monitor de sistema, editor, leitor de PDF e player de mídia em um conjunto leve e coerente. Na sessão `dinx-rediwm-session`, a DINX aplica automaticamente `WLR_RENDERER=gles2`, fallback UTF-8 (`C.UTF-8`), `GSK_RENDERER=cairo`, `QT_QUICK_CONTROLS_STYLE=Fusion` e modo software em VMs (`LIBGL_ALWAYS_SOFTWARE=1`, `WEBKIT_DISABLE_DMABUF_RENDERER=1`).
+**RediWM** é um compositor Wayland e shell completo escrito em Zig sobre `wlroots 0.20`, unificando barra, menu inicial (com o emblema `D` da DINX), QTFM como gerenciador de arquivos padrão de `inode/directory`, configurações, monitor de sistema, editor, leitor de PDF e player de mídia em um conjunto leve e coerente. Na sessão `dinx-rediwm-session`, a DINX aplica automaticamente `WLR_RENDERER=gles2`, fallback UTF-8 (`C.UTF-8`), `GSK_RENDERER=cairo`, `QT_QUICK_CONTROLS_STYLE=Fusion` e modo software em VMs (`LIBGL_ALWAYS_SOFTWARE=1`, `WEBKIT_DISABLE_DMABUF_RENDERER=1`).
 
 ## Instalação rápida
 

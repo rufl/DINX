@@ -207,7 +207,7 @@ grep -Fqx '  - name: "seatd"' <<<"$root_services_config" \
   || fail 'Calamares does not enable seatd on installed systems (rediwm greeter has no seat backend)'
 root_polkit_service=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/dinit.d/polkit)
 grep -Fqx 'command = /usr/lib/polkit-1/polkitd --no-debug' <<<"$root_polkit_service" \
-  || fail 'installed polkit dinit service is missing (polkitd never reaches the system bus; Shelly reports polkit missing)'
+  || fail 'installed polkit dinit service is missing (polkitd never reaches the system bus; Atlas reports polkit missing)'
 grep -Fqx 'depends-on = dbus' <<<"$root_polkit_service" \
   || fail 'installed polkit service does not wait for the system bus (polkitd exits 1 before dbus starts)'
 grep -Fqx '  - name: "polkit"' <<<"$root_services_config" \
@@ -430,11 +430,9 @@ required_paths=(
   usr/local/bin/beemodel
   usr/local/bin/Arandu
   usr/local/bin/vengi-voxedit
-  usr/local/bin/waveedit
   usr/local/bin/altered-audio-editor
   usr/local/bin/oxybrush
   usr/local/bin/tauridium
-  usr/local/bin/shelly-ui
   usr/local/share/applications/beemodel.desktop
   usr/bin/beemodel
   usr/bin/qemu-x86_64
@@ -443,9 +441,7 @@ required_paths=(
   usr/local/libexec/dinx-grub-install
   usr/local/libexec/dinx-rediwm-session-ready
   etc/mkinitcpio.conf.d/20-dinx-emmc.conf
-  usr/local/share/applications/waveedit.desktop
   usr/local/share/applications/oxybrush.desktop
-  usr/local/share/applications/com.shellyorg.shelly.desktop
   etc/locale.gen
   usr/lib/locale/pt_BR.UTF-8/LC_IDENTIFICATION
   usr/lib/locale/de_DE.UTF-8/LC_IDENTIFICATION
@@ -564,7 +560,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in elementary-calculator 7zip freedownloadmanager octopi rediwm dinx-first-run; do
+for package in elementary-calculator 7zip amberol atlas-pm cine freedownloadmanager kdenlive octopi qtfm rediwm sessions dinx-first-run video-trimmer; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -574,7 +570,7 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver; do
+for retired_app in wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -585,6 +581,8 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     usr/bin/pcmanfm \
     usr/share/applications/pcmanfm.desktop \
     usr/local/share/applications/pcmanfm.desktop \
+    usr/local/bin/waveedit \
+    usr/local/share/applications/waveedit.desktop \
     usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop \
     usr/share/glib-2.0/schemas/com.arkye.morghulis.gschema.xml; do
     if iso_manifest_contains_path "$retired_shell_path" <<<"$image_manifest"; then
@@ -1052,11 +1050,10 @@ if profile_has_package rufin; then
 fi
 grep -Fq 'io.elementary.calculator.desktop' <<<"$manifest" || fail 'elementary Calculator desktop entry is not in the ISO payload'
 flatpak_roster=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/flatpak-apps.json)
-grep -Fq '"id": "org.gnome.gitlab.YaLTeR.VideoTrimmer"' <<<"$flatpak_roster" \
-  || fail 'Video Trimmer Flatpak roster entry is missing from the ISO'
-grep -Fq 'https://apps.gnome.org/VideoTrimmer/' <<<"$flatpak_roster" \
-  || fail 'Video Trimmer Flatpak URL is missing from the ISO roster'
+grep -Fq '"apps": []' <<<"$flatpak_roster" \
+  || fail 'Flatpak roster still contains preinstalled applications'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
+grep -Fq 'atlas-pm.desktop' <<<"$manifest" || fail 'Atlas desktop entry is not in the ISO payload'
 grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is not in the ISO payload'
 grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry is not in the ISO payload'
 grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
@@ -1155,7 +1152,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
       fail "retired package remains in a final ISO filesystem: $retired_package"
     fi
   done
-  for retired_package_metadata in floorp onlyoffice impasto zrythm topgrade mission-center; do
+  for retired_package_metadata in floorp onlyoffice impasto zrythm topgrade mission-center shelly; do
     if grep -Eq "/var/lib/pacman/local/${retired_package_metadata}-[^/]*/" <<<"$image_manifest"; then
       fail "retired desktop package metadata remains in a final ISO filesystem: $retired_package_metadata"
     fi
@@ -1186,7 +1183,7 @@ users_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc
 grep -Fq 'shell: /bin/fish' <<<"$users_config" || fail 'Calamares user shell is not Fish'
 grep -Fq '    - render' <<<"$users_config" || fail 'Calamares users are missing DRM render-node access'
 mimeapps_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/mimeapps.list)
-grep -Fq 'inode/directory=rediwm-files.desktop;' <<<"$mimeapps_config" || fail 'RediWM Files is not the default directory handler'
+grep -Fq 'inode/directory=qtfm.desktop;' <<<"$mimeapps_config" || fail 'QTFM is not the default directory handler'
 grep -Fq 'text/html=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default HTML handler'
 grep -Fq 'application/xhtml+xml=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default XHTML handler'
 grep -Fq 'x-scheme-handler/http=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default HTTP handler'
@@ -1470,10 +1467,8 @@ usr/share/applications/7zip.desktop|7-Zip|7-Zip|/usr/bin/7z %F
 usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
 EOF
 flatpak_roster=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/flatpak-apps.json)
-grep -Fq '"id": "com.pojtinger.felicitas.Sessions"' <<<"$flatpak_roster" \
-  || fail 'Sessions Flatpak roster entry is missing from the ISO'
-grep -Fq 'https://flathub.org/en/apps/com.pojtinger.felicitas.Sessions' <<<"$flatpak_roster" \
-  || fail 'Sessions Flatpak URL is missing from the ISO roster'
+grep -Fq '"apps": []' <<<"$flatpak_roster" \
+  || fail 'Flatpak roster still contains preinstalled applications'
 archive_mime_cache=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/mimeinfo.cache)
 for mime in application/zip application/x-7z-compressed application/vnd.rar application/x-rar application/x-tar application/gzip application/x-gzip application/x-bzip2 application/x-xz application/zstd; do
   grep -Fqx "$mime=7zip.desktop;" <<<"$archive_mime_cache" || fail "7-Zip MIME cache is missing $mime"
@@ -1572,4 +1567,4 @@ grep -Fq 'before = rediwm-dm' <<<"$live_autologin_service" \
 live_passwd=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/passwd)
 grep -Eq '^dinx:' <<<"$live_passwd" || fail 'live session user dinx is missing'
 
-printf 'ISO content check passed: RediWM session + rediwm-dm greeter + PCManFM-Qt + TuxManager + Calamares NEXT payload checks passed.\n'
+printf 'ISO content check passed: RediWM session + rediwm-dm greeter + QTFM + TuxManager + Calamares NEXT payload checks passed.\n'

@@ -13,7 +13,7 @@ Required for the base ISO:
 - ZLS 0.16.0 is available as an optional DINX package for Dintor's Zig LSP integration and is not part of the base image. C/C++ LSP support uses `clangd` from the optional `clang` package.
 - Floorp is the default HTML, XHTML, HTTP and HTTPS handler.
 - OpenSnitch is installed with its UI autostart and Dinit-managed daemon in both live and installed systems. Its nftables defaults allow traffic and do not intercept unknown apps; Firewalld remains a separate service.
-- Phyto is the default directory handler; File Roller owns archive open/create/extract actions; GParted owns standalone partition editing.
+- QTFM is the default directory handler; 7zip owns archive open/create/extract actions; GParted owns standalone partition editing.
 - Pori discovers block devices through UDisks2 and persists user mounts through dinit services under `/etc/dinit.d`.
 - Keyboard navigation and XDG configuration/data locations remain usable without a private shell integration.
 
@@ -30,7 +30,7 @@ The static DINX theme contract is the source of truth:
 
 `DINTOR_THEME=prefer-light` selects the packaged light editor scheme; other values use the DINX dark scheme. Dintor does not parse private shell files and remains functional when the variable is unset.
 
-Morghulis, Calamares and GRUB consume static DINX bridges because they run before or outside toolkit-specific application state. Deetty, PCManFM, Swayimg, btop, GTK and Qt use their checked-in DINX configuration paths. `ghostty-vt-runtime` supplies only Ghostty's VT library and headers for Deetty; it does not install the Ghostty terminal application. `scripts/check_dinx_theme.sh` and `scripts/check-iso-content.sh` validate the theme and ISO payload.
+Morghulis, Calamares and GRUB consume static DINX bridges because they run before or outside toolkit-specific application state. Deetty, QTFM, Swayimg, btop, GTK and Qt use their checked-in DINX configuration paths. `ghostty-vt-runtime` supplies only Ghostty's VT library and headers for Deetty; it does not install the Ghostty terminal application. `scripts/check_dinx_theme.sh` and `scripts/check-iso-content.sh` validate the theme and ISO payload.
 
 ## DinitUI service-manager contract
 
@@ -46,7 +46,7 @@ Mission Center provides GTK4 resource/process monitoring. DINX native Zig packag
 
 ## RediWM session contract
 
-RediWM is the compositor, window manager and built-in shell (panel, menu and desktop surface); PCManFM-Qt provides the file manager. `dinx-rediwm-session` detects the graphics profile, applies the shared renderer policy, selects the seat backend and execs RediWM; `dinx-rediwm-session-ready` then starts the PolicyKit agent and first-run wizard on the ready Wayland display without supervising the session. The optional BC-250 control-center daemon starts only when its separately installed signed package is present.
+RediWM is the compositor, window manager and built-in shell (panel, menu and desktop surface); QTFM provides the file manager. `dinx-rediwm-session` detects the graphics profile, applies the shared renderer policy, selects the seat backend and execs RediWM; `dinx-rediwm-session-ready` then starts the PolicyKit agent and first-run wizard on the ready Wayland display without supervising the session. The optional BC-250 control-center daemon starts only when its separately installed signed package is present.
 
 - RediWM is the base (and only) user session.
 - The live ISO autologins through `rediwm-dm` (`autologin_user = dinx` in the live overlay); installed systems log in through the built-in RediWM greeter presented by `rediwm-dm` on VT7.
@@ -83,7 +83,7 @@ This evidence covers boot and basic desktop usability only. It does not claim su
 | Theme contract | static DINX palette, system-wide GTK 3/4 dark defaults, session GTK dark selection, Qt6ct DINX palette, and GTK 3/4 fallback titlebar controls are configured |
 | Greeter/installer/boot | RediWM greeter via rediwm-dm, Calamares and GRUB expose DINX surface, text, selection and focus states |
 | Floorp default | Floorp handles HTML/XHTML/HTTP/HTTPS by default |
-| Storage and files | Pori dinit persistence, PCManFM directory handling, File Roller archives and GParted partition editing are present |
+| Storage and files | Pori dinit persistence, QTFM directory handling, 7zip archives and GParted partition editing are present |
 | Desktop layout | RediWM owns the only user session and provides the panel, menu and desktop surface; window layout is user-configurable in RediWM's TOML configuration |
 | VM graphics | A prior manual report reached the DINX desktop in VirtualBox 7.2.22 on Windows 11 (VMSVGA, 3D enabled, EFI, 4 vCPUs, 8 GiB); its log did not prove ISO boot selection or checksum, so it is not release-wide qualification. The current source routes accessible `vmwgfx`/`vboxvideo` render nodes through Pixman (`WLR_RENDERER=pixman`) because the attached VMSVGA log showed VirtualBox's llvmpipe Vulkan device failing DRM-device matching; QEMU `virtio_gpu` uses reduced-effects GLES2. Client-surface rendering on the rebuilt ISO is still awaiting direct VirtualBox verification. |
 | VM graphics | The full P0 gate tests the live desktop on default VGA and QEMU Virtio-VGA. QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a reliable VirtualBox proxy; direct VirtualBox VMSVGA boot remains unqualified. |
@@ -91,7 +91,7 @@ This evidence covers boot and basic desktop usability only. It does not claim su
 | Session safety | idle lock, suspend lock, explicit lock and brightness actions use fixed paths |
 | Display configuration | RediWM owns output configuration internally; no external display daemon is shipped |
 | ZLS | Optional package; when installed, Dintor finds the matching Zig standard library without a full compiler |
-| Package management | pacman, Shelly, paru and Topgrade use Artix configuration and remain user-invoked |
+| Package management | pacman, Atlas, paru and Topgrade use Artix configuration and remain user-invoked |
 | Firewall/process monitoring | Firewalld, firewall-config, OpenSnitch and Mission Center are discoverable; firewalld-dinit is enabled at boot in live and installed root filesystems |
 | DinitUI | service discovery and control use validated dinitctl argv with scoped pkexec fallback |
 | Gaming | hidden launcher retained, optional package group excluded from base, missing Gamescope/Steam fail before profile changes; real gaming remains unqualified |

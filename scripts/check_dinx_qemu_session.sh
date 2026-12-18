@@ -164,7 +164,7 @@ if [[ "$mode" == first-run ]]; then
   exit 0
 fi
 marker=identity
-if grep -Eiq '(^|[^[:alnum:]_])(RediWM|DINX|PCManFM|Desktop|Install|Files|Terminal|Firefox)([^[:alnum:]_]|$)' <<<"$recognized"; then
+if grep -Eiq '(^|[^[:alnum:]_])(RediWM|DINX|QTFM|Desktop|Install|Files|Terminal|Firefox)([^[:alnum:]_]|$)' <<<"$recognized"; then
   marker=dinx-desktop
 else
   printf 'dinx-qemu-session: no RediWM/DINX desktop marker in QEMU screen:\n%s\n' "$recognized" >&2

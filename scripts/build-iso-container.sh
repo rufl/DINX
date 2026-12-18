@@ -387,6 +387,7 @@ trap finish EXIT
                 exit 1
               }
               build_package paru
+              build_package atlas-pm
               build_package calamares
               pacman_install_local "$package_repo"/calamares-*.pkg.tar.zst
               if pacman -Qq plasma-integration >/dev/null 2>&1; then
@@ -395,11 +396,17 @@ trap finish EXIT
               scripts/smoke_calamares_startup.sh
               pacman_sync_install qt6ct qt6-wayland layer-shell-qt
               pacman_sync_install granite7 vala
-              pacman_sync_install appstream meson glib2-devel vte4 libportal libportal-gtk4 libadwaita gtk4 json-glib
+              pacman_sync_install \
+                appstream meson glib2-devel vte4 libportal libportal-gtk4 libadwaita gtk4 json-glib \
+                blueprint-compiler qt5-base mpv python-gobject python-mpv python-pillow go \
+                python-build python-installer python-setuptools python-wheel
+              pacman_sync_install amberol video-trimmer kdenlive
+              build_package cine
+              build_package qtfm
+              build_package sessions
               build_package 7zip
               build_package ptyxis
               build_package freedownloadmanager
-              build_package faro
               build_package notepad-studio
               build_package localsend
               build_package morewaita-icon-theme
@@ -415,7 +422,6 @@ trap finish EXIT
               build_package deskvncviewer
               build_package oxybrush
               build_package vengi-voxedit
-              build_package waveedit
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
               # explicitly because makepkg runs --nodeps.
               pacman_sync_install \
@@ -474,7 +480,6 @@ trap finish EXIT
               ! grep -Fq 'waits-for = firewalld' <<<"$live_autologin_service"
               build_package rufin
               build_package mydia
-              build_package top-player
               pacman_sync_install gtksourceview4
               build_package dintor
               build_package dinx-keyring
@@ -498,7 +503,6 @@ trap finish EXIT
               build_package ladybird
               build_package altered-editor
               build_package por-ai
-              build_package shelly
               build_package ducksdrive
               build_package tauridium
               build_package phinger-cursors

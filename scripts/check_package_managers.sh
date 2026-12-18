@@ -10,19 +10,22 @@ repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$repo_root"
 
 # paru is the AUR helper (CLI, used by DINXPanel's read-only upgrade report);
-# octopi is the interactive pacman/AUR front-end. Shelly was retired together
-# with the Seafoam-Labs Pearl monorepo and must not silently return.
+# octopi is the interactive pacman/AUR front-end. Atlas is the reviewed
+# graphical package manager for Arch, AUR, Flatpak and AppImage sources.
 for path in \
   distro/packages/paru/PKGBUILD \
   distro/packages/paru/source.env \
   distro/packages/paru/paru.conf \
   distro/packages/octopi/PKGBUILD \
-  distro/packages/octopi/source.env; do
+  distro/packages/octopi/source.env \
+  distro/packages/atlas-pm/PKGBUILD \
+  distro/packages/atlas-pm/source.env; do
   [[ -f "$path" ]] || fail "missing package-management contract file: $path"
 done
 
 source distro/packages/paru/source.env
 source distro/packages/octopi/source.env
+source distro/packages/atlas-pm/source.env
 
 [[ "$PARU_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid paru version: $PARU_VERSION"
 [[ "$PARU_SOURCE_URL" == *"Morganamilo/paru/archive/"*"${PARU_VERSION}.tar.gz" ]] \
@@ -55,7 +58,15 @@ fi
 grep -Fq 'octopi-pkexec' distro/packages/octopi/PKGBUILD \
   || fail 'Octopi PKGBUILD does not apply the pkexec elevation patch'
 
-for package in paru octopi; do
+[[ "$ATLAS_PM_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid Atlas version: $ATLAS_PM_VERSION"
+[[ "$ATLAS_PM_SOURCE_URL" == *"Vatteck/Atlas/archive/refs/tags/v${ATLAS_PM_VERSION}.tar.gz" ]] \
+  || fail 'Atlas source URL is not pinned to its tagged upstream archive'
+grep -Fq 'pkgver="$ATLAS_PM_VERSION"' distro/packages/atlas-pm/PKGBUILD \
+  || fail 'Atlas PKGBUILD version is not wired to source.env'
+grep -Fq '"$ATLAS_PM_SOURCE_SHA256"' distro/packages/atlas-pm/PKGBUILD \
+  || fail 'Atlas PKGBUILD checksum is not wired to source.env'
+
+for package in paru octopi atlas-pm; do
   if grep -Eiq '(^|[^[:alnum:]_])systemd([^[:alnum:]_]|$)' "distro/packages/$package/PKGBUILD"; then
     fail "$package PKGBUILD contains a systemd dependency or integration"
   fi
@@ -67,7 +78,7 @@ grep -Fq 'Do not add Arch Linux repositories' distro/packages/paru/paru.conf || 
 
 grep -Fq '    - paru' distro/iso/iso-profiles/dinx/profile.yaml || fail 'paru is missing from the DINX payload'
 grep -Fq '    - octopi' distro/iso/iso-profiles/dinx/profile.yaml || fail 'octopi is missing from the DINX payload'
-grep -Fq '    - shelly' distro/iso/iso-profiles/dinx/profile.yaml || fail 'shelly is missing from the DINX payload'
+grep -Fq '    - atlas-pm' distro/iso/iso-profiles/dinx/profile.yaml || fail 'Atlas is missing from the DINX payload'
 grep -Fq '    - pacman-contrib' distro/iso/iso-profiles/dinx/profile.yaml || fail 'pacman-contrib (checkupdates) is missing from the DINX payload'
 for retired in seafoam-settings; do
   if grep -Fqx "    - $retired" distro/iso/iso-profiles/dinx/profile.yaml; then
@@ -78,9 +89,6 @@ done
 builder=scripts/build-iso-container.sh
 grep -Fq 'build_package paru' "$builder" || fail 'ISO builder does not build paru'
 grep -Fq 'build_package octopi' "$builder" || fail 'ISO builder does not build octopi'
-grep -Fq 'build_package shelly' "$builder" || fail 'ISO builder does not build shelly'
-if grep -Eiq '(systemd|systemctl|libsystemd)' distro/packages/shelly/PKGBUILD; then
-  fail 'shelly PKGBUILD contains a systemd dependency or integration'
-fi
-printf 'package_managers_contract paru=%s octopi=%s shelly=true elevation=pkexec artix_policy=true pinned_payload=true systemd_dependencies=false\n' \
-  "$PARU_VERSION" "$OCTOPI_VERSION"
+grep -Fq 'build_package atlas-pm' "$builder" || fail 'ISO builder does not build Atlas'
+printf 'package_managers_contract paru=%s octopi=%s atlas=%s elevation=pkexec artix_policy=true pinned_payload=true systemd_dependencies=false\n' \
+  "$PARU_VERSION" "$OCTOPI_VERSION" "$ATLAS_PM_VERSION"

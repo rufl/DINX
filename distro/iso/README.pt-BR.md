@@ -115,7 +115,7 @@ Alpha 12 tem 1.836.830.720 bytes (310.652.928 bytes abaixo do limite).
 
 ## Perfil gráfico
 
-`iso-profiles/dinx/profile.yaml` instala o RediWM (compilado da fonte), PCManFM-Qt, o assistente de primeira execução e o greeter embutido do RediWM servido pelo `rediwm-dm`. O RediWM é o compositor, gerenciador de janelas e shell embutido (painel, menu e superfície de desktop); nenhum shell externo, dock ou daemon de display é instalado. O PCManFM-Qt gerencia os ícones da área de trabalho e os diretórios. O Ptyxis é o único emulador de terminal. A sessão selecionável é `RediWM (DINX)`.
+`iso-profiles/dinx/profile.yaml` instala o RediWM (compilado da fonte), QTFM, o assistente de primeira execução e o greeter embutido do RediWM servido pelo `rediwm-dm`. O RediWM é o compositor, gerenciador de janelas e shell embutido (painel, menu e superfície de desktop); nenhum shell externo, dock ou daemon de display é instalado. O QTFM é o gerenciador de arquivos e manipulador padrão de diretórios. O Ptyxis é o único emulador de terminal. A sessão selecionável é `RediWM (DINX)`.
 
 O livefs adiciona o pacote dinit `dinx-live-autologin`, exclusivo da sessão live. Sua preparação define o hostname `dinxlive`, concede à conta descartável `dinx` acesso ao `seatd` live, espera o socket e provisiona `/run/dinx-session`. A configuração live do `rediwm-dm` então faz autologin de `dinx` diretamente na sessão RediWM, sem display manager externo no boot live, e fornece unidades no-op de remontagem da raiz. Essas substituições ficam no `livefs`; o Calamares instala `rootfs.img`, que mantém as unidades genéricas de remontagem do Artix.
 
@@ -207,17 +207,17 @@ O perfil inclui o instalador experimental Calamares e o GParted para particionam
 
 O RediWM e o instalador recebem defaults DINX pelo root overlay. O Calamares usa os tokens DINX versionados de superfície/texto/primário/erro no stylesheet Qt. O repositório DINX assinado é priorizado antes do Artix e o gate da ISO verifica o pacote DINX do Calamares.
 O caminho live usa a sessão RediWM sem prompt de credenciais: a configuração live do `rediwm-dm` faz autologin da conta descartável `dinx`. O rootfs instalado mantém login manual pelo greeter embutido do RediWM, e o Calamares mantém os dois flags de autologin desativados.
-No livefs, uma regra do PolicyKit autoriza ações privilegiadas via Polkit sem senha, exclusivamente para a sessão local e ativa do usuário `dinx`. Ela cobre lançadores como DinitUI, Calamares, GParted, Pori e Shelly. A regra não entra em `rootfs.img`; o sistema instalado mantém sua política normal de autenticação. Isso concede deliberadamente acesso equivalente a root a quem usa a sessão live descartável.
+No livefs, uma regra do PolicyKit autoriza ações privilegiadas via Polkit sem senha, exclusivamente para a sessão local e ativa do usuário `dinx`. Ela cobre lançadores como DinitUI, Calamares, GParted, Pori e Atlas. A regra não entra em `rootfs.img`; o sistema instalado mantém sua política normal de autenticação. Isso concede deliberadamente acesso equivalente a root a quem usa a sessão live descartável.
 
 Os defaults globais e do esqueleto GTK 3/4 usam Adwaita com `gtk-application-prefer-dark-theme=1`, o tema de ícones Papirus, Noto Sans 10 e o layout de decoração `:minimize,maximize,close`. O helper `dinx-sync-session-theme` aplica ao dconf, às configurações GTK 3/4 do usuário e ao Qt6ct, acima desses defaults, a aparência salva: o `gtk-theme-name` escolhido no assistente de primeira execução, DINX quando nada foi salvo, a preferência clara/escura do GTK e a paleta Qt DINX na variante escura. Configurações de toolkit não relacionadas são preservadas e um symlink gerenciado pelo usuário nunca é substituído. O KWM força decorações do lado do cliente porque sua borda de `river-window-management` não é uma titlebar; GTK, Qt e Godot/libdecor passam a renderizar titlebars temáticas com botões de minimizar, maximizar e fechar, enquanto o KWM fornece o contorno neutro de 1 px. O supervisor da sessão inicia o KWM como implementação obrigatória de `river-window-management-v1` antes de qualquer view ser mapeada, então o posicionamento pertence ao river/KWM.
 
 
 O payload runtime é somente Wayland/XWayland: servidores, drivers legados de Xorg/XLibre e entradas de sessão do Plasma são omitidos. Xvfb permanece exclusivo do builder para qualificação de pacotes.
-Pori gerencia discos e montagens; o `rediwm-files` integrado ao RediWM é o gerenciador padrão de diretórios e da área de trabalho. O 7-Zip gerencia arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
+O QTFM é o gerenciador padrão de diretórios e arquivos. O 7-Zip gerencia arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
 A configuração de display vive nas próprias configurações e no TOML do RediWM; nenhum daemon externo de display ou salvador de perfil é distribuído. O RediWM é o único componente de sessão selecionável.
 
 Para navegação web, o perfil instala o release oficial x86_64 do LibreWolf, fixado por checksum, como manipulador padrão de HTML/XHTML/HTTP/HTTPS. As políticas gerenciadas desativam superfícies promocionais, recomendações e o atualizador interno; entrar em uma conta continua opcional.
-O perfil também inclui btop/htop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Free Download Manager, elementary Calculator, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower, `nm-connection-editor`, o runtime Flatpak e as entradas Flatpak de Sessions e Video Trimmer. SANE e `scanimage` não fazem parte da ISO genérica.
+O perfil também inclui btop/htop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Free Download Manager, elementary Calculator, QTFM, Amberol, Cine, Kdenlive, Sessions e Video Trimmer como pacotes normais, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower e `nm-connection-editor`. O runtime Flatpak permanece disponível sem aplicativos pré-instalados. SANE e `scanimage` não fazem parte da ISO genérica.
 
 ### Nomes dos launchers
 
@@ -233,7 +233,7 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | GParted | Partition Editor | Particionador |
 | Free Download Manager | Download Manager | Gerenciador de downloads |
 | LibreWolf | Web Browser | Navegador Web |
-| Faro | Faro | Faro |
+| Amberol | Amberol | Amberol |
 | TailRemote | Remote Access | Acesso remoto |
 | DeskVNCViewer | VNC Viewer | Visualizador VNC |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
@@ -254,12 +254,14 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | DucksDrive | Cloud Storage | Armazenamento em nuvem |
 | Tauridium | Web App | Aplicativo web |
 | Pi | Notes | Notas |
-| Top Player | Media Player | Tocador de mídia |
+| Cine | Video Player | Reprodutor de vídeo |
 | Por-AI | AI Chat | Chat de IA |
 | 7-Zip | Archive Manager | Gerenciador de arquivos compactados |
 | Configuração de Firewall | Firewall | Firewall |
-| Sessions Flatpak | Sessions | Sessions |
-| Video Trimmer Flatpak | Video Trimmer | Cortador de vídeo |
+| Kdenlive | Video Editor | Editor de vídeo |
+| QTFM | File Manager | Gerenciador de arquivos |
+| Sessions | Sessions | Sessions |
+| Video Trimmer | Video Trimmer | Cortador de vídeo |
 
 O payload de gerenciamento adiciona `paru`, o Octopi e o `pacman-contrib` ao lado do `pacman` do próprio Artix. paru é compilado a partir do release fonte fixado contra o ALPM do Artix; o Octopi é compilado do release upstream fixado por tag e eleva por `pkexec` e polkit com o `lxqt-policykit-agent`, porque a DINX não envia sudo, e o `pacman-contrib` fornece o `checkupdates` para descoberta somente leitura de atualizações. O Octopi não tem interface de linha de comando: é a GUI interativa aberta pelo botão `Package manager` da DINXPanel e pelo dock. Os metadados não têm dependência ou unidade `systemd`, nenhum repositório Arch é adicionado e receitas AUR continuam sujeitas a revisão. Nenhum deles inicia automaticamente no boot.
 Para gaming, o grupo `gaming` tem `iso:false`; Gamescope, Steam, regras de dispositivos Steam, GameMode, MangoHud e bibliotecas de 32 bits ficam fora do rootfs/livefs base. O perfil base mantém firmware AMDGPU e Intel, Mesa RADV e ferramentas Vulkan de 64 bits. O P0 não habilita mais o repositório Artix `[lib32]` para montar a ISO; o usuário pode optar por habilitá-lo depois da instalação seguindo o [`guia de instalação`](../../docs/pt-BR/install.md). Nenhum repositório Arch é adicionado.
@@ -268,7 +270,7 @@ Instale esses pacotes somente após `lspci -n -d 1002:13fe` confirmar o disposit
 O pacote do governor instala o runtime correspondente e usa dinit; seu wrapper aplica os limites configurados somente ao PCI `1002:13fe`. Use um kernel Artix com as correções upstream atuais da BC-250 (6.17.11 ou mais novo; prefira o kernel LTS do Artix). A raiz compacta da ISO inclui firmware AMDGPU e Intel para suporte gráfico geral, mas omite o bundle genérico `linux-firmware` e o `powertop`; mantém os headers necessários para gerar o initramfs do Artix e exclui a árvore de fontes do SquashFS final.
 O payload de firewall inclui Firewalld e firewall-config. O Firewalld usa um serviço Dinit habilitado independentemente nos root filesystems live e instalado; a inicialização da área de trabalho live não fica bloqueada pela tentativa do firewall. A regra PolicyKit exclusiva da live permite que firewall-config gerencie o Firewalld sem senha; o sistema instalado mantém a autenticação normal do Firewalld. O Firewalld é o mecanismo de filtragem da imagem. UFW, Gufw e Portmaster não são distribuídos.
 
-A DINXPanel é dona das ações visíveis de hardware e drivers, atalhos fixos, fluxos Shelly/Topgrade, descoberta opcional do fwupd e instalador seguro de kernels Artix. O RediWM fornece a superfície do shell nativamente; nenhum plugin de shell é necessário.
+A DINXPanel é dona das ações visíveis de hardware e drivers, atalhos fixos, fluxos Atlas/Topgrade, descoberta opcional do fwupd e instalador seguro de kernels Artix. O RediWM fornece a superfície do shell nativamente; nenhum plugin de shell é necessário.
 O greeter embutido do RediWM pelo `rediwm-dm` fornece a superfície de login. O RediWM é a sessão base do usuário.
 ### Segurança da sessão, hierarquia e guarda de recursos
 
@@ -278,7 +280,7 @@ Timeout de inatividade e bloqueio são fornecidos pelo próprio RediWM. As tecla
 
 O builder Artix ainda consome um único `profile.yaml`; o manifesto de grupos é um contrato, não um mecanismo de composição de pacotes. O perfil da ISO genérica contém os grupos foundation e desktop, enquanto gaming e pacotes específicos da BC-250 ficam fora da imagem base. As políticas de serviço Normal/Lite/Gaming do DinitUI continuam separando serviços em runtime.
 
-O gate de conteúdo do P0 exige que as imagens SquashFS do root e da sessão live contenham o compositor, o greeter embutido do RediWM, a sessão RediWM, Deetty como único emulador de terminal quando habilitado, Nano, Pori, PCManFM como gerenciador de arquivos/desktop, suporte `ntfs3`, fwupd, runtime Flatpak, Mission Center e o payload dinit esperado. Ele rejeita metadata do pacote SANE e `scanimage` nas duas imagens, além de binários e metadata dos pacotes gaming opcionais. Os contratos ativos de pacote e sessão verificam esses requisitos antes do build.
+O gate de conteúdo do P0 exige que as imagens SquashFS do root e da sessão live contenham o compositor, o greeter embutido do RediWM, a sessão RediWM, Ptyxis como único emulador de terminal, Nano, Pori, QTFM como gerenciador de arquivos, suporte `ntfs3`, fwupd, os pacotes normais Sessions e Video Trimmer e o payload dinit esperado. O runtime Flatpak permanece sem aplicativos pré-instalados. Ele rejeita metadata do pacote SANE e `scanimage` nas duas imagens, além de binários e metadata dos pacotes gaming opcionais. Os contratos ativos de pacote e sessão verificam esses requisitos antes do build.
 
 O check de bibliotecas de runtime da instalação cobre aplicativos dinamicamente ligados. O release upstream do ZLS, fixado por checksum, é estático; o smoke verifica sua versão e a configuração selecionada dentro do chroot alvo.
 

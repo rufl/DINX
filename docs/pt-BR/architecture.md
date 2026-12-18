@@ -16,13 +16,13 @@
 
 ```text
 Aplicativos DINX
-  Ptyxis · TuxManager · Pori · Octopi · Shelly · dinx-greeter · dinx-first-run
+  Ptyxis · TuxManager · Pori · Octopi · Atlas · dinx-greeter · dinx-first-run
 
 Contratos compartilhados
   Temas Orchis/Skeuos GTK + qt6ct · XDG · .desktop · $TERMINAL · D-Bus padrão
 
 Sessão do desktop
-  Wayland · RediWM (compositor, painel, menu inicial, rediwm-files, configurações, monitor, editor, PDF, player)
+  Wayland · RediWM (compositor, painel, menu inicial, QTFM, configurações, monitor, editor, PDF, player)
 
 Fundação
   Artix Linux · dinit · kernel · Mesa/Vulkan · PipeWire · D-Bus · portais · polkit
@@ -39,8 +39,8 @@ O alvo é Artix Linux com dinit em x86_64. A imagem base fornece:
 - login gráfico (`dinx-greeter` via `greetd`) com TTY de recuperação;
 - rede, PipeWire, D-Bus, portais, polkit e gráficos acelerados;
 - Pori para discos/montagens sobre UDisks2, com serviços persistentes dinit em `/etc/dinit.d`;
-- RediWM como compositor Wayland, painel, menu inicial, gerenciador de arquivos `rediwm-files` (handler padrão de `inode/directory`), configurações, monitor de sistema, editor, PDF e player integrados;
-- LXQt Archiver para abrir/criar/extrair arquivos compactados e GParted para particionamento independente;
+- RediWM como compositor Wayland, painel, menu inicial, gerenciador de arquivos `QTFM` (handler padrão de `inode/directory`), configurações, monitor de sistema, editor, PDF e player integrados;
+- 7zip para abrir/criar/extrair arquivos compactados e GParted para particionamento independente;
 - manifestos que identificam cada entrada específica da DINX;
 - snapshot reproduzível em ambiente de build limpo.
 
@@ -109,7 +109,7 @@ DINX Gaming é um launcher manual oculto, não uma sessão selecionável. A ISO 
 
 Pori usa UDisks2 e grava serviços dinit `process` em `/etc/dinit.d` que aguardam dispositivos, repetem montagens, mantêm somente montagens próprias e desmontam no encerramento. Nenhuma unidade de montagem systemd é gerada.
 
-O PCManFM é o único gerenciador de arquivos base e renderiza os ícones de `~/Desktop` via `pcmanfm --desktop`. File Roller e GParted cobrem arquivos compactados e particionamento independente. O módulo `ntfs3` fornece leitura/escrita NTFS na live e no sistema instalado; `ntfs-3g` é opcional pós-instalação. Fast Startup e hibernação do Windows devem ser desativados antes de montar um volume compartilhado.
+O QTFM é o gerenciador de arquivos base. 7zip e GParted cobrem arquivos compactados e particionamento independente. O módulo `ntfs3` fornece leitura/escrita NTFS na live e no sistema instalado; `ntfs-3g` é opcional pós-instalação. Fast Startup e hibernação do Windows devem ser desativados antes de montar um volume compartilhado.
 
 A configuração de saída vive nas próprias configurações do RediWM; nenhum daemon externo de display é distribuído.
 

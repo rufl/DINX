@@ -16,13 +16,13 @@
 
 ```text
 DINX applications
-  Ptyxis · TuxManager · Pori · Octopi · Shelly · dinx-greeter · dinx-first-run
+  Ptyxis · TuxManager · Pori · Octopi · Atlas · dinx-greeter · dinx-first-run
 
 Shared integration contracts
   Orchis/Skeuos GTK + qt6ct themes · XDG paths · .desktop metadata · $TERMINAL · standard D-Bus adapters
 
 Desktop session
-  Wayland · RediWM (compositor, panel, start menu, rediwm-files, settings, monitor, editor, PDF, player)
+  Wayland · RediWM (compositor, panel, start menu, QTFM, settings, monitor, editor, PDF, player)
 
 Operating-system foundation
   Artix Linux · dinit · kernel · Mesa/Vulkan · PipeWire · D-Bus · portals · polkit
@@ -39,7 +39,7 @@ The first target is Artix Linux with dinit on x86_64. The base image must provid
 - graphical login (`rediwm --greeter` via `rediwm-dm`) with a recovery TTY;
 - networking, PipeWire, D-Bus, portals, polkit and accelerated graphics;
 - Pori manages disks and mounts through UDisks2, with persistent dinit services under `/etc/dinit.d`;
-- RediWM provides the Wayland compositor, panel, start menu, built-in `rediwm-files` file manager (default `inode/directory` handler), settings, system monitor, editor, PDF viewer and media player; DINX includes LXQt Archiver for archive actions and GParted for standalone partition editing; Thunar, GVFS, Tumbler and KDE Partition Manager remain omitted;
+- RediWM provides the Wayland compositor, panel, start menu, built-in `QTFM` file manager (default `inode/directory` handler), settings, system monitor, editor, PDF viewer and media player; DINX includes 7zip for archive actions and GParted for standalone partition editing; Thunar, GVFS, Tumbler and KDE Partition Manager remain omitted;
 - package manifests that identify every DINX-specific input;
 - a known-good snapshot that can be reproduced from a clean build environment.
 
@@ -97,7 +97,7 @@ Display configuration lives in RediWM's own settings and TOML configuration; no 
 
 `dinx-rediwm-session` detects the graphics profile, applies the shared renderer policy, selects the seat backend and execs RediWM. Once RediWM's Wayland socket is ready, `dinx-rediwm-session-ready` starts the PolicyKit agent and the first-run wizard on that display; failures there are non-fatal. RediWM itself owns the shell, idle and lock behavior, so no session supervisor or helper children are required.
 
-The first-run wizard asks for the light/dark variant and theme family and saves them in `~/.config/dinx/appearance.json`; `dinx-sync-session-theme` reapplies the selection to GTK/Qt at login. RediWM owns the desktop surface, and PCManFM-Qt is the default `inode/directory` handler.
+The first-run wizard asks for the light/dark variant and theme family and saves them in `~/.config/dinx/appearance.json`; `dinx-sync-session-theme` reapplies the selection to GTK/Qt at login. RediWM owns the desktop surface, and QTFM is the default `inode/directory` handler.
 
 Installed login uses `rediwm-dm` presenting the built-in RediWM greeter (`rediwm --greeter`) on VT7; the DINX greeter/greetd are disabled. The default session is DINX RediWM.
 
@@ -140,14 +140,14 @@ Gaming is a hidden manual launcher, not a selectable user session. The base ISO 
 
 ## Storage and filesystem boundary
 
-Pori is the only DINX storage UI. It uses UDisks2 to discover block devices, and its persistent mount lifecycle is dinit-native: Pori writes supervised `process` services under `/etc/dinit.d` that invoke `/usr/local/libexec/pori-mount-service`, retry missing devices, keep the mount alive while the source is present and unmount only mounts owned by that service. It controls them with `dinitctl --system`; no systemd mount units are generated. PCManFM is the default file manager and `inode/directory` handler. File Roller provides archive open/create/extract actions and GParted provides standalone partition editing. Output configuration lives in RediWM's own settings. The image omits competing file managers and volume monitors.
+Pori is the only DINX storage UI. It uses UDisks2 to discover block devices, and its persistent mount lifecycle is dinit-native: Pori writes supervised `process` services under `/etc/dinit.d` that invoke `/usr/local/libexec/pori-mount-service`, retry missing devices, keep the mount alive while the source is present and unmount only mounts owned by that service. It controls them with `dinitctl --system`; no systemd mount units are generated. QTFM is the default file manager and `inode/directory` handler. 7zip provides archive open/create/extract actions and GParted provides standalone partition editing. Output configuration lives in RediWM's own settings. The image omits competing file managers and volume monitors.
 
 The kernel `ntfs3` module supplies NTFS read/write support in both the live ISO and the installed system. Pori maps UDisks2's `ntfs` filesystem type to `ntfs3`. The legacy `ntfs-3g` package is not in the ISO or base install; it remains an optional post-install package for compatibility and repair tooling. Windows Fast Startup and hibernation must be disabled before mounting a shared NTFS volume.
 
 ## Installation path selected
 
 
-The base image includes PCManFM’s default `inode/directory` handler (`rediwm-files.desktop`), File Roller for archive actions, Pori as its dinit storage manager and GParted for standalone partition editing. The profile deliberately omits Thunar, GVFS, Tumbler and KDE Partition Manager rather than shipping competing file-manager, volume-monitor and partitioning stacks.
+The base image includes QTFM’s default `inode/directory` handler (`qtfm.desktop`), 7zip for archive actions, Pori as its dinit storage manager and GParted for standalone partition editing. The profile deliberately omits Thunar, GVFS, Tumbler and KDE Partition Manager rather than shipping competing file-manager, volume-monitor and partitioning stacks.
 
 The persistent installation path is **Calamares** in offline mode: it copies the ISO root filesystem, creates the user and filesystem table, enables the dinit services, installs GRUB and removes the live-only packages. The user can choose automatic or manual partitioning, with ext4 and btrfs available in the first profile. The profile preserves existing Windows ESP/NTFS layouts, enables a separate DINX EFI boot directory and keeps `os-prober` for Windows discovery. CI qualifies disposable BIOS/UEFI, Btrfs-existing-subvolume and Windows side-by-side/manual transaction smokes; the overall path remains experimental until destructive-device safeguards, physical hardware installation, installed-ISO upgrades and filesystem recovery are qualified.
 

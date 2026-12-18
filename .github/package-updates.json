@@ -62,6 +62,20 @@
       "bump_pkgrel_path": "distro/packages/elementary-calculator/PKGBUILD"
     },
     {
+      "name": "ptyxis",
+      "provider": "gitlab",
+      "repository": "chergert/ptyxis",
+      "source_file": "distro/packages/ptyxis/source.env",
+      "version_key": "PTYXIS_VERSION",
+      "package_version_key": "PTYXIS_VERSION",
+      "source_url_key": "PTYXIS_SOURCE_URL",
+      "checksum_key": "PTYXIS_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "",
+      "url_template": "https://gitlab.gnome.org/chergert/ptyxis/-/archive/{tag}/ptyxis-{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/ptyxis/PKGBUILD"
+    },
+    {
       "name": "eurooffice",
       "provider": "github",
       "repository": "delmarguillen/euro-office-lite",

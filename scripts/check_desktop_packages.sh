@@ -39,7 +39,7 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd elementary-calculator video-trimmer gparted flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd elementary-calculator gparted flatpak paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime)([[:space:]]|$)' "$profile"; then
@@ -60,6 +60,8 @@ flatpak_roster="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/dinx/f
 [[ -r "$flatpak_roster" ]] || fail 'Flatpak app roster is missing'
 jq -e '.schema == "dinx-flatpak-apps/v1" and any(.apps[]; .id == "com.pojtinger.felicitas.Sessions" and .url == "https://flathub.org/en/apps/com.pojtinger.felicitas.Sessions")' "$flatpak_roster" >/dev/null \
   || fail 'Sessions Flatpak roster entry is missing'
+jq -e 'any(.apps[]; .id == "org.gnome.gitlab.YaLTeR.VideoTrimmer" and .url == "https://apps.gnome.org/VideoTrimmer/")' "$flatpak_roster" >/dev/null \
+  || fail 'Video Trimmer Flatpak roster entry is missing'
 for package in qalculate-qt galculator; do
   if grep -Fqx "    - $package" "$profile" \
     || grep -Fq "\"$package\"" "$feature_groups"; then

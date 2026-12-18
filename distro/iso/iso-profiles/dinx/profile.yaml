@@ -41,7 +41,6 @@ rootfs:
     - flatpak
     - fuse2
     - elementary-calculator
-    - video-trimmer
     - gparted
     - godot
     - pixelorama

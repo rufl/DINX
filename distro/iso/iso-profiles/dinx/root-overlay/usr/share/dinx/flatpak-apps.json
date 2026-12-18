@@ -5,6 +5,11 @@
       "id": "com.pojtinger.felicitas.Sessions",
       "url": "https://flathub.org/en/apps/com.pojtinger.felicitas.Sessions",
       "ref": "https://dl.flathub.org/repo/appstream/com.pojtinger.felicitas.Sessions.flatpakref"
+    },
+    {
+      "id": "org.gnome.gitlab.YaLTeR.VideoTrimmer",
+      "url": "https://apps.gnome.org/VideoTrimmer/",
+      "ref": "https://dl.flathub.org/repo/appstream/org.gnome.gitlab.YaLTeR.VideoTrimmer.flatpakref"
     }
   ]
 }

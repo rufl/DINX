@@ -372,9 +372,8 @@ required_paths=(
   usr/bin/jq
   usr/bin/rsync
   usr/bin/nm-connection-editor
-  usr/bin/io.elementary.calculator
-  usr/bin/video-trimmer
-  usr/bin/paru
+ usr/bin/io.elementary.calculator
+ usr/bin/paru
   usr/bin/checkupdates
   usr/lib/firmware/amdgpu/cyan_skillfish2_pfp.bin.zst
   usr/share/vulkan/icd.d/intel_icd.json
@@ -397,10 +396,8 @@ required_paths=(
   usr/lib/librewolf/librewolf
   usr/lib/librewolf/distribution/policies.json
   usr/share/applications/librewolf.desktop
-  usr/share/applications/io.elementary.calculator.desktop
-  usr/share/applications/org.gnome.gitlab.YaLTeR.VideoTrimmer.desktop
-  usr/share/metainfo/io.elementary.calculator.metainfo.xml
-  usr/share/metainfo/org.gnome.gitlab.YaLTeR.VideoTrimmer.metainfo.xml
+ usr/share/applications/io.elementary.calculator.desktop
+ usr/share/metainfo/io.elementary.calculator.metainfo.xml
   usr/share/glib-2.0/schemas/gschemas.compiled
   usr/bin/firewall-cmd
   usr/bin/firewall-offline-cmd
@@ -567,7 +564,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in elementary-calculator video-trimmer 7zip freedownloadmanager octopi rediwm dinx-first-run; do
+for package in elementary-calculator 7zip freedownloadmanager octopi rediwm dinx-first-run; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -1055,7 +1052,11 @@ if profile_has_package rufin; then
   grep -Fq 'app.rufin.rufin.desktop' <<<"$manifest" || fail 'Rufin desktop entry is not in the ISO payload'
 fi
 grep -Fq 'io.elementary.calculator.desktop' <<<"$manifest" || fail 'elementary Calculator desktop entry is not in the ISO payload'
-grep -Fq 'org.gnome.gitlab.YaLTeR.VideoTrimmer.desktop' <<<"$manifest" || fail 'Video Trimmer desktop entry is not in the ISO payload'
+flatpak_roster=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/flatpak-apps.json)
+grep -Fq '"id": "org.gnome.gitlab.YaLTeR.VideoTrimmer"' <<<"$flatpak_roster" \
+  || fail 'Video Trimmer Flatpak roster entry is missing from the ISO'
+grep -Fq 'https://apps.gnome.org/VideoTrimmer/' <<<"$flatpak_roster" \
+  || fail 'Video Trimmer Flatpak URL is missing from the ISO roster'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
 grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is not in the ISO payload'
 grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry is not in the ISO payload'
@@ -1462,7 +1463,6 @@ while IFS='|' read -r path english portuguese command; do
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'
 usr/share/applications/io.elementary.calculator.desktop|Calculator|Calculadora|io.elementary.calculator
-usr/share/applications/org.gnome.gitlab.YaLTeR.VideoTrimmer.desktop|Video Trimmer|Cortador de Vídeo|video-trimmer
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
 usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/local/libexec/dinx-bluetooth-manager
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor

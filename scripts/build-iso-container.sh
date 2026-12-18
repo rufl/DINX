@@ -435,6 +435,13 @@ trap finish EXIT
               scripts/smoke_calamares_startup.sh
               pacman_sync_install qt6ct qt6-wayland layer-shell-qt
               pacman_sync_install granite7 vala
+              pacman_sync_install appstream meson vte4 libportal libportal-gtk4 libadwaita gtk4 json-glib
+              build_package ptyxis
+              build_package freedownloadmanager
+              build_package faro
+              build_package notepad-studio
+              build_package localsend
+              build_package morewaita-icon-theme
               build_package elementary-calculator
               build_package ibis-office
               build_package beemodel

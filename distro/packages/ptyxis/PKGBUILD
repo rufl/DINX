@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=ptyxis
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${PTYXIS_VERSION:?missing PTYXIS_VERSION}"
+: "${PTYXIS_SOURCE_URL:?missing PTYXIS_SOURCE_URL}"
+: "${PTYXIS_SOURCE_SHA256:?missing PTYXIS_SOURCE_SHA256}"
+pkgver="$PTYXIS_VERSION"
+pkgrel=1
+pkgdesc='Container-oriented terminal'
+arch=('x86_64')
+url='https://gitlab.gnome.org/chergert/ptyxis'
+license=('GPL-3.0-only')
+depends=(
+  cairo
+  dconf
+  glib2
+  glibc
+  gtk4
+  hicolor-icon-theme
+  json-glib
+  libadwaita
+  libgcc
+  libportal
+  libportal-gtk4
+  pango
+  vte4
+)
+makedepends=(appstream git glib2-devel meson)
+source=("ptyxis-${pkgver}.tar.xz::${PTYXIS_SOURCE_URL}")
+sha256sums=("${PTYXIS_SOURCE_SHA256}")
+
+build() {
+  meson setup --prefix=/usr --buildtype=plain "$srcdir/build" "$srcdir/ptyxis-${pkgver}"
+  meson compile -C "$srcdir/build"
+}
+
+package() {
+  meson install -C "$srcdir/build" --destdir "$pkgdir" --no-rebuild
+}

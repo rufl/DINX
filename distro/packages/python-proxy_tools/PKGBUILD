@@ -18,15 +18,17 @@ depends=(python)
 makedepends=(python-build python-installer python-setuptools)
 source=("${PROXY_TOOLS_SOURCE_URL}")
 sha256sums=("$PROXY_TOOLS_SOURCE_SHA256")
+build_dir="/tmp/${pkgname}-${pkgver}"
 
 build() {
-  cd "${srcdir}/proxy_tools-${pkgver}"
+  rm -rf -- "$build_dir"
+  cp -a "${srcdir}/proxy_tools-${pkgver}" "$build_dir"
+  cd "$build_dir"
   SETUPTOOLS_SCM_PRETEND_VERSION="$pkgver" \
-    GIT_CEILING_DIRECTORIES="$PWD" \
+    GIT_CEILING_DIRECTORIES="$build_dir" \
     python setup.py bdist_wheel
 }
 
 package() {
-  cd "${srcdir}/proxy_tools-${pkgver}"
-  python -m installer --destdir="${pkgdir}" dist/*.whl
+  python -m installer --destdir="${pkgdir}" "$build_dir"/dist/*.whl
 }

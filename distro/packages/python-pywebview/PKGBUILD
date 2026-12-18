@@ -28,7 +28,9 @@ sha256sums=("$PYWEBVIEW_SOURCE_SHA256")
 
 build() {
   cd "${srcdir}/pywebview-${pkgver}"
-  python -m build --wheel --no-isolation
+  SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PYWEBVIEW="$pkgver" \
+    VCS_VERSIONING_PRETEND_VERSION_FOR_PYWEBVIEW="$pkgver" \
+    python -m build --wheel --no-isolation
 }
 
 package() {

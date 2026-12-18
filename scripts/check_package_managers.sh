@@ -19,7 +19,9 @@ for path in \
   distro/packages/octopi/PKGBUILD \
   distro/packages/octopi/source.env \
   distro/packages/atlas-pm/PKGBUILD \
-  distro/packages/atlas-pm/source.env; do
+  distro/packages/atlas-pm/source.env \
+  distro/packages/python-pywebview/PKGBUILD \
+  distro/packages/python-pywebview/source.env; do
   [[ -f "$path" ]] || fail "missing package-management contract file: $path"
 done
 
@@ -65,6 +67,16 @@ grep -Fq 'pkgver="$ATLAS_PM_VERSION"' distro/packages/atlas-pm/PKGBUILD \
   || fail 'Atlas PKGBUILD version is not wired to source.env'
 grep -Fq '"$ATLAS_PM_SOURCE_SHA256"' distro/packages/atlas-pm/PKGBUILD \
   || fail 'Atlas PKGBUILD checksum is not wired to source.env'
+source distro/packages/python-pywebview/source.env
+[[ "$PYWEBVIEW_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid pywebview version: $PYWEBVIEW_VERSION"
+[[ "$PYWEBVIEW_SOURCE_URL" == "https://github.com/r0x0r/pywebview/archive/refs/tags/${PYWEBVIEW_VERSION}.tar.gz" ]] \
+  || fail 'pywebview source URL is not pinned to its tagged upstream archive'
+grep -Fq 'pkgver="$PYWEBVIEW_VERSION"' distro/packages/python-pywebview/PKGBUILD \
+  || fail 'pywebview PKGBUILD version is not wired to source.env'
+grep -Fq '"$PYWEBVIEW_SOURCE_SHA256"' distro/packages/python-pywebview/PKGBUILD \
+  || fail 'pywebview PKGBUILD checksum is not wired to source.env'
+grep -Fq 'python-pywebview' distro/packages/atlas-pm/PKGBUILD \
+  || fail 'Atlas does not declare its pywebview runtime dependency'
 
 for package in paru octopi atlas-pm; do
   if grep -Eiq '(^|[^[:alnum:]_])systemd([^[:alnum:]_]|$)' "distro/packages/$package/PKGBUILD"; then
@@ -89,6 +101,13 @@ done
 builder=scripts/build-iso-container.sh
 grep -Fq 'build_package paru' "$builder" || fail 'ISO builder does not build paru'
 grep -Fq 'build_package octopi' "$builder" || fail 'ISO builder does not build octopi'
-grep -Fq 'build_package atlas-pm' "$builder" || fail 'ISO builder does not build Atlas'
-printf 'package_managers_contract paru=%s octopi=%s atlas=%s elevation=pkexec artix_policy=true pinned_payload=true systemd_dependencies=false\n' \
-  "$PARU_VERSION" "$OCTOPI_VERSION" "$ATLAS_PM_VERSION"
+grep -Fq 'build_package python-pywebview' "$builder" \
+  || fail 'ISO builder does not build pywebview for Atlas'
+pywebview_build_line=$(grep -nF 'build_package python-pywebview' "$builder" | cut -d: -f1)
+atlas_build_line=$(grep -nF 'build_package atlas-pm' "$builder" | cut -d: -f1)
+[[ "$pywebview_build_line" =~ ^[0-9]+$ && "$atlas_build_line" =~ ^[0-9]+$ ]] \
+  || fail 'ISO builder package build order is incomplete'
+(( pywebview_build_line < atlas_build_line )) \
+  || fail 'ISO builder must build pywebview before Atlas'
+printf 'package_managers_contract paru=%s octopi=%s atlas=%s pywebview=%s elevation=pkexec artix_policy=true pinned_payload=true systemd_dependencies=false\n' \
+  "$PARU_VERSION" "$OCTOPI_VERSION" "$ATLAS_PM_VERSION" "$PYWEBVIEW_VERSION"

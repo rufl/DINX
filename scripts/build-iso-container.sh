@@ -366,7 +366,10 @@ trap finish EXIT
                 exit 1
               }
               build_package paru
-              pacman_sync_install python-build python-installer python-setuptools python-wheel
+              pacman_sync_install \
+                python-build python-installer python-setuptools python-setuptools-scm python-wheel \
+                python-bottle python-cryptography python-proxy_tools python-typing_extensions
+              build_package python-pywebview
               build_package atlas-pm
               build_package calamares
               pacman_install_local "$package_repo"/calamares-*.pkg.tar.zst

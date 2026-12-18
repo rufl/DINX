@@ -65,6 +65,20 @@
       "bump_pkgrel_path": "distro/packages/atlas-pm/PKGBUILD"
     },
     {
+      "name": "python-pywebview",
+      "provider": "github",
+      "repository": "r0x0r/pywebview",
+      "source_file": "distro/packages/python-pywebview/source.env",
+      "version_key": "PYWEBVIEW_VERSION",
+      "package_version_key": "PYWEBVIEW_VERSION",
+      "source_url_key": "PYWEBVIEW_SOURCE_URL",
+      "checksum_key": "PYWEBVIEW_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "",
+      "url_template": "https://github.com/r0x0r/pywebview/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/python-pywebview/PKGBUILD"
+    },
+    {
       "name": "calamares",
       "provider": "codeberg",
       "repository": "Calamares/calamares",

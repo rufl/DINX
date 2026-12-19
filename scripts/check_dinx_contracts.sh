@@ -15,6 +15,7 @@ checks=(
   check_package_managers.sh
   check_desktop_packages.sh
   check_dinx_session.sh
+  check_rediwm.sh
   check_wizp_package.sh
   check_dinx_package_channel.sh
   check_tuxmanager.sh

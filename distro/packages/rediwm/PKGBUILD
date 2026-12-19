@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=6
+pkgrel=7
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/rufl/rediwm'
@@ -61,11 +61,13 @@ options=('!strip' '!debug')
 source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
   'vmsvga-gl.c'
   'idle-audio-lazy.patch'
-  'settings-title.patch')
+  'settings-title.patch'
+  'low-performance-defaults.patch')
 sha256sums=("${REDIWM_SOURCE_SHA256}"
   '0af461e2fab7f5692cc3dbea05e34cd968d9fa5c40425925d64ee0804856736b'
   '752d281e38dab0fc5b0c229d3c7e499b5e149e6df04513a97e202a91394e740f'
-  '322afba08976764539309d9a42fd1b09c65e7939f92dcbabbc0841fed06588c3')
+  '322afba08976764539309d9a42fd1b09c65e7939f92dcbabbc0841fed06588c3'
+  '638e7d86a9535afdbba66f6efb0457e209b912783749c4e7a33a17706522b48c')
 
 build() {
   cc ${CPPFLAGS:-} ${CFLAGS:-} ${LDFLAGS:-} "$srcdir/vmsvga-gl.c" \
@@ -75,6 +77,7 @@ build() {
   # session supervisor still starts PipeWire for apps that need it).
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/idle-audio-lazy.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/settings-title.patch"
+  patch -d "rediwm-${pkgver}" -p1 < "$srcdir/low-performance-defaults.patch"
   cd "rediwm-${pkgver}"
   zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
 }

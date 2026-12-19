@@ -104,6 +104,40 @@ fi
 if [ "$is_vm" = false ] && [ -r /proc/cpuinfo ] && grep -qw hypervisor /proc/cpuinfo 2>/dev/null; then
   is_vm=true
 fi
+if [ -n "${HOME:-}" ] \
+  && [ -w "$config_home/rediwm/config.toml" ] \
+  && ! grep -q 'DINX low-performance defaults' "$config_home/rediwm/config.toml" 2>/dev/null \
+  && ! grep -q '^\[compositor\]' "$config_home/rediwm/config.toml" 2>/dev/null; then
+  printf '%s\n' \
+    '' \
+    '# DINX low-performance defaults. Delete this block to restore.' \
+    '[compositor]' \
+    'desktop_mode = "classic"' \
+    'workspace_window_chrome = false' \
+    'desktop_mode_cube = false' \
+    'mini_map_enabled = false' \
+    'canvas_scroll_grid = false' \
+    'drag_feedback = false' \
+    'dodge_file_drags = false' \
+    'taskbar_previews = false' \
+    'popup_projection = false' \
+    'start_projection = false' \
+    'projection_surface_opacity = 0.92' \
+    'projection_beams = false' \
+    'projection_haze = 0' \
+    'projection_sheen = false' \
+    'projection_blur = 0' \
+    'projection_outline_trace = false' \
+    'text_field_focus_trace = false' \
+    'projection_widget_focus = false' \
+    'popup_material = "clear"' \
+    'popup_material_animated = false' \
+    'inactive_dim = false' \
+    'border_radius = 0' \
+    'canvas_columns = 1' \
+    'canvas_rows = 1' \
+    >>"$config_home/rediwm/config.toml"
+fi
 if [ "$is_vm" = true ] && [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] \
   && ! grep -q '^\[animations\]' "$config_home/rediwm/config.toml" 2>/dev/null; then
   printf '\n[animations]\nspeed = 0.5\n' >> "$config_home/rediwm/config.toml"

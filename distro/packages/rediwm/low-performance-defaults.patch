@@ -1,0 +1,106 @@
+--- a/src/config/loader.zig
++++ b/src/config/loader.zig
+@@ -206,2 +206,2 @@
+-    desktop_mode: DesktopMode = .canvas,
+-    workspace_window_chrome: bool = true,
++    desktop_mode: DesktopMode = .classic,
++    workspace_window_chrome: bool = false,
+@@ -235,1 +235,1 @@
+-    desktop_mode_cube: bool = true,
++    desktop_mode_cube: bool = false,
+@@ -254,1 +254,1 @@
+-    canvas_scroll_grid: bool = true,
++    canvas_scroll_grid: bool = false,
+@@ -273,1 +273,1 @@
+-    drag_feedback: bool = true,
++    drag_feedback: bool = false,
+@@ -277,1 +277,1 @@
+-    dodge_file_drags: bool = true,
++    dodge_file_drags: bool = false,
+@@ -304,1 +304,1 @@
+-    inactive_dim: bool = true,
++    inactive_dim: bool = false,
+@@ -315,3 +315,3 @@
+-    taskbar_previews: bool = true,
+-    popup_projection: bool = true,
+-    start_projection: bool = true,
++    taskbar_previews: bool = false,
++    popup_projection: bool = false,
++    start_projection: bool = false,
+@@ -320,2 +320,2 @@
+-    projection_surface_opacity: f32 = 0.82,
+-    projection_beams: bool = true,
++    projection_surface_opacity: f32 = 0.82,
++    projection_beams: bool = false,
+@@ -323,1 +323,1 @@
+-    projection_haze: f32 = 1.0,
++    projection_haze: f32 = 0.0,
+@@ -326,1 +326,1 @@
+-    projection_sheen: bool = true,
++    projection_sheen: bool = false,
+@@ -328,1 +328,1 @@
+-    projection_blur: f32 = 18,
++    projection_blur: f32 = 0,
+@@ -330,2 +330,2 @@
+-    projection_outline_trace: bool = true,
+-    text_field_focus_trace: bool = true,
++    projection_outline_trace: bool = false,
++    text_field_focus_trace: bool = false,
+@@ -339,1 +339,1 @@
+-    projection_widget_focus: bool = true,
++    projection_widget_focus: bool = false,
+@@ -347,3 +347,3 @@
+-    popup_material: types.PopupMaterial = .smoke,
++    popup_material: types.PopupMaterial = .clear,
+     popup_material_intensity: f32 = 0.65,
+-    popup_material_animated: bool = true,
++    popup_material_animated: bool = false,
+@@ -365,1 +365,1 @@
+-    border_radius: u32 = 10,
++    border_radius: u32 = 0,
+--- a/src/ui/theme.zig
++++ b/src/ui/theme.zig
+@@ -57,1 +57,1 @@
+-    font_rendering: FontRendering = .balanced,
++    font_rendering: FontRendering = .grayscale,
+@@ -122,1 +122,1 @@
+-    window_bg: [4]f32 = .{ @as(f32, 7.6) / 255.0, 9.0 / 255.0, 11.0 / 255.0, 0.80 }, // 80% darkness and opacity
++    window_bg: [4]f32 = .{ @as(f32, 7.6) / 255.0, 9.0 / 255.0, 11.0 / 255.0, 1 }, // opaque DINX window background
+@@ -126,2 +126,2 @@
+-    window_border: [4]f32 = .{ 1, 1, 1, 0.09 },
+-    window_border_hover: [4]f32 = .{ 1, 1, 1, 0.13 },
++    window_border: [4]f32 = .{ 34.0 / 255.0, 42.0 / 255.0, 56.0 / 255.0, 1 },
++    window_border_hover: [4]f32 = .{ 34.0 / 255.0, 42.0 / 255.0, 56.0 / 255.0, 1 },
+@@ -129,1 +129,1 @@
+-    window_border_width: f32 = 1,
++    window_border_width: f32 = 0,
+@@ -263,1 +263,1 @@
+-    taskbar_outline_width: f32 = 1,
++    taskbar_outline_width: f32 = 0,
+@@ -283,2 +283,2 @@
+-    surface: [4]f32 = .{ 1, 1, 1, 0.05 }, // --glass-soft
+-    border: [4]f32 = .{ 1, 1, 1, 0.09 }, // --border
++    surface: [4]f32 = .{ 24.0 / 255.0, 28.0 / 255.0, 34.0 / 255.0, 1 }, // --glass-soft
++    border: [4]f32 = .{ 34.0 / 255.0, 42.0 / 255.0, 56.0 / 255.0, 1 }, // --border
+@@ -288,3 +288,3 @@
+-    glass: [4]f32 = .{ 15.0 / 255.0, 19.0 / 255.0, 38.0 / 255.0, 0.56 },
+-    glass_strong: [4]f32 = .{ 12.0 / 255.0, 15.0 / 255.0, 30.0 / 255.0, 0.74 },
+-    taskbar_bg: [4]f32 = .{ 24.0 / 255.0, 28.0 / 255.0, 34.0 / 255.0, 0.96 }, // #181c22
++    glass: [4]f32 = .{ 15.0 / 255.0, 19.0 / 255.0, 38.0 / 255.0, 1 },
++    glass_strong: [4]f32 = .{ 12.0 / 255.0, 15.0 / 255.0, 30.0 / 255.0, 1 },
++    taskbar_bg: [4]f32 = .{ 24.0 / 255.0, 28.0 / 255.0, 34.0 / 255.0, 1 }, // #181c22
+@@ -317,1 +317,1 @@
+-    selection_alpha: f32 = 0.35,
++    selection_alpha: f32 = 1,
+@@ -330,1 +330,1 @@
+-    shadow: [4]f32 = .{ 0, 0, 0, 0.35 },
++    shadow: [4]f32 = .{ 0, 0, 0, 0 },
+@@ -336,1 +336,1 @@
+-    border_glow_enabled: bool = true,
++    border_glow_enabled: bool = false,
+@@ -340,1 +340,1 @@
+-    button_hover_glow_enabled: bool = true,
++    button_hover_glow_enabled: bool = false,
+@@ -345,1 +345,1 @@
+-    shadow_size: f32 = 24.0, // blur/softness radius, logical px
++    shadow_size: f32 = 0, // blur/softness radius, logical px

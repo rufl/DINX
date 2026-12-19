@@ -47,7 +47,7 @@ for required in \
   'projection_haze: f32 = 0.0' \
   'projection_blur: f32 = 0' \
   'popup_material: types.PopupMaterial = .clear' \
-  'font_rendering: FontRendering = .grayscale' \
+  'font_rendering: FontRendering = .crisp' \
   'window_border_width: f32 = 0' \
   'taskbar_outline_width: f32 = 0' \
   'selection_alpha: f32 = 1' \
@@ -56,7 +56,7 @@ for required in \
 done
 
 for required in \
-  'font_rendering = "grayscale"' \
+  'font_rendering = "crisp"' \
   'border_glow_enabled = false' \
   'button_hover_glow_enabled = false' \
   'window_border_width = 0' \

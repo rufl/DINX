@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=7
+pkgrel=8
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/rufl/rediwm'
@@ -67,7 +67,7 @@ sha256sums=("${REDIWM_SOURCE_SHA256}"
   '0af461e2fab7f5692cc3dbea05e34cd968d9fa5c40425925d64ee0804856736b'
   '752d281e38dab0fc5b0c229d3c7e499b5e149e6df04513a97e202a91394e740f'
   '322afba08976764539309d9a42fd1b09c65e7939f92dcbabbc0841fed06588c3'
-  '638e7d86a9535afdbba66f6efb0457e209b912783749c4e7a33a17706522b48c')
+  '0042776392ca6e0de10a152f2fe0cd126f30ff0660ddcf3bf3b1414ca8fd6aff')
 
 build() {
   cc ${CPPFLAGS:-} ${CFLAGS:-} ${LDFLAGS:-} "$srcdir/vmsvga-gl.c" \

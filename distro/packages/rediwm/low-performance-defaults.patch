@@ -62,7 +62,7 @@
 +++ b/src/ui/theme.zig
 @@ -57,1 +57,1 @@
 -    font_rendering: FontRendering = .balanced,
-+    font_rendering: FontRendering = .grayscale,
++    font_rendering: FontRendering = .crisp,
 @@ -122,1 +122,1 @@
 -    window_bg: [4]f32 = .{ @as(f32, 7.6) / 255.0, 9.0 / 255.0, 11.0 / 255.0, 0.80 }, // 80% darkness and opacity
 +    window_bg: [4]f32 = .{ @as(f32, 7.6) / 255.0, 9.0 / 255.0, 11.0 / 255.0, 1 }, // opaque DINX window background

@@ -22,6 +22,38 @@ exec >>"$state_home/rediwm/session.log" 2>&1
 export PATH="/usr/local/bin:$PATH"
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
+config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
+
+apply_saved_locale() {
+  if ! command -v jq >/dev/null 2>&1 || [ ! -r "$config_home/dinx/appearance.json" ]; then
+    return 0
+  fi
+  locale_value=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\.UTF-8$"))' \
+    "$config_home/dinx/appearance.json" 2>/dev/null) || return 0
+  timezone_value=$(jq -er '.timezone | select(test("^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$"))' \
+    "$config_home/dinx/appearance.json" 2>/dev/null) || timezone_value=America/Sao_Paulo
+  keyboard_value=$(jq -er '.keyboard | select(. == "us" or . == "br" or . == "fr" or . == "de" or . == "nl" or . == "dk" or . == "pt" or . == "es" or . == "it" or . == "gb" or . == "ua" or . == "jp" or . == "cn" or . == "tw")' \
+    "$config_home/dinx/appearance.json" 2>/dev/null) || keyboard_value=br
+  language_value=$(jq -er '.language | select(. == "en-US" or . == "pt-BR" or . == "fr" or . == "de" or . == "nl" or . == "da" or . == "pt-PT" or . == "es" or . == "it" or . == "en-GB" or . == "uk" or . == "ja" or . == "zh-CN" or . == "zh-TW")' \
+    "$config_home/dinx/appearance.json" 2>/dev/null) || language_value=pt-BR
+  export LANG=$locale_value
+  gettext_language=$(printf '%s' "$language_value" | tr '-' '_')
+  case "$gettext_language" in
+    en|en_*) ;;
+    *) gettext_language="$gettext_language:en" ;;
+  esac
+  export LANGUAGE=$gettext_language
+  if locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g' \
+    | grep -Fqx "$(printf '%s' "$locale_value" | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g')"; then
+    export LC_ALL=$locale_value
+  else
+    unset LC_ALL
+  fi
+  export TZ=$timezone_value
+  export XKB_DEFAULT_LAYOUT=$keyboard_value
+}
+
+apply_saved_locale
 locale_charmap=$(locale charmap 2>/dev/null || true)
 case "$locale_charmap" in
   *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ;;
@@ -48,6 +80,8 @@ export DINX_COLOR_SCHEME=dark
 export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
 export NO_AT_BRIDGE=1
 export XCURSOR_THEME="${XCURSOR_THEME:-Adwaita}"
+export REDIWM_ICON_THEME="${REDIWM_ICON_THEME:-MoreWaita}"
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET
 unset QT_WAYLAND_DISABLE_WINDOWDECORATION
@@ -83,7 +117,6 @@ if command -v xdg-user-dirs-update >/dev/null 2>&1; then
   xdg-user-dirs-update || true
 fi
 
-config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
 if [ -n "${HOME:-}" ] && [ ! -e "$config_home/rediwm/config.toml" ] \
   && [ -r /etc/skel/.config/rediwm/config.toml ]; then
   install -Dm644 /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"
@@ -113,6 +146,8 @@ if [ -n "${HOME:-}" ] \
     '# DINX low-performance defaults. Delete this block to restore.' \
     '[compositor]' \
     'desktop_mode = "classic"' \
+    'icon_theme = "MoreWaita"' \
+    'default_terminal = "ptyxis"' \
     'workspace_window_chrome = false' \
     'desktop_mode_cube = false' \
     'mini_map_enabled = false' \

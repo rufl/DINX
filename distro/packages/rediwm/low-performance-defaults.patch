@@ -1,10 +1,24 @@
+--- a/src/config/default.zig
++++ b/src/config/default.zig
+@@ -91,1 +91,1 @@
+-    \\natural_scroll    = true
++    \\natural_scroll    = false
+@@ -186,1 +186,1 @@
+-    \\default_terminal = ""
++    \\default_terminal = "ptyxis"
 --- a/src/config/loader.zig
 +++ b/src/config/loader.zig
+@@ -103,1 +103,1 @@
+-    natural_scroll: bool = true,
++    natural_scroll: bool = false,
 @@ -206,2 +206,2 @@
 -    desktop_mode: DesktopMode = .canvas,
 -    workspace_window_chrome: bool = true,
 +    desktop_mode: DesktopMode = .classic,
 +    workspace_window_chrome: bool = false,
+@@ -217,1 +217,1 @@
+-    default_terminal: []const u8 = "",
++    default_terminal: []const u8 = "ptyxis",
 @@ -235,1 +235,1 @@
 -    desktop_mode_cube: bool = true,
 +    desktop_mode_cube: bool = false,
@@ -58,6 +72,9 @@
 @@ -365,1 +365,1 @@
 -    border_radius: u32 = 10,
 +    border_radius: u32 = 0,
+@@ -388,1 +388,1 @@
+-    icon_theme: []const u8 = "",
++    icon_theme: []const u8 = "MoreWaita",
 --- a/src/ui/theme.zig
 +++ b/src/ui/theme.zig
 @@ -57,1 +57,1 @@
@@ -74,6 +91,9 @@
 @@ -129,1 +129,1 @@
 -    window_border_width: f32 = 1,
 +    window_border_width: f32 = 0,
+@@ -245,1 +245,1 @@
+-    clock_bold: bool = false,
++    clock_bold: bool = true,
 @@ -263,1 +263,1 @@
 -    taskbar_outline_width: f32 = 1,
 +    taskbar_outline_width: f32 = 0,

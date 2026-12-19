@@ -78,6 +78,60 @@ apply_locale() {
     return 0
 }
 
+# Persist the wizard locale in RediWM's own region settings. RediWM reads this
+# table when it builds its translated menus and app catalog; changing only LANG
+# leaves a running compositor on its compiled default language.
+apply_rediwm_region() {
+    if ! command -v jq >/dev/null 2>&1 || [ ! -r "$appearance" ]; then
+        return 0
+    fi
+    locale_value=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\\.UTF-8$"))' "$appearance" 2>/dev/null) || return 0
+    rediwm_config=$config_home/rediwm/config.toml
+    [ -f "$rediwm_config" ] && [ -w "$rediwm_config" ] || return 0
+    rediwm_tmp=$rediwm_config.tmp.$$
+    if awk -v locale="$locale_value" '
+        function emit_missing() {
+            if (in_region && !language_seen) print "language = \"" locale "\""
+            if (in_region && !formats_seen) print "formats = \"" locale "\""
+        }
+        /^\[/ {
+            if (in_region) emit_missing()
+            in_region = ($0 == "[region]")
+            if (in_region) found_region = 1
+            language_seen = 0
+            formats_seen = 0
+            print
+            next
+        }
+        in_region && $0 ~ /^language[[:space:]]*=/ {
+            print "language = \"" locale "\""
+            language_seen = 1
+            next
+        }
+        in_region && $0 ~ /^formats[[:space:]]*=/ {
+            print "formats = \"" locale "\""
+            formats_seen = 1
+            next
+        }
+        { print }
+        END {
+            if (in_region) emit_missing()
+            if (!found_region) {
+                print ""
+                print "[region]"
+                print "language = \"" locale "\""
+                print "formats = \"" locale "\""
+            }
+        }
+    ' "$rediwm_config" >"$rediwm_tmp" 2>/dev/null; then
+        chmod --reference="$rediwm_config" "$rediwm_tmp" 2>/dev/null || true
+        mv -f -- "$rediwm_tmp" "$rediwm_config"
+    else
+        rm -f -- "$rediwm_tmp"
+    fi
+    return 0
+}
+
 # The wizard already writes installer-preferences.json without overwriting an
 # existing file; keep that file authoritative for Calamares when it exists and
 # the appearance file was seeded by hand.
@@ -98,6 +152,7 @@ seed_installer_preferences() {
 
 run_wizard
 apply_locale
+apply_rediwm_region
 seed_installer_preferences
 
 if [ -x "$theme_sync" ]; then

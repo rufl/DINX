@@ -8,12 +8,15 @@ pkgbuild="$package_dir/PKGBUILD"
 patch="$package_dir/low-performance-defaults.patch"
 config="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml"
 session="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
+first_run="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-desktop-first-run"
+session_ready="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session-ready"
+greeter="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/rediwm-greeter-launch"
 p0_workflow="$repo_root/.github/workflows/p0-iso.yml"
 builder="$repo_root/scripts/build-iso-container.sh"
 profile="$repo_root/distro/iso/iso-profiles/dinx/profile.yaml"
 fail() { printf 'check_rediwm: %s\n' "$*" >&2; exit 1; }
 
-[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$config" && -r "$session" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
+[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$config" && -r "$session" && -r "$first_run" && -r "$session_ready" && -r "$greeter" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
   || fail 'RediWM package, patch, profile, workflow or session helper is missing'
 source "$source_env"
 [[ "$REDIWM_VERSION" == 0.4.1 ]] || fail "RediWM source is not pinned to 0.4.1: $REDIWM_VERSION"
@@ -36,8 +39,12 @@ grep -Fq 'build_package rediwm' "$builder" || fail 'ISO builder does not build R
 grep -Fq 'rediwm_package=$(find "$package_repo"' "$builder" || fail 'ISO builder does not verify the generated RediWM package'
 
 for required in \
+  '--- a/src/config/default.zig' \
   '--- a/src/config/loader.zig' \
   '--- a/src/ui/theme.zig' \
+  'natural_scroll: bool = false' \
+  'default_terminal: []const u8 = "ptyxis"' \
+  'icon_theme: []const u8 = "MoreWaita"' \
   'desktop_mode: DesktopMode = .classic' \
   'workspace_window_chrome: bool = false' \
   'taskbar_previews: bool = false' \
@@ -57,6 +64,7 @@ done
 
 for required in \
   'font_rendering = "crisp"' \
+  'clock_bold = true' \
   'border_glow_enabled = false' \
   'button_hover_glow_enabled = false' \
   'window_border_width = 0' \
@@ -71,6 +79,8 @@ done
 for required in \
   'DINX low-performance defaults' \
   'desktop_mode = "classic"' \
+  'icon_theme = "MoreWaita"' \
+  'default_terminal = "ptyxis"' \
   'taskbar_previews = false' \
   'popup_projection = false' \
   'start_projection = false' \
@@ -79,6 +89,17 @@ for required in \
   'canvas_columns = 1'; do
   grep -Fq "$required" "$session" || fail "RediWM session helper is missing: $required"
 done
-sh -n "$session"
-printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false\n' \
+for helper in "$session" "$first_run" "$session_ready" "$greeter"; do
+  sh -n "$helper"
+done
+for required in \
+  'REDIWM_ICON_THEME="${REDIWM_ICON_THEME:-MoreWaita}"' \
+  'XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"'; do
+  grep -Fq "$required" "$session" || fail "RediWM session helper is missing: $required"
+  grep -Fq "$required" "$greeter" || fail "RediWM greeter launcher is missing: $required"
+done
+grep -Fq 'apply_rediwm_region' "$first_run" || fail 'First-run helper does not persist the chosen locale for RediWM'
+grep -Fq 'LANG LANGUAGE LC_ALL TZ XKB_DEFAULT_LAYOUT' "$session_ready" \
+  || fail 'RediWM readiness helper does not propagate the chosen locale'
+printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false natural_scroll=false clock_bold=true terminal=ptyxis icon_theme=MoreWaita\n' \
   "$REDIWM_VERSION" "$REDIWM_SOURCE_SHA256"

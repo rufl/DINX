@@ -29,6 +29,7 @@ on:
       - ".github/workflows/p0-iso.yml"
       - ".github/workflows/release.yml"
       - "distro/iso/**"
+      - "distro/packages/rediwm/**"
       - "distro/packages/dinx-boot-services/**"
       - "distro/packages/dinx-keyring/**"
       - "distro/packages/dinx-live-autologin/**"
@@ -71,6 +72,7 @@ on:
       - "scripts/check_dinx_qemu_session.sh"
       - "scripts/check_dinx_contracts.sh"
       - "scripts/check_dinx_session.sh"
+      - "scripts/check_rediwm.sh"
       - "scripts/smoke_dinx_session_bus.sh"
       - "scripts/smoke_dinx_audio_activation.py"
       - "scripts/check-installed-grub.sh"
@@ -217,6 +219,7 @@ jobs:
         run: |
           ./scripts/check_desktop_packages.sh
           ./scripts/check_dinx_session.sh
+          ./scripts/check_rediwm.sh
       - name: Smoke-test build provenance, host prerequisites and installed GRUB validation
         run: |
           ./scripts/smoke_build_metadata.sh

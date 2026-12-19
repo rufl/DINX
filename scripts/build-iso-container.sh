@@ -494,7 +494,16 @@ trap finish EXIT
               build_package pi
               pacman_sync_install wlroots0.20 poppler-glib vulkan-headers \
                 libtorrent-rasterbar glib2 json-glib boost openssl
+              scripts/check_rediwm.sh
               build_package rediwm
+              rediwm_version=$(awk -F= '$1 == "REDIWM_VERSION" { print $2; exit }' distro/packages/rediwm/source.env)
+              [[ "$rediwm_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+              rediwm_package=$(find "$package_repo" -maxdepth 1 -type f \
+                -name "rediwm-${rediwm_version}-*.pkg.tar.zst" -print -quit)
+              [[ -n "$rediwm_package" ]] || {
+                printf 'RediWM package %s was not produced for the ISO repository\n' "$rediwm_version" >&2
+                exit 1
+              }
               build_package venturi
               build_package paint-software
               build_package pixelorama

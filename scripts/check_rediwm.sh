@@ -8,10 +8,13 @@ pkgbuild="$package_dir/PKGBUILD"
 patch="$package_dir/low-performance-defaults.patch"
 config="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml"
 session="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
+p0_workflow="$repo_root/.github/workflows/p0-iso.yml"
+builder="$repo_root/scripts/build-iso-container.sh"
+profile="$repo_root/distro/iso/iso-profiles/dinx/profile.yaml"
 fail() { printf 'check_rediwm: %s\n' "$*" >&2; exit 1; }
 
-[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$config" && -r "$session" ]] \
-  || fail 'RediWM package, patch, profile config or session helper is missing'
+[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$config" && -r "$session" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
+  || fail 'RediWM package, patch, profile, workflow or session helper is missing'
 source "$source_env"
 [[ "$REDIWM_VERSION" == 0.4.1 ]] || fail "RediWM source is not pinned to 0.4.1: $REDIWM_VERSION"
 [[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.1.tar.gz ]] \
@@ -26,6 +29,11 @@ grep -Fqx "  '$sha256')" <(tail -n1 <(sed -n '/^sha256sums=/,$p' "$pkgbuild")) 2
 grep -Fq "'low-performance-defaults.patch'" "$pkgbuild" || fail 'PKGBUILD does not ship the low-performance defaults patch'
 grep -Fq 'patch -d "rediwm-${pkgver}" -p1 < "$srcdir/low-performance-defaults.patch"' "$pkgbuild" \
   || fail 'PKGBUILD does not apply the low-performance defaults patch'
+grep -Fq '    - rediwm' "$profile" || fail 'ISO profile does not install RediWM'
+grep -Fq 'distro/packages/rediwm/**' "$p0_workflow" || fail 'P0 does not trigger when RediWM sources change'
+grep -Fq 'scripts/check_rediwm.sh' "$p0_workflow" || fail 'P0 does not validate RediWM before assembly'
+grep -Fq 'build_package rediwm' "$builder" || fail 'ISO builder does not build RediWM'
+grep -Fq 'rediwm_package=$(find "$package_repo"' "$builder" || fail 'ISO builder does not verify the generated RediWM package'
 
 for required in \
   '--- a/src/config/loader.zig' \

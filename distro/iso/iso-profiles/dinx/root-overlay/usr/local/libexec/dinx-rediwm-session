@@ -66,7 +66,7 @@ esac
 export XDG_CURRENT_DESKTOP=rediwm
 export XDG_SESSION_DESKTOP=rediwm
 export XDG_SESSION_TYPE=wayland
-export TERMINAL="${TERMINAL:-ptyxis}"
+export TERMINAL="${TERMINAL:-velocitty}"
 export EDITOR="${EDITOR:-nano}"
 export VISUAL="${VISUAL:-$EDITOR}"
 export QT_QPA_PLATFORM='wayland;xcb'
@@ -81,7 +81,7 @@ export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
 export NO_AT_BRIDGE=1
 export XCURSOR_THEME="${XCURSOR_THEME:-Adwaita}"
 export REDIWM_ICON_THEME="${REDIWM_ICON_THEME:-MoreWaita}"
-export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_DATA_DIRS="/usr/local/share:/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
 export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET
 unset QT_WAYLAND_DISABLE_WINDOWDECORATION
@@ -147,7 +147,8 @@ if [ -n "${HOME:-}" ] \
     '[compositor]' \
     'desktop_mode = "classic"' \
     'icon_theme = "MoreWaita"' \
-    'default_terminal = "ptyxis"' \
+    'default_file_manager = "nemo"' \
+    'default_terminal = "velocitty"' \
     'workspace_window_chrome = false' \
     'desktop_mode_cube = false' \
     'mini_map_enabled = false' \

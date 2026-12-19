@@ -12,7 +12,7 @@ export WLR_RENDERER_ALLOW_SOFTWARE=1
 dinx_apply_software_gl_override
 export WLR_RENDERER=gles2
 export REDIWM_ICON_THEME="${REDIWM_ICON_THEME:-MoreWaita}"
-export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_DATA_DIRS="/usr/local/share:/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
 #
 # rediwm-dm spawns the greeter without a logind session, so no
 # XDG_RUNTIME_DIR is provisioned for it; the compositor then fails with

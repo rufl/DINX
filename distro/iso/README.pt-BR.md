@@ -115,7 +115,7 @@ Alpha 12 tem 1.836.830.720 bytes (310.652.928 bytes abaixo do limite).
 
 ## Perfil gráfico
 
-`iso-profiles/dinx/profile.yaml` instala o RediWM (compilado da fonte), QTFM, o assistente de primeira execução e o greeter embutido do RediWM servido pelo `rediwm-dm`. O RediWM é o compositor, gerenciador de janelas e shell embutido (painel, menu e superfície de desktop); nenhum shell externo, dock ou daemon de display é instalado. O QTFM é o gerenciador de arquivos e manipulador padrão de diretórios. O Ptyxis é o único emulador de terminal. A sessão selecionável é `RediWM (DINX)`.
+`iso-profiles/dinx/profile.yaml` instala o RediWM (compilado da fonte), Nemo, o assistente de primeira execução e o greeter embutido do RediWM servido pelo `rediwm-dm`. O RediWM é o compositor, gerenciador de janelas e shell embutido (painel, menu e superfície de desktop); nenhum shell externo, dock ou daemon de display é instalado. O Nemo é o gerenciador de arquivos e manipulador padrão de diretórios. O Velocitty é o emulador de terminal. A sessão selecionável é `RediWM (DINX)`.
 
 O livefs adiciona o pacote dinit `dinx-live-autologin`, exclusivo da sessão live. Sua preparação define o hostname `dinxlive`, concede à conta descartável `dinx` acesso ao `seatd` live, espera o socket e provisiona `/run/dinx-session`. A configuração live do `rediwm-dm` então faz autologin de `dinx` diretamente na sessão RediWM, sem display manager externo no boot live, e fornece unidades no-op de remontagem da raiz. Essas substituições ficam no `livefs`; o Calamares instala `rootfs.img`, que mantém as unidades genéricas de remontagem do Artix.
 
@@ -213,11 +213,11 @@ Os defaults globais e do esqueleto GTK 3/4 usam Adwaita com `gtk-application-pre
 
 
 O payload runtime é somente Wayland/XWayland: servidores, drivers legados de Xorg/XLibre e entradas de sessão do Plasma são omitidos. Xvfb permanece exclusivo do builder para qualificação de pacotes.
-O QTFM é o gerenciador padrão de diretórios e arquivos. O 7-Zip gerencia arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
+O Nemo é o gerenciador padrão de diretórios e arquivos. O 7-Zip gerencia arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
 A configuração de display vive nas próprias configurações e no TOML do RediWM; nenhum daemon externo de display ou salvador de perfil é distribuído. O RediWM é o único componente de sessão selecionável.
 
 Para navegação web, o perfil instala o release oficial x86_64 do LibreWolf, fixado por checksum, como manipulador padrão de HTML/XHTML/HTTP/HTTPS. As políticas gerenciadas desativam superfícies promocionais, recomendações e o atualizador interno; entrar em uma conta continua opcional.
-O perfil também inclui btop/htop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Free Download Manager, elementary Calculator, QTFM, Amberol, Cine, Kdenlive, Sessions e Video Trimmer como pacotes normais, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower e `nm-connection-editor`. O runtime Flatpak permanece disponível sem aplicativos pré-instalados. SANE e `scanimage` não fazem parte da ISO genérica.
+O perfil também inclui btop/htop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Free Download Manager, elementary Calculator, Nemo, Amberol, Cine, Kdenlive, Sessions e Video Trimmer como pacotes normais, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower e `nm-connection-editor`. O runtime Flatpak permanece disponível sem aplicativos pré-instalados. SANE e `scanimage` não fazem parte da ISO genérica.
 
 ### Nomes dos launchers
 
@@ -226,7 +226,7 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | Aplicativo | English | Português (Brasil) |
 | --- | --- | --- |
 | RediWM | Desktop shell | Shell da área de trabalho |
-| Ptyxis | Terminal | Terminal |
+| Velocitty | Terminal | Terminal |
 | Pori | Disks & Mounts | Discos e Montagens |
 | Octopi | Add/Remove Software | Adicionar/remover programas |
 | elementary Calculator | Calculator | Calculadora |
@@ -259,7 +259,7 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | 7-Zip | Archive Manager | Gerenciador de arquivos compactados |
 | Configuração de Firewall | Firewall | Firewall |
 | Kdenlive | Video Editor | Editor de vídeo |
-| QTFM | File Manager | Gerenciador de arquivos |
+| Nemo | File Manager | Gerenciador de arquivos |
 | Sessions | Sessions | Sessions |
 | Video Trimmer | Video Trimmer | Cortador de vídeo |
 
@@ -280,7 +280,7 @@ Timeout de inatividade e bloqueio são fornecidos pelo próprio RediWM. As tecla
 
 O builder Artix ainda consome um único `profile.yaml`; o manifesto de grupos é um contrato, não um mecanismo de composição de pacotes. O perfil da ISO genérica contém os grupos foundation e desktop, enquanto gaming e pacotes específicos da BC-250 ficam fora da imagem base. As políticas de serviço Normal/Lite/Gaming do DinitUI continuam separando serviços em runtime.
 
-O gate de conteúdo do P0 exige que as imagens SquashFS do root e da sessão live contenham o compositor, o greeter embutido do RediWM, a sessão RediWM, Ptyxis como único emulador de terminal, Nano, Pori, QTFM como gerenciador de arquivos, suporte `ntfs3`, fwupd, os pacotes normais Sessions e Video Trimmer e o payload dinit esperado. O runtime Flatpak permanece sem aplicativos pré-instalados. Ele rejeita metadata do pacote SANE e `scanimage` nas duas imagens, além de binários e metadata dos pacotes gaming opcionais. Os contratos ativos de pacote e sessão verificam esses requisitos antes do build.
+O gate de conteúdo do P0 exige que as imagens SquashFS do root e da sessão live contenham o compositor, o greeter embutido do RediWM, a sessão RediWM, Velocitty como emulador de terminal, Nano, Pori, Nemo como gerenciador de arquivos, suporte `ntfs3`, fwupd, os pacotes normais Sessions e Video Trimmer e o payload dinit esperado. O runtime Flatpak permanece sem aplicativos pré-instalados. Ele rejeita metadata do pacote SANE e `scanimage` nas duas imagens, além de binários e metadata dos pacotes gaming opcionais. Os contratos ativos de pacote e sessão verificam esses requisitos antes do build.
 
 O check de bibliotecas de runtime da instalação cobre aplicativos dinamicamente ligados. O release upstream do ZLS, fixado por checksum, é estático; o smoke verifica sua versão e a configuração selecionada dentro do chroot alvo.
 

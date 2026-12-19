@@ -117,8 +117,8 @@ trap finish EXIT
                   "$zig_archive_path" "$zig_sha256" "$zig_version" zig "$zig_root"
               export PATH="$zig_root:$PATH"
               printf "zig_version=%s\n" "$(zig version)"
-              # Ptyxis is the sole shipped terminal; no alternate terminal
-              # toolchain is downloaded or built.
+              # Velocitty is the shipped external terminal; RediWM also provides its
+              # built-in RediTerm terminal and no other terminal toolchain is built.
 
               # Run before makepkg --clean removes source trees used by the static theme contract.
               scripts/check_dinx_theme.sh
@@ -387,10 +387,9 @@ trap finish EXIT
               build_package amberol
               build_package video-trimmer
               build_package cine
-              build_package qtfm
               build_package sessions
               build_package 7zip
-              build_package ptyxis
+              build_package velocitty
               build_package notepad-studio
               build_package localsend
               build_package morewaita-icon-theme

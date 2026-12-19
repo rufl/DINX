@@ -17,6 +17,8 @@ MANIFEST = ROOT / ".github/package-updates.json"
 # ABI must remain aligned with the EuroOffice runtime.
 # Arandu's PKGBUILD applies DINX-specific build patches (nix dependency,
 # native-tls provider, system zstd); automated bumps would orphan them.
+# Ptyxis and QTFM remain as retired source recipes for reproducibility but are
+# intentionally excluded from the ISO roster and upstream refresh manifest.
 MANUAL_SOURCE_PINS = {
     "7zip",
     "arandu",
@@ -36,7 +38,9 @@ MANUAL_SOURCE_PINS = {
     "paint-software",
     "paintfe",
     "python-proxy_tools",
+    "ptyxis",
     "qhostty",
+    "qtfm",
     "unityhub",
     "wizp-lean",
 }

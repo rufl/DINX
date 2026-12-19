@@ -1,5 +1,5 @@
 [Default Applications]
-inode/directory=qtfm.desktop;
+inode/directory=nemo.desktop;
 text/html=librewolf.desktop;
 application/xhtml+xml=librewolf.desktop;
 x-scheme-handler/http=librewolf.desktop;

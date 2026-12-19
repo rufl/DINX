@@ -43,7 +43,8 @@ for required in \
   '--- a/src/config/loader.zig' \
   '--- a/src/ui/theme.zig' \
   'natural_scroll: bool = false' \
-  'default_terminal: []const u8 = "ptyxis"' \
+  'default_file_manager: []const u8 = "nemo"' \
+  'default_terminal: []const u8 = "velocitty"' \
   'icon_theme: []const u8 = "MoreWaita"' \
   'desktop_mode: DesktopMode = .classic' \
   'workspace_window_chrome: bool = false' \
@@ -80,7 +81,8 @@ for required in \
   'DINX low-performance defaults' \
   'desktop_mode = "classic"' \
   'icon_theme = "MoreWaita"' \
-  'default_terminal = "ptyxis"' \
+  'default_file_manager = "nemo"' \
+  'default_terminal = "velocitty"' \
   'taskbar_previews = false' \
   'popup_projection = false' \
   'start_projection = false' \
@@ -94,12 +96,12 @@ for helper in "$session" "$first_run" "$session_ready" "$greeter"; do
 done
 for required in \
   'REDIWM_ICON_THEME="${REDIWM_ICON_THEME:-MoreWaita}"' \
-  'XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"'; do
+  'XDG_DATA_DIRS="/usr/local/share:/usr/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"'; do
   grep -Fq "$required" "$session" || fail "RediWM session helper is missing: $required"
   grep -Fq "$required" "$greeter" || fail "RediWM greeter launcher is missing: $required"
 done
 grep -Fq 'apply_rediwm_region' "$first_run" || fail 'First-run helper does not persist the chosen locale for RediWM'
 grep -Fq 'LANG LANGUAGE LC_ALL TZ XKB_DEFAULT_LAYOUT' "$session_ready" \
   || fail 'RediWM readiness helper does not propagate the chosen locale'
-printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false natural_scroll=false clock_bold=true terminal=ptyxis icon_theme=MoreWaita\n' \
+printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false natural_scroll=false clock_bold=true terminal=velocitty file_manager=nemo icon_theme=MoreWaita\n' \
   "$REDIWM_VERSION" "$REDIWM_SOURCE_SHA256"

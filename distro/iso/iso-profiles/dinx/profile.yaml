@@ -43,7 +43,7 @@ rootfs:
     - cine
     - ibis-office
     - kdenlive
-    - qtfm
+    - nemo
     - sessions
     - video-trimmer
     - gparted
@@ -67,7 +67,7 @@ rootfs:
     - vulkan-tools
     - nano
     - tinyxxd
-    - ptyxis
+    - velocitty
     - qt6-wayland
     - qt6-translations
     - qt6ct

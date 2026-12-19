@@ -34,15 +34,15 @@ for path in \
   require_file "$path"
 done
 
-for package in 7zip gparted pori qtfm; do
+for package in 7zip gparted nemo pori; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
 grep -Fqx '  - linux' "$common" || fail 'common profile no longer installs the kernel ntfs3 driver'
 
-grep -Fqx 'inode/directory=qtfm.desktop;' "$mimeapps" \
-  || fail 'QTFM is not the default directory handler'
+grep -Fqx 'inode/directory=nemo.desktop;' "$mimeapps" \
+  || fail 'Nemo is not the default directory handler'
 
 for removed in gvfs gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto pcmanfm; do
   if grep -Fqx "    - $removed" "$profile"; then
@@ -125,4 +125,4 @@ grep -Fq 'scripts/smoke_pori_zig.sh' "$workflow" || fail 'workflow does not run 
 grep -Fq 'scripts/check_pori_storage.sh' "$workflow" || fail 'workflow does not run the Pori storage contract'
 grep -Fq 'ntfs3\.ko' "$iso_check" || fail 'ISO contract does not require the kernel ntfs3 module'
 
-printf 'pori_storage_contract pori=true qtfm=true directory_handler=qtfm.desktop dinit=true udisks2_backend=true archive_tool=7zip partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 qhostty=false\n'
+printf 'pori_storage_contract pori=true nemo=true directory_handler=nemo.desktop dinit=true udisks2_backend=true archive_tool=7zip partition_editor=gparted old_storage_stack=false phyto=false ntfs3_live_rw=true ntfs3_legacy_optional=true pori_zig=0.17.0 qhostty=false\n'

@@ -10,7 +10,7 @@
     .startup_cmds = .{
     },
 
-    // Let PCManFM-Qt render the Wayland desktop wallpaper and icons cleanly.
+    // RediWM owns the Wayland desktop surface and icon discovery.
     .background = null,
 
     // Windows 11 / macOS click-to-focus stacking behavior.
@@ -27,12 +27,12 @@
             .delay = 300,
         },
         .key = .{
-            // Super+E opens the Qt file manager.
+            // Super+E opens the Nemo file manager.
             .{
                 .keysym = "e",
                 .modifiers = .{ .mod4 = true },
                 .event = .{ .click = .{ .pressed = .{
-                    .spawn = .{ .argv = .{ "pcmanfm-qt" } },
+                    .spawn = .{ .argv = .{ "nemo" } },
                 } } },
             },
             // Super+` opens the sole shipped terminal emulator.
@@ -41,7 +41,7 @@
                 .keysym = "grave",
                 .modifiers = .{ .mod4 = true },
                 .event = .{ .click = .{ .pressed = .{
-                    .spawn = .{ .argv = .{ "ptyxis", "--new-window" } },
+                    .spawn = .{ .argv = .{ "velocitty" } },
                 } } },
             },
             // Alt+Tab  — cycle focus forward (window switcher)

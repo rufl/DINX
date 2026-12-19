@@ -38,13 +38,13 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd elementary-calculator gparted flatpak amberol atlas-pm cine ibis-office kdenlive qtfm sessions video-trimmer paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd elementary-calculator gparted flatpak amberol atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime)([[:space:]]|$)' "$profile"; then
+if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime|ptyxis|qtfm)([[:space:]]|$)' "$profile"; then
   fail 'profile enables a retired terminal emulator'
 fi
-for package in octopi pacman-contrib libdecor rediwm ptyxis 7zip; do
+for package in octopi pacman-contrib libdecor rediwm velocitty 7zip; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
@@ -231,7 +231,7 @@ done
 if grep -Fqx '    - eurooffice' "$profile"; then
   grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
 fi
-grep -Fqx 'inode/directory=qtfm.desktop;' "$mimeapps" || fail 'QTFM is not the default directory handler'
+grep -Fqx 'inode/directory=nemo.desktop;' "$mimeapps" || fail 'Nemo is not the default directory handler'
 if grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps"; then
   fail 'retired GTK PCManFM remains the default directory handler'
 fi
@@ -464,6 +464,6 @@ grep -Fq 'theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not persist the dark Office theme'
 grep -Fq -- '--theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not pass the dark theme to DesktopEditors'
-printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=qtfm.desktop retired_appimage=false\n'
+printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=nemo.desktop terminal=velocitty retired_appimage=false\n'
 
 

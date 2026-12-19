@@ -1269,14 +1269,14 @@ for forbidden_path in \
   usr/bin/partitionmanager \
   usr/share/applications/thunar.desktop \
   usr/share/applications/org.kde.partitionmanager.desktop \
-  usr/lib/gvfs \
   usr/lib/tumbler; do
   if forbidden_matches=$(grep -E "/${forbidden_path}(/| ->|$)" <<<"$manifest" | grep -v '^d' | grep -vE 'usr/bin/systemd-(sysusers|tmpfiles) ->'); then
     printf '%s\n' "$forbidden_matches" >&2
     fail "forbidden desktop/runtime payload is present: $forbidden_path"
   fi
 done
-if forbidden_matches=$(grep -E '/var/lib/pacman/local/(gvfs|gvfs-gphoto2|gvfs-mtp|gvfs-smb|partitionmanager|thunar|thunar-archive-plugin|thunar-volman|tumbler)-[^/]*/' <<<"$manifest"); then
+# Nemo requires the base GVFS runtime; reject only the retired GVFS backends.
+if forbidden_matches=$(grep -E '/var/lib/pacman/local/(gvfs-gphoto2|gvfs-mtp|gvfs-smb|partitionmanager|thunar|thunar-archive-plugin|thunar-volman|tumbler)-[^/]*/' <<<"$manifest"); then
   printf '%s\n' "$forbidden_matches" >&2
   fail 'removed file-manager, volume-mounter or partition-manager package metadata is present'
 fi

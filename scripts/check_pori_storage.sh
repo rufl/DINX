@@ -44,7 +44,7 @@ grep -Fqx '  - linux' "$common" || fail 'common profile no longer installs the k
 grep -Fqx 'inode/directory=nemo.desktop;' "$mimeapps" \
   || fail 'Nemo is not the default directory handler'
 
-for removed in gvfs gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto pcmanfm; do
+for removed in gvfs-gphoto2 gvfs-mtp gvfs-smb partitionmanager thunar thunar-archive-plugin thunar-volman tumbler phyto pcmanfm; do
   if grep -Fqx "    - $removed" "$profile"; then
     fail "removed storage package remains in profile: $removed"
   fi

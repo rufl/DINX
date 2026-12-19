@@ -21,6 +21,8 @@ done
 bash -n "$smoke" || fail 'installer smoke script has invalid shell syntax'
 bash -n "$update_smoke" || fail 'update smoke script has invalid shell syntax'
 grep -Fq 'DINX_INSTALL_FIRMWARE' "$smoke" || fail 'firmware-mode selector is missing'
+grep -Fq 'partx --add "$loop_device"' "$smoke" || fail 'partition reattachment does not force kernel partition nodes'
+grep -Fq 'blockdev --rereadpt "$loop_device"' "$smoke" || fail 'partition reattachment does not reread the disk partition table'
 grep -Fq -- '--target=x86_64-efi' "$smoke" || fail 'UEFI GRUB path is missing'
 grep -Fq -- '--no-nvram --removable' "$smoke" || fail 'UEFI fallback installation mode is missing'
 grep -Fq 'EFI/BOOT/grub.cfg' "$smoke" || fail 'UEFI fallback GRUB config is missing'

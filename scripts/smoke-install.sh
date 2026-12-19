@@ -24,7 +24,7 @@ esac
 [[ "$memory_mb" =~ ^[1-9][0-9]*$ ]] || fail 'DINX_INSTALL_MEMORY must be a positive integer'
 [[ "$disk_size" =~ ^[1-9][0-9]*[KMGTP]$ ]] || fail 'DINX_INSTALL_DISK_SIZE must be an integer with K, M, G, T or P suffix'
 
-for command in xorriso rsync losetup sfdisk mkfs.ext4 blkid mount umount chroot qemu-system-x86_64 socat timeout truncate tesseract e2fsck; do
+for command in xorriso rsync losetup sfdisk partx blockdev mkfs.ext4 blkid mount umount chroot qemu-system-x86_64 socat timeout truncate tesseract e2fsck; do
   command -v "$command" >/dev/null 2>&1 || fail "required command not found: $command"
 done
 if [[ "$firmware_mode" == uefi ]]; then
@@ -111,6 +111,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
+wait_for_partition() {
+  local device=$1
+  for _ in {1..20}; do
+    if [[ -b "$device" ]]; then
+      return 0
+    fi
+    partx --add "$loop_device" >/dev/null 2>&1 || true
+    blockdev --rereadpt "$loop_device" >/dev/null 2>&1 || true
+    udevadm settle 2>/dev/null || true
+    sleep 1
+  done
+  return 1
+}
+
 printf 'smoke-install: extracting rootfs from ISO\n'
 xorriso -osirrox on -indev "$iso_path" -extract /LiveOS/rootfs.img "$rootfs_image" >/dev/null
 mkdir -p "$source_mount"
@@ -131,14 +145,9 @@ else
   efi_device="${loop_device}p1"
   root_device="${loop_device}p2"
 fi
-for _ in {1..20}; do
-  [[ -b "$root_device" ]] && break
-  udevadm settle 2>/dev/null || true
-  sleep 1
-done
-[[ -b "$root_device" ]] || fail "partition device did not appear: $root_device"
+wait_for_partition "$root_device" || fail "partition device did not appear: $root_device"
 if [[ "$firmware_mode" == uefi ]]; then
-  [[ -b "$efi_device" ]] || fail "EFI partition device did not appear: $efi_device"
+  wait_for_partition "$efi_device" || fail "EFI partition device did not appear: $efi_device"
   mkfs.fat -F 32 -n DINX_EFI "$efi_device" >/dev/null
 fi
 mkfs.ext4 -F -L DINX_ROOT "$root_device" >/dev/null
@@ -555,12 +564,7 @@ if [[ "$firmware_mode" == bios ]]; then
 else
   root_device="${loop_device}p2"
 fi
-for _ in {1..20}; do
-  [[ -b "$root_device" ]] && break
-  udevadm settle 2>/dev/null || true
-  sleep 1
-done
-[[ -b "$root_device" ]] || fail "installed partition device did not reappear: $root_device"
+wait_for_partition "$root_device" || fail "installed partition device did not reappear: $root_device"
 e2fsck -p "$root_device" 2>/dev/null || true
 mkdir -p "$target_dir"
 mount "$root_device" "$target_dir"

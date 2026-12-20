@@ -69,6 +69,10 @@ grep -Fq 'pkgver="$ATLAS_PM_VERSION"' distro/packages/atlas-pm/PKGBUILD \
   || fail 'Atlas PKGBUILD version is not wired to source.env'
 grep -Fq '"$ATLAS_PM_SOURCE_SHA256"' distro/packages/atlas-pm/PKGBUILD \
   || fail 'Atlas PKGBUILD checksum is not wired to source.env'
+grep -Fq 'SETUPTOOLS_SCM_PRETEND_VERSION="$pkgver"' distro/packages/atlas-pm/PKGBUILD \
+  || fail 'Atlas build does not provide a deterministic setuptools-scm version'
+grep -Fq 'GIT_CEILING_DIRECTORIES="$srcdir"' distro/packages/atlas-pm/PKGBUILD \
+  || fail 'Atlas build can walk into the parent DINX checkout during version detection'
 source distro/packages/python-proxy_tools/source.env
 [[ "$PROXY_TOOLS_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid proxy_tools version: $PROXY_TOOLS_VERSION"
 [[ "$PROXY_TOOLS_SOURCE_URL" == https://files.pythonhosted.org/*/proxy_tools-"${PROXY_TOOLS_VERSION}".tar.gz ]] \

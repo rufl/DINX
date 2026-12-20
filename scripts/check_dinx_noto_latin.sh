@@ -8,6 +8,7 @@ pkgbuild="$package_dir/PKGBUILD"
 license="$package_dir/OFL.txt"
 profile="$repo_root/distro/iso/iso-profiles/dinx/profile.yaml"
 groups="$repo_root/distro/iso/iso-profiles/dinx/feature-groups.json"
+common="$repo_root/distro/iso/iso-profiles/common/common.yaml"
 update_manifest="$repo_root/.github/package-updates.json"
 builder="$repo_root/scripts/build-iso-container.sh"
 
@@ -16,7 +17,7 @@ fail() {
   exit 1
 }
 
-for path in "$source_env" "$pkgbuild" "$license" "$profile" "$groups" "$update_manifest" "$builder"; do
+for path in "$source_env" "$pkgbuild" "$license" "$profile" "$groups" "$common" "$update_manifest" "$builder"; do
   [[ -r "$path" ]] || fail "missing contract input: $path"
 done
 source "$source_env"
@@ -73,6 +74,12 @@ fonttools_line=$(grep -nF 'pacman_sync_install python-fonttools' "$builder" | cu
 package_line=$(grep -nF 'build_package dinx-noto-latin' "$builder" | cut -d: -f1)
 (( fonttools_line < package_line )) || fail 'font subsetting tool is installed after package build'
 grep -Fq 'build_package dinx-noto-latin' "$builder" || fail 'ISO package repository does not build the subset package'
+for retired_font in ttf-droid ttf-inconsolata ttf-liberation ttf-roboto ttf-roboto-mono; do
+  if grep -Fqx "  - $retired_font" "$common" \
+    || jq -e --arg package "$retired_font" '.inputs.common | index($package) != null' "$groups" >/dev/null; then
+    fail "redundant common font package remains selected: $retired_font"
+  fi
+done
 jq -e '
   .packages[] | select(.name == "dinx-noto-latin" and .tag_prefix == "noto-monthly-release-" and (.additional_sources | length) == 4)
 ' "$update_manifest" >/dev/null || fail 'monthly source refresh does not track all font files'

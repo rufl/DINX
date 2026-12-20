@@ -223,12 +223,7 @@
       "xdg-utils",
       "wayland",
       "xorg-xwayland",
-      "terminus-font",
-      "ttf-droid",
-      "ttf-inconsolata",
-      "ttf-liberation",
-      "ttf-roboto",
-      "ttf-roboto-mono"
+      "terminus-font"
     ],
     "common_init": [
       "blocaled",

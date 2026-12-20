@@ -37,6 +37,12 @@ grep -Fq 'distro/packages/rediwm/**' "$p0_workflow" || fail 'P0 does not trigger
 grep -Fq 'scripts/check_rediwm.sh' "$p0_workflow" || fail 'P0 does not validate RediWM before assembly'
 grep -Fq 'build_package rediwm' "$builder" || fail 'ISO builder does not build RediWM'
 grep -Fq 'rediwm_package=$(find "$package_repo"' "$builder" || fail 'ISO builder does not verify the generated RediWM package'
+grep -Fq 'find "$pkgdir/usr/local/share/rediwm/wallpapers" -type f ! -name default.png -delete' "$pkgbuild" \
+  || fail 'RediWM package does not prune bundled wallpapers while preserving its fallback'
+grep -Fq "find \"\$pkgdir/usr/local/share/rediwm/themes\" -type f -path '*/wallpapers/*' -delete" "$pkgbuild" \
+  || fail 'RediWM package does not prune theme wallpaper payloads'
+grep -Fq 'sed -i -E' "$pkgbuild" \
+  || fail 'RediWM package does not neutralize theme wallpaper references'
 
 for required in \
   '--- a/src/config/default.zig' \

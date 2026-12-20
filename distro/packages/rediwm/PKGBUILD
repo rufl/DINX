@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=12
+pkgrel=13
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/rufl/rediwm'
@@ -103,6 +103,17 @@ package() {
     install -dm755 "$pkgdir/usr/local/share"
     cp -a "$stage/share/." "$pkgdir/usr/local/share/"
     chmod -R u=rwX,go=rX "$pkgdir/usr/local/share"
+    # DINX uses its own Noto fonts and a user-selected wallpaper; keep only
+    # RediWM's small default fallback and make installed theme packs use it.
+    if [[ -d "$pkgdir/usr/local/share/rediwm/wallpapers" ]]; then
+      find "$pkgdir/usr/local/share/rediwm/wallpapers" -type f ! -name default.png -delete
+    fi
+    if [[ -d "$pkgdir/usr/local/share/rediwm/themes" ]]; then
+      find "$pkgdir/usr/local/share/rediwm/themes" -type f -path '*/wallpapers/*' -delete
+      while IFS= read -r theme_file; do
+        sed -i -E '/^[[:space:]]*wallpaper[[:space:]]*=/d' "$theme_file"
+      done < <(find "$pkgdir/usr/local/share/rediwm/themes" -type f -name theme.toml -print)
+    fi
     # DINX uses Adwaita cursors; remove RediWM's unused bundled Phinger copy.
     rm -rf "$pkgdir/usr/local/share/icons/phinger-cursors-"*
     # DINX ships its own greeter session entry (dinx-rediwm.desktop).

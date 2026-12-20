@@ -1,0 +1,14 @@
+---
+import SitePage from '../components/SitePage.astro';
+import { copy, locales } from '../data/site';
+
+export function getStaticPaths() {
+  return locales.map((locale) => ({
+    params: { lang: locale.toLowerCase() },
+    props: { locale }
+  }));
+}
+
+const { locale } = Astro.props;
+---
+<SitePage locale={locale} copy={copy[locale]} />

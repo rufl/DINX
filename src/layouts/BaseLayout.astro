@@ -1,0 +1,19 @@
+---
+import '../styles/global.css';
+const { title, description, lang = 'pt-BR' } = Astro.props;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#101114" />
+    <link rel="icon" type="image/svg+xml" href="/dinx-ray-mark.svg" />
+    <link rel="canonical" href={Astro.url.href} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

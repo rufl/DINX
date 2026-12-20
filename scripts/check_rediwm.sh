@@ -43,8 +43,8 @@ for required in \
   '--- a/src/config/loader.zig' \
   '--- a/src/ui/theme.zig' \
   'natural_scroll: bool = false' \
-  'default_file_manager: []const u8 = "nemo"' \
-  'default_terminal: []const u8 = "velocitty"' \
+  'default_file_manager: []const u8 = "nemo.desktop"' \
+  'default_terminal: []const u8 = "velocitty.desktop"' \
   'icon_theme: []const u8 = "MoreWaita"' \
   'desktop_mode: DesktopMode = .classic' \
   'workspace_window_chrome: bool = false' \
@@ -81,8 +81,8 @@ for required in \
   'DINX low-performance defaults' \
   'desktop_mode = "classic"' \
   'icon_theme = "MoreWaita"' \
-  'default_file_manager = "nemo"' \
-  'default_terminal = "velocitty"' \
+  'default_file_manager = "nemo.desktop"' \
+  'default_terminal = "velocitty.desktop"' \
   'taskbar_previews = false' \
   'popup_projection = false' \
   'start_projection = false' \
@@ -103,5 +103,11 @@ done
 grep -Fq 'apply_rediwm_region' "$first_run" || fail 'First-run helper does not persist the chosen locale for RediWM'
 grep -Fq 'LANG LANGUAGE LC_ALL TZ XKB_DEFAULT_LAYOUT' "$session_ready" \
   || fail 'RediWM readiness helper does not propagate the chosen locale'
-printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false natural_scroll=false clock_bold=true terminal=velocitty file_manager=nemo icon_theme=MoreWaita\n' \
+grep -Fq 'default_file_manager = "nemo.desktop"' "$session" \
+  || fail 'RediWM session does not use Nemo desktop entry ID'
+grep -Fq 'default_terminal = "velocitty.desktop"' "$session" \
+  || fail 'RediWM session does not use Velocitty desktop entry ID'
+grep -Fq 'migrate_default_app_ids' "$session" \
+  || fail 'RediWM session does not migrate stale default application IDs'
+printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false natural_scroll=false clock_bold=true terminal=velocitty.desktop file_manager=nemo.desktop icon_theme=MoreWaita\n' \
   "$REDIWM_VERSION" "$REDIWM_SOURCE_SHA256"

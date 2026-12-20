@@ -122,6 +122,25 @@ if [ -n "${HOME:-}" ] && [ ! -e "$config_home/rediwm/config.toml" ] \
   install -Dm644 /etc/skel/.config/rediwm/config.toml "$config_home/rediwm/config.toml"
 fi
 
+migrate_default_app_ids() {
+  [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] || return 0
+  if ! grep -Eq '^default_(file_manager|terminal) = "(nemo|qtfm|rediwm-files|ptyxis|velocitty)"$' \
+    "$config_home/rediwm/config.toml" 2>/dev/null; then
+    return 0
+  fi
+  migration_tmp=$config_home/rediwm/config.toml.tmp.$$
+  if sed \
+    -e 's/^default_file_manager = "\(nemo\|qtfm\|rediwm-files\)"$/default_file_manager = "nemo.desktop"/' \
+    -e 's/^default_terminal = "\(ptyxis\|velocitty\)"$/default_terminal = "velocitty.desktop"/' \
+    "$config_home/rediwm/config.toml" >"$migration_tmp" 2>/dev/null; then
+    chmod --reference="$config_home/rediwm/config.toml" "$migration_tmp" 2>/dev/null || true
+    mv -f -- "$migration_tmp" "$config_home/rediwm/config.toml"
+  else
+    rm -f -- "$migration_tmp"
+  fi
+}
+migrate_default_app_ids
+
 is_vm=false
 case "$graphics_profile" in
   cpu|virtual-gl|vmsvga) is_vm=true ;;
@@ -147,8 +166,8 @@ if [ -n "${HOME:-}" ] \
     '[compositor]' \
     'desktop_mode = "classic"' \
     'icon_theme = "MoreWaita"' \
-    'default_file_manager = "nemo"' \
-    'default_terminal = "velocitty"' \
+    'default_file_manager = "nemo.desktop"' \
+    'default_terminal = "velocitty.desktop"' \
     'workspace_window_chrome = false' \
     'desktop_mode_cube = false' \
     'mini_map_enabled = false' \

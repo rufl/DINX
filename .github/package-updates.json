@@ -2,6 +2,20 @@
   "schema": "dinx-upstream-package-updates/v1",
   "packages": [
     {
+      "name": "7zip-gui",
+      "provider": "github",
+      "repository": "TheElevatedOne/7zipl",
+      "source_file": "distro/packages/7zip-gui/source.env",
+      "version_key": "SEVENZIP_GUI_VERSION",
+      "package_version_key": "SEVENZIP_GUI_VERSION",
+      "source_url_key": "SEVENZIP_GUI_SOURCE_URL",
+      "checksum_key": "SEVENZIP_GUI_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "",
+      "url_template": "https://github.com/TheElevatedOne/7zipl/releases/download/{tag}/7zipl-{version}-linux-x86_64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/7zip-gui/PKGBUILD"
+    },
+    {
       "name": "audionaut",
       "provider": "github",
       "repository": "kvoltmer/Audionaut",

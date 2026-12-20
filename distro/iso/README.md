@@ -204,7 +204,7 @@ GTK 3/4 system and skeleton defaults use Adwaita with `gtk-application-prefer-da
 
 
 The runtime payload is Wayland/XWayland only: legacy Xorg/XLibre servers, drivers and Plasma session entries are omitted. Xvfb remains builder-only for package qualification.
-Pori manages disks and mounts; Nemo is the default directory and file-manager surface. 7-Zip handles archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
+Pori manages disks and mounts; Nemo is the default directory and file-manager surface. 7-Zip CLI and 7zipl GUI handle archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
 Display configuration lives in RediWM's own settings and TOML configuration; no external display daemon or profile saver is shipped. RediWM is the only selectable session component.
 
 For web browsing, the profile installs the checksum-pinned official LibreWolf x86_64 release and makes it the default HTML/XHTML/HTTP/HTTPS handler. Managed policies disable promotional surfaces, recommendations and the built-in updater; account sign-in remains optional.
@@ -247,7 +247,7 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 | Pi | Notes | Notas |
 | Cine | Video Player | Reprodutor de vídeo |
 | Por-AI | AI Chat | Chat de IA |
-| 7-Zip | Archive Manager | Gerenciador de arquivos compactados |
+| 7-Zip CLI and 7zipl GUI | Archive Manager | Gerenciador de arquivos compactados |
 | Firewall configuration | Firewall | Firewall |
 | Kdenlive | Video Editor | Editor de vídeo |
 | Nemo | File Manager | Gerenciador de arquivos |

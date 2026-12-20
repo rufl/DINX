@@ -344,6 +344,10 @@ required_paths=(
   usr/bin/7z
   usr/bin/7za
   usr/bin/7zr
+  usr/bin/7zipl
+  usr/share/applications/org.sevenzipl.SevenZipL.desktop
+  usr/share/icons/hicolor/scalable/apps/org.sevenzipl.SevenZipL.svg
+  usr/share/metainfo/org.sevenzipl.SevenZipL.metainfo.xml
   usr/share/applications/io.github.diegopvlk.Cine.desktop
   usr/bin/gparted
   usr/share/polkit-1/actions/org.gnome.gparted.policy
@@ -567,7 +571,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in elementary-calculator 7zip amberol atlas-pm cine flameshot ibis-office kdenlive nemo rediwm sessions dinx-first-run velocitty video-trimmer; do
+for package in elementary-calculator 7zip 7zip-gui amberol atlas-pm cine flameshot ibis-office kdenlive nemo rediwm sessions dinx-first-run velocitty video-trimmer; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done

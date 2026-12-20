@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=ibis-office
 pkgver=0.8.12
-pkgrel=2
+pkgrel=3
 pkgdesc='Ibis Office productivity suite'
 arch=('x86_64')
 url='https://github.com/ibisjp/ibis-office'

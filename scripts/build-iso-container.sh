@@ -389,6 +389,7 @@ trap finish EXIT
               build_package cine
               build_package sessions
               build_package 7zip
+              build_package 7zip-gui
               build_package velocitty
               build_package flameshot
               build_package notepad-studio

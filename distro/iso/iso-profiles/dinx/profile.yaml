@@ -42,6 +42,7 @@ rootfs:
     - amberol
     - cine
     - ibis-office
+    - 7zip-gui
     - kdenlive
     - nemo
     - sessions

@@ -213,7 +213,7 @@ Os defaults globais e do esqueleto GTK 3/4 usam Adwaita com `gtk-application-pre
 
 
 O payload runtime é somente Wayland/XWayland: servidores, drivers legados de Xorg/XLibre e entradas de sessão do Plasma são omitidos. Xvfb permanece exclusivo do builder para qualificação de pacotes.
-O Nemo é o gerenciador padrão de diretórios e arquivos. O 7-Zip gerencia arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
+O Nemo é o gerenciador padrão de diretórios e arquivos. O 7-Zip (CLI) e 7zipl (GUI) gerenciam arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
 A configuração de display vive nas próprias configurações e no TOML do RediWM; nenhum daemon externo de display ou salvador de perfil é distribuído. O RediWM é o único componente de sessão selecionável.
 
 Para navegação web, o perfil instala o release oficial x86_64 do LibreWolf, fixado por checksum, como manipulador padrão de HTML/XHTML/HTTP/HTTPS. As políticas gerenciadas desativam superfícies promocionais, recomendações e o atualizador interno; entrar em uma conta continua opcional.
@@ -256,7 +256,7 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | Pi | Notes | Notas |
 | Cine | Video Player | Reprodutor de vídeo |
 | Por-AI | AI Chat | Chat de IA |
-| 7-Zip | Archive Manager | Gerenciador de arquivos compactados |
+| 7-Zip (CLI) e 7zipl (GUI) | Archive Manager | Gerenciador de arquivos compactados |
 | Configuração de Firewall | Firewall | Firewall |
 | Kdenlive | Video Editor | Editor de vídeo |
 | Nemo | File Manager | Gerenciador de arquivos |

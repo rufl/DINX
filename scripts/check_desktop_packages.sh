@@ -38,17 +38,24 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd elementary-calculator flameshot gparted flatpak amberol atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd elementary-calculator flameshot gparted flatpak amberol atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime|ptyxis|qtfm)([[:space:]]|$)' "$profile"; then
   fail 'profile enables a retired terminal emulator'
 fi
-for package in octopi pacman-contrib libdecor rediwm velocitty 7zip; do
+for package in octopi pacman-contrib libdecor rediwm velocitty 7zip 7zip-gui; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
+grep -Fq 'build_package 7zip-gui' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not build the 7-Zip GUI package'
+sevenzip_gui_recipe="$root/distro/packages/7zip-gui/PKGBUILD"
+grep -Fq 'install -Dm755 "$release/bin/7zipl"' "$sevenzip_gui_recipe" \
+  || fail '7-Zip GUI package does not install its executable'
+grep -Fq 'org.sevenzipl.SevenZipL.desktop' "$sevenzip_gui_recipe" \
+  || fail '7-Zip GUI package does not install its desktop entry'
 flameshot_recipe="$root/distro/packages/flameshot/PKGBUILD"
 grep -Fq 'set -- gui' "$flameshot_recipe" \
   || fail 'Flameshot launcher does not open capture mode by default'
@@ -56,6 +63,12 @@ grep -Fq 'Exec=/usr/bin/flameshot gui %F' "$flameshot_recipe" \
   || fail 'Flameshot desktop launcher does not open capture mode'
 grep -Fq 'build_package flameshot' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the DINX Flameshot package'
+grep -Fq 'build_package ibis-office' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not build the DINX Ibis Office package'
+for archive_mime in application/zip application/x-7z-compressed application/vnd.rar application/x-rar application/x-tar application/gzip application/x-gzip application/x-bzip2 application/x-xz application/zstd; do
+  grep -Fqx "$archive_mime=org.sevenzipl.SevenZipL.desktop;" "$mimeapps" \
+    || fail "7-Zip GUI is not the default archive handler for $archive_mime"
+done
 ibis_recipe="$root/distro/packages/ibis-office/PKGBUILD"
 grep -Fq 'unsquashfs -no-progress' "$ibis_recipe" \
   || fail 'Ibis Office recipe still depends on the broken AppImage runtime'

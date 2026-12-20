@@ -54,6 +54,11 @@ grep -Fq 'set -- gui' "$flameshot_recipe" \
   || fail 'Flameshot launcher does not open capture mode by default'
 grep -Fq 'Exec=/usr/bin/flameshot gui %F' "$flameshot_recipe" \
   || fail 'Flameshot desktop launcher does not open capture mode'
+ibis_recipe="$root/distro/packages/ibis-office/PKGBUILD"
+grep -Fq 'unsquashfs -no-progress' "$ibis_recipe" \
+  || fail 'Ibis Office recipe still depends on the broken AppImage runtime'
+grep -Fq 'exec /opt/ibis-office/usr/bin/ibisOffice' "$ibis_recipe" \
+  || fail 'Ibis Office launcher does not execute the extracted application'
 for python_app in atlas-pm cine; do
   grep -Fqx "    - $python_app" "$profile" || fail "profile is missing Python application $python_app"
   jq -e --arg package "$python_app" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \

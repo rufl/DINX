@@ -426,6 +426,7 @@ required_paths=(
   etc/dinit.d/user/dbus
   etc/skel/.config/fastfetch/config.jsonc
   etc/skel/.config/PaintDali/PaintDali.conf
+  opt/ibis-office/usr/bin/ibisOffice
   usr/local/bin/ibis-office
   usr/share/applications/ibis-office.desktop
   usr/local/libexec/dinx-app-env

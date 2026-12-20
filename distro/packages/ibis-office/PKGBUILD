@@ -7,19 +7,27 @@ pkgdesc='Ibis Office productivity suite'
 arch=('x86_64')
 url='https://github.com/ibisjp/ibis-office'
 license=('GPL-3.0-or-later')
-depends=('fuse2' 'gtk3' 'nss' 'alsa-lib')
+depends=('gtk3' 'nss' 'alsa-lib' 'libxcb' 'libxkbcommon')
+makedepends=('squashfs-tools')
 options=('!strip' '!debug')
 source=("ibisOffice-0.8.12-Linux.AppImage::https://github.com/ibisjp/ibis-office/releases/download/v0.8.12/ibisOffice-0.8.12-Linux.AppImage")
 sha256sums=('029200e7fba292489bf56bf33c58b0b25447fda3c2679e3f9cd41d44ba8f6f1c')
 
 package() {
-  install -Dm755 "$srcdir/ibisOffice-0.8.12-Linux.AppImage" "$pkgdir/opt/ibis-office/ibisOffice.AppImage"
+  local appimage="$srcdir/ibisOffice-0.8.12-Linux.AppImage"
+  local payload="$srcdir/ibis-office.squashfs"
+  local offset
+  offset=$(grep -abo 'hsqs' "$appimage" | tail -n 1 | cut -d: -f1)
+  [[ "$offset" =~ ^[0-9]+$ ]] || { printf 'PKGBUILD: Ibis Office SquashFS payload not found\n' >&2; return 1; }
+  dd if="$appimage" of="$payload" bs=1 skip="$offset" status=none
+  install -dm755 "$pkgdir/opt/ibis-office"
+  unsquashfs -no-progress -d "$pkgdir/opt/ibis-office" "$payload" >/dev/null
   install -dm755 "$pkgdir/usr/bin"
   cat > "$pkgdir/usr/bin/ibis-office" <<'EOF'
 #!/bin/sh
-exec /opt/ibis-office/ibisOffice.AppImage --appimage-extract-and-run "$@"
+exec /opt/ibis-office/usr/bin/ibisOffice "$@"
 EOF
-  chmod 755 "$pkgdir/usr/bin"
+  chmod 755 "$pkgdir/usr/bin/ibis-office"
   install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/ibis-office.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application

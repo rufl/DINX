@@ -47,7 +47,7 @@ for required in \
   'default_terminal: []const u8 = "velocitty.desktop"' \
   'icon_theme: []const u8 = "MoreWaita"' \
   'desktop_mode: DesktopMode = .classic' \
-  'workspace_window_chrome: bool = false' \
+  'workspace_window_chrome: bool = true' \
   'taskbar_previews: bool = false' \
   'popup_projection: bool = false' \
   'start_projection: bool = false' \
@@ -83,6 +83,7 @@ for required in \
   'icon_theme = "MoreWaita"' \
   'default_file_manager = "nemo.desktop"' \
   'default_terminal = "velocitty.desktop"' \
+  'workspace_window_chrome = true' \
   'taskbar_previews = false' \
   'popup_projection = false' \
   'start_projection = false' \
@@ -109,5 +110,7 @@ grep -Fq 'default_terminal = "velocitty.desktop"' "$session" \
   || fail 'RediWM session does not use Velocitty desktop entry ID'
 grep -Fq 'migrate_default_app_ids' "$session" \
   || fail 'RediWM session does not migrate stale default application IDs'
+grep -Fq 'workspace_window_chrome = false$/workspace_window_chrome = true' "$session" \
+  || fail 'RediWM session does not restore window chrome for existing configs'
 printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false natural_scroll=false clock_bold=true terminal=velocitty.desktop file_manager=nemo.desktop icon_theme=MoreWaita\n' \
   "$REDIWM_VERSION" "$REDIWM_SOURCE_SHA256"

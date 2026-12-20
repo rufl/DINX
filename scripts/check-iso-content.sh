@@ -334,6 +334,7 @@ required_paths=(
   usr/bin/beemodel
   usr/bin/qemu-x86_64
   opt/beemodel/beemodel
+  usr/share/icons/hicolor/scalable/apps/beemodel.svg
   usr/share/dinx/theme/DINX.json
   usr/bin/octopi
   usr/lib/octopi/octphelper
@@ -444,6 +445,7 @@ required_paths=(
   usr/bin/beemodel
   usr/bin/qemu-x86_64
   opt/beemodel/beemodel
+  usr/share/icons/hicolor/scalable/apps/beemodel.svg
   etc/xdg/kdenliverc
   usr/local/libexec/dinx-grub-install
   usr/local/libexec/dinx-rediwm-session-ready

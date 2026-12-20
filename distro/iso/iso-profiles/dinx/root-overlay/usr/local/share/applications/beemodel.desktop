@@ -4,6 +4,6 @@ Name=BeeModel
 Comment=3D modeling application
 Exec=/usr/local/bin/beemodel %f
 TryExec=/usr/local/bin/beemodel
-Icon=applications-graphics
+Icon=beemodel
 Terminal=false
 Categories=Graphics;3DGraphics;

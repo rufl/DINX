@@ -200,6 +200,17 @@ for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered
 done
 grep -Fq 'export BEEMODEL_THEME=dark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/beemodel" \
   || fail 'BeeModel wrapper does not force the dark theme env'
+beemodel_recipe="$root/distro/packages/beemodel/PKGBUILD"
+beemodel_icon="$root/distro/packages/beemodel/beemodel.svg"
+[[ -r "$beemodel_icon" ]] || fail 'BeeModel icon asset is missing'
+grep -Fq "install -Dm644 \"\$startdir/beemodel.svg\"" "$beemodel_recipe" \
+  || fail 'BeeModel package does not install its application icon'
+grep -Fq 'Icon=beemodel' "$beemodel_recipe" \
+  || fail 'BeeModel package desktop does not select its application icon'
+grep -Fq 'Icon=beemodel' "$local_apps/beemodel.desktop" \
+  || fail 'BeeModel DINX desktop override does not select its application icon'
+grep -Fq 'hicolor-icon-theme' "$beemodel_recipe" \
+  || fail 'BeeModel package does not depend on the icon theme lookup base'
 grep -Fq -- '-set ui_style 1' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/vengi-voxedit" \
   || fail 'VoxEdit wrapper does not force the dark UI style'
 grep -Fq 'MESA_LOADER_DRIVER_OVERRIDE=llvmpipe' "$obs_wrapper" \

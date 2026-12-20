@@ -38,7 +38,7 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd elementary-calculator gparted flatpak amberol atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd elementary-calculator flameshot gparted flatpak amberol atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime|ptyxis|qtfm)([[:space:]]|$)' "$profile"; then
@@ -49,6 +49,11 @@ for package in octopi pacman-contrib libdecor rediwm velocitty 7zip; do
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
+flameshot_recipe="$root/distro/packages/flameshot/PKGBUILD"
+grep -Fq 'set -- gui' "$flameshot_recipe" \
+  || fail 'Flameshot launcher does not open capture mode by default'
+grep -Fq 'Exec=/usr/bin/flameshot gui %F' "$flameshot_recipe" \
+  || fail 'Flameshot desktop launcher does not open capture mode'
 for python_app in atlas-pm cine; do
   grep -Fqx "    - $python_app" "$profile" || fail "profile is missing Python application $python_app"
   jq -e --arg package "$python_app" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \

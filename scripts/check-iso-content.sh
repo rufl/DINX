@@ -390,9 +390,11 @@ required_paths=(
   usr/lib/dri/vmwgfx_dri.so
   etc/paru.conf
   usr/share/flatpak/remotes.d/flathub.flatpakrepo
-  usr/bin/velocitty
-  usr/share/applications/velocitty.desktop
-  usr/local/bin/rediwm-terminal
+   usr/bin/velocitty
+   usr/share/applications/velocitty.desktop
+   usr/bin/flameshot
+   usr/share/applications/flameshot.desktop
+   usr/local/bin/rediwm-terminal
   usr/local/share/applications/rediwm-terminal.desktop
   usr/bin/librewolf
   usr/lib/librewolf/librewolf
@@ -562,7 +564,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in elementary-calculator 7zip amberol atlas-pm cine ibis-office kdenlive nemo rediwm sessions dinx-first-run velocitty video-trimmer; do
+for package in elementary-calculator 7zip amberol atlas-pm cine flameshot ibis-office kdenlive nemo rediwm sessions dinx-first-run velocitty video-trimmer; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done

@@ -25,6 +25,10 @@ package() {
   chmod 755 "$pkgdir/opt/flameshot/Flameshot.AppImage"
   cat > "$pkgdir/usr/bin/flameshot" <<'EOF'
 #!/bin/sh
+set -eu
+if [ "$#" -eq 0 ]; then
+  set -- gui
+fi
 exec /opt/flameshot/Flameshot.AppImage "$@"
 EOF
   chmod 0755 "$pkgdir/usr/bin/flameshot"
@@ -35,7 +39,7 @@ EOF
 Type=Application
 Name=Flameshot
 Comment=Powerful yet simple to use screenshot software
-Exec=/usr/bin/flameshot %F
+Exec=/usr/bin/flameshot gui %F
 Icon=flameshot
 Terminal=false
 Categories=Graphics;Utility;

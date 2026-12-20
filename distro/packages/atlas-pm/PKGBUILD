@@ -9,14 +9,16 @@ source_env="$startdir/source.env"
 : "${ATLAS_PM_SOURCE_URL:?missing ATLAS_PM_SOURCE_URL}"
 : "${ATLAS_PM_SOURCE_SHA256:?missing ATLAS_PM_SOURCE_SHA256}"
 pkgver="$ATLAS_PM_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='Arch-focused graphical package manager for Arch, AUR, Flatpak and AppImage'
 arch=('any')
 url='https://github.com/Vatteck/Atlas'
 license=('Zlib')
 depends=(
+  git
   gtk3
   pacman
+  polkit
   python
   python-colorama
   python-dateutil
@@ -26,14 +28,24 @@ depends=(
   python-yaml
   webkit2gtk-4.1
 )
-makedepends=(python-build python-installer python-setuptools python-wheel)
+makedepends=(patch python-build python-installer python-setuptools python-wheel)
 optdepends=(
   'flatpak: manage Flatpak applications'
-  'git: build packages from the AUR'
   'pacman-contrib: accurate repo update detection without root'
 )
-source=("${ATLAS_PM_SOURCE_URL}")
-sha256sums=("$ATLAS_PM_SOURCE_SHA256")
+source=(
+  "${ATLAS_PM_SOURCE_URL}"
+  'dinx-pkexec.patch'
+)
+sha256sums=(
+  "$ATLAS_PM_SOURCE_SHA256"
+  '240e5a6b0a251b618aab810e0ab92c56bf7d0e7fbb17e0ba98ceab80599ba391'
+)
+
+prepare() {
+  cd "${srcdir}/Atlas-${pkgver}"
+  patch -Np1 -i "$srcdir/dinx-pkexec.patch"
+}
 
 build() {
   cd "${srcdir}/Atlas-${pkgver}"

@@ -1,0 +1,88 @@
+--- a/atlas/commons/system.py
++++ b/atlas/commons/system.py
+@@ -1,5 +1,6 @@
+ import os
+ import re
++import shutil
+ import subprocess
+ import sys
+ import time
+@@ -23,6 +24,9 @@
+ 
+ USE_GLOBAL_INTERPRETER = bool(os.getenv('VIRTUAL_ENV'))
+ 
++# DINX uses PolicyKit instead of sudo for privileged package operations.
++USE_PKEXEC = shutil.which('sudo') is None and shutil.which('pkexec') is not None
++
+ RE_SUDO_OUTPUT = re.compile(r'[sudo]\s*[\w\s]+:\s*')
+ 
+ 
+@@ -79,13 +83,17 @@
+         if custom_user:
+             final_cmd.extend(['runuser', '-u', custom_user, '--'])
+         elif isinstance(root_password, str):
+-            final_cmd.extend(['sudo', '-S'])
++            if USE_PKEXEC:
++                final_cmd.append('pkexec')
++            else:
++                final_cmd.extend(['sudo', '-S'])
+ 
+-            if preserve_env:
++            if preserve_env and not USE_PKEXEC:
+                 for var in preserve_env:
+                     final_cmd.append(f'--preserve-env={var}')
+ 
+-            pwdin = self._new(['echo', root_password], cwd, global_interpreter, lang).stdout
++            if not USE_PKEXEC:
++                pwdin = self._new(['echo', root_password], cwd, global_interpreter, lang).stdout
+ 
+         final_cmd.extend(cmd)
+ 
+@@ -297,8 +305,11 @@
+     pwdin, final_cmd = subprocess.DEVNULL, []
+ 
+     if isinstance(root_password, str):
+-        final_cmd.extend(['sudo', '-S'])
+-        pwdin = new_subprocess(['echo', root_password], global_interpreter=global_interpreter, lang=lang).stdout
++        if USE_PKEXEC:
++            final_cmd.append('pkexec')
++        else:
++            final_cmd.extend(['sudo', '-S'])
++            pwdin = new_subprocess(['echo', root_password], global_interpreter=global_interpreter, lang=lang).stdout
+ 
+     final_cmd.extend(cmd)
+ 
+@@ -317,6 +328,9 @@
+     (validates) credentials without running a command. This lets a wrong password
+     fail fast at the prompt instead of mid-transaction.
+     """
++    if USE_PKEXEC:
++        return isinstance(password, str)
++
+     if not isinstance(password, str):
+         return False
+ 
+--- a/atlas/view/webview/api.py
++++ b/atlas/view/webview/api.py
+@@ -28,7 +28,7 @@
+     return obj
+ 
+ from atlas.api.abstract.controller import SoftwareAction
+-from atlas.commons.system import (validate_root_password, run_cmd, new_subprocess,
++from atlas.commons.system import (USE_PKEXEC, validate_root_password, run_cmd, new_subprocess,
+                                   new_root_subprocess, get_dir_size)
+ from atlas.commons.view_utils import get_human_size_str
+ from atlas.view.core.controller import GenericSoftwareManager
+@@ -257,6 +257,9 @@
+         needed. Returns None if the user cancels or the prompt times out. Used both by
+         acquire_root_password() and by WebviewWatcher when a gem requests it directly."""
+         with self._pwd_lock:
++            if USE_PKEXEC:
++                return ''
++
+             if self._root_password is not None and validate_root_password(self._root_password):
+                 return self._root_password
+ 
+@@ -1564,1 +1564,1 @@
+-        cmd = term + ['sudo', 'pacdiff']
++        cmd = term + (['pkexec', 'pacdiff'] if USE_PKEXEC else ['sudo', 'pacdiff'])

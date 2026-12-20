@@ -59,6 +59,21 @@ grep -Fq 'unsquashfs -no-progress' "$ibis_recipe" \
   || fail 'Ibis Office recipe still depends on the broken AppImage runtime'
 grep -Fq 'exec /opt/ibis-office/usr/bin/ibisOffice' "$ibis_recipe" \
   || fail 'Ibis Office launcher does not execute the extracted application'
+atlas_recipe="$root/distro/packages/atlas-pm/PKGBUILD"
+atlas_patch="$root/distro/packages/atlas-pm/dinx-pkexec.patch"
+[[ -r "$atlas_patch" ]] || fail 'Atlas DINX PolicyKit patch is missing'
+grep -Fq "'dinx-pkexec.patch'" "$atlas_recipe" \
+  || fail 'Atlas package does not apply the DINX PolicyKit patch'
+grep -Fq "USE_PKEXEC = shutil.which('sudo') is None and shutil.which('pkexec') is not None" "$atlas_patch" \
+  || fail 'Atlas does not detect DINX PolicyKit elevation'
+grep -Fq "final_cmd.append('pkexec')" "$atlas_patch" \
+  || fail 'Atlas privileged commands still require sudo'
+grep -Fq "if USE_PKEXEC:" "$atlas_patch" \
+  || fail 'Atlas does not bypass the sudo password prompt for PolicyKit'
+grep -Fqx '  git' "$atlas_recipe" \
+  || fail 'Atlas treats its required AUR git backend as optional'
+grep -Fqx '  polkit' "$atlas_recipe" \
+  || fail 'Atlas does not declare its DINX PolicyKit runtime dependency'
 for python_app in atlas-pm cine; do
   grep -Fqx "    - $python_app" "$profile" || fail "profile is missing Python application $python_app"
   jq -e --arg package "$python_app" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \

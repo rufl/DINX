@@ -1231,8 +1231,9 @@ fi
 if grep -Fq 'strawberry' <<<"$mimeapps_config"; then
   fail 'retired Strawberry handlers remain in the ISO'
 fi
-for archive_mime in application/zip application/x-7z-compressed application/vnd.rar application/x-tar application/gzip application/x-bzip2 application/x-xz application/zstd; do
-  grep -Fq "$archive_mime=7zip.desktop;" <<<"$mimeapps_config" || fail "7-Zip is not the default archive handler for $archive_mime"
+for archive_mime in application/zip application/x-7z-compressed application/vnd.rar application/x-rar application/x-tar application/gzip application/x-gzip application/x-bzip2 application/x-xz application/zstd; do
+  grep -Fq "$archive_mime=org.sevenzipl.SevenZipL.desktop;" <<<"$mimeapps_config" \
+    || fail "7-Zip GUI is not the default archive handler for $archive_mime"
 done
 
 # Artix desktop packages may ship inert compatibility unit files; reject the init/runtime itself.

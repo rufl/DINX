@@ -1,10 +1,9 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 DINX Contributors
 # SPDX-License-Identifier: Apache-2.0
-# Force Ibis Office (Electron) to the language chosen in the DINX
-# first-run wizard. Electron otherwise falls back to the system locale
-# (C.UTF-8 on the live ISO), ignoring the per-user first-run choice
-# that every other session app inherits through LANG/LANGUAGE.
+# Pass the language chosen in the DINX first-run wizard through the
+# standard LANG/LANGUAGE environment. Ibis Office rejects Electron's
+# unsupported --lang command-line option, so do not add one here.
 appearance=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/dinx/appearance.json
 if command -v jq >/dev/null 2>&1 && [ -r "$appearance" ]; then
   language_value=$(jq -er '.language | select(. == "en-US" or . == "pt-BR" or . == "fr" or . == "de" or . == "nl" or . == "da" or . == "pt-PT" or . == "es" or . == "it" or . == "en-GB" or . == "uk" or . == "ja" or . == "zh-CN" or . == "zh-TW")' "$appearance" 2>/dev/null) || language_value=
@@ -25,7 +24,6 @@ if command -v jq >/dev/null 2>&1 && [ -r "$appearance" ]; then
     esac
     export LANGUAGE=$ibis_gettext_language
     unset ibis_gettext_language
-    set -- --lang="$language_value" "$@"
   fi
 fi
 exec /usr/bin/ibis-office "$@"

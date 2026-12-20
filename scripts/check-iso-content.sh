@@ -345,6 +345,7 @@ required_paths=(
   usr/bin/7za
   usr/bin/7zr
   usr/bin/7zipl
+  usr/lib/7zip/7z.so
   usr/share/applications/org.sevenzipl.SevenZipL.desktop
   usr/share/icons/hicolor/scalable/apps/org.sevenzipl.SevenZipL.svg
   usr/share/metainfo/org.sevenzipl.SevenZipL.metainfo.xml
@@ -434,6 +435,8 @@ required_paths=(
   opt/ibis-office/usr/bin/ibisOffice
   usr/local/bin/ibis-office
   usr/share/applications/ibis-office.desktop
+  usr/bin/vengi-voxedit
+  opt/vengi-voxedit/AppRun
   usr/local/libexec/dinx-app-env
   usr/local/bin/krita
   usr/local/bin/kdenlive
@@ -571,7 +574,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in elementary-calculator 7zip 7zip-gui amberol atlas-pm cine flameshot ibis-office kdenlive nemo rediwm sessions dinx-first-run velocitty video-trimmer; do
+for package in elementary-calculator 7zip 7zip-gui amberol atlas-pm cine flameshot ibis-office kdenlive nemo rediwm sessions dinx-first-run velocitty video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done

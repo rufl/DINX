@@ -73,6 +73,10 @@ grep -Fq 'SETUPTOOLS_SCM_PRETEND_VERSION="$pkgver"' distro/packages/atlas-pm/PKG
   || fail 'Atlas build does not provide a deterministic setuptools-scm version'
 grep -Fq 'GIT_CEILING_DIRECTORIES="$srcdir"' distro/packages/atlas-pm/PKGBUILD \
   || fail 'Atlas build can walk into the parent DINX checkout during version detection'
+grep -Fq "if key == 'ID' and value in {'arch', 'artix'}:" distro/packages/atlas-pm/dinx-pkexec.patch \
+  || fail 'Atlas does not recognize Artix as Arch-compatible'
+grep -Fq "if key == 'ID_LIKE' and 'arch' in value.split():" distro/packages/atlas-pm/dinx-pkexec.patch \
+  || fail 'Atlas does not parse ID_LIKE values robustly'
 source distro/packages/python-proxy_tools/source.env
 [[ "$PROXY_TOOLS_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid proxy_tools version: $PROXY_TOOLS_VERSION"
 [[ "$PROXY_TOOLS_SOURCE_URL" == https://files.pythonhosted.org/*/proxy_tools-"${PROXY_TOOLS_VERSION}".tar.gz ]] \

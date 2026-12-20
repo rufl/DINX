@@ -49,6 +49,7 @@ rootfs:
     - video-trimmer
     - gparted
     - godot
+    - vengi-voxedit
     - pixelorama
     - intel-media-driver
     - libdecor

@@ -7,6 +7,8 @@ source_env="$startdir/source.env"
 : "${SEVENZIP_VERSION:?missing SEVENZIP_VERSION}"
 : "${SEVENZIP_SOURCE_URL:?missing SEVENZIP_SOURCE_URL}"
 : "${SEVENZIP_SOURCE_SHA256:?missing SEVENZIP_SOURCE_SHA256}"
+: "${SEVENZIP_SOURCE_CODE_URL:?missing SEVENZIP_SOURCE_CODE_URL}"
+: "${SEVENZIP_SOURCE_CODE_SHA256:?missing SEVENZIP_SOURCE_CODE_SHA256}"
 pkgver="${SEVENZIP_VERSION}"
 pkgrel=2
 pkgdesc='File archiver with high compression ratio'
@@ -16,13 +18,30 @@ license=('LGPL-2.1-or-later')
 depends=('glibc' 'gcc-libs')
 options=('!strip' '!debug')
 noextract=("7z${SEVENZIP_VERSION//./}-linux-x64.tar.xz")
-source=("7z${SEVENZIP_VERSION//./}-linux-x64.tar.xz::${SEVENZIP_SOURCE_URL}")
-sha256sums=("${SEVENZIP_SOURCE_SHA256}")
+source=(
+  "7z${SEVENZIP_VERSION//./}-linux-x64.tar.xz::${SEVENZIP_SOURCE_URL}"
+  "7z${SEVENZIP_VERSION//./}-src.tar.xz::${SEVENZIP_SOURCE_CODE_URL}"
+)
+sha256sums=(
+  "${SEVENZIP_SOURCE_SHA256}"
+  "${SEVENZIP_SOURCE_CODE_SHA256}"
+)
 
 package() {
   install -dm755 "$pkgdir/opt/7zip" "$pkgdir/usr/bin"
   tar -xf "$srcdir/7z${SEVENZIP_VERSION//./}-linux-x64.tar.xz" -C "$pkgdir/opt/7zip"
   chmod 0755 "$pkgdir/opt/7zip/7zz" "$pkgdir/opt/7zip/7zzs"
+
+  make -C "$srcdir/CPP/7zip/Bundles/Format7zF" \
+    -f ../../cmpl_gcc.mak \
+    PLATFORM=x64 \
+    IS_X64=1 \
+    LFLAGS_STRIP= \
+    CC="cc ${CPPFLAGS:-} ${CFLAGS:-}" \
+    CXX="g++ ${CPPFLAGS:-} ${CXXFLAGS:-} -Wno-error=array-bounds -Wno-array-bounds ${LDFLAGS:-}"
+  install -Dm755 "$srcdir/CPP/7zip/Bundles/Format7zF/b/g/7z.so" \
+    "$pkgdir/usr/lib/7zip/7z.so"
+
   for command in 7z 7za 7zr; do
     cat > "$pkgdir/usr/bin/$command" <<'EOF'
 #!/bin/sh

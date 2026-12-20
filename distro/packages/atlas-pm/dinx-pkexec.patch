@@ -62,6 +62,15 @@
      if not isinstance(password, str):
          return False
  
+--- a/atlas/view/util/util.py
++++ b/atlas/view/util/util.py
+@@ -54,1 +54,5 @@
+-                if 'ID_LIKE=arch' in line:
++                key, _, value = line.partition('=')
++                value = value.strip().strip('"').strip("'")
++                if key == 'ID' and value in {'arch', 'artix'}:
++                    return 'arch'
++                if key == 'ID_LIKE' and 'arch' in value.split():
 --- a/atlas/view/webview/api.py
 +++ b/atlas/view/webview/api.py
 @@ -28,7 +28,7 @@

@@ -38,19 +38,26 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd elementary-calculator flameshot gparted flatpak amberol atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd elementary-calculator flameshot gparted flatpak amberol atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime|ptyxis|qtfm)([[:space:]]|$)' "$profile"; then
   fail 'profile enables a retired terminal emulator'
 fi
-for package in octopi pacman-contrib libdecor rediwm velocitty 7zip 7zip-gui; do
+for package in octopi pacman-contrib libdecor rediwm velocitty vengi-voxedit 7zip 7zip-gui; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
 grep -Fq 'build_package 7zip-gui' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the 7-Zip GUI package'
+sevenzip_recipe="$root/distro/packages/7zip/PKGBUILD"
+grep -Fq 'Format7zF' "$sevenzip_recipe" \
+  || fail '7-Zip package does not build the shared 7-Zip format library'
+grep -Fq 'usr/lib/7zip/7z.so' "$sevenzip_recipe" \
+  || fail '7-Zip package does not install the shared 7-Zip format library'
+grep -Fq 'SEVENZIP_SOURCE_CODE_URL' "$root/distro/packages/7zip/source.env" \
+  || fail '7-Zip package source pin is missing the shared library source archive'
 sevenzip_gui_recipe="$root/distro/packages/7zip-gui/PKGBUILD"
 grep -Fq 'install -Dm755 "$release/bin/7zipl"' "$sevenzip_gui_recipe" \
   || fail '7-Zip GUI package does not install its executable'
@@ -74,6 +81,12 @@ grep -Fq 'unsquashfs -no-progress' "$ibis_recipe" \
   || fail 'Ibis Office recipe still depends on the broken AppImage runtime'
 grep -Fq 'exec /opt/ibis-office/usr/bin/ibisOffice' "$ibis_recipe" \
   || fail 'Ibis Office launcher does not execute the extracted application'
+ibis_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/ibis-office"
+grep -Fq 'export LANGUAGE=' "$ibis_wrapper" \
+  || fail 'Ibis Office wrapper does not pass the selected language through gettext'
+if grep -Fq -- '--lang=' "$ibis_wrapper"; then
+  fail 'Ibis Office wrapper passes an unsupported --lang option'
+fi
 atlas_recipe="$root/distro/packages/atlas-pm/PKGBUILD"
 atlas_patch="$root/distro/packages/atlas-pm/dinx-pkexec.patch"
 [[ -r "$atlas_patch" ]] || fail 'Atlas DINX PolicyKit patch is missing'
@@ -85,6 +98,10 @@ grep -Fq "final_cmd.append('pkexec')" "$atlas_patch" \
   || fail 'Atlas privileged commands still require sudo'
 grep -Fq "if USE_PKEXEC:" "$atlas_patch" \
   || fail 'Atlas does not bypass the sudo password prompt for PolicyKit'
+grep -Fq "if key == 'ID' and value in {'arch', 'artix'}:" "$atlas_patch" \
+  || fail 'Atlas does not recognize Artix as an Arch-compatible distribution'
+grep -Fq "if key == 'ID_LIKE' and 'arch' in value.split():" "$atlas_patch" \
+  || fail 'Atlas does not parse ID_LIKE Arch values robustly'
 grep -Fqx '  git' "$atlas_recipe" \
   || fail 'Atlas treats its required AUR git backend as optional'
 grep -Fqx '  polkit' "$atlas_recipe" \

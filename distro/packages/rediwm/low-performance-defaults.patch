@@ -8,7 +8,7 @@
 +    \\default_file_manager = "nemo.desktop"
 @@ -186,1 +186,1 @@
 -    \\default_terminal = ""
-+    \\default_terminal = "velocitty.desktop"
++    \\default_terminal = "ashyterm.desktop"
 --- a/src/config/loader.zig
 +++ b/src/config/loader.zig
 @@ -103,1 +103,1 @@
@@ -24,7 +24,7 @@
 +    default_file_manager: []const u8 = "nemo.desktop",
 @@ -217,1 +217,1 @@
 -    default_terminal: []const u8 = "",
-+    default_terminal: []const u8 = "velocitty.desktop",
++    default_terminal: []const u8 = "ashyterm.desktop",
 @@ -235,1 +235,1 @@
 -    desktop_mode_cube: bool = true,
 +    desktop_mode_cube: bool = false,

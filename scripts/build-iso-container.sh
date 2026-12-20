@@ -117,7 +117,7 @@ trap finish EXIT
                   "$zig_archive_path" "$zig_sha256" "$zig_version" zig "$zig_root"
               export PATH="$zig_root:$PATH"
               printf "zig_version=%s\n" "$(zig version)"
-              # Velocitty is the shipped external terminal; RediWM also provides its
+              # Ashyterm is the shipped external terminal; RediWM also provides its
               # built-in RediTerm terminal and no other terminal toolchain is built.
 
               # Run before makepkg --clean removes source trees used by the static theme contract.
@@ -390,12 +390,11 @@ trap finish EXIT
               build_package sessions
               build_package 7zip
               build_package 7zip-gui
-              build_package velocitty
+              build_package ashyterm
               build_package flameshot
               build_package notepad-studio
               build_package localsend
               build_package morewaita-icon-theme
-              build_package elementary-calculator
               build_package ibis-office
               build_package beemodel
               build_package arandu

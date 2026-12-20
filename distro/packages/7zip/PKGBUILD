@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${SEVENZIP_SOURCE_CODE_URL:?missing SEVENZIP_SOURCE_CODE_URL}"
 : "${SEVENZIP_SOURCE_CODE_SHA256:?missing SEVENZIP_SOURCE_CODE_SHA256}"
 pkgver="${SEVENZIP_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc='File archiver with high compression ratio'
 arch=('x86_64')
 url='https://www.7-zip.org/'

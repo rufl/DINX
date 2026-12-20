@@ -378,7 +378,6 @@ required_paths=(
   usr/bin/jq
   usr/bin/rsync
   usr/bin/nm-connection-editor
- usr/bin/io.elementary.calculator
  usr/bin/paru
   usr/bin/checkupdates
   usr/lib/firmware/amdgpu/cyan_skillfish2_pfp.bin.zst
@@ -396,8 +395,8 @@ required_paths=(
   usr/lib/dri/vmwgfx_dri.so
   etc/paru.conf
   usr/share/flatpak/remotes.d/flathub.flatpakrepo
-   usr/bin/velocitty
-   usr/share/applications/velocitty.desktop
+   usr/bin/ashyterm
+   usr/share/applications/org.communitybig.ashyterm.desktop
    usr/bin/flameshot
    usr/share/applications/flameshot.desktop
    usr/local/bin/rediwm-terminal
@@ -406,8 +405,6 @@ required_paths=(
   usr/lib/librewolf/librewolf
   usr/lib/librewolf/distribution/policies.json
   usr/share/applications/librewolf.desktop
- usr/share/applications/io.elementary.calculator.desktop
- usr/share/metainfo/io.elementary.calculator.metainfo.xml
   usr/share/glib-2.0/schemas/gschemas.compiled
   usr/bin/firewall-cmd
   usr/bin/firewall-offline-cmd
@@ -574,7 +571,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in elementary-calculator 7zip 7zip-gui amberol atlas-pm cine flameshot ibis-office kdenlive nemo rediwm sessions dinx-first-run velocitty video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol ashyterm atlas-pm cine flameshot ibis-office kdenlive nemo rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -806,7 +803,7 @@ while IFS= read -r desktop_path; do
   [[ -n "$desktop_path" ]] || continue
   desktop_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${desktop_path#squashfs-root/}")
   if grep -Eq '^Categories=.*TerminalEmulator(;|$)' <<<"$desktop_config" \
-    && ! grep -Eq '^(Exec|TryExec)=(velocitty|/usr/bin/velocitty|rediwm-terminal|/usr/local/bin/rediwm-terminal)([[:space:]]|$)' <<<"$desktop_config"; then
+    && ! grep -Eq '^(Exec|TryExec)=(ashyterm|/usr/bin/ashyterm|rediwm-terminal|/usr/local/bin/rediwm-terminal)([[:space:]]|$)' <<<"$desktop_config"; then
     fail "terminal-emulator desktop entry does not launch an approved terminal: ${desktop_path#squashfs-root/}"
   fi
 done <<<"$terminal_desktops"
@@ -1067,7 +1064,7 @@ fi
 if profile_has_package rufin; then
   grep -Fq 'app.rufin.rufin.desktop' <<<"$manifest" || fail 'Rufin desktop entry is not in the ISO payload'
 fi
-grep -Fq 'io.elementary.calculator.desktop' <<<"$manifest" || fail 'elementary Calculator desktop entry is not in the ISO payload'
+
 flatpak_roster=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/flatpak-apps.json)
 grep -Fq '"apps": []' <<<"$flatpak_roster" \
   || fail 'Flatpak roster still contains preinstalled applications'
@@ -1134,7 +1131,7 @@ for firewall_package in firewalld firewall-config dinx-boot-services; do
   grep -Eq "/var/lib/pacman/local/${firewall_package}-[^/]*/" <<<"$manifest" \
     || fail "Firewall package is missing from installed rootfs: $firewall_package"
 done
-for required_package in velocitty nemo librewolf; do
+for required_package in ashyterm nemo librewolf; do
   grep -Eq "/var/lib/pacman/local/${required_package}-[^/]*/" <<<"$manifest" \
     || fail "required package metadata is missing from installed rootfs: $required_package"
 done
@@ -1193,14 +1190,14 @@ first_run_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img"
 grep -Fq '/usr/bin/dinx-first-run' <<<"$first_run_helper" \
   || fail 'installed first-run helper does not launch the GTK4 wizard'
 shell_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/profile.d/dinx.sh)
-grep -Fq 'export TERMINAL="${TERMINAL:-velocitty}"' <<<"$shell_config" || fail 'DINX shell does not default to Velocitty'
+grep -Fq 'export TERMINAL="${TERMINAL:-ashyterm}"' <<<"$shell_config" || fail 'DINX shell does not default to Ashyterm'
 grep -Fq 'EDITOR=' <<<"$shell_config" || fail 'DINX shell editor default is missing'
 grep -Fq 'QT_QPA_PLATFORMTHEME=' <<<"$shell_config" || fail 'Qt6ct session integration is missing'
 grep -Fq 'DINX_COLOR_SCHEME=' <<<"$shell_config" || fail 'DINX color scheme session integration is missing'
 grep -Fq 'export SHELL=/bin/fish' <<<"$shell_config" || fail 'DINX POSIX shell default is not Fish'
 fish_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/fish/config.fish)
 grep -Fq 'set -gx SHELL /bin/fish' <<<"$fish_config" || fail 'DINX Fish shell default is missing'
-grep -Fq 'set -gx TERMINAL velocitty' <<<"$fish_config" || fail 'DINX Fish does not default to Velocitty'
+grep -Fq 'set -gx TERMINAL ashyterm' <<<"$fish_config" || fail 'DINX Fish does not default to Ashyterm'
 useradd_defaults=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/default/useradd)
 grep -Fq 'SHELL=/bin/fish' <<<"$useradd_defaults" || fail 'new-user shell default is not Fish'
 users_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/users.conf)
@@ -1483,7 +1480,7 @@ while IFS='|' read -r path english portuguese command; do
   launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$path")
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'
-usr/share/applications/io.elementary.calculator.desktop|Calculator|Calculadora|io.elementary.calculator
+
 usr/share/applications/ibis-office.desktop|Ibis Office|Ibis Office|/usr/local/bin/ibis-office %U
 usr/local/share/applications/org.kde.kdenlive.desktop|Kdenlive|Kdenlive|/usr/local/bin/kdenlive %F
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
@@ -1594,4 +1591,4 @@ grep -Fq 'before = rediwm-dm' <<<"$live_autologin_service" \
 live_passwd=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/passwd)
 grep -Eq '^dinx:' <<<"$live_passwd" || fail 'live session user dinx is missing'
 
-printf 'ISO content check passed: RediWM session + rediwm-dm greeter + Nemo + Velocitty + TuxManager + Calamares NEXT payload checks passed.\n'
+printf 'ISO content check passed: RediWM session + rediwm-dm greeter + Nemo + Ashyterm + TuxManager + Calamares NEXT payload checks passed.\n'

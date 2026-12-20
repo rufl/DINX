@@ -41,7 +41,7 @@
                 .keysym = "grave",
                 .modifiers = .{ .mod4 = true },
                 .event = .{ .click = .{ .pressed = .{
-                    .spawn = .{ .argv = .{ "velocitty" } },
+                    .spawn = .{ .argv = .{ "ashyterm" } },
                 } } },
             },
             // Alt+Tab  — cycle focus forward (window switcher)

@@ -52,7 +52,7 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 
 - **Artix Linux + dinit** como base, sem trocar o init por systemd;
 - **RediWM** como compositor Wayland e shell tudo-em-um em Zig (com painel, menu inicial com o emblema DINX, configurações, monitor, editor, PDF e player integrados), iniciado diretamente sobre dinit; **Nemo** é o gerenciador de arquivos padrão; o greeter embutido do RediWM fornece o login;
-- **Velocitty** como terminal, com **btop**, **htop**, **top**, **nvtop**, **glances** e **fastfetch**;
+- **Ashyterm** como terminal, com **btop**, **htop**, **top**, **nvtop**, **glances** e **fastfetch**;
 - **TuxManager**, **Octopi**, **Atlas** e **Paru** para serviços dinit, hardware, drivers, kernels e gerenciamento de pacotes;
 - **Calamares** para a instalação experimental, **GParted** para particionamento separado, **Pori** para discos e montagens persistentes via dinit e **7-Zip (CLI) e 7zipl (GUI)** para arquivos compactados;
 - **Firefox** (com pacote `pt-BR`), **Ladybird** (navegador alternativo), **Ibis Office** (modo escuro), **Tauridium**, **DucksDrive** e **Por-AI** para web, escritório, nuvem e IA;
@@ -65,8 +65,8 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 
 A ISO live/instalada atual da `main` inclui:
 
-- **Desktop e terminal:** shell integrado do RediWM, Velocitty, btop, htop, nvtop, ícones MoreWaita com fallback Adwaita;
-- **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip (CLI) e 7zipl (GUI), elementary Calculator;
+- **Desktop e terminal:** shell integrado do RediWM, Ashyterm, btop, htop, nvtop, ícones MoreWaita com fallback Adwaita;
+- **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip (CLI) e 7zipl (GUI);
 - **Web e conectividade:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
 - **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
 - **Pacotes normais:** Amberol, Cine, Kdenlive, Nemo, Sessions e Video Trimmer.

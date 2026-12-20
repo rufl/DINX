@@ -38,19 +38,26 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd elementary-calculator flameshot gparted flatpak amberol atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd flameshot gparted flatpak amberol ashyterm atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime|ptyxis|qtfm)([[:space:]]|$)' "$profile"; then
   fail 'profile enables a retired terminal emulator'
 fi
-for package in octopi pacman-contrib libdecor rediwm velocitty vengi-voxedit 7zip 7zip-gui; do
+for package in octopi pacman-contrib libdecor rediwm ashyterm vengi-voxedit 7zip 7zip-gui; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
 grep -Fq 'build_package 7zip-gui' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the 7-Zip GUI package'
+grep -Fq 'build_package ashyterm' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not build the Ashyterm package'
+ashyterm_recipe="$root/distro/packages/ashyterm/PKGBUILD"
+grep -Fq 'python -m installer --destdir="$pkgdir" dist/*.whl' "$ashyterm_recipe" \
+  || fail 'Ashyterm package does not install its wheel payload'
+grep -Fq 'org.communitybig.ashyterm.desktop' "$ashyterm_recipe" \
+  || fail 'Ashyterm package does not install its desktop entry'
 sevenzip_recipe="$root/distro/packages/7zip/PKGBUILD"
 grep -Fq 'Format7zF' "$sevenzip_recipe" \
   || fail '7-Zip package does not build the shared 7-Zip format library'
@@ -139,7 +146,7 @@ flatpak_roster="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/dinx/f
 [[ -r "$flatpak_roster" ]] || fail 'Flatpak app roster is missing'
 jq -e '.schema == "dinx-flatpak-apps/v1" and (.apps | length == 0)' "$flatpak_roster" >/dev/null \
   || fail 'Flatpak roster still contains preinstalled applications'
-for package in qalculate-qt galculator; do
+for package in elementary-calculator qalculate-qt galculator; do
   if grep -Fqx "    - $package" "$profile" \
     || grep -Fq "\"$package\"" "$feature_groups"; then
     fail "$package remains selected by the ISO desktop roster"
@@ -532,6 +539,6 @@ grep -Fq 'theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not persist the dark Office theme'
 grep -Fq -- '--theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not pass the dark theme to DesktopEditors'
-printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=nemo.desktop terminal=velocitty retired_appimage=false\n'
+printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=nemo.desktop terminal=ashyterm retired_appimage=false\n'
 
 

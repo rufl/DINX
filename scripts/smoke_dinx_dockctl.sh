@@ -37,12 +37,12 @@ wait_for_dock() {
   return 1
 }
 
-[[ $("$helper" list | wc -l) -eq 6 ]]
+[[ $("$helper" list | wc -l) -eq 5 ]]
 "$helper" add com.example.Test.desktop
 wait_for_dock
 "$helper" list | grep -Fxq com.example.Test.desktop
 "$helper" remove com.example.Test.desktop
-"$helper" list | grep -Fxq velocitty.desktop
+"$helper" list | grep -Fxq ashyterm.desktop
 "$helper" set-edge none
 [[ ! -e "$DINX_DOCK_TEST_RUNNING" ]]
 "$helper" set-edge left

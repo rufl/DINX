@@ -38,7 +38,6 @@ rootfs:
     - fish
     - flatpak
     - fuse2
-    - elementary-calculator
     - amberol
     - cine
     - ibis-office
@@ -69,7 +68,7 @@ rootfs:
     - vulkan-tools
     - nano
     - tinyxxd
-    - velocitty
+    - ashyterm
     - qt6-wayland
     - qt6-translations
     - qt6ct

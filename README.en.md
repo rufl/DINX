@@ -52,7 +52,7 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 
 - **Artix Linux + dinit** as the base, without replacing the init system with systemd;
 - **RediWM** as the all-in-one Zig Wayland compositor and desktop shell (panel, start menu with the DINX emblem, settings, system monitor, text editor, PDF viewer and media player), started directly over dinit; **Nemo** is the default file manager; `greetd` uses the built-in RediWM greeter for login;
-- **Velocitty** as the terminal, alongside **btop**, **htop**, **top**, **nvtop**, **glances** and **fastfetch**;
+- **Ashyterm** as the terminal, alongside **btop**, **htop**, **top**, **nvtop**, **glances** and **fastfetch**;
 - **TuxManager**, **Octopi**, **Atlas** and **Paru** for dinit services, hardware, drivers, kernels and package management;
 - **Calamares** for experimental installation, **GParted** for separate partition editing, **Pori** for persistent disks and mounts through dinit, and **7-Zip CLI and 7zipl GUI** for archive management;
 - **Firefox** (with `pt-BR` language pack), **Ladybird** (alternative browser), **Ibis Office** (dark mode), **Tauridium**, **DucksDrive** and **Por-AI** for web, office, cloud sync and AI chat;
@@ -65,8 +65,8 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 
 The current `main` live/installed roster includes:
 
-- **Desktop and terminal:** RediWM built-in shell, Velocitty, btop, htop, nvtop, MoreWaita icons with Adwaita fallback;
-- **System and storage:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip CLI and 7zipl GUI, elementary Calculator;
+- **Desktop and terminal:** RediWM built-in shell, Ashyterm, btop, htop, nvtop, MoreWaita icons with Adwaita fallback;
+- **System and storage:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip CLI and 7zipl GUI;
 - **Web and connectivity:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
 - **Creation and media:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
 - **Normal packages:** Amberol, Cine, Kdenlive, Nemo, Sessions and Video Trimmer.

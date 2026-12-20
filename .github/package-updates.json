@@ -121,18 +121,18 @@
       "bump_pkgrel_path": "distro/packages/cine/PKGBUILD"
     },
     {
-      "name": "velocitty",
+      "name": "ashyterm",
       "provider": "github",
-      "repository": "valvesky/velocitty",
-      "source_file": "distro/packages/velocitty/source.env",
-      "version_key": "VELOCITTY_VERSION",
-      "package_version_key": "VELOCITTY_VERSION",
-      "source_url_key": "VELOCITTY_SOURCE_URL",
-      "checksum_key": "VELOCITTY_SOURCE_SHA256",
+      "repository": "big-comm/ashyterm",
+      "source_file": "distro/packages/ashyterm/source.env",
+      "version_key": "ASHYTERM_VERSION",
+      "package_version_key": "ASHYTERM_VERSION",
+      "source_url_key": "ASHYTERM_SOURCE_URL",
+      "checksum_key": "ASHYTERM_SOURCE_SHA256",
       "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/valvesky/velocitty/releases/download/v{version}/velocitty-{version}-x86_64-linux-gnu.tar.gz",
-      "bump_pkgrel_path": "distro/packages/velocitty/PKGBUILD"
+      "tag_prefix": "",
+      "url_template": "https://github.com/big-comm/ashyterm/archive/refs/tags/{version}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/ashyterm/PKGBUILD"
     },
     {
       "name": "sessions",
@@ -159,20 +159,7 @@
       "checksum": "sha256",
       "url_template": "https://github.com/Seafoam-Labs/Pori/archive/refs/tags/{tag}.tar.gz"
     },
-    {
-      "name": "elementary-calculator",
-      "provider": "github",
-      "repository": "elementary/calculator",
-      "source_file": "distro/packages/elementary-calculator/source.env",
-      "version_key": "ELEMENTARY_CALCULATOR_VERSION",
-      "package_version_key": "ELEMENTARY_CALCULATOR_VERSION",
-      "source_url_key": "ELEMENTARY_CALCULATOR_SOURCE_URL",
-      "checksum_key": "ELEMENTARY_CALCULATOR_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "",
-      "url_template": "https://github.com/elementary/calculator/archive/refs/tags/{version}.tar.gz",
-      "bump_pkgrel_path": "distro/packages/elementary-calculator/PKGBUILD"
-    },
+
     {
       "name": "eurooffice",
       "provider": "github",

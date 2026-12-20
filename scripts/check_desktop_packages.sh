@@ -54,6 +54,8 @@ grep -Fq 'set -- gui' "$flameshot_recipe" \
   || fail 'Flameshot launcher does not open capture mode by default'
 grep -Fq 'Exec=/usr/bin/flameshot gui %F' "$flameshot_recipe" \
   || fail 'Flameshot desktop launcher does not open capture mode'
+grep -Fq 'build_package flameshot' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not build the DINX Flameshot package'
 ibis_recipe="$root/distro/packages/ibis-office/PKGBUILD"
 grep -Fq 'unsquashfs -no-progress' "$ibis_recipe" \
   || fail 'Ibis Office recipe still depends on the broken AppImage runtime'

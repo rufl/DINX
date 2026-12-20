@@ -390,6 +390,7 @@ trap finish EXIT
               build_package sessions
               build_package 7zip
               build_package velocitty
+              build_package flameshot
               build_package notepad-studio
               build_package localsend
               build_package morewaita-icon-theme

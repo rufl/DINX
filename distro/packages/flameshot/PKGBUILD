@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${FLAMESHOT_SOURCE_URL:?missing FLAMESHOT_SOURCE_URL}"
 : "${FLAMESHOT_SOURCE_SHA256:?missing FLAMESHOT_SOURCE_SHA256}"
 pkgver="${FLAMESHOT_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Powerful yet simple to use screenshot software'
 arch=('x86_64')
 url='https://github.com/flameshot-org/flameshot'

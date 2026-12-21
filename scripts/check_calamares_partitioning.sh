@@ -21,6 +21,10 @@ builder="$repo_root/scripts/build-iso-container.sh"
 startup_smoke="$repo_root/scripts/smoke_calamares_startup.sh"
 branding_conf="$calamares_root/branding/dinx/branding.desc"
 slideshow_qml="$calamares_root/branding/dinx/show.qml"
+slideshow_component="$calamares_root/branding/dinx/DinxSlide.qml"
+slideshow_pt_br="$calamares_root/branding/dinx/lang/calamares-dinx_pt_BR.qm"
+slideshow_pt_pt="$calamares_root/branding/dinx/lang/calamares-dinx_pt_PT.qm"
+slideshow_es="$calamares_root/branding/dinx/lang/calamares-dinx_es.qm"
 branding_asset="$calamares_root/branding/dinx/dinx.svg"
 branding_mark_asset="$calamares_root/branding/dinx/dinx-ray-mark.svg"
 
@@ -39,7 +43,7 @@ require_text() {
   grep -Fq -- "$needle" "$path" || fail "missing '$needle' in ${path#$repo_root/}"
 }
 
-for path in "$partition_conf" "$notes_conf" "$notes_qml" "$mount_conf" "$bootloader_conf" "$grub_windows_conf" "$settings_conf" "$packages_conf" "$unpackfs_conf" "$profile_yaml" "$common_profile" "$feature_groups" "$workflow" "$builder" "$startup_smoke" "$branding_conf" "$slideshow_qml" "$branding_asset" "$branding_mark_asset"; do
+for path in "$partition_conf" "$notes_conf" "$notes_qml" "$mount_conf" "$bootloader_conf" "$grub_windows_conf" "$settings_conf" "$packages_conf" "$unpackfs_conf" "$profile_yaml" "$common_profile" "$feature_groups" "$workflow" "$builder" "$startup_smoke" "$branding_conf" "$slideshow_qml" "$slideshow_component" "$slideshow_pt_br" "$slideshow_pt_pt" "$slideshow_es" "$branding_asset" "$branding_mark_asset"; do
   require_file "$path"
 done
 

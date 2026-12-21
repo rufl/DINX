@@ -233,8 +233,13 @@ grep -Fqx 'depends-on = pacman-init' <<<"$live_keyring_populate_service" \
 
 required_paths=(
   etc/calamares/branding/dinx/branding.desc
+  etc/calamares/branding/dinx/show.qml
+  etc/calamares/branding/dinx/DinxSlide.qml
   etc/calamares/branding/dinx/notesqml.qml
   etc/calamares/branding/dinx/stylesheet.qss
+  etc/calamares/branding/dinx/lang/calamares-dinx_pt_BR.qm
+  etc/calamares/branding/dinx/lang/calamares-dinx_pt_PT.qm
+  etc/calamares/branding/dinx/lang/calamares-dinx_es.qm
   etc/calamares/modules/notesqml.conf
   etc/calamares/modules/packages.conf
   etc/calamares/modules/mount.conf

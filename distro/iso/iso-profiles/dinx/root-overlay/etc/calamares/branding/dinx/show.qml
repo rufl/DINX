@@ -27,11 +27,11 @@ Presentation {
     Slide {
         DinxSlide {
             anchors.fill: parent
-            eyebrow: qsTr("DINX LINUX")
-            title: qsTr("A small distro for big ideas")
-            body: qsTr("Artix Linux + dinit, with a lean Wayland desktop built for creating, gaming and giving capable hardware a second life.")
+            eyebrow: qsTr("THE FIRST MOMENT")
+            title: qsTr("A calmer place to begin")
+            body: qsTr("DINX clears the runway: fewer layers between you and the work, without turning the desktop into a puzzle.")
             number: qsTr("01 / 06")
-            facts: [qsTr("ARTIX + DINIT"), qsTr("PURE WAYLAND"), qsTr("2 GB ISO")]
+            facts: [qsTr("START WITH INTENT"), qsTr("LESS FRICTION"), qsTr("YOUR PACE")]
             accent: "#ff1744"
         }
     }
@@ -40,10 +40,10 @@ Presentation {
         DinxSlide {
             anchors.fill: parent
             eyebrow: qsTr("THE DESKTOP")
-            title: qsTr("Work without the noise")
-            body: qsTr("RediWM brings the compositor, shell, files, terminal and everyday controls into one focused flow.")
+            title: qsTr("Let the desktop recede")
+            body: qsTr("RediWM keeps the room coherent: files, terminal, controls and windows belong to the same rhythm.")
             number: qsTr("02 / 06")
-            facts: [qsTr("REDIWM"), qsTr("LOW MEMORY"), qsTr("CLEAR WORKSPACE")]
+            facts: [qsTr("ONE RHYTHM"), qsTr("DIRECT HANDS"), qsTr("NO CLUTTER")]
             accent: "#ffb300"
         }
     }
@@ -51,11 +51,11 @@ Presentation {
     Slide {
         DinxSlide {
             anchors.fill: parent
-            eyebrow: qsTr("THE TOOLBOX")
-            title: qsTr("A full toolbox, already included")
-            body: qsTr("Art, audio, video, office, AI, networking and storage tools arrive in the same compact download.")
+            eyebrow: qsTr("THE USEFUL CLOSE")
+            title: qsTr("Keep the useful close")
+            body: qsTr("The included tools are chosen for the moments that usually send you hunting: sketching, editing, making, moving and connecting.")
             number: qsTr("03 / 06")
-            facts: [qsTr("FULL SUITE"), qsTr("READY IN THE LIVE ISO"), qsTr("NO INSTALL REQUIRED")]
+            facts: [qsTr("MAKE"), qsTr("EDIT"), qsTr("MOVE")]
             accent: "#8fb8ff"
         }
     }
@@ -63,11 +63,11 @@ Presentation {
     Slide {
         DinxSlide {
             anchors.fill: parent
-            eyebrow: qsTr("THE PROMISE")
-            title: qsTr("Open source by default")
-            body: qsTr("Every tool is free to use, open source and included without subscriptions, account walls or paid tiers.")
+            eyebrow: qsTr("THE LONG MIDDLE")
+            title: qsTr("Built for the long middle")
+            body: qsTr("DINX is for the hours after the novelty: a system you can inspect, shape and keep using when the project gets serious.")
             number: qsTr("04 / 06")
-            facts: [qsTr("FREE"), qsTr("OPEN SOURCE"), qsTr("NO SUBSCRIPTIONS")]
+            facts: [qsTr("QUIET DEFAULTS"), qsTr("ROOM TO GROW"), qsTr("NO LOCK-IN")]
             accent: "#55d6a5"
         }
     }
@@ -75,11 +75,11 @@ Presentation {
     Slide {
         DinxSlide {
             anchors.fill: parent
-            eyebrow: qsTr("YOUR FILES")
-            title: qsTr("Your files stay yours")
-            body: qsTr("NTFS read and write support is ready by default, with Pori for persistent mounts and tools that keep your workflow local.")
+            eyebrow: qsTr("YOUR CONTEXT")
+            title: qsTr("Your machine, your context")
+            body: qsTr("Keep the files you already have in reach. Use the same tools across old and new hardware, local disks and shared Windows volumes.")
             number: qsTr("05 / 06")
-            facts: [qsTr("NTFS READ / WRITE"), qsTr("PORI MOUNTS"), qsTr("LOCAL FIRST")]
+            facts: [qsTr("NTFS READY"), qsTr("PERSISTENT MOUNTS"), qsTr("LOCAL BY DESIGN")]
             accent: "#c4b5fd"
         }
     }
@@ -87,11 +87,11 @@ Presentation {
     Slide {
         DinxSlide {
             anchors.fill: parent
-            eyebrow: qsTr("BEFORE YOU INSTALL")
-            title: qsTr("Ready when you are")
-            body: qsTr("Back up important data, verify the ISO, write it with Rufus or Ventoy, and try DINX live before installing.")
+            eyebrow: qsTr("THE FIRST BOOT")
+            title: qsTr("Make the first boot yours")
+            body: qsTr("Choose your place, your language and your pace. DINX is not a finish line; it is a smaller starting point for the work you want to do next.")
             number: qsTr("06 / 06")
-            facts: [qsTr("BACK UP FIRST"), qsTr("RUFUS / VENTOY"), qsTr("TRY LIVE FIRST")]
+            facts: [qsTr("BACK UP FIRST"), qsTr("CHOOSE DELIBERATELY"), qsTr("START SMALL")]
             accent: "#ff7b72"
         }
     }

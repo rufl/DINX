@@ -5,48 +5,48 @@
 <TS version="2.1" language="pt_BR">
 <context>
     <name>show</name>
-    <message><source>DINX LINUX</source><translation>DINX LINUX</translation></message>
-    <message><source>A small distro for big ideas</source><translation>Uma distro pequena para ideias grandes</translation></message>
-    <message><source>Artix Linux + dinit, with a lean Wayland desktop built for creating, gaming and giving capable hardware a second life.</source><translation>Artix Linux + dinit, com um desktop Wayland enxuto para criar, jogar e dar uma segunda vida a hardware capaz.</translation></message>
+    <message><source>THE FIRST MOMENT</source><translation>O PRIMEIRO MOMENTO</translation></message>
+    <message><source>A calmer place to begin</source><translation>Um começo mais tranquilo</translation></message>
+    <message><source>DINX clears the runway: fewer layers between you and the work, without turning the desktop into a puzzle.</source><translation>A DINX limpa o caminho: menos camadas entre você e o trabalho, sem transformar o desktop em um quebra-cabeça.</translation></message>
     <message><source>01 / 06</source><translation>01 / 06</translation></message>
-    <message><source>ARTIX + DINIT</source><translation>ARTIX + DINIT</translation></message>
-    <message><source>PURE WAYLAND</source><translation>WAYLAND PURO</translation></message>
-    <message><source>2 GB ISO</source><translation>ISO DE 2 GB</translation></message>
+    <message><source>START WITH INTENT</source><translation>COMECE COM INTENÇÃO</translation></message>
+    <message><source>LESS FRICTION</source><translation>MENOS ATRITO</translation></message>
+    <message><source>YOUR PACE</source><translation>NO SEU RITMO</translation></message>
     <message><source>THE DESKTOP</source><translation>O DESKTOP</translation></message>
-    <message><source>Work without the noise</source><translation>Trabalhe sem ruído</translation></message>
-    <message><source>RediWM brings the compositor, shell, files, terminal and everyday controls into one focused flow.</source><translation>O RediWM reúne compositor, shell, arquivos, terminal e controles do dia a dia em um fluxo focado.</translation></message>
+    <message><source>Let the desktop recede</source><translation>Deixe o desktop recuar</translation></message>
+    <message><source>RediWM keeps the room coherent: files, terminal, controls and windows belong to the same rhythm.</source><translation>O RediWM mantém o ambiente coerente: arquivos, terminal, controles e janelas pertencem ao mesmo ritmo.</translation></message>
     <message><source>02 / 06</source><translation>02 / 06</translation></message>
-    <message><source>REDIWM</source><translation>REDIWM</translation></message>
-    <message><source>LOW MEMORY</source><translation>BAIXO USO DE MEMÓRIA</translation></message>
-    <message><source>CLEAR WORKSPACE</source><translation>ÁREA LIMPA</translation></message>
-    <message><source>THE TOOLBOX</source><translation>A CAIXA DE FERRAMENTAS</translation></message>
-    <message><source>A full toolbox, already included</source><translation>Uma caixa completa, já incluída</translation></message>
-    <message><source>Art, audio, video, office, AI, networking and storage tools arrive in the same compact download.</source><translation>Ferramentas de arte, áudio, vídeo, escritório, IA, rede e armazenamento vêm no mesmo download compacto.</translation></message>
+    <message><source>ONE RHYTHM</source><translation>UM SÓ RITMO</translation></message>
+    <message><source>DIRECT HANDS</source><translation>CONTROLE DIRETO</translation></message>
+    <message><source>NO CLUTTER</source><translation>SEM DESORDEM</translation></message>
+    <message><source>THE USEFUL CLOSE</source><translation>O ÚTIL POR PERTO</translation></message>
+    <message><source>Keep the useful close</source><translation>Mantenha o útil por perto</translation></message>
+    <message><source>The included tools are chosen for the moments that usually send you hunting: sketching, editing, making, moving and connecting.</source><translation>As ferramentas incluídas foram escolhidas para os momentos que normalmente fazem você procurar mais: desenhar, editar, criar, mover e conectar.</translation></message>
     <message><source>03 / 06</source><translation>03 / 06</translation></message>
-    <message><source>FULL SUITE</source><translation>SUITE COMPLETA</translation></message>
-    <message><source>READY IN THE LIVE ISO</source><translation>PRONTA NA ISO LIVE</translation></message>
-    <message><source>NO INSTALL REQUIRED</source><translation>NÃO EXIGE INSTALAÇÃO</translation></message>
-    <message><source>THE PROMISE</source><translation>A PROMESSA</translation></message>
-    <message><source>Open source by default</source><translation>Open source por padrão</translation></message>
-    <message><source>Every tool is free to use, open source and included without subscriptions, account walls or paid tiers.</source><translation>Todas as ferramentas são gratuitas, open source e incluídas sem assinaturas, contas obrigatórias ou níveis pagos.</translation></message>
+    <message><source>MAKE</source><translation>CRIE</translation></message>
+    <message><source>EDIT</source><translation>EDITE</translation></message>
+    <message><source>MOVE</source><translation>MOVA</translation></message>
+    <message><source>THE LONG MIDDLE</source><translation>O LONGO CAMINHO</translation></message>
+    <message><source>Built for the long middle</source><translation>Feita para o longo caminho</translation></message>
+    <message><source>DINX is for the hours after the novelty: a system you can inspect, shape and keep using when the project gets serious.</source><translation>A DINX é para as horas depois da novidade: um sistema que você pode inspecionar, moldar e continuar usando quando o projeto ficar sério.</translation></message>
     <message><source>04 / 06</source><translation>04 / 06</translation></message>
-    <message><source>FREE</source><translation>GRATUITO</translation></message>
-    <message><source>OPEN SOURCE</source><translation>OPEN SOURCE</translation></message>
-    <message><source>NO SUBSCRIPTIONS</source><translation>SEM ASSINATURAS</translation></message>
-    <message><source>YOUR FILES</source><translation>SEUS ARQUIVOS</translation></message>
-    <message><source>Your files stay yours</source><translation>Seus arquivos continuam seus</translation></message>
-    <message><source>NTFS read and write support is ready by default, with Pori for persistent mounts and tools that keep your workflow local.</source><translation>O suporte de leitura e escrita NTFS já vem pronto, com o Pori para montagens persistentes e ferramentas que mantêm seu fluxo local.</translation></message>
+    <message><source>QUIET DEFAULTS</source><translation>PADRÕES SILENCIOSOS</translation></message>
+    <message><source>ROOM TO GROW</source><translation>ESPAÇO PARA CRESCER</translation></message>
+    <message><source>NO LOCK-IN</source><translation>SEM BLOQUEIO</translation></message>
+    <message><source>YOUR CONTEXT</source><translation>SEU CONTEXTO</translation></message>
+    <message><source>Your machine, your context</source><translation>Sua máquina, seu contexto</translation></message>
+    <message><source>Keep the files you already have in reach. Use the same tools across old and new hardware, local disks and shared Windows volumes.</source><translation>Mantenha ao alcance os arquivos que já possui. Use as mesmas ferramentas em hardware antigo e novo, discos locais e volumes Windows compartilhados.</translation></message>
     <message><source>05 / 06</source><translation>05 / 06</translation></message>
-    <message><source>NTFS READ / WRITE</source><translation>NTFS LEITURA / ESCRITA</translation></message>
-    <message><source>PORI MOUNTS</source><translation>MONTAGENS PORI</translation></message>
-    <message><source>LOCAL FIRST</source><translation>LOCAL PRIMEIRO</translation></message>
-    <message><source>BEFORE YOU INSTALL</source><translation>ANTES DE INSTALAR</translation></message>
-    <message><source>Ready when you are</source><translation>Pronto quando você estiver</translation></message>
-    <message><source>Back up important data, verify the ISO, write it with Rufus or Ventoy, and try DINX live before installing.</source><translation>Faça backup dos dados importantes, verifique a ISO, grave-a com Rufus ou Ventoy e experimente a DINX live antes de instalar.</translation></message>
+    <message><source>NTFS READY</source><translation>NTFS PRONTO</translation></message>
+    <message><source>PERSISTENT MOUNTS</source><translation>MONTAGENS PERSISTENTES</translation></message>
+    <message><source>LOCAL BY DESIGN</source><translation>LOCAL POR DESENHO</translation></message>
+    <message><source>THE FIRST BOOT</source><translation>O PRIMEIRO BOOT</translation></message>
+    <message><source>Make the first boot yours</source><translation>Faça do primeiro boot o seu</translation></message>
+    <message><source>Choose your place, your language and your pace. DINX is not a finish line; it is a smaller starting point for the work you want to do next.</source><translation>Escolha seu lugar, seu idioma e seu ritmo. A DINX não é uma linha de chegada; é um ponto de partida menor para o trabalho que você quer fazer a seguir.</translation></message>
     <message><source>06 / 06</source><translation>06 / 06</translation></message>
     <message><source>BACK UP FIRST</source><translation>FAÇA BACKUP</translation></message>
-    <message><source>RUFUS / VENTOY</source><translation>RUFUS / VENTOY</translation></message>
-    <message><source>TRY LIVE FIRST</source><translation>TESTE A LIVE</translation></message>
+    <message><source>CHOOSE DELIBERATELY</source><translation>ESCOLHA COM INTENÇÃO</translation></message>
+    <message><source>START SMALL</source><translation>COMECE PEQUENO</translation></message>
 </context>
 <context>
     <name>DinxSlide</name>

@@ -34,7 +34,7 @@ Item {
         y: 33
         width: 54
         height: 54
-        source: "dinx-ray-mark.svg"
+        source: "dinx-emblem.png"
         fillMode: Image.PreserveAspectFit
         smooth: true
     }

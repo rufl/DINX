@@ -403,10 +403,6 @@ required_paths=(
   usr/lib/dri/vmwgfx_dri.so
   etc/paru.conf
   usr/share/flatpak/remotes.d/flathub.flatpakrepo
-  usr/bin/flameshot
-  opt/flameshot/AppRun
-  opt/flameshot/usr/bin/flameshot
-  usr/share/applications/flameshot.desktop
   usr/bin/localsend
   opt/localsend/AppRun
   usr/share/applications/localsend.desktop
@@ -570,6 +566,12 @@ for retired_roster_package in aqueous pearl dinx-pearl-themes matugen river kwm 
   fi
 done
 for image_manifest in "$manifest" "$livefs_manifest"; do
+  if iso_manifest_contains_package flameshot <<<"$image_manifest" \
+    || iso_manifest_contains_path usr/bin/flameshot <<<"$image_manifest" \
+    || iso_manifest_contains_path opt/flameshot/AppRun <<<"$image_manifest" \
+    || iso_manifest_contains_path usr/share/applications/flameshot.desktop <<<"$image_manifest"; then
+    fail 'disabled Flameshot payload remains in the ISO'
+  fi
   if grep -Eq '/var/lib/pacman/local/sane-[^/]*/' <<<"$image_manifest"; then
     fail 'disabled NEXT SANE package metadata remains in the ISO'
   fi
@@ -590,7 +592,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm cine flameshot flatpak ibis-office kdenlive localsend lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done

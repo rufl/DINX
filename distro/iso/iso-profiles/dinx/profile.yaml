@@ -80,7 +80,6 @@ rootfs:
     - qbittorrent
     - oxybrush
     - notepad-studio
-    - flameshot
     - localsend
     - audacity
     - paint-software

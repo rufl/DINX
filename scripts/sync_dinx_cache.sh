@@ -97,6 +97,7 @@ if [[ "$sync_upstream" == true ]]; then
     trap 'rm -f -- "$mirrorlist" "$pacman_conf" "${tmp_sums:-}"' EXIT
     {
       printf '%s\n' '# DINX official Artix HTTPS mirrors'
+      printf '%s\n' 'Server = https://mirror1.artixlinux.org/repos/$repo/os/$arch'
       printf '%s\n' 'Server = https://mirror2.artixlinux.org/$repo/os/$arch'
       printf '%s\n' 'Server = https://mirror3.artixlinux.org/repos/$repo/os/$arch'
     } > "$mirrorlist"

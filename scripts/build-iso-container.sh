@@ -64,6 +64,7 @@ trap finish EXIT
               artix_mirrorlist_source=official-artix-https-tier1
               {
                 printf '%s\n' '# DINX official Artix HTTPS mirrors'
+                printf '%s\n' 'Server = https://mirror1.artixlinux.org/repos/$repo/os/$arch'
                 printf '%s\n' 'Server = https://mirror2.artixlinux.org/$repo/os/$arch'
                 printf '%s\n' 'Server = https://mirror3.artixlinux.org/repos/$repo/os/$arch'
               } > /etc/pacman.d/mirrorlist
@@ -391,7 +392,6 @@ trap finish EXIT
               build_package sessions
               build_package 7zip
               build_package 7zip-gui
-              build_package flameshot
               build_package notepad-studio
               build_package localsend
               build_package morewaita-icon-theme

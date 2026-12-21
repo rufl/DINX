@@ -299,6 +299,7 @@ for required in \
   'export DINX_MKSQUASHFS_REAL=/usr/local/libexec/dinx-mksquashfs.real' \
   'hash -r' \
   'artix_mirrorlist_source=official-artix-https-tier1' \
+  'Server = https://mirror1.artixlinux.org/repos/$repo/os/$arch' \
   'Server = https://mirror2.artixlinux.org/$repo/os/$arch' \
   'Server = https://mirror3.artixlinux.org/repos/$repo/os/$arch' \
   'test "$(readlink -f "$mksquashfs_path")" = /usr/bin/mksquashfs' \

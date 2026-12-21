@@ -68,7 +68,7 @@ A ISO live/instalada atual da `main` inclui:
 - **Desktop e terminal:** shell integrado do RediWM, RediWM Files, RediTerm, btop, htop, nvtop, ícones MoreWaita com fallback Adwaita;
 - **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip (CLI) e 7zipl (GUI);
 - **Web e conectividade:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
-- **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
+- **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
 - **Pacotes normais:** Amberol, Cine, Kdenlive, Sessions e Video Trimmer.
 
 QTerminal, Qhostty, Deetty, Ghostty, calculadoras alternativas, lxqt-archiver, Swayimg, WIZP/WIZP-lite e CEF não fazem parte do roster genérico da ISO.

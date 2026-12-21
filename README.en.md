@@ -68,7 +68,7 @@ The current `main` live/installed roster includes:
 - **Desktop and terminal:** RediWM built-in shell, RediWM Files, RediTerm, btop, htop, nvtop, MoreWaita icons with Adwaita fallback;
 - **System and storage:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip CLI and 7zipl GUI;
 - **Web and connectivity:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
-- **Creation and media:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
+- **Creation and media:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
 - **Normal packages:** Amberol, Cine, Kdenlive, Sessions and Video Trimmer.
 
 QTerminal, Qhostty, Deetty, Ghostty, alternate calculator apps, lxqt-archiver, Swayimg, WIZP/WIZP-lite and CEF are not part of the generic ISO roster.

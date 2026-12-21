@@ -14,6 +14,7 @@ COPY packages.txt /tmp/dinx-builder-packages.txt
 
 RUN printf '%s\n' \
       '# DINX official Artix HTTPS mirrors' \
+      'Server = https://mirror1.artixlinux.org/repos/$repo/os/$arch' \
       'Server = https://mirror2.artixlinux.org/$repo/os/$arch' \
       'Server = https://mirror3.artixlinux.org/repos/$repo/os/$arch' \
       > /etc/pacman.d/mirrorlist

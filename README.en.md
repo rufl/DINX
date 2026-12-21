@@ -78,7 +78,7 @@ QTerminal, Qhostty, Deetty, Ghostty, alternate calculator apps, lxqt-archiver, S
 
 ## Session stack (Alpha 0.17 / `feat/next`)
 
-**RediWM** is the default Wayland desktop for both live and installed sessions (`dinx-rediwm.desktop`), with the built-in RediWM greeter through `rediwm-dm` (no systemd, `systemctl` or UWSM). Nemo is the default file manager. Retired shell and desktop components (`redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `dinitui`, `dinxpanel`, `eurooffice`, `faro`, `top-player`, `waveedit`, `losslesscut`, `audionaut`, `omp`, `unityhub`) were removed or disabled from the base ISO.
+**RediWM** is the default Wayland desktop for both live and installed sessions (`dinx-rediwm.desktop`), with the built-in RediWM greeter through `rediwm-dm` (no systemd, `systemctl` or UWSM). Nemo is the default file manager.
 
 ## Current state
 

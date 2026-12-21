@@ -78,7 +78,7 @@ QTerminal, Qhostty, Deetty, Ghostty, calculadoras alternativas, lxqt-archiver, S
 
 ## Pilha da sessão (Alpha 0.17 / `feat/next`)
 
-O **RediWM** é o desktop Wayland padrão da live e do sistema instalado (`dinx-rediwm.desktop`), com o greeter embutido do RediWM via `rediwm-dm` (sem systemd, `systemctl` ou UWSM). O Nemo é o gerenciador de arquivos padrão. Os componentes legados (`redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `dinitui`, `dinxpanel`, `eurooffice`, `faro`, `top-player`, `waveedit`, `losslesscut`, `audionaut`, `omp`, `unityhub`) foram removidos ou aposentados da ISO base.
+O **RediWM** é o desktop Wayland padrão da live e do sistema instalado (`dinx-rediwm.desktop`), com o greeter embutido do RediWM via `rediwm-dm` (sem systemd, `systemctl` ou UWSM). O Nemo é o gerenciador de arquivos padrão.
 
 ## Estado atual
 

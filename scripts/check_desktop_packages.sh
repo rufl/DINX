@@ -51,8 +51,15 @@ for package in octopi pacman-contrib libdecor rediwm ashyterm vengi-voxedit 7zip
 done
 grep -Fq 'build_package 7zip-gui' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the 7-Zip GUI package'
+grep -Fq 'build_package python-asyncssh' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not build the AsyncSSH dependency package'
 grep -Fq 'build_package ashyterm' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the Ashyterm package'
+asyncssh_recipe="$root/distro/packages/python-asyncssh/PKGBUILD"
+grep -Fq 'python -m installer --destdir="$pkgdir" dist/*.whl' "$asyncssh_recipe" \
+  || fail 'AsyncSSH package does not install its wheel payload'
+grep -Fq "'python-cryptography'" "$asyncssh_recipe" \
+  || fail 'AsyncSSH package does not declare its cryptography dependency'
 ashyterm_recipe="$root/distro/packages/ashyterm/PKGBUILD"
 grep -Fq 'python -m installer --destdir="$pkgdir" dist/*.whl' "$ashyterm_recipe" \
   || fail 'Ashyterm package does not install its wheel payload'

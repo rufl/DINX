@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=python-asyncssh
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${ASYNCSSH_VERSION:?missing ASYNCSSH_VERSION}"
+: "${ASYNCSSH_SOURCE_URL:?missing ASYNCSSH_SOURCE_URL}"
+: "${ASYNCSSH_SOURCE_SHA256:?missing ASYNCSSH_SOURCE_SHA256}"
+pkgver="$ASYNCSSH_VERSION"
+pkgrel=1
+pkgdesc='Asynchronous SSHv2 client and server library'
+arch=('any')
+url='https://asyncssh.readthedocs.io/'
+license=('EPL-2.0' 'GPL-2.0-or-later')
+depends=('python' 'python-cryptography' 'python-typing_extensions')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+source=("asyncssh-${ASYNCSSH_VERSION}.tar.gz::${ASYNCSSH_SOURCE_URL}")
+sha256sums=("${ASYNCSSH_SOURCE_SHA256}")
+
+build() {
+  cd "asyncssh-${ASYNCSSH_VERSION}"
+  python -m build --wheel --no-isolation --skip-dependency-check
+}
+
+package() {
+  cd "asyncssh-${ASYNCSSH_VERSION}"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

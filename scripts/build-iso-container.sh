@@ -391,6 +391,7 @@ trap finish EXIT
               build_package sessions
               build_package 7zip
               build_package 7zip-gui
+              build_package python-asyncssh
               build_package ashyterm
               build_package flameshot
               build_package notepad-studio

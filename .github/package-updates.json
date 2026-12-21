@@ -107,6 +107,19 @@
       "bump_pkgrel_path": "distro/packages/calamares/PKGBUILD"
     },
     {
+      "name": "python-asyncssh",
+      "provider": "github",
+      "repository": "ronf/asyncssh",
+      "source_file": "distro/packages/python-asyncssh/source.env",
+      "version_key": "ASYNCSSH_VERSION",
+      "package_version_key": "ASYNCSSH_VERSION",
+      "source_url_key": "ASYNCSSH_SOURCE_URL",
+      "checksum_key": "ASYNCSSH_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/ronf/asyncssh/archive/refs/tags/{tag}.tar.gz"
+    },
+    {
       "name": "cine",
       "provider": "github",
       "repository": "diegopvlk/Cine",

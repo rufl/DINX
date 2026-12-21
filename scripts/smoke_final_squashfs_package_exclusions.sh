@@ -173,6 +173,7 @@ pruned_packages=(
   nemo
   gvfs
   ashyterm
+  dinx-gtk-themes
   breeze
   breeze-cursors
   plasma-integration

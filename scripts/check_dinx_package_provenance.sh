@@ -303,6 +303,7 @@ for required in \
   'Server = https://mirror3.artixlinux.org/repos/$repo/os/$arch' \
   'test "$(readlink -f "$mksquashfs_path")" = /usr/bin/mksquashfs' \
   'scripts/smoke_final_squashfs_package_exclusions.sh' \
+  'scripts/smoke_dinx_icon_fallback.sh' \
   'scripts/iso-tools/prioritize-dinx-pacman-repo.sh' \
   '"PKGDEST=$package_output"' \
   'MAKEPKG_CONF="$package_makepkg_conf"'; do

@@ -16,8 +16,8 @@
 # wizard's BCP47 code (pt-BR): a dashed value matches no catalog and
 # overrides the correct LC_ALL, leaving gettext/KF apps in English.
 #
-# Theme: force the DINX dark toolkit stack (qt6ct DINX palette for Qt,
-# Orchis-Dark family for GTK) regardless of how the app was launched.
+# Theme: use the DINX dark toolkit defaults (qt6ct DINX palette for Qt,
+# stock adw-gtk3-dark for GTK), honoring explicit GTK_THEME and user settings.
 
 dinx_app_env_config=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
 dinx_app_env_appearance=$dinx_app_env_config/dinx/appearance.json
@@ -89,7 +89,7 @@ export DINX_COLOR_SCHEME=dark
 export GTK_APPLICATION_PREFER_DARK_THEME=1
 export ADW_COLOR_SCHEME_FORCE_DARK=1
 dinx_app_env_gtk_theme=$(sed -n 's/^gtk-theme-name=//p' "$dinx_app_env_config/gtk-4.0/settings.ini" 2>/dev/null | head -n 1)
-export GTK_THEME=${dinx_app_env_gtk_theme:-Orchis-Dark}
+export GTK_THEME=${GTK_THEME:-${dinx_app_env_gtk_theme:-adw-gtk3-dark}}
 
 unset dinx_app_env_config dinx_app_env_appearance dinx_app_env_language \
   dinx_app_env_locale dinx_app_env_default_locale dinx_app_env_gettext_language \

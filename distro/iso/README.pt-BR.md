@@ -159,22 +159,29 @@ ferramentas de qualificação usadas somente no builder e não entram no runtime
 
 Antes da compressão SquashFS, o wrapper executa transações fail-closed
 `pacman -Rns` no rootfs e no livefs para estas raízes de pacotes excluídas
-quando instaladas: `breeze`, `breeze-cursors`, `dhcpcd`, `dhcpcd-dinit`,
+quando instaladas: `breeze`, `breeze-cursors`, `dhcpcd`, `dhcpcd-dinit`, `dinx-gtk-themes`,
 `ex-vi-compat`, `linux-headers`, `man-db`, `man-pages`, `pahole`,
 `plasma-integration`, `plasma-workspace`, `qogir-icon-theme`,
 `qqc2-breeze-style`, `texinfo`, `vim`, `vim-runtime` e
 `xdg-desktop-portal-kde`. `pahole` só é removido quando os headers do kernel
-estão presentes. `breeze-icons` permanece porque Calamares → KParts → KIO →
-KIconThemes exige esse pacote, embora Papirus seja o tema de ícones selecionado
-para a área de trabalho.
+estão presentes. `breeze-icons` e sua `libKF6BreezeIcons.so.6` permanecem porque
+Calamares → KParts → KIO → KIconThemes precisa dos recursos Breeze embutidos.
+Quando essa biblioteca existe, o wrapper remove apenas os diretórios duplicados
+`/usr/share/icons/breeze` e `breeze-dark`. O
+`scripts/smoke_dinx_icon_fallback.sh` verifica a busca nativa Qt/KIconLoader sem
+esses temas no filesystem. MoreWaita, Adwaita, AdwaitaLegacy, hicolor e default
+continuam disponíveis para ícones e cursores. A poda de fontes remove apenas os
+exemplos sem uso do Imlib `cinema.ttf`, `grunge.ttf` e `morpheus.ttf`;
+`notepad.ttf`, Noto, Adwaita e as fontes dos aplicativos permanecem para seus
+consumidores reais de glifos e estilos.
 
-O perfil controla bridges visuais estáticas DINX: `/usr/share/dinx/theme/DINX.json` é a fonte das cores semânticas e ANSI; GTK e Qt consomem arquivos DINX versionados, e `DINX_COLOR_SCHEME` é o contrato de cor da sessão. `qt6ct`, `adw-gtk-theme` e `dinx-noto-latin` permanecem instalados. Morghulis usa defaults Adwaita e o sincronizador de tema da sessão.
+O perfil controla bridges visuais estáticas DINX: `/usr/share/dinx/theme/DINX.json` é a fonte das cores semânticas e ANSI, e `DINX_COLOR_SCHEME` é o contrato de cor da sessão. O GTK usa o `adw-gtk3-dark` padrão do pacote `adw-gtk-theme`; o Qt usa a paleta DINX versionada pelo `qt6ct`. O `dinx-noto-latin` permanece instalado para os consumidores das fontes Noto.
 
-O `dinx-gtk-themes` 1.1.0 instala os temas GTK portados em `/usr/share/themes`: Orchis-Light/Dark e Orchis-Square-Light/Dark compilados do SASS do fork com cantos de 12 px e 0 px, Skeuos-Blue-Light/Dark e suas variantes `-Square` geradas dos prebuilts originais fixados com raios de canto zerados (controles circulares mantêm a forma), além de Fluent-Light/Dark, Fluent-Square-Light/Dark, Jasper-Light/Dark e Jasper-Square-Light/Dark, dezesseis diretórios de tema no total. Os ports são publicados nos forks `rufl/skeuos-gtk`, `rufl/Orchis-theme`, `rufl/Fluent-gtk-theme` e `rufl/Jasper-gtk-theme` e fixados por commit em `distro/packages/dinx-gtk-themes/source.env`. O tema GTK DINX continua o padrão da sessão; as demais famílias são selecionadas pelo assistente de primeira execução e registradas em `~/.config/dinx/appearance.json`.
+O `dinx-gtk-themes` não é selecionado pelo perfil nem pelos grupos de recursos da ISO e não é compilado pelo builder da ISO. O gate rejeita os metadados desse pacote e os arquivos Orchis, Skeuos, Fluent e Jasper nas duas imagens. Sua receita e seus pins de fonte continuam disponíveis para instalação sob demanda; nenhuma dessas famílias é padrão da sessão.
 
-O DINX aplica locale, fuso, teclado, tema e posição da barra definidos no `dinx-first-run` antes de iniciar o Redbean. O assistente grava `~/.config/dinx/appearance.json` e preferências do instalador uma vez por conta; o campo `bar` posiciona o painel Redbean.
+O `dinx-first-run` configura idioma, locale, fuso, teclado e posição da barra uma vez por conta, salvando `~/.config/dinx/appearance.json` e preferências do instalador. Não oferece escolhas de família de tema GTK, variante clara/escura ou cantos. Contas novas usam o tema GTK escuro padrão e a paleta Qt DINX; preferências de aparência e configurações de toolkit existentes permanecem intactas.
 
-O agreety e a área de trabalho inicial usam fundos sólidos, sem imagem de wallpaper ou logo DINX; o Calamares mantém o wordmark completo no logo do produto e na tela de boas-vindas. O símbolo reduzido D com raio continua como arte-fonte em `design/brand/dinx-ray-mark.svg` e é usado pelo Calamares como ícone do produto. O GRUB usa o PNG separado do boot-mark em gradiente. Papirus é o único tema de ícones selecionado explicitamente para a área de trabalho e os lançadores; Qogir, o estilo Breeze e os cursores Breeze são excluídos. `breeze-icons` permanece somente como dependência transitiva de Calamares → KParts → KIO → KIconThemes, não como tema escolhido para a área de trabalho. Os ícones próprios dos aplicativos permanecem inalterados, e os recursos Adwaita continuam disponíveis para compatibilidade GTK.
+A área de trabalho inicial usa fundos sólidos, sem imagem de wallpaper ou logo DINX; o Calamares mantém o wordmark completo no logo do produto e na tela de boas-vindas. O símbolo reduzido D com raio continua como arte-fonte em `design/brand/dinx-ray-mark.svg` e é usado pelo Calamares como ícone do produto. O GRUB usa o PNG separado do boot-mark em gradiente. MoreWaita é o tema selecionado explicitamente para a área de trabalho e os lançadores, com cursores e recursos de compatibilidade Adwaita. Qogir, o estilo Breeze e os cursores Breeze são excluídos; a biblioteca de ícones Breeze permanece como dependência do KIconThemes para o Calamares, sem temas duplicados no filesystem. Os ícones próprios dos aplicativos permanecem inalterados.
 O painel Quickshell do Redbean é a superfície de status; KWM é compilado com `-Dbar=false`. O arquivo `~/.config/kwm/config.zon` só é semeado quando ausente. Zenkai é um lançador adicional sob demanda.
 O overlay da DINX distribui um `/etc/xdg/kwm/config.zon` que deixa todas as janelas
 flutuando por padrão: `default_layout = .float` mais a regra global
@@ -209,7 +216,7 @@ O RediWM e o instalador recebem defaults DINX pelo root overlay. O Calamares usa
 O caminho live usa a sessão RediWM sem prompt de credenciais: a configuração live do `rediwm-dm` faz autologin da conta descartável `dinx`. O rootfs instalado mantém login manual pelo greeter embutido do RediWM, e o Calamares mantém os dois flags de autologin desativados.
 No livefs, uma regra do PolicyKit autoriza ações privilegiadas via Polkit sem senha, exclusivamente para a sessão local e ativa do usuário `dinx`. Ela cobre lançadores como DinitUI, Calamares, GParted, Pori e Atlas. A regra não entra em `rootfs.img`; o sistema instalado mantém sua política normal de autenticação. Isso concede deliberadamente acesso equivalente a root a quem usa a sessão live descartável.
 
-Os defaults globais e do esqueleto GTK 3/4 usam Adwaita com `gtk-application-prefer-dark-theme=1`, o tema de ícones Papirus, Noto Sans 10 e o layout de decoração `:minimize,maximize,close`. O helper `dinx-sync-session-theme` aplica ao dconf, às configurações GTK 3/4 do usuário e ao Qt6ct, acima desses defaults, a aparência salva: o `gtk-theme-name` escolhido no assistente de primeira execução, DINX quando nada foi salvo, a preferência clara/escura do GTK e a paleta Qt DINX na variante escura. Configurações de toolkit não relacionadas são preservadas e um symlink gerenciado pelo usuário nunca é substituído. O KWM força decorações do lado do cliente porque sua borda de `river-window-management` não é uma titlebar; GTK, Qt e Godot/libdecor passam a renderizar titlebars temáticas com botões de minimizar, maximizar e fechar, enquanto o KWM fornece o contorno neutro de 1 px. O supervisor da sessão inicia o KWM como implementação obrigatória de `river-window-management-v1` antes de qualquer view ser mapeada, então o posicionamento pertence ao river/KWM.
+Os defaults globais e do esqueleto GTK 3/4 usam `adw-gtk3-dark` com `gtk-application-prefer-dark-theme=1`, ícones MoreWaita, cursores Adwaita, Noto Sans 10 e o layout de decoração `:minimize,maximize,close`. O `dinx-sync-session-theme` preenche apenas configurações ausentes de dconf, GTK 3/4 e Qt6ct com esses defaults escuros e a paleta Qt DINX. Ele não seleciona mais temas pelo `appearance.json`. Valores de toolkit existentes, configurações não relacionadas, permissões dos arquivos e symlinks gerenciados pelo usuário são preservados. Os wrappers respeitam um `GTK_THEME` explícito ou as configurações GTK do usuário, usando `adw-gtk3-dark` como fallback quando nenhum deles está configurado.
 
 
 O payload runtime é somente Wayland/XWayland: servidores, drivers legados de Xorg/XLibre e entradas de sessão do Plasma são omitidos. Xvfb permanece exclusivo do builder para qualificação de pacotes.

@@ -7,59 +7,11 @@ if [ -z "${XDG_CONFIG_HOME:-}" ] && [ -z "${HOME:-}" ]; then
 fi
 
 config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
-appearance=$config_home/dinx/appearance.json
-theme_family=Orchis
-theme_variant=dark
-theme_corners=rounded
-if command -v jq >/dev/null 2>&1 && [ -r "$appearance" ]; then
-  parsed_theme=$(jq -er '.theme | select(. == "Skeuos" or . == "Orchis" or . == "Fluent" or . == "Jasper")' "$appearance" 2>/dev/null) || parsed_theme=
-  parsed_corners=$(jq -er '.corners | select(. == "rounded" or . == "square")' "$appearance" 2>/dev/null) || parsed_corners=
-  parsed_variant=$(jq -er '.variant | select(. == "dark" or . == "light")' "$appearance" 2>/dev/null) || parsed_variant=
-  [ -z "$parsed_theme" ] || theme_family=$parsed_theme
-  [ -z "$parsed_corners" ] || theme_corners=$parsed_corners
-  [ -z "$parsed_variant" ] || theme_variant=$parsed_variant
-fi
-
-variant_suffix=Dark
-gtk_prefer_dark=1
-dconf_value="'prefer-dark'"
-if [ "${DINX_THEME_VARIANT:-$theme_variant}" = light ]; then
-  theme_variant=light
-  variant_suffix=Light
-  gtk_prefer_dark=0
-  dconf_value="'prefer-light'"
-else
-  theme_variant=dark
-fi
-if [ "$theme_corners" = square ]; then
-  square=1
-else
-  square=0
-fi
-
-# The four ported families resolve to exact /usr/share/themes directory names
-# shipped by dinx-gtk-themes; note Skeuos appends its corner suffix after the
-# variant while the other three brands place it before.
-case $theme_family in
-  Skeuos)
-    if [ "$square" = 1 ]; then gtk_theme=Skeuos-Blue-$variant_suffix-Square; else gtk_theme=Skeuos-Blue-$variant_suffix; fi
-    ;;
-  Orchis)
-    if [ "$square" = 1 ]; then gtk_theme=Orchis-Square-$variant_suffix; else gtk_theme=Orchis-$variant_suffix; fi
-    ;;
-  Fluent)
-    if [ "$square" = 1 ]; then gtk_theme=Fluent-Square-$variant_suffix; else gtk_theme=Fluent-$variant_suffix; fi
-    ;;
-  Jasper)
-    if [ "$square" = 1 ]; then gtk_theme=Jasper-Square-$variant_suffix; else gtk_theme=Jasper-$variant_suffix; fi
-    ;;
-  *)
-    gtk_theme=Orchis-$variant_suffix
-    ;;
-esac
+gtk_theme=adw-gtk3-dark
 qt_palette=$config_home/qt6ct/colors/DINX.conf
 
-set_ini_value() {
+# Seed missing defaults only; existing toolkit choices belong to the user.
+set_ini_default() {
   ini_file=$1
   ini_section=$2
   ini_key=$3
@@ -71,6 +23,18 @@ set_ini_value() {
   fi
   if [ -e "$ini_file" ] && [ ! -f "$ini_file" ]; then
     printf 'dinx-sync-session-theme: not a regular settings file: %s\n' "$ini_file" >&2
+    return 0
+  fi
+  if [ -f "$ini_file" ] && awk -v section="$ini_section" -v key="$ini_key" '
+    /^\[[^]]+\][[:space:]]*$/ {
+      name = $0
+      sub(/^\[/, "", name)
+      sub(/\][[:space:]]*$/, "", name)
+      in_section = (name == section)
+    }
+    in_section && $0 ~ "^[[:space:]]*" key "[[:space:]]*=" { found = 1; exit }
+    END { exit !found }
+  ' "$ini_file"; then
     return 0
   fi
   ini_dir=${ini_file%/*}
@@ -98,10 +62,6 @@ set_ini_value() {
         in_section = (name_of($0) == section)
         if (in_section) found_section = 1
         print
-        next
-      }
-      in_section && $0 ~ "^[[:space:]]*" key "[[:space:]]*=" {
-        if (!written) write_setting()
         next
       }
       { print }
@@ -132,31 +92,30 @@ set_ini_value() {
   fi
 }
 
-color_scheme_key=/org/gnome/desktop/interface/color-scheme
+set_dconf_default() {
+  dconf_key=$1
+  dconf_value=$2
+  [ -z "$(dconf read "$dconf_key" 2>/dev/null)" ] || return 0
+  dconf write "$dconf_key" "$dconf_value" >/dev/null 2>&1 || \
+    printf 'dinx-sync-session-theme: could not seed dconf %s=%s\n' "$dconf_key" "$dconf_value" >&2
+}
+
 if command -v dconf >/dev/null 2>&1; then
-  dconf write "$color_scheme_key" "$dconf_value" >/dev/null 2>&1 || \
-    printf 'dinx-sync-session-theme: could not set dconf color-scheme=%s\n' "$dconf_value" >&2
-  dconf write /org/gnome/desktop/wm/preferences/button-layout "'menu:minimize,maximize,close'" >/dev/null 2>&1 || true
+  set_dconf_default /org/gnome/desktop/interface/color-scheme "'prefer-dark'"
+  set_dconf_default /org/gnome/desktop/wm/preferences/button-layout "'menu:minimize,maximize,close'"
 else
   printf '%s\n' 'dinx-sync-session-theme: dconf is unavailable; GTK color preference was not synchronized' >&2
 fi
 
 for gtk_version in 3.0 4.0; do
   gtk_settings=$config_home/gtk-$gtk_version/settings.ini
-  set_ini_value "$gtk_settings" Settings gtk-theme-name "$gtk_theme" || true
-  set_ini_value "$gtk_settings" Settings gtk-application-prefer-dark-theme "$gtk_prefer_dark" || true
-  set_ini_value "$gtk_settings" Settings gtk-decoration-layout "menu:minimize,maximize,close" || true
+  set_ini_default "$gtk_settings" Settings gtk-theme-name "$gtk_theme" || true
+  set_ini_default "$gtk_settings" Settings gtk-application-prefer-dark-theme 1 || true
+  set_ini_default "$gtk_settings" Settings gtk-decoration-layout "menu:minimize,maximize,close" || true
 done
 
-# Qt only follows the DINX palette when the dark variant is selected; the light
-# variant must keep the toolkit palette instead of a dark custom one.
 qt_config=$config_home/qt6ct/qt6ct.conf
-if [ "$theme_variant" = dark ]; then
-  set_ini_value "$qt_config" Appearance color_scheme_path "$qt_palette" || true
-  set_ini_value "$qt_config" Appearance custom_palette true || true
-else
-  set_ini_value "$qt_config" Appearance custom_palette false || true
-fi
+set_ini_default "$qt_config" Appearance color_scheme_path "$qt_palette" || true
+set_ini_default "$qt_config" Appearance custom_palette true || true
 
-printf 'dinx-sync-session-theme: family=%s variant=%s corners=%s gtk_theme=%s prefer_dark=%s dconf=%s qt6ct=%s\n' \
-  "$theme_family" "$theme_variant" "$theme_corners" "$gtk_theme" "$gtk_prefer_dark" "$dconf_value" "$theme_variant"
+printf 'dinx-sync-session-theme: defaults gtk_theme=%s prefer_dark=1 qt6ct=DINX existing_settings=preserved\n' "$gtk_theme"

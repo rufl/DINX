@@ -2,52 +2,58 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # DINX First Run
 
-`dinx-first-run` is the DINX desktop first-run setup wizard: one GTK4/libadwaita
-window that collects language, location, appearance, bar and dock choices on the
-first login and turns them into the per-user files the DINX session reads. The
-session glue `/usr/local/libexec/dinx-desktop-first-run` starts it once per
-account; `dinx-sync-session-theme` and the Calamares wrapper consume its output.
+`dinx-first-run` é o assistente de configuração inicial do DINX, em
+GTK4/libadwaita. São três páginas: idioma e formatos, país e fuso horário,
+e posição da barra. Não há seletor de família de tema, variante ou cantos:
+a janela usa o estilo escuro padrão do libadwaita, sem carregar CSS de prévia.
 
-## Behavior
+O helper `/usr/local/libexec/dinx-desktop-first-run` inicia o assistente uma
+vez por conta, publica a localização na sessão e executa
+`dinx-sync-session-theme`. O Calamares consome as preferências de instalação.
 
-- The wizard runs once. `${XDG_STATE_HOME:-$HOME/.local/state}/dinx/desktop-first-run-complete`
-  marks completion; when it exists the binary exits 0 without touching anything.
-- Selections come from `$DINX_FIRST_RUN_PRESET` (an absolute path to a JSON file
-  in the appearance schema) when it is set and readable; corrupt, relative or
-  unreadable presets fall back to the interactive five-page wizard.
-- Closing the window before Apply is a skip, not a cancel: unchanged defaults
-  are written, the marker is still created, and the exit code is 0. First run
-  never re-nags and never blocks the session; every failure path exits 0.
-- Without a display the wizard writes the same defaults-plus-marker result.
+## Comportamento
 
-## Outputs
+- `${XDG_STATE_HOME:-$HOME/.local/state}/dinx/desktop-first-run-complete`
+  marca a conclusão. Se já existe, o programa encerra com código 0 sem alterar arquivos.
+- `$DINX_FIRST_RUN_PRESET` aceita um caminho absoluto para JSON com idioma,
+  locale, fuso horário e barra. Os campos antigos de tema são ignorados.
+  Presets ausentes, relativos, ilegíveis ou corrompidos abrem a interface.
+- Fechar antes de **Aplicar**, ou executar sem display, grava os padrões somente
+  se não há `appearance.json`, cria o marcador e encerra com código 0.
+  A sessão nunca é bloqueada nem há nova cobrança de configuração.
+- **Aplicar** ou usar um preset atualiza os campos de idioma, locale, fuso,
+  teclado e barra. Em um `appearance.json` válido já existente, os campos de
+  aparência personalizados e os campos desconhecidos são preservados.
+  Se os valores não mudaram, o arquivo permanece intacto.
+- As preferências de instalação existentes nunca são substituídas. Ao fechar
+  sem aplicar, um novo arquivo de preferências usa a localização já salva em
+  `appearance.json`, quando válida, em vez de trocar o idioma pelos padrões.
 
-All files are written atomically (temporary file plus rename, `chmod 600`,
-parents `chmod 700`):
+## Saídas
 
-- `$XDG_CONFIG_HOME/dinx/appearance.json` — the fixed selection record consumed
-  by `dinx-sync-session-theme`;
-- `$XDG_CONFIG_HOME/dinx/installer-preferences.json` — the installer subset,
-  created only when missing because Calamares reads it;
-- `$XDG_CONFIG_HOME/morghulis/main.css` — five dock-safe shell lines; the GTK
-  theme family itself belongs to `gtk-theme-name` and is applied by
-  `dinx-sync-session-theme`.
+Os arquivos usam escrita atômica, permissão `600` e diretórios novos com `700`:
 
-Best-effort shell settings follow the selection: the Morghulis `navbar-anchor`
-gsetting (only when the `com.arkye.morghulis` schema and key exist, so a missing
-schema cannot crash the wizard), a `pkill -HUP dinx-dock` reload, and the
-`prefer-dark`/`prefer-light` dconf color scheme when the `dconf` binary exists.
+- `$XDG_CONFIG_HOME/dinx/appearance.json`: entradas de localização e posição
+  da barra. Novos registros mantêm compatibilidade com a versão 1 do esquema,
+  com `"theme":"adw-gtk3"`, `"variant":"dark"` e `"corners":"rounded"` fixos.
+  Esses campos não oferecem configuração de tema pelo assistente.
+- `$XDG_CONFIG_HOME/dinx/installer-preferences.json`: idioma, locale,
+  fuso horário e teclado para o instalador, criado apenas quando ausente.
+- `$XDG_STATE_HOME/dinx/desktop-first-run-complete`: marcador de conclusão.
+
+O assistente não escreve CSS de shell nem altera dconf, dock ou tema GTK
+personalizado. A sincronização dos toolkits pertence ao helper da sessão.
 
 ## CLI
 
 ```text
-dinx-first-run --dry-run   # print the resolved appearance JSON, write nothing, exit 0
-dinx-first-run --version   # print 0.1.0
+dinx-first-run --dry-run   # imprime o JSON do preset ou dos padrões, sem gravar arquivos
+dinx-first-run --version   # imprime 0.1.0
 ```
 
-The supported language values and generated locales are:
+Idiomas aceitos e valores padrão:
 
-| Language | Locale | Keyboard | Default location |
+| Idioma | Locale | Teclado | Localização padrão |
 | --- | --- | --- | --- |
 | `en-US` | `en_US.UTF-8` | `us` | `America/New_York` |
 | `pt-BR` | `pt_BR.UTF-8` | `br` | `America/Sao_Paulo` |
@@ -64,21 +70,43 @@ The supported language values and generated locales are:
 | `zh-CN` | `zh_CN.UTF-8` | `cn` | `Asia/Shanghai` |
 | `zh-TW` | `zh_TW.UTF-8` | `tw` | `Asia/Taipei` |
 
-The location is independently selectable, so users can combine a supported
-language with another supported timezone.
-The location menu exposes these IANA timezones, grouped by supported country:
+A localização independe do idioma. As listas de países e fusos vêm de
+`iso3166.tab` e `zone.tab` do tzdata; os locales UTF-8 vêm de
+`/usr/share/i18n/SUPPORTED`, filtrados pelas famílias de idiomas acima.
+Há uma tabela interna de fusos para imagens sem essas bases.
 
-- United States: `America/New_York`, `America/Chicago`, `America/Denver`, `America/Los_Angeles`, `America/Anchorage`, `Pacific/Honolulu`
-- Brazil: `America/Sao_Paulo`, `America/Manaus`, `America/Rio_Branco`, `America/Noronha`
-- France: `Europe/Paris`; Germany: `Europe/Berlin`; Netherlands: `Europe/Amsterdam`; Denmark: `Europe/Copenhagen`
-- Portugal: `Europe/Lisbon`, `Atlantic/Madeira`, `Atlantic/Azores`
-- Spain: `Europe/Madrid`, `Atlantic/Canary`; Italy: `Europe/Rome`; United Kingdom: `Europe/London`; Ukraine: `Europe/Kyiv`
-- Japan: `Asia/Tokyo`; China: `Asia/Shanghai`, `Asia/Urumqi`; Taiwan: `Asia/Taipei`
-
-## Building
+## Compilação
 
 ```sh
 zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix ./stage
 ```
 
-Requires Zig 0.17, GTK 4 and libadwaita development headers.
+Execute no diretório deste pacote. Requer Zig 0.17 e os cabeçalhos de
+desenvolvimento de GTK4 e libadwaita.
+
+## Verificação da interface
+
+Use diretórios XDG temporários, sem preset e sem marcador anterior, para abrir
+a interface real sem alterar a conta atual:
+
+```sh
+sandbox=$(mktemp -d)
+mkdir -m 700 "$sandbox/config" "$sandbox/state" "$sandbox/runtime"
+env -u DINX_FIRST_RUN_PRESET HOME="$sandbox" \
+  XDG_CONFIG_HOME="$sandbox/config" XDG_STATE_HOME="$sandbox/state" \
+  XDG_RUNTIME_DIR="$sandbox/runtime" GDK_BACKEND=x11 GSK_RENDERER=cairo \
+  DINX_FIRST_RUN_REDUCED_MOTION=1 \
+  xvfb-run -a -s '-screen 0 1024x768x24' \
+  dbus-run-session -- ./stage/bin/dinx-first-run
+```
+
+O Xvfb mantém uma interface interativa: automatize o teclado ou capture a
+janela no mesmo display. Alternativamente, lance `Xvfb :99 -screen 0 1024x768x24`
+separadamente e use `DISPLAY=:99` no lugar de `xvfb-run` para compartilhar o
+display com a ferramenta de inspeção. A variável `DINX_FIRST_RUN_REDUCED_MOTION=1`
+desativa animações e facilita capturas; não altera as páginas.
+
+Verifique a navegação **Idioma → Localização → Barra → Aplicar**, a ausência
+dos controles de tema, o arquivo de preferências do instalador e o marcador.
+Também verifique o fechamento antecipado, a preservação de aparência
+personalizada e uma segunda execução com o marcador presente.

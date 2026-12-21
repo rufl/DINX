@@ -8,7 +8,6 @@ const allocator = std.heap.c_allocator;
 const version_string = "0.1.0";
 const app_id = "com.dinx.FirstRun";
 const window_title = "DINX | Configuração inicial / Initial setup";
-const dconf_color_scheme_path = "/org/gnome/desktop/interface/color-scheme";
 
 
 const Language = enum {
@@ -278,18 +277,12 @@ fn zoneAt(code: [2]u8, position: usize) ?[:0]const u8 {
     }
     return null;
 }
-const Theme = enum { skeuos, orchis, fluent, jasper };
-const Variant = enum { dark, light };
-const Corners = enum { rounded, square };
 const Bar = enum { top, bottom };
 
 const Selections = struct {
     language: Language = .pt_br,
     tz: []const u8 = "America/Sao_Paulo",
     locale_override: ?[]const u8 = null,
-    theme: Theme = .orchis,
-    variant: Variant = .dark,
-    corners: Corners = .rounded,
     bar: Bar = .bottom,
 
     fn languageCode(self: Selections) []const u8 {
@@ -357,48 +350,6 @@ const Selections = struct {
         };
     }
 
-    fn themeName(self: Selections) []const u8 {
-        return switch (self.theme) {
-            .skeuos => "Skeuos",
-            .orchis => "Orchis",
-            .fluent => "Fluent",
-            .jasper => "Jasper",
-        };
-    }
-
-    /// Full /usr/share/themes directory name, mirroring the mapping
-    /// dinx-sync-session-theme applies to the RediWM session.
-    fn gtkThemeName(self: Selections) []const u8 {
-        const suffix = switch (self.variant) {
-            .dark => "Dark",
-            .light => "Light",
-        };
-        const square = self.corners == .square;
-        const base = switch (self.theme) {
-            .skeuos => "Skeuos-Blue",
-            .orchis => "Orchis",
-            .fluent => "Fluent",
-            .jasper => "Jasper",
-        };
-        if (square and self.theme == .skeuos) return std.fmt.allocPrint(allocator, "{s}-{s}-Square", .{ base, suffix }) catch "Orchis-Dark";
-        if (square) return std.fmt.allocPrint(allocator, "{s}-Square-{s}", .{ base, suffix }) catch "Orchis-Dark";
-        return std.fmt.allocPrint(allocator, "{s}-{s}", .{ base, suffix }) catch "Orchis-Dark";
-    }
-
-    fn variantName(self: Selections) []const u8 {
-        return switch (self.variant) {
-            .dark => "dark",
-            .light => "light",
-        };
-    }
-
-    fn cornersName(self: Selections) []const u8 {
-        return switch (self.corners) {
-            .rounded => "rounded",
-            .square => "square",
-        };
-    }
-
     fn barName(self: Selections) []const u8 {
         return switch (self.bar) {
             .top => "top",
@@ -407,24 +358,14 @@ const Selections = struct {
     }
 
 
-    fn colorScheme(self: Selections) []const u8 {
-        return switch (self.variant) {
-            .dark => "prefer-dark",
-            .light => "prefer-light",
-        };
-    }
-
     fn appearanceJson(self: Selections) ![]u8 {
         return std.fmt.allocPrint(allocator,
-            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"{s}","variant":"{s}","corners":"{s}","bar":"{s}"}}
+            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"adw-gtk3","variant":"dark","corners":"rounded","bar":"{s}"}}
         , .{
             self.languageCode(),
             self.locale(),
             self.timezone(),
             self.keyboard(),
-            self.themeName(),
-            self.variantName(),
-            self.cornersName(),
             self.barName(),
         });
     }
@@ -437,8 +378,8 @@ const Selections = struct {
 };
 
 // Presets may only select values from this fixed vocabulary. Anything a
-// hand-edited file fails to match keeps the DINX default, so no preset string
-// can reach an environment, gsettings or dconf value verbatim.
+// hand-edited file fails to match keeps the DINX default; obsolete theme
+// fields are ignored.
 fn parseLanguage(value: []const u8) ?Language {
     if (std.mem.eql(u8, value, "en-US")) return .en_us;
     if (std.mem.eql(u8, value, "pt-BR")) return .pt_br;
@@ -454,26 +395,6 @@ fn parseLanguage(value: []const u8) ?Language {
     if (std.mem.eql(u8, value, "ja")) return .ja;
     if (std.mem.eql(u8, value, "zh-CN")) return .zh_cn;
     if (std.mem.eql(u8, value, "zh-TW")) return .zh_tw;
-    return null;
-}
-
-fn parseTheme(value: []const u8) ?Theme {
-    if (std.mem.eql(u8, value, "Skeuos")) return .skeuos;
-    if (std.mem.eql(u8, value, "Orchis")) return .orchis;
-    if (std.mem.eql(u8, value, "Fluent")) return .fluent;
-    if (std.mem.eql(u8, value, "Jasper")) return .jasper;
-    return null;
-}
-
-fn parseVariant(value: []const u8) ?Variant {
-    if (std.mem.eql(u8, value, "dark")) return .dark;
-    if (std.mem.eql(u8, value, "light")) return .light;
-    return null;
-}
-
-fn parseCorners(value: []const u8) ?Corners {
-    if (std.mem.eql(u8, value, "rounded")) return .rounded;
-    if (std.mem.eql(u8, value, "square")) return .square;
     return null;
 }
 
@@ -500,15 +421,6 @@ fn applyPreset(root: std.json.Value, selections: *Selections) void {
     }
     if (presetString(root, "timezone")) |value| {
         if (zoneKnown(value)) |parsed| selections.tz = parsed;
-    }
-    if (presetString(root, "theme")) |value| {
-        if (parseTheme(value)) |parsed| selections.theme = parsed;
-    }
-    if (presetString(root, "variant")) |value| {
-        if (parseVariant(value)) |parsed| selections.variant = parsed;
-    }
-    if (presetString(root, "corners")) |value| {
-        if (parseCorners(value)) |parsed| selections.corners = parsed;
     }
     if (presetString(root, "bar")) |value| {
         if (parseBar(value)) |parsed| selections.bar = parsed;
@@ -614,31 +526,46 @@ fn writePrivateFileAtomic(io: std.Io, absolute_path: []const u8, data: []const u
     };
 }
 
-/// Fire-and-forget spawn; every caller ignores the child result on purpose.
-fn spawnIgnored(argv: []const [*:0]const u8, search_path: bool) void {
-    var child_argv: [8]?[*:0]u8 = @splat(null);
-    if (argv.len >= child_argv.len) return;
-    for (argv, 0..) |arg, index| child_argv[index] = @constCast(arg);
-    var error_value: ?*c.GError = null;
-    const flags: c.GSpawnFlags = if (search_path) @intCast(c.G_SPAWN_SEARCH_PATH) else 0;
-    _ = c.g_spawn_sync(null, @ptrCast(&child_argv), null, flags, null, null, null, null, null, &error_value);
-    if (error_value) |failure| c.g_error_free(failure);
+/// Only the wizard-owned locale and bar inputs may change in an existing
+/// appearance record. Preserve custom themes and unknown keys, and leave an
+/// unchanged record byte-for-byte intact.
+fn writeAppearance(io: std.Io, path: []const u8, selections: Selections) void {
+    if (std.Io.Dir.readFileAlloc(.cwd(), io, path, allocator, .limited(64 * 1024))) |existing| {
+        defer allocator.free(existing);
+        if (std.json.parseFromSlice(std.json.Value, allocator, existing, .{})) |value| {
+            var parsed = value;
+            defer parsed.deinit();
+            if (parsed.value == .object) {
+                const fields = .{
+                    .{ "language", selections.languageCode() },
+                    .{ "locale", selections.locale() },
+                    .{ "timezone", selections.timezone() },
+                    .{ "keyboard", selections.keyboard() },
+                    .{ "bar", selections.barName() },
+                };
+                var changed = false;
+                inline for (fields) |field| {
+                    const previous = presetString(parsed.value, field[0]);
+                    if (previous == null or !std.mem.eql(u8, previous.?, field[1])) {
+                        parsed.value.object.put(parsed.arena.allocator(), field[0], .{ .string = field[1] }) catch return;
+                        changed = true;
+                    }
+                }
+                if (!changed) return;
+                const json = std.json.Stringify.valueAlloc(allocator, parsed.value, .{}) catch return;
+                defer allocator.free(json);
+                writePrivateFileAtomic(io, path, json);
+                return;
+            }
+        } else |_| {}
+    } else |_| {
+        // An existing but unreadable record is not a request to replace it.
+        if (pathExists(io, path)) return;
+    }
+    const json = selections.appearanceJson() catch return;
+    defer allocator.free(json);
+    writePrivateFileAtomic(io, path, json);
 }
-
-fn programAvailable(name: [*:0]const u8) bool {
-    const found = c.g_find_program_in_path(name) orelse return false;
-    c.g_free(@ptrCast(found));
-    return true;
-}
-
-
-fn applyDconfColorScheme(selections: Selections) void {
-    if (!programAvailable("dconf")) return;
-    const value = std.fmt.allocPrintSentinel(allocator, "'{s}'", .{selections.colorScheme()}, 0) catch return;
-    defer allocator.free(value);
-    spawnIgnored(&.{ "dconf", "write", dconf_color_scheme_path, value.ptr }, true);
-}
-
 
 fn applyFirstRunTheme() void {
     c.adw_style_manager_set_color_scheme(
@@ -686,12 +613,8 @@ const App = struct {
     tz_dropdown: ?*c.GtkDropDown = null,
     programmatic: bool = false,
     tz_touched: bool = false,
-    theme_dropdown: ?*c.GtkDropDown = null,
-    dark_button: ?*c.GtkSwitch = null,
-    corners_button: ?*c.GtkSwitch = null,
     bar_top_button: ?*c.GtkCheckButton = null,
     bar_bottom_button: ?*c.GtkCheckButton = null,
-    theme_provider: ?*c.GtkCssProvider = null,
 
     /// Reads the live widget state into the selection record.
     fn collect(self: *App) void {
@@ -716,41 +639,29 @@ const App = struct {
                 }
             }
         }
-        if (self.theme_dropdown) |dropdown| {
-            self.selections.theme = switch (c.gtk_drop_down_get_selected(dropdown)) {
-                1 => .skeuos,
-                2 => .fluent,
-                3 => .jasper,
-                else => .orchis,
-            };
-        }
-        if (self.dark_button) |sw| {
-            self.selections.variant = if (c.gtk_switch_get_active(sw) != 0) .dark else .light;
-        }
-        if (self.corners_button) |sw| {
-            self.selections.corners = if (c.gtk_switch_get_active(sw) != 0) .rounded else .square;
-        }
         if (self.bar_top_button) |button| {
             self.selections.bar = if (c.gtk_check_button_get_active(button) != 0) .top else .bottom;
         }
     }
 
-    /// Writes every output, applies the shell settings, and leaves the marker
+    /// Persists session and installer inputs, then leaves the completion marker
     /// so the first-run wizard never nags a second time.
-    fn commit(self: *App, selections: Selections) void {
+    fn commit(self: *App, selections: Selections, update_existing: bool) void {
         if (self.settled) return;
         self.settled = true;
-        if (selections.appearanceJson()) |json| {
-            defer allocator.free(json);
-            writePrivateFileAtomic(self.io, self.paths.appearance, json);
-        } else |_| {}
+        if (update_existing or !pathExists(self.io, self.paths.appearance)) {
+            writeAppearance(self.io, self.paths.appearance, selections);
+        }
         if (!pathExists(self.io, self.paths.installer_preferences)) {
-            if (selections.installerPreferencesJson()) |json| {
+            const installer_selections = if (update_existing)
+                selections
+            else
+                readSelections(self.io, self.paths.appearance) orelse selections;
+            if (installer_selections.installerPreferencesJson()) |json| {
                 defer allocator.free(json);
                 writePrivateFileAtomic(self.io, self.paths.installer_preferences, json);
             } else |_| {}
         }
-        applyDconfColorScheme(selections);
         writePrivateFileAtomic(self.io, self.paths.marker, "");
     }
 
@@ -786,22 +697,6 @@ const App = struct {
         c.gtk_widget_set_hexpand(widget, 1);
         c.gtk_box_append(@ptrCast(page), widget);
         return @ptrCast(widget);
-    }
-
-    fn addSwitch(self: *App, page: *c.GtkWidget, label: [*:0]const u8, active: bool) ?*c.GtkSwitch {
-        _ = self;
-        const row = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 12) orelse return null;
-        const lbl = c.gtk_label_new(label) orelse return null;
-        c.gtk_widget_set_hexpand(lbl, 1);
-        c.gtk_label_set_xalign(@ptrCast(lbl), 0.0);
-        const sw_widget = c.gtk_switch_new() orelse return null;
-        const sw: *c.GtkSwitch = @ptrCast(sw_widget);
-        c.gtk_switch_set_active(sw, if (active) 1 else 0);
-        c.gtk_widget_set_valign(sw_widget, c.GTK_ALIGN_CENTER);
-        c.gtk_box_append(@ptrCast(row), lbl);
-        c.gtk_box_append(@ptrCast(row), sw_widget);
-        c.gtk_box_append(@ptrCast(page), row);
-        return sw;
     }
 
     /// Radio behaviour comes from a GtkCheckButton group: the first member is
@@ -893,7 +788,6 @@ const App = struct {
 
     fn buildWindow(self: *App) void {
         applyFirstRunTheme();
-        applyGtkThemeCss(&self.theme_provider, self.selections.gtkThemeName());
         if (self.window_ready) return;
         self.window_ready = true;
 
@@ -959,19 +853,7 @@ const App = struct {
         self.selectTimezone(self.selections.tz);
         self.addButton(location_page, "Continuar / Continue", &onLocationContinue);
 
-        // P3 appearance.
-        const appearance_page = self.makePage("appearance", "Aparência / Appearance") orelse return;
-        self.addLabel(appearance_page, "Tema / Theme");
-        self.theme_dropdown = self.addDropdown(appearance_page, &theme_strings);
-        if (self.theme_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, 0);
-        self.dark_button = self.addSwitch(appearance_page, "Tema escuro / Dark theme", true);
-        self.corners_button = self.addSwitch(appearance_page, "Cantos arredondados / Rounded corners", true);
-        if (self.theme_dropdown) |dropdown| connect(dropdown, "notify::selected", &onAppearanceChanged, self);
-        if (self.dark_button) |sw| connect(sw, "notify::active", &onAppearanceChanged, self);
-        if (self.corners_button) |sw| connect(sw, "notify::active", &onAppearanceChanged, self);
-        self.addButton(appearance_page, "Continuar / Continue", &onAppearanceContinue);
-
-        // P4 bar: the top button leads the group, bottom is the DINX default.
+        // P3 bar: the top button leads the group, bottom is the DINX default.
         const bar_page = self.makePage("bar", "Barra / Bar") orelse return;
         self.bar_top_button = self.addCheck(bar_page, "Barra superior / Top bar", null, false);
         self.bar_bottom_button = self.addCheck(bar_page, "Barra inferior / Bottom bar", self.bar_top_button, true);
@@ -1009,14 +891,6 @@ const empty_strings = [_:null]?[*:0]const u8{
     null,
 };
 
-const theme_strings = [_:null]?[*:0]const u8{
-    "Orchis",
-    "Skeuos",
-    "Fluent",
-    "Jasper",
-    null,
-};
-
 fn connect(instance: anytype, signal: [*:0]const u8, callback: anytype, app: *App) void {
     _ = c.g_signal_connect_data(@ptrCast(instance), signal, @ptrCast(callback), @ptrCast(app), null, 0);
 }
@@ -1025,41 +899,14 @@ fn asApp(data: ?*anyopaque) *App {
     return @ptrCast(@alignCast(data));
 }
 
-/// libadwaita ignores GTK_THEME, so the wizard loads the session theme's
-/// GTK4 stylesheet itself: same /usr/share/themes/<name>/gtk-4.0/gtk.css the
-/// RediWM session renders through GTK_THEME. Missing theme directory (e.g.
-/// dinx-gtk-themes not installed) leaves the stock Adwaita style, matching
-/// the session fallback. Priority 800 beats libadwaita's own stylesheet.
-fn applyGtkThemeCss(current: *?*c.GtkCssProvider, theme_name: []const u8) void {
-    const display = c.gdk_display_get_default() orelse return;
-    if (current.*) |provider| {
-        c.gtk_style_context_remove_provider_for_display(display, @ptrCast(provider));
-        current.* = null;
-    }
-    const path = std.fmt.allocPrintSentinel(allocator, "/usr/share/themes/{s}/gtk-4.0/gtk.css", .{theme_name}, 0) catch return;
-    defer allocator.free(path);
-    const css_bytes = readWholeFile(path.ptr) orelse return;
-    defer freeFile(css_bytes);
-    const provider = c.gtk_css_provider_new() orelse return;
-    c.gtk_css_provider_load_from_path(provider, path.ptr);
-    c.gtk_style_context_add_provider_for_display(display, @ptrCast(provider), 800);
-    current.* = provider;
-}
-
-fn onAppearanceChanged(_: *c.GObject, data: ?*anyopaque) callconv(.c) void {
-    const app = asApp(data);
-    app.collect();
-    applyGtkThemeCss(&app.theme_provider, app.selections.gtkThemeName());
-}
-
 fn onActivate(_: *c.GApplication, data: ?*anyopaque) callconv(.c) void {
     asApp(data).buildWindow();
 }
 
-/// Closing before Apply is a skip, not a cancel: unchanged defaults, marker
-/// written, exit 0, because first-run must never re-nag.
+/// Closing before Apply seeds missing defaults without changing an existing
+/// appearance record, then marks completion so first-run never re-nags.
 fn onCloseRequest(_: *c.GtkWindow, data: ?*anyopaque) callconv(.c) c.gboolean {
-    asApp(data).commit(.{});
+    asApp(data).commit(.{}, false);
     return 0;
 }
 
@@ -1088,10 +935,6 @@ fn onLanguageContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 }
 
 fn onLocationContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).gotoPage("appearance");
-}
-
-fn onAppearanceContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     asApp(data).gotoPage("bar");
 }
 
@@ -1099,22 +942,26 @@ fn onAppearanceContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 fn onApplyClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     const app = asApp(data);
     app.collect();
-    app.commit(app.selections);
+    app.commit(app.selections, true);
     c.g_application_quit(@ptrCast(app.application));
 }
 
-/// Reads $DINX_FIRST_RUN_PRESET. null covers unset, non-absolute, unreadable
-/// and corrupt files, each of which falls back to the interactive wizard.
-fn readPreset(io: std.Io, environ: *std.process.Environ.Map) ?Selections {
-    const preset_path = envAbsolute(environ, "DINX_FIRST_RUN_PRESET") orelse return null;
-    if (!isReadable(io, preset_path)) return null;
-    const data = std.Io.Dir.readFileAlloc(.cwd(), io, preset_path, allocator, .limited(64 * 1024)) catch return null;
+fn readSelections(io: std.Io, path: []const u8) ?Selections {
+    if (!isReadable(io, path)) return null;
+    const data = std.Io.Dir.readFileAlloc(.cwd(), io, path, allocator, .limited(64 * 1024)) catch return null;
     defer allocator.free(data);
     var parsed = std.json.parseFromSlice(std.json.Value, allocator, data, .{}) catch return null;
     defer parsed.deinit();
     var selections = Selections{};
     applyPreset(parsed.value, &selections);
     return selections;
+}
+
+/// Reads $DINX_FIRST_RUN_PRESET. null covers unset, non-absolute, unreadable
+/// and corrupt files, each of which falls back to the interactive wizard.
+fn readPreset(io: std.Io, environ: *std.process.Environ.Map) ?Selections {
+    const path = envAbsolute(environ, "DINX_FIRST_RUN_PRESET") orelse return null;
+    return readSelections(io, path);
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -1153,14 +1000,14 @@ pub fn main(init: std.process.Init) !void {
 
     // A preset means unattended setup: apply it and leave without a display.
     if (readPreset(io, init.environ_map)) |selections| {
-        app.commit(selections);
+        app.commit(selections, true);
         finishOk();
     }
 
-    // No display means the wizard cannot nag, so the session gets exactly the
-    // same defaults-plus-marker result as closing the window early.
+    // No display is the same skip as closing early: seed missing defaults,
+    // preserve existing appearance, and mark completion without nagging.
     if (c.gtk_init_check() == 0) {
-        app.commit(.{});
+        app.commit(.{}, false);
         finishOk();
     }
     if (std.mem.eql(u8, init.environ_map.get("DINX_FIRST_RUN_REDUCED_MOTION") orelse "", "1")) {
@@ -1170,7 +1017,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
     const application = c.adw_application_new(app_id, c.G_APPLICATION_NON_UNIQUE) orelse {
-        app.commit(.{});
+        app.commit(.{}, false);
         finishOk();
     };
     app.application = application;
@@ -1178,7 +1025,7 @@ pub fn main(init: std.process.Init) !void {
     _ = c.g_application_run(@ptrCast(application), 0, null);
     // Closing the window makes GTK quit the loop; under some window managers
     // no close-request is emitted, so leaving unsettled is itself the skip
-    // signal: unchanged defaults, marker written, exit 0, never re-nag.
-    app.commit(.{});
+    // signal: seed missing defaults, preserve appearance, and mark completion.
+    app.commit(.{}, false);
     finishOk();
 }

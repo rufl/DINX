@@ -88,7 +88,7 @@ check_input_set common_boot "$common_boot_file"
 check_input_set profile_init "$profile_init_file"
 check_input_set livefs "$livefs_file"
 for package in \
-  dhclient dhcpcd dhcpcd-dinit dinx-greeter ecryptfs-utils ex-vi-compat exfat-utils greetd \
+  dhclient dhcpcd dhcpcd-dinit dinx-greeter dinx-gtk-themes ecryptfs-utils ex-vi-compat exfat-utils greetd \
   greetd-agreety kwim kwm libva-utils man-db man-pages memtest86+ mkinitcpio-nfs-utils \
   modemmanager nbd net-tools river s-nail texinfo \
   vi vim vim-runtime zsh; do

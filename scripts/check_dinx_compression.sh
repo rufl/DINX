@@ -57,6 +57,11 @@ mkdir -p "$fixture_root/usr/share/doc/demo" "$fixture_root/usr/share/man/man1" \
   "$fixture_root/usr/lib/python3.14/__pycache__" "$fixture_root/usr/lib/python3.14/idlelib" \
   "$fixture_root/usr/share/i18n/locales" "$fixture_root/usr/share/i18n/charmaps" \
   "$fixture_root/usr/share/icons/MoreWaita" "$fixture_root/usr/share/icons/breeze-dark" \
+  "$fixture_root/usr/share/icons/breeze" "$fixture_root/usr/share/icons/Adwaita/cursors" \
+  "$fixture_root/usr/share/icons/AdwaitaLegacy" "$fixture_root/usr/share/icons/hicolor/512x512/apps" \
+  "$fixture_root/usr/share/icons/default" "$fixture_root/usr/share/imlib2/data/fonts" \
+  "$fixture_root/usr/share/fonts/dinx-noto-latin" "$fixture_root/usr/share/fonts/Adwaita" \
+  "$fixture_root/opt/app/fonts" \
   "$fixture_root/usr/lib/python3.14/config-3.14-x86_64-linux-gnu" \
   "$fixture_root/usr/lib/gettext" "$fixture_root/usr/lib/python3.14/Tools/i18n" \
   "$fixture_root/usr/share/gettext" "$fixture_root/usr/share/gettext-1.0/its" \
@@ -93,6 +98,19 @@ for locale in en_US pt_BR fr_FR de_DE nl_NL da_DK pt_PT es_ES it_IT en_GB uk_UA 
 done
 printf 'charmap\n' > "$fixture_root/usr/share/i18n/charmaps/UTF-8.gz"
 printf 'charmap\n' > "$fixture_root/usr/share/i18n/charmaps/IBM437.gz"
+printf 'embedded Breeze resource library\n' > "$fixture_root/usr/lib/libKF6BreezeIcons.so.6.33.0"
+ln -s libKF6BreezeIcons.so.6.33.0 "$fixture_root/usr/lib/libKF6BreezeIcons.so.6"
+for theme in MoreWaita breeze breeze-dark Adwaita AdwaitaLegacy hicolor default; do
+  printf 'theme metadata\n' > "$fixture_root/usr/share/icons/$theme/index.theme"
+done
+printf 'cursor\n' > "$fixture_root/usr/share/icons/Adwaita/cursors/left_ptr"
+printf 'official app icon\n' > "$fixture_root/usr/share/icons/hicolor/512x512/apps/patchy.png"
+for font in cinema grunge morpheus notepad; do
+  printf 'sample font\n' > "$fixture_root/usr/share/imlib2/data/fonts/$font.ttf"
+done
+printf 'selected font\n' > "$fixture_root/usr/share/fonts/dinx-noto-latin/NotoSans-Regular.ttf"
+printf 'fallback font\n' > "$fixture_root/usr/share/fonts/Adwaita/AdwaitaSans-Regular.ttf"
+printf 'private font\n' > "$fixture_root/opt/app/fonts/grunge.ttf"
 printf 'static\n' > "$fixture_root/usr/lib/libdemo.a"
 printf 'build config\n' > "$fixture_root/usr/lib/python3.14/config-3.14-x86_64-linux-gnu/Makefile"
 DINX_MKSQUASHFS_REAL="$fake" \
@@ -123,8 +141,35 @@ done
    && ! -e "$fixture_root/usr/share/i18n/charmaps/IBM437.gz" ]] \
   || fail 'glibc i18n trim did not keep EuroOffice locales and UTF-8 charmaps'
 [[ ! -e "$fixture_root/usr/share/icons/breeze-dark" \
-   && -d "$fixture_root/usr/share/icons/MoreWaita" ]] \
-  || fail 'unused icon variants remain or the selected MoreWaita theme was removed'
+   && ! -e "$fixture_root/usr/share/icons/breeze" \
+   && -s "$fixture_root/usr/lib/libKF6BreezeIcons.so.6" ]] \
+  || fail 'duplicate Breeze themes remain or the embedded runtime library was removed'
+for theme in MoreWaita Adwaita AdwaitaLegacy hicolor default; do
+  [[ -s "$fixture_root/usr/share/icons/$theme/index.theme" ]] \
+    || fail "selected/inherited icon or cursor theme was removed: $theme"
+done
+[[ -s "$fixture_root/usr/share/icons/Adwaita/cursors/left_ptr" \
+   && -s "$fixture_root/usr/share/icons/hicolor/512x512/apps/patchy.png" ]] \
+  || fail 'cursor or authentic application icon was removed'
+for font in cinema grunge morpheus; do
+  [[ ! -e "$fixture_root/usr/share/imlib2/data/fonts/$font.ttf" ]] \
+    || fail "unused decorative sample font remains: $font"
+done
+for font in usr/share/imlib2/data/fonts/notepad.ttf \
+  usr/share/fonts/dinx-noto-latin/NotoSans-Regular.ttf \
+  usr/share/fonts/Adwaita/AdwaitaSans-Regular.ttf opt/app/fonts/grunge.ttf; do
+  [[ -s "$fixture_root/$font" ]] || fail "runtime font was removed: $font"
+done
+
+# Without the embedded library, never remove the remaining filesystem fallback.
+fallback_root="$work_dir/fallback-root"
+mkdir -p "$fallback_root/usr/share/icons/breeze" "$fallback_root/usr/share/icons/breeze-dark"
+printf 'fallback metadata\n' > "$fallback_root/usr/share/icons/breeze/index.theme"
+DINX_MKSQUASHFS_REAL="$fake" DINX_COMPRESSION_ARGS="$args_file" \
+  "$wrapper" "$fallback_root" "$work_dir/fallback.img"
+[[ -s "$fallback_root/usr/share/icons/breeze/index.theme" \
+   && ! -e "$fallback_root/usr/share/icons/breeze-dark" ]] \
+  || fail 'filesystem Breeze fallback was removed without an embedded library'
 [[ ! -e "$fixture_root/usr/lib/libdemo.a" \
    && ! -e "$fixture_root/usr/lib/python3.14/config-3.14-x86_64-linux-gnu" ]] \
   || fail 'static archives or Python build configuration remain in the final filesystem'

@@ -216,8 +216,10 @@ app_env_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexe
 sh -n "$app_env_helper" || fail 'shared DINX app environment helper has invalid shell syntax'
 grep -Fq 'export QT_QPA_PLATFORMTHEME=qt6ct' "$app_env_helper" \
   || fail 'app environment helper does not force qt6ct'
-grep -Fq 'Orchis-Dark' "$app_env_helper" \
-  || fail 'app environment helper does not default GTK_THEME to Orchis-Dark'
+grep -Fq 'adw-gtk3-dark' "$app_env_helper" \
+  || fail 'app environment helper does not default GTK_THEME to the stock dark theme'
+grep -Fq 'GTK_THEME=${GTK_THEME:-' "$app_env_helper" \
+  || fail 'app environment helper overrides an explicit GTK_THEME'
 grep -Fq 'DINX_APP_LOCALE' "$app_env_helper" \
   || fail 'app environment helper does not export the resolved DINX locale'
 grep -Fq "tr '-' '_'" "$app_env_helper" \

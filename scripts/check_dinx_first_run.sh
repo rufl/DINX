@@ -23,14 +23,14 @@ done
 # Package identity: an in-tree Zig app with the toolkit deps the wizard needs.
 grep -Fqx 'pkgname=dinx-first-run' "$pkgbuild" || fail 'PKGBUILD package name is not dinx-first-run'
 grep -Eq '^[[:space:]]*source=\(\)[[:space:]]*$' "$pkgbuild" || fail 'first-run must build from its checked-in source tree'
-grep -Fq 'depends=(gtk4 libadwaita glib2 dconf)' "$pkgbuild" || fail 'first-run runtime dependency contract changed'
+grep -Fq 'depends=(gtk4 libadwaita glib2)' "$pkgbuild" || fail 'first-run runtime dependency contract changed'
 grep -Fq 'install -Dm755 "$srcdir/stage/bin/dinx-first-run" "$pkgdir/usr/bin/dinx-first-run"' "$pkgbuild" \
   || fail 'first-run is not installed to /usr/bin/dinx-first-run'
 grep -Fqx 'Exec=dinx-first-run' "$desktop" || fail 'first-run desktop entry launch command is incorrect'
 grep -Fqx 'NoDisplay=true' "$desktop" || fail 'first-run must not appear in the application menu'
 
-# The GTK4 wizard persists appearance and installer inputs for the Qt6 shell,
-# without configuring the retired GTK shell or its separate dock.
+# The GTK4 wizard persists locale, bar and installer inputs without configuring
+# the retired GTK shell or offering a theme chooser.
 grep -Fq 'dinx/appearance.json' "$frontend" || fail 'first-run does not write the shared appearance file'
 grep -Fq 'installer-preferences.json' "$frontend" || fail 'first-run does not persist Calamares installer preferences'
 grep -Fq 'desktop-first-run-complete' "$frontend" || fail 'first-run has no completion marker'
@@ -41,20 +41,17 @@ grep -Fq '"bar":"{s}"' "$frontend" || fail 'first-run does not persist Redbean b
 if grep -Eiq 'com\.arkye\.morghulis|navbar-anchor|dinx-dock' "$frontend"; then
   fail 'first-run still configures the retired shell or dock'
 fi
-# The interactive wizard must not flash the light Adwaita default before the
-# user's appearance choice is committed.
+# The interactive wizard stays on stock dark libadwaita; compatibility fields
+# remain fixed defaults, not user-selectable theme state or preview CSS.
 grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK' "$frontend" \
   || fail 'first-run does not force the dark libadwaita scheme at startup'
-for variant in 'prefer-dark' 'prefer-light'; do
-  grep -Fq "$variant" "$frontend" || fail "first-run does not offer the $variant color scheme"
-done
-for family in Skeuos Orchis Fluent Jasper; do
-  grep -Fq "$family" "$frontend" || fail "first-run does not offer the $family theme family"
-done
-grep -Fq 'theme: Theme = .orchis' "$frontend" || fail 'first-run default theme is not Orchis'
-if grep -Fq '    "DINX",' "$frontend"; then
-  fail 'first-run still offers the retired DINX GTK theme'
+grep -Fq '"theme":"adw-gtk3","variant":"dark","corners":"rounded"' "$frontend" \
+  || fail 'first-run compatibility appearance defaults are not stock dark'
+if grep -Eq 'const (Theme|Variant|Corners) =|theme_dropdown|dark_button|corners_button|theme_strings|onAppearance|applyGtkThemeCss|GtkCssProvider|gtk-4.0/gtk.css|gtkThemeName|parseTheme|parseVariant|parseCorners|dconf|makePage\("appearance"' "$frontend"; then
+  fail 'first-run still contains theme chooser state, application or preview CSS'
 fi
+grep -Fq 'fn writeAppearance(' "$frontend" || fail 'first-run does not preserve existing appearance settings'
+grep -Fq 'if (!changed) return;' "$frontend" || fail 'first-run rewrites unchanged appearance records'
 for language in 'en-US' 'pt-BR' '"fr"' '"de"' '"nl"' '"da"' 'pt-PT' '"es"' '"it"' 'en-GB' '"uk"' '"ja"' 'zh-CN' 'zh-TW'; do
   grep -Fq "$language" "$frontend" || fail "first-run does not support EuroOffice language: $language"
 done
@@ -76,13 +73,13 @@ grep -Fq 'c.adw_application_window_set_content(window, toolbar);' "$frontend" \
 sh -n "$glue" || fail 'first-run glue has invalid shell syntax'
 grep -Fq 'DINX_FIRST_RUN_COMMAND' "$glue" || fail 'first-run glue does not allow overriding the wizard command'
 grep -Fq 'dinx-sync-session-theme' "$glue" || fail 'first-run glue does not run the theme synchronizer'
-if ! grep -Fq 'gtk-theme-name=' "$glue" \
-  || ! grep -Fq 'GTK_APPLICATION_PREFER_DARK_THEME=1' "$glue" \
+if ! grep -Fq 'GTK_APPLICATION_PREFER_DARK_THEME=1' "$glue" \
   || ! grep -Fq 'ADW_COLOR_SCHEME_FORCE_DARK=1' "$glue"; then
-  fail 'first-run glue does not launch the wizard with the session GTK theme from gtk-4.0/settings.ini and the dark toolkit environment'
+  fail 'first-run glue does not launch the wizard with the dark toolkit environment'
 fi
-grep -Fq 'gtk-4.0/gtk.css' "$root/distro/packages/dinx-first-run/src/main.zig" \
-  || fail 'first-run wizard does not load the session GTK theme stylesheet (libadwaita ignores GTK_THEME)'
+if grep -Eq 'wizard_gtk_theme|GTK_THEME=|Orchis|Skeuos|Fluent|Jasper' "$glue"; then
+  fail 'first-run glue still selects a preview theme'
+fi
 grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the locale to session children'
 grep -Fq "tr '-' '_'" "$glue" || fail 'first-run glue does not convert the BCP47 language to a gettext LANGUAGE for session children'
 if grep -Fq 'export LANGUAGE=$language_value' "$glue"; then
@@ -92,4 +89,4 @@ grep -Fq 'dinx-rediwm-session-ready' "$rediwm_session" || fail 'the RediWM sessi
 grep -Fq 'dinx-desktop-first-run' "$rediwm_ready" || fail 'the session-ready helper does not run the first-run glue'
 grep -Fq '    - dinx-first-run' "$profile" || fail 'the DINX profile does not install dinx-first-run'
 
-printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=true installer_preferences=true marker=true redbean_bar=appearance_json theme_variant=true glue=locale+sync session_hook=true systemd=false\n'
+printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=preserve_custom installer_preferences=true marker=true redbean_bar=appearance_json theme=stock_dark theme_chooser=false glue=locale+sync session_hook=true systemd=false\n'

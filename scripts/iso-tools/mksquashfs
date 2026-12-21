@@ -189,6 +189,7 @@ prune_excluded_packages() {
     nemo
     gvfs
     ashyterm
+    dinx-gtk-themes
     dinx-breeze-runtime
     breeze
     breeze-cursors
@@ -401,15 +402,34 @@ generate_i18n_locales() {
   done < "$locale_gen"
 }
 
-# Only MoreWaita (and breeze for Calamares KIconThemes) is selected; the extra
-# icon theme variants are never referenced by the DINX theme contracts.
+# MoreWaita inherits Adwaita, AdwaitaLegacy and hicolor; Adwaita/default also
+# provide the cursor theme. Keep that chain and application icons intact.
+# KF6BreezeIcons embeds the complete Breeze theme at :/icons/breeze, loaded by
+# KIconThemes for Calamares/KDE apps. Its filesystem copies (SVGs and the
+# compatibility .rcc archive) are redundant, not the runtime library/package.
 trim_icon_variants() {
-  local root=$1 variant
+  local root=$1 library
   [[ "$root" != / && -d "$root/usr/share/icons" ]] || return 0
-  for variant in breeze-dark; do
-    rm -rf -- "$root/usr/share/icons/$variant"
+  rm -rf -- "$root/usr/share/icons/breeze-dark"
+  for library in "$root"/usr/lib/libKF6BreezeIcons.so.[0-9]*; do
+    [[ -f "$library" && ! -L "$library" && -s "$library" ]] || continue
+    rm -rf -- "$root/usr/share/icons/breeze"
+    printf '%s\n' 'dinx-final-squashfs: removed duplicate Breeze filesystem themes; embedded KF6 icons retained'
+    return
   done
-  printf '%s\n' 'dinx-final-squashfs: removed unused icon theme variants'
+  printf '%s\n' 'dinx-final-squashfs: removed unused breeze-dark variant; kept Breeze filesystem fallback'
+}
+
+# These decorative Imlib2 sample fonts are not selected by DINX or used by the
+# bundled tools' defaults. Keep notepad.ttf (imlib2_show/test/colorspace), Noto,
+# Adwaita's additional script/style coverage and every application-private font.
+trim_sample_fonts() {
+  local root=$1 font
+  [[ "$root" != / && -d "$root/usr/share/imlib2/data/fonts" ]] || return 0
+  for font in cinema grunge morpheus; do
+    rm -f -- "$root/usr/share/imlib2/data/fonts/$font.ttf"
+  done
+  printf '%s\n' 'dinx-final-squashfs: removed unused decorative Imlib2 sample fonts'
 }
 
 # Static archives and Python build configuration are build-time-only payloads;
@@ -452,6 +472,7 @@ if [[ -n "$source_root" ]]; then
   generate_i18n_locales "$source_root"
   trim_i18n_locales "$source_root"
   trim_icon_variants "$source_root"
+  trim_sample_fonts "$source_root"
   strip_static_libs "$source_root"
   compile_dconf_database "$source_root"
   # After merge_eurooffice and every strip pass, so the compiled database also

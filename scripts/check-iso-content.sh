@@ -321,7 +321,15 @@ required_paths=(
   usr/bin/qt6ct
   usr/share/themes/adw-gtk3/gtk-3.0/gtk.css
   usr/share/themes/adw-gtk3/gtk-4.0/gtk.css
+  usr/share/themes/adw-gtk3-dark/gtk-3.0/gtk.css
+  usr/share/themes/adw-gtk3-dark/gtk-4.0/gtk.css
+  usr/lib/libKF6BreezeIcons.so.6
   usr/share/icons/MoreWaita/index.theme
+  usr/share/icons/Adwaita/index.theme
+  usr/share/icons/Adwaita/cursors/left_ptr
+  usr/share/icons/AdwaitaLegacy/index.theme
+  usr/share/icons/hicolor/index.theme
+  usr/share/icons/default/index.theme
   usr/bin/xdg-user-dirs-update
   usr/local/libexec/dinx-sync-session-theme
   usr/local/libexec/dinx-set-theme
@@ -606,8 +614,9 @@ grep -Eq '/var/lib/pacman/local/morewaita-icon-theme-[^/]*/' <<<"$manifest" \
   || fail 'MoreWaita icon theme package metadata is missing from the ISO rootfs'
 grep -Eq '/var/lib/pacman/local/adwaita-icon-theme-[^/]*/' <<<"$manifest" \
   || fail 'Adwaita icon theme package metadata is missing from the ISO rootfs'
-# KParts -> KIO -> KIconThemes retains breeze-icons as a Calamares runtime
-# dependency, but the DINX default theme is MoreWaita with Adwaita fallback.
+# KParts -> KIO -> KIconThemes retains breeze-icons and its embedded icon
+# resources for Calamares. MoreWaita with Adwaita fallback is the desktop default;
+# duplicate filesystem Breeze themes are removed, not the runtime library.
 for package in kparts kio kiconthemes breeze-icons; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "Calamares dependency chain package is missing from ISO rootfs: $package"
@@ -637,6 +646,26 @@ grep -Fq 'DINX Linux' <<<"$cli_issue" || fail 'CLI login banner is not branded a
 if grep -Eiq 'Artix' <<<"$cli_issue"; then
   fail 'CLI login banner still identifies Artix'
 fi
+grep -Eq '/var/lib/pacman/local/adw-gtk-theme-[^/]*/' <<<"$manifest" \
+  || fail 'stock adw-gtk-theme package metadata is missing from the ISO rootfs'
+for image_manifest in "$manifest" "$livefs_manifest"; do
+  if iso_manifest_contains_package dinx-gtk-themes <<<"$image_manifest"; then
+    fail 'optional DINX GTK theme package metadata remains in the ISO'
+  fi
+  if grep -Eq 'squashfs-root/usr/share/themes/(Orchis[^/]*|Skeuos[^/]*|Fluent[^/]*|Jasper[^/]*)(/|[[:space:]]|$)' <<<"$image_manifest"; then
+    fail 'optional DINX GTK theme assets remain in the ISO'
+  fi
+  for unused_asset in \
+    usr/share/icons/breeze \
+    usr/share/icons/breeze-dark \
+    usr/share/imlib2/data/fonts/cinema.ttf \
+    usr/share/imlib2/data/fonts/grunge.ttf \
+    usr/share/imlib2/data/fonts/morpheus.ttf; do
+    if iso_manifest_contains_path "$unused_asset" <<<"$image_manifest"; then
+      fail "duplicate icon theme or unused sample font remains in the ISO: $unused_asset"
+    fi
+  done
+done
 for image_manifest in "$manifest" "$livefs_manifest"; do
   # breeze-icons is a Calamares/KIconThemes runtime dependency, not a selected
   # DINX icon theme; Breeze defaults must remain absent.
@@ -859,9 +888,13 @@ for hardware_module in i915 snd-hda-intel dwmac-motorcomm motorcomm radeon; do
 done
 iso_manifest_contains_path usr/lib/dri/iHD_drv_video.so <<<"$manifest" || fail 'Intel VA-API driver is missing'
 theme_sync=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-sync-session-theme)
-grep -Fq 'appearance.json' <<<"$theme_sync" || fail 'DINX theme preferences are not synchronized'
-grep -Fq 'gtk-application-prefer-dark-theme' <<<"$theme_sync" || fail 'GTK dark/light selection is not synchronized'
-grep -Fq 'custom_palette' <<<"$theme_sync" || fail 'Qt6ct dark/light palette selection is not synchronized'
+grep -Fq 'gtk_theme=adw-gtk3-dark' <<<"$theme_sync" || fail 'stock dark GTK theme default is missing'
+grep -Fq 'set_ini_default' <<<"$theme_sync" || fail 'existing user toolkit settings are not preserved'
+grep -Fq 'gtk-application-prefer-dark-theme' <<<"$theme_sync" || fail 'GTK dark preference is not seeded'
+grep -Fq 'custom_palette' <<<"$theme_sync" || fail 'Qt6ct DINX palette default is not seeded'
+if grep -Eq 'appearance\.json|DINX_THEME_VARIANT|Orchis|Skeuos|Fluent|Jasper' <<<"$theme_sync"; then
+  fail 'theme synchronizer still selects optional GTK families or variants'
+fi
 first_run=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-desktop-first-run)
 grep -Fq 'desktop-first-run-complete' <<<"$first_run" || fail 'DINX first-run marker is missing'
 if grep -Eiq 'systemd|systemctl|uwsm|loginctl' <<<"$rediwm_session$theme_sync$first_run"; then
@@ -1080,11 +1113,11 @@ gtk4_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" et
 theme_json=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/theme/DINX.json)
 grep -Fq '"mSurface": "#0b0d12"' <<<"$theme_json" || fail 'DINX surface palette is missing'
 grep -Fq '"mPrimary": "#8fb8ff"' <<<"$theme_json" || fail 'DINX primary palette is missing'
-grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk3_settings" || fail 'GTK3 default theme is not Orchis-Dark'
+grep -Fq 'gtk-theme-name=adw-gtk3-dark' <<<"$gtk3_settings" || fail 'GTK3 default theme is not stock adw-gtk3-dark'
 grep -Fq 'gtk-font-name=Noto Sans 10' <<<"$gtk3_settings" || fail 'GTK3 Noto Sans font contract is missing'
 grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk3_settings" || fail 'GTK3 default icon theme is not MoreWaita'
 ! grep -Fq 'gtk-icon-theme-name=Breeze' <<<"$gtk3_settings" || fail 'GTK3 still selects the Breeze icon theme'
-grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_settings" || fail 'GTK4 default theme is not Orchis-Dark'
+grep -Fq 'gtk-theme-name=adw-gtk3-dark' <<<"$gtk4_settings" || fail 'GTK4 default theme is not stock adw-gtk3-dark'
 grep -Fq 'gtk-font-name=Noto Sans 10' <<<"$gtk4_settings" || fail 'GTK4 Noto Sans font contract is missing'
 grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk4_settings" || fail 'GTK4 default icon theme is not MoreWaita'
 ! grep -Fq 'gtk-icon-theme-name=Breeze' <<<"$gtk4_settings" || fail 'GTK4 still selects the Breeze icon theme'
@@ -1107,12 +1140,12 @@ qt6ct_palette=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" et
 grep -Fq 'active_colors=#ffd7dde8, #ff11151d' <<<"$qt6ct_palette" || fail 'Qt6ct DINX palette has an incorrect QPalette role order'
 
 gtk3_system_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/gtk-3.0/settings.ini)
-grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk3_system_settings" || fail 'System GTK3 theme default is not Orchis-Dark'
+grep -Fq 'gtk-theme-name=adw-gtk3-dark' <<<"$gtk3_system_settings" || fail 'System GTK3 theme default is not stock adw-gtk3-dark'
 grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk3_system_settings" || fail 'System GTK3 icon default is not MoreWaita'
 ! grep -Fq 'gtk-icon-theme-name=Breeze' <<<"$gtk3_system_settings" || fail 'System GTK3 still selects the Breeze icon theme'
 grep -Fq 'gtk-application-prefer-dark-theme=1' <<<"$gtk3_system_settings" || fail 'System GTK3 dark preference is missing'
 gtk4_system_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/gtk-4.0/settings.ini)
-grep -Fq 'gtk-theme-name=Orchis-Dark' <<<"$gtk4_system_settings" || fail 'System GTK4 theme default is not Orchis-Dark'
+grep -Fq 'gtk-theme-name=adw-gtk3-dark' <<<"$gtk4_system_settings" || fail 'System GTK4 theme default is not stock adw-gtk3-dark'
 grep -Fq 'gtk-application-prefer-dark-theme=1' <<<"$gtk4_system_settings" || fail 'System GTK4 dark preference is missing'
 grep -Fq 'gtk-icon-theme-name=MoreWaita' <<<"$gtk4_system_settings" || fail 'GTK4 system icon default is not MoreWaita'
 ! grep -Fq 'gtk-icon-theme-name=Breeze' <<<"$gtk4_system_settings" || fail 'GTK4 system still selects the Breeze icon theme'

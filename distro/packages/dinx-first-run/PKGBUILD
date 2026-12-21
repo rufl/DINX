@@ -2,17 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=dinx-first-run
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc='DINX desktop first-run setup wizard'
 arch=(x86_64)
 url='https://github.com/rufl/DINX'
 license=(Apache)
-# gtk4/libadwaita carry the wizard UI, glib2 provides the GSettings path used
-# for the Morghulis navbar anchor, and dconf applies the selected color scheme.
-# Consumers: the session glue /usr/local/libexec/dinx-desktop-first-run starts
-# this binary once per account, dinx-sync-session-theme reads the appearance
-# file it writes, and Calamares reads installer-preferences.json.
-depends=(gtk4 libadwaita glib2 dconf)
+# GTK4/libadwaita provide the stock dark wizard UI; GLib loads system data.
+# The session glue starts this binary once per account and reads its locale
+# inputs; Redbean reads the bar placement and Calamares the installer inputs.
+depends=(gtk4 libadwaita glib2)
 makedepends=('zig>=0.17')
 source=()
 sha256sums=()

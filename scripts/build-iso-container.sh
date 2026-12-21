@@ -453,7 +453,6 @@ trap finish EXIT
               pacman_install_local "$package_repo"/pori-*.pkg.tar.zst
               pacman_sync_install python-fonttools vala gst-plugins-base gst-plugins-good
               build_package dinx-noto-latin
-              build_package dinx-gtk-themes
               build_package dinx-plymouth-theme
               build_package dinx-live-autologin
               live_autologin_package=$(find "$package_repo" -maxdepth 1 -type f \
@@ -639,6 +638,7 @@ trap finish EXIT
               test "$(readlink -f "$mksquashfs_path")" = /usr/bin/mksquashfs
               printf 'dinx_mksquashfs_wrapper=%s real=%s\n' "$mksquashfs_path" "$DINX_MKSQUASHFS_REAL"
               scripts/smoke_final_squashfs_package_exclusions.sh
+              scripts/smoke_dinx_icon_fallback.sh
               dinx_invalidate_pacman_package_cache "$package_repo" /var/cache/pacman/pkg
 
               iso_assembly_started=$SECONDS
@@ -772,7 +772,7 @@ trap finish EXIT
                 printf "compression_dictionary=1M\n"
                 printf "compression_bcj=x86\n"
                 printf "compression_excludes=kernel-source,pacman-cache,logs\n"
-                printf "final_squashfs_prune_candidates=breeze,breeze-cursors,dhcpcd,dhcpcd-dinit,ex-vi-compat,linux-headers,man-db,man-pages,pahole,plasma-integration,plasma-workspace,qogir-icon-theme,qqc2-breeze-style,texinfo,vim,vim-runtime,xdg-desktop-portal-kde\n"
+                printf "final_squashfs_prune_candidates=breeze,breeze-cursors,dhcpcd,dhcpcd-dinit,dinx-gtk-themes,ex-vi-compat,linux-headers,man-db,man-pages,pahole,plasma-integration,plasma-workspace,qogir-icon-theme,qqc2-breeze-style,texinfo,vim,vim-runtime,xdg-desktop-portal-kde\n"
                 printf "compression_wrapper_sha256=%s\n" "$(sha256sum /workspace/scripts/iso-tools/mksquashfs | cut -d " " -f 1)"
                 printf "package_repository_schema=dinx-package-repository/v1\n"
                 printf "package_repository_channel=%s\n" "$package_repository_channel"

@@ -1477,6 +1477,7 @@ cine_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr
 grep -Fqx 'Name=Cine' <<<"$cine_desktop" || fail 'Cine desktop entry is missing'
 grep -Fqx 'Exec=cine --new-window %U' <<<"$cine_desktop" || fail 'Cine desktop entry does not use the packaged launcher'
 while IFS='|' read -r path english portuguese command; do
+  [[ -n "$path" ]] || continue
   launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "$path")
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'

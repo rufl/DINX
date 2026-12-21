@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${LOCALSEND_ICON_URL:?missing LOCALSEND_ICON_URL}"
 : "${LOCALSEND_ICON_SHA256:?missing LOCALSEND_ICON_SHA256}"
 pkgver="${LOCALSEND_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc='Share files to nearby devices'
 arch=('x86_64')
 url='https://github.com/localsend/localsend'
@@ -23,12 +23,13 @@ source=("LocalSend-${pkgver}-linux-x86_64.AppImage::${LOCALSEND_SOURCE_URL}"
 sha256sums=("${LOCALSEND_SOURCE_SHA256}" "${LOCALSEND_ICON_SHA256}")
 
 package() {
-  install -dm755 "$pkgdir/opt/localsend" "$pkgdir/usr/bin"
-  cp "$srcdir/LocalSend-${pkgver}-linux-x86_64.AppImage" "$pkgdir/opt/localsend/LocalSend.AppImage"
-  chmod 755 "$pkgdir/opt/localsend/LocalSend.AppImage"
+  install -dm755 "$pkgdir/usr/bin"
+  bash "$startdir/../../../scripts/lib/repack-appimage.sh" \
+    "$srcdir/LocalSend-${pkgver}-linux-x86_64.AppImage" "$pkgdir/opt/localsend"
   cat > "$pkgdir/usr/bin/localsend" <<'EOF'
 #!/bin/sh
-exec /opt/localsend/LocalSend.AppImage "$@"
+export APPDIR=/opt/localsend
+exec /opt/localsend/AppRun "$@"
 EOF
   chmod 0755 "$pkgdir/usr/bin/localsend"
 

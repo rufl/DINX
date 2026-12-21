@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${FLAMESHOT_SOURCE_URL:?missing FLAMESHOT_SOURCE_URL}"
 : "${FLAMESHOT_SOURCE_SHA256:?missing FLAMESHOT_SOURCE_SHA256}"
 pkgver="${FLAMESHOT_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc='Powerful yet simple to use screenshot software'
 arch=('x86_64')
 url='https://github.com/flameshot-org/flameshot'
@@ -20,16 +20,21 @@ source=("Flameshot-${pkgver}.x86_64.AppImage::${FLAMESHOT_SOURCE_URL}")
 sha256sums=("${FLAMESHOT_SOURCE_SHA256}")
 
 package() {
-  install -dm755 "$pkgdir/opt/flameshot" "$pkgdir/usr/bin"
-  cp "$srcdir/Flameshot-${pkgver}.x86_64.AppImage" "$pkgdir/opt/flameshot/Flameshot.AppImage"
-  chmod 755 "$pkgdir/opt/flameshot/Flameshot.AppImage"
+  bash "$startdir/../../../scripts/lib/repack-appimage.sh" \
+    "$srcdir/Flameshot-${pkgver}.x86_64.AppImage" "$pkgdir/opt/flameshot"
+  chmod -R a+rX "$pkgdir/opt/flameshot"
+  install -dm755 "$pkgdir/usr/bin"
   cat > "$pkgdir/usr/bin/flameshot" <<'EOF'
 #!/bin/sh
 set -eu
 if [ "$#" -eq 0 ]; then
   set -- gui
 fi
-exec /opt/flameshot/Flameshot.AppImage "$@"
+export APPDIR=/opt/flameshot
+export LD_LIBRARY_PATH="/opt/flameshot/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export QT_PLUGIN_PATH="/opt/flameshot/usr/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+export QT_QPA_PLATFORM_PLUGIN_PATH=/opt/flameshot/usr/plugins/platforms
+exec /opt/flameshot/AppRun "$@"
 EOF
   chmod 0755 "$pkgdir/usr/bin/flameshot"
 

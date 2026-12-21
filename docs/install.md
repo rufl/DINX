@@ -17,8 +17,6 @@ The current ISO roster uses:
 - package tools: Octopi, paru and `pacman-contrib`;
 - main applications: LibreWolf, Ibis Office, 7-Zip GUI, Amberol, Cine, Kdenlive, Video Trimmer, Sessions, Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Inkscape, Krita, LocalSend, qBittorrent, Tailremote, DeskVNCViewer and Vengi VoxEdit.
 
-QTFM, Deetty, Ptyxis, Qhostty, Qterminal, Velocitty, RediWM Calculator and the other retired terminals are not in the current roster.
-
 ## Requirements
 
 - x86_64 computer or virtual machine;
@@ -28,7 +26,6 @@ QTFM, Deetty, Ptyxis, Qhostty, Qterminal, Velocitty, RediWM Calculator and the o
 - a verified backup of every disk that could be selected;
 - Secure Boot disabled for this test because the image has no signed path.
 
-DINX has been manually tested on an Intel N4000, an HP dm1 with AMD E-350, and a Lenovo with Intel Core Ultra 9 285H/Intel Arc 140. This proves only initial boot and use on those machines; it does not certify networking, audio, suspend, brightness, installation or updates.
 
 ## 1. Download the ISO
 

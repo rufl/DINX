@@ -17,8 +17,6 @@ O roster atual da ISO usa:
 - pacotes: Octopi, paru e `pacman-contrib`;
 - aplicativos principais: LibreWolf, Ibis Office, 7-Zip GUI, Amberol, Cine, Kdenlive, Video Trimmer, Sessions, Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Inkscape, Krita, LocalSend, qBittorrent, Tailremote, DeskVNCViewer e Vengi VoxEdit.
 
-QTFM, Deetty, Ptyxis, Qhostty, Qterminal, Velocitty, RediWM Calculator e os outros terminais retirados não fazem parte do roster atual.
-
 ## Requisitos
 
 - computador ou máquina virtual x86_64;
@@ -27,8 +25,6 @@ QTFM, Deetty, Ptyxis, Qhostty, Qterminal, Velocitty, RediWM Calculator e os outr
 - 4 GiB de RAM recomendados para teste físico. O smoke test de CI usa 2 GiB, mas isso não é um mínimo suportado;
 - backup verificável de qualquer disco que possa ser selecionado;
 - Secure Boot desativado durante este teste, pois a imagem não tem caminho assinado.
-
-A DINX foi testada manualmente em um Intel N4000, em um HP dm1 com AMD E-350 e em um Lenovo com Intel Core Ultra 9 285H/Intel Arc 140. Isso comprova apenas boot e uso inicial nessas máquinas; não certifica rede, áudio, suspensão, brilho, instalação ou atualizações.
 
 ## 1. Baixar a ISO
 

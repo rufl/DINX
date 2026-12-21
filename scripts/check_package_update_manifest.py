@@ -17,6 +17,8 @@ MANIFEST = ROOT / ".github/package-updates.json"
 # ABI must remain aligned with the EuroOffice runtime.
 # Arandu's PKGBUILD applies DINX-specific build patches (nix dependency,
 # native-tls provider, system zstd); automated bumps would orphan them.
+# AsyncSSH is pinned to a reviewed PyPI wheel because its sdist invokes Git
+# introspection in the shared build workspace.
 # Ptyxis and QTFM remain as retired source recipes for reproducibility but are
 # intentionally excluded from the ISO roster and upstream refresh manifest.
 MANUAL_SOURCE_PINS = {
@@ -37,6 +39,7 @@ MANUAL_SOURCE_PINS = {
     "octopi",
     "paint-software",
     "paintfe",
+    "python-asyncssh",
     "python-proxy_tools",
     "ptyxis",
     "qhostty",

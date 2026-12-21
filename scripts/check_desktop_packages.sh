@@ -56,7 +56,7 @@ grep -Fq 'build_package python-asyncssh' "$root/scripts/build-iso-container.sh" 
 grep -Fq 'build_package ashyterm' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the Ashyterm package'
 asyncssh_recipe="$root/distro/packages/python-asyncssh/PKGBUILD"
-grep -Fq 'python -m installer --destdir="$pkgdir" dist/*.whl' "$asyncssh_recipe" \
+grep -Fq 'python -m installer --destdir="$pkgdir"' "$asyncssh_recipe" \
   || fail 'AsyncSSH package does not install its wheel payload'
 grep -Fq "'python-cryptography'" "$asyncssh_recipe" \
   || fail 'AsyncSSH package does not declare its cryptography dependency'

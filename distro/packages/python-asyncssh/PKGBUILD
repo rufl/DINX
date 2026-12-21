@@ -14,17 +14,16 @@ arch=('any')
 url='https://asyncssh.readthedocs.io/'
 license=('EPL-2.0' 'GPL-2.0-or-later')
 depends=('python' 'python-cryptography' 'python-typing_extensions')
-makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
-source=("asyncssh-${ASYNCSSH_VERSION}.tar.gz::${ASYNCSSH_SOURCE_URL}")
+makedepends=('python-installer')
+source=("asyncssh-${ASYNCSSH_VERSION}-py3-none-any.whl::${ASYNCSSH_SOURCE_URL}")
+noextract=("asyncssh-${ASYNCSSH_VERSION}-py3-none-any.whl")
 sha256sums=("${ASYNCSSH_SOURCE_SHA256}")
 
-build() {
-  cd "asyncssh-${ASYNCSSH_VERSION}"
-  python -m build --wheel --no-isolation --skip-dependency-check
-}
-
 package() {
-  cd "asyncssh-${ASYNCSSH_VERSION}"
-  python -m installer --destdir="$pkgdir" dist/*.whl
-  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  local wheel="$srcdir/asyncssh-${ASYNCSSH_VERSION}-py3-none-any.whl"
+  python -m installer --destdir="$pkgdir" "$wheel"
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  bsdtar -xOf "$wheel" \
+    "asyncssh-${ASYNCSSH_VERSION}.dist-info/licenses/LICENSE" \
+    > "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

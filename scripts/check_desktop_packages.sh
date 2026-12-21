@@ -244,6 +244,18 @@ for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered
   grep -Fq "exec /usr/bin/$wrapped_app \"\$@\"" "$wrapped_launcher" \
     || fail "wrapped app launcher does not exec the packaged binary: $wrapped_app"
 done
+# Well-formed XML alone is insufficient: Inkscape refuses a namespaced SVG
+# root and disables saving. Match its preferences root and theme-group format.
+python - "$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/inkscape/preferences.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+preferences = ET.parse(sys.argv[1]).getroot()
+assert preferences.tag == "inkscape", "invalid Inkscape preferences root"
+assert preferences.get("version") == "1", "invalid Inkscape preferences version"
+theme = preferences.find("group[@id='theme']")
+assert theme is not None and theme.get("preferDarkTheme") == "1", "Inkscape dark preference is missing"
+PY
 grep -Fq 'export BEEMODEL_THEME=dark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/beemodel" \
   || fail 'BeeModel wrapper does not force the dark theme env'
 beemodel_recipe="$root/distro/packages/beemodel/PKGBUILD"

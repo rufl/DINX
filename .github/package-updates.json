@@ -319,6 +319,11 @@
           "source_url_key": "PATCHY_LICENSE_URL",
           "checksum_key": "PATCHY_LICENSE_SHA256",
           "url_template": "https://raw.githubusercontent.com/SethRobinson/Patchy/{tag}/LICENSE"
+        },
+        {
+          "source_url_key": "PATCHY_ICON_URL",
+          "checksum_key": "PATCHY_ICON_SHA256",
+          "url_template": "https://raw.githubusercontent.com/SethRobinson/Patchy/{tag}/packaging/linux/icons/hicolor/512x512/apps/com.rtsoft.patchy.png"
         }
       ]
     },

@@ -7,17 +7,20 @@ source_env="$startdir/source.env"
 : "${LOCALSEND_VERSION:?missing LOCALSEND_VERSION}"
 : "${LOCALSEND_SOURCE_URL:?missing LOCALSEND_SOURCE_URL}"
 : "${LOCALSEND_SOURCE_SHA256:?missing LOCALSEND_SOURCE_SHA256}"
+: "${LOCALSEND_ICON_URL:?missing LOCALSEND_ICON_URL}"
+: "${LOCALSEND_ICON_SHA256:?missing LOCALSEND_ICON_SHA256}"
 pkgver="${LOCALSEND_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Share files to nearby devices'
 arch=('x86_64')
 url='https://github.com/localsend/localsend'
 license=('MIT')
-depends=('glibc' 'gcc-libs' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-5compat')
+depends=('glibc' 'gcc-libs' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-5compat' 'hicolor-icon-theme')
 options=('!strip' '!debug')
 noextract=("LocalSend-${pkgver}-linux-x86_64.AppImage")
-source=("LocalSend-${pkgver}-linux-x86_64.AppImage::${LOCALSEND_SOURCE_URL}")
-sha256sums=("${LOCALSEND_SOURCE_SHA256}")
+source=("LocalSend-${pkgver}-linux-x86_64.AppImage::${LOCALSEND_SOURCE_URL}"
+  "localsend.png::${LOCALSEND_ICON_URL}")
+sha256sums=("${LOCALSEND_SOURCE_SHA256}" "${LOCALSEND_ICON_SHA256}")
 
 package() {
   install -dm755 "$pkgdir/opt/localsend" "$pkgdir/usr/bin"
@@ -36,8 +39,10 @@ Type=Application
 Name=LocalSend
 Comment=Share files to nearby devices
 Exec=/usr/bin/localsend %F
-Icon=network-workgroup
+Icon=localsend
 Terminal=false
 Categories=Network;FileTransfer;
 EOF
+  install -Dm644 "$srcdir/localsend.png" \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/localsend.png"
 }

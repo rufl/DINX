@@ -6,4 +6,22 @@ set -eu
 # Inkscape (GTK): language follows LANG/LANGUAGE, theme follows the GTK
 # theme (Orchis-Dark unless the session theme sync selected a variant).
 . /usr/local/libexec/dinx-app-env
+
+# Repair only DINX's former invalid seed. Never reset custom preferences or
+# follow a user-managed symlink; retain the old file before atomic replacement.
+preferences=${XDG_CONFIG_HOME:-$HOME/.config}/inkscape/preferences.xml
+seed=/etc/skel/.config/inkscape/preferences.xml
+if [ -f "$preferences" ] && [ ! -L "$preferences" ] && [ -r "$seed" ]; then
+  fingerprint=$(sha256sum -- "$preferences")
+  if [ "${fingerprint%% *}" = a7e17331f63e0d138c2a3cb98477299121eb9416f3003a3b9ddc61eb758946b3 ]; then
+    backup=$preferences.dinx-invalid.bak
+    temporary=$preferences.dinx-tmp.$$
+    if cp -p -n -- "$preferences" "$backup" \
+      && install -m644 -- "$seed" "$temporary"; then
+      mv -f -- "$temporary" "$preferences"
+    else
+      rm -f -- "$temporary"
+    fi
+  fi
+fi
 exec /usr/bin/inkscape "$@"

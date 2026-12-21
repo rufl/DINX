@@ -26,9 +26,17 @@ source "$source_env"
   || fail 'RediWM v0.4.1 archive checksum is incorrect'
 
 sha256=$(sha256sum "$patch" | cut -d' ' -f1)
-grep -Fqx "  '$sha256')" <(tail -n1 <(sed -n '/^sha256sums=/,$p' "$pkgbuild")) 2>/dev/null \
-  || grep -Fq "'$sha256')" "$pkgbuild" \
+grep -Fq "  '$sha256'" "$pkgbuild" \
   || fail 'PKGBUILD checksum does not match low-performance-defaults.patch'
+config_tests="$package_dir/dinx-config-tests.zig"
+[[ -r "$config_tests" ]] || fail 'DINX config round-trip regression test is missing'
+test_sha256=$(sha256sum "$config_tests" | cut -d' ' -f1)
+grep -Fq "  '$test_sha256')" "$pkgbuild" \
+  || fail 'PKGBUILD checksum does not match dinx-config-tests.zig'
+grep -Fq 'zig build test-dinx-config' "$pkgbuild" \
+  || fail 'RediWM build does not validate config loading and Settings persistence'
+grep -Fqx 'distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml' "$package_dir/cache-inputs" \
+  || fail 'RediWM package cache does not include the tested ISO config'
 grep -Fq "'low-performance-defaults.patch'" "$pkgbuild" || fail 'PKGBUILD does not ship the low-performance defaults patch'
 grep -Fq 'patch -d "rediwm-${pkgver}" -p1 < "$srcdir/low-performance-defaults.patch"' "$pkgbuild" \
   || fail 'PKGBUILD does not apply the low-performance defaults patch'
@@ -48,6 +56,8 @@ for required in \
   '--- a/src/config/default.zig' \
   '--- a/src/config/loader.zig' \
   '--- a/src/ui/theme.zig' \
+  '--- a/src/ui/theme_file.zig' \
+  '+    if (eql(u8, name, "window_border_width")) return .{ .min = 0, .max = 16 };' \
   'natural_scroll: bool = false' \
   'default_file_manager: []const u8 = "nemo.desktop"' \
   'default_terminal: []const u8 = "ashyterm.desktop"' \

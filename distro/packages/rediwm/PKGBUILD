@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=13
+pkgrel=14
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/rufl/rediwm'
@@ -62,12 +62,14 @@ source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
   'vmsvga-gl.c'
   'idle-audio-lazy.patch'
   'settings-title.patch'
-  'low-performance-defaults.patch')
+  'low-performance-defaults.patch'
+  'dinx-config-tests.zig')
 sha256sums=("${REDIWM_SOURCE_SHA256}"
   '0af461e2fab7f5692cc3dbea05e34cd968d9fa5c40425925d64ee0804856736b'
   '752d281e38dab0fc5b0c229d3c7e499b5e149e6df04513a97e202a91394e740f'
   '322afba08976764539309d9a42fd1b09c65e7939f92dcbabbc0841fed06588c3'
-  'a85da92fa8cf18bc7540759fa8843df32aa8918b14dd53a51cd4d1933d87c598')
+  '332592a1796fd994a0adfcb5e6185d056a8e542d98fb5a8d469a87c4791e32b7'
+  '73c3f4a4ad029a2c5f3eb2afdce8a23243ec617f003c28675baa43a49cc5d07c')
 
 build() {
   cc ${CPPFLAGS:-} ${CFLAGS:-} ${LDFLAGS:-} "$srcdir/vmsvga-gl.c" \
@@ -78,7 +80,11 @@ build() {
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/idle-audio-lazy.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/settings-title.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/low-performance-defaults.patch"
+  cp "$srcdir/dinx-config-tests.zig" "rediwm-${pkgver}/src/dinx_config_tests.zig"
+  cp "$startdir/../../iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml" \
+    "rediwm-${pkgver}/src/dinx-config.toml"
   cd "rediwm-${pkgver}"
+  zig build test-dinx-config -Dcpu=baseline -Doptimize=ReleaseSafe
   zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
 }
 

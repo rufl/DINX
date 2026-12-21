@@ -81,6 +81,29 @@
 @@ -388,1 +388,1 @@
 -    icon_theme: []const u8 = "",
 +    icon_theme: []const u8 = "MoreWaita",
+--- a/build.zig
++++ b/build.zig
+@@ -239,5 +239,15 @@
+     config_mod.addImport("xkbcommon", xkbcommon);
+     config_mod.linkSystemLibrary("xkbcommon", .{});
++    const dinx_config_tests = b.addTest(.{ .root_module = b.createModule(.{
++        .root_source_file = b.path("src/dinx_config_tests.zig"),
++        .target = target,
++        .optimize = optimize,
++        .link_libc = true,
++    }) });
++    dinx_config_tests.root_module.addImport("config", config_mod);
++    dinx_config_tests.root_module.addImport("ui", ui_mod);
++    b.step("test-dinx-config", "Validate DINX config loading and Settings persistence")
++        .dependOn(&b.addRunArtifact(dinx_config_tests).step);
+     // The standalone-app kit (window host, theme settings and reloads), public
+     // like `ui` for apps built outside this repository.
+     const app_kit_mod = b.addModule("app_kit", .{ .root_source_file = b.path("src/app_kit/mod.zig"), .target = target, .optimize = optimize, .link_libc = true });
+--- a/src/ui/theme_file.zig
++++ b/src/ui/theme_file.zig
+@@ -139,1 +139,1 @@
+-    if (eql(u8, name, "window_border_width")) return .{ .min = 1, .max = 16 };
++    if (eql(u8, name, "window_border_width")) return .{ .min = 0, .max = 16 };
 --- a/src/ui/theme.zig
 +++ b/src/ui/theme.zig
 @@ -57,1 +57,1 @@

@@ -23,6 +23,8 @@ test "DINX config loads desktop icons and survives first-run and Settings saves"
         try std.testing.expect(config.loader.desktopEnabled(&loaded));
         try std.testing.expect(loaded.desktop.show_home and loaded.desktop.show_trash);
         try std.testing.expectEqual(@as(f32, 0), loaded.theme.window_border_width);
+        try std.testing.expectEqualStrings("rediwm-files.desktop", loaded.compositor.default_file_manager);
+        try std.testing.expectEqualStrings("rediwm-terminal.desktop", loaded.compositor.default_terminal);
     }
 
     inline for (.{ .classic, .canvas, .tiling }) |mode| {
@@ -32,14 +34,14 @@ test "DINX config loads desktop icons and survives first-run and Settings saves"
         try std.testing.expectEqual(mode, loaded.compositor.desktop_mode);
         try std.testing.expect(config.loader.desktopEnabled(&loaded));
     }
-    try config.setting_save.saveCompositor(a, io, path, "default_terminal", "ashyterm.desktop");
+    try config.setting_save.saveCompositor(a, io, path, "default_terminal", "custom-terminal.desktop");
     try config.setting_save.saveInput(a, io, path, "natural_scroll", true);
     try config.setting_save.saveRegion(a, io, path, "language", "en_US.UTF-8");
     try config.setting_save.saveDesktop(a, io, path, "show_home", false);
     {
         var loaded = try config.loader.load(path, a, io, .empty);
         defer loaded.deinit();
-        try std.testing.expectEqualStrings("ashyterm.desktop", loaded.compositor.default_terminal);
+        try std.testing.expectEqualStrings("custom-terminal.desktop", loaded.compositor.default_terminal);
         try std.testing.expect(loaded.input.natural_scroll);
         try std.testing.expectEqualStrings("en_US.UTF-8", loaded.region.language);
         try std.testing.expect(config.loader.desktopEnabled(&loaded));

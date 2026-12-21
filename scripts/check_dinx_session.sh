@@ -52,11 +52,43 @@ done
 sh -n "$session_bus" "$rediwm_session" "$rediwm_ready" "$theme_sync" "$theme_set" "$installer" "$desktop_approval" || fail 'RediWM session helper has invalid shell syntax'
 [[ -x "$session_bus" ]] || fail 'session bus wrapper is not executable'
 grep -Fqx 'Exec=/usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediwm-session' "$rediwm_entry" || fail 'RediWM session Exec is incorrect'
-grep -Fqx 'inode/directory=nemo.desktop;' "$directory_defaults" || fail 'Nemo is not the default directory handler'
+grep -Fqx 'inode/directory=rediwm-files.desktop;' "$directory_defaults" || fail 'RediWM Files is not the default directory handler'
 grep -Fq 'DINX legacy-GL performance' "$rediwm_session" || fail 'RediWM session does not seed legacy-GL performance defaults'
 grep -Fq 'desktop_mode = "classic"' "$rediwm_session" || fail 'legacy-GL seed does not select the classic desktop mode'
 grep -Fq 'dinx-rediwm-session-ready' "$rediwm_session" || fail 'RediWM session does not launch the readiness helper'
 [[ -x "$rediwm_ready" ]] || fail 'RediWM session readiness helper is not executable'
 if grep -Fq 'wayland-*' "$rediwm_session"; then fail 'RediWM session still scans the runtime dir for a Wayland socket'; fi
-printf 'dinx_session_contract session=rediwm=true greeter=rediwm=true autologin=false x11=false uwsm=false\n'
+# Exercise the real migration without starting a compositor or touching HOME.
+migration_tmp=$(mktemp -d)
+trap 'rm -rf "$migration_tmp"' EXIT
+(
+  export HOME="$migration_tmp"
+  config_home="$HOME/.config"
+  mkdir -p "$config_home/rediwm"
+  eval "$(sed -n '/^migrate_default_app_ids() {$/,/^}$/p' "$rediwm_session")"
+  check_app_migration() {
+    local file_manager=$1 terminal=$2 expected_file_manager=$3 expected_terminal=$4
+    local config="$config_home/rediwm/config.toml"
+    printf 'default_file_manager = "%s"\ndefault_terminal = "%s"\ndefault_browser = "custom-browser.desktop"\nworkspace_window_chrome = true\n' \
+      "$file_manager" "$terminal" >"$config"
+    chmod 640 "$config"
+    migrate_default_app_ids
+    migrate_default_app_ids
+    printf 'default_file_manager = "%s"\ndefault_terminal = "%s"\ndefault_browser = "custom-browser.desktop"\nworkspace_window_chrome = true\n' \
+      "$expected_file_manager" "$expected_terminal" >"$HOME/expected.toml"
+    cmp -s "$config" "$HOME/expected.toml" \
+      || fail "app migration changed unrelated choices or missed $file_manager / $terminal"
+    [[ $(stat -c '%a' "$config") == 640 ]] || fail 'app migration changed config permissions'
+  }
+  for file_manager in nemo nemo.desktop qtfm qtfm.desktop rediwm-files; do
+    check_app_migration "$file_manager" custom-terminal.desktop rediwm-files.desktop custom-terminal.desktop
+  done
+  for terminal in ptyxis ptyxis.desktop ashyterm ashyterm.desktop org.communitybig.ashyterm org.communitybig.ashyterm.desktop rediwm-terminal; do
+    check_app_migration custom-files.desktop "$terminal" custom-files.desktop rediwm-terminal.desktop
+  done
+  check_app_migration nemo.desktop org.communitybig.ashyterm.desktop rediwm-files.desktop rediwm-terminal.desktop
+  check_app_migration custom-files.desktop custom-terminal.desktop custom-files.desktop custom-terminal.desktop
+  check_app_migration rediwm-files.desktop rediwm-terminal.desktop rediwm-files.desktop rediwm-terminal.desktop
+)
+printf 'dinx_session_contract session=rediwm=true greeter=rediwm=true autologin=false x11=false uwsm=false app_migrations=true\n'
 

@@ -51,8 +51,8 @@
 DINX is an Artix distribution for a small, legible and controllable desktop session:
 
 - **Artix Linux + dinit** as the base, without replacing the init system with systemd;
-- **RediWM** as the all-in-one Zig Wayland compositor and desktop shell (panel, start menu with the DINX emblem, settings, system monitor, text editor, PDF viewer and media player), started directly over dinit; **Nemo** is the default file manager; `greetd` uses the built-in RediWM greeter for login;
-- **Ashyterm** as the terminal, alongside **btop**, **htop**, **top**, **nvtop**, **glances** and **fastfetch**;
+- **RediWM** as the all-in-one Zig Wayland compositor and desktop shell (panel, start menu with the DINX emblem, settings, system monitor, text editor and PDF viewer), started directly over dinit; **RediWM Files** is the default file manager; `rediwm-dm` uses the built-in RediWM greeter for login;
+- **RediTerm** as the terminal, alongside **btop**, **htop**, **top**, **nvtop**, **glances** and **fastfetch**;
 - **TuxManager**, **Octopi**, **Atlas** and **Paru** for dinit services, hardware, drivers, kernels and package management;
 - **Calamares** for experimental installation, **GParted** for separate partition editing, **Pori** for persistent disks and mounts through dinit, and **7-Zip CLI and 7zipl GUI** for archive management;
 - **Firefox** (with `pt-BR` language pack), **Ladybird** (alternative browser), **Ibis Office** (dark mode), **Tauridium**, **DucksDrive** and **Por-AI** for web, office, cloud sync and AI chat;
@@ -65,11 +65,11 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 
 The current `main` live/installed roster includes:
 
-- **Desktop and terminal:** RediWM built-in shell, Ashyterm, btop, htop, nvtop, MoreWaita icons with Adwaita fallback;
+- **Desktop and terminal:** RediWM built-in shell, RediWM Files, RediTerm, btop, htop, nvtop, MoreWaita icons with Adwaita fallback;
 - **System and storage:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip CLI and 7zipl GUI;
 - **Web and connectivity:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
 - **Creation and media:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
-- **Normal packages:** Amberol, Cine, Kdenlive, Nemo, Sessions and Video Trimmer.
+- **Normal packages:** Amberol, Cine, Kdenlive, Sessions and Video Trimmer.
 
 QTerminal, Qhostty, Deetty, Ghostty, alternate calculator apps, lxqt-archiver, Swayimg, WIZP/WIZP-lite and CEF are not part of the generic ISO roster.
 
@@ -78,7 +78,7 @@ QTerminal, Qhostty, Deetty, Ghostty, alternate calculator apps, lxqt-archiver, S
 
 ## Session stack (Alpha 0.17 / `feat/next`)
 
-**RediWM** is the default Wayland desktop for both live and installed sessions (`dinx-rediwm.desktop`), with the built-in RediWM greeter through `rediwm-dm` (no systemd, `systemctl` or UWSM). Nemo is the default file manager.
+**RediWM** is the default Wayland desktop for both live and installed sessions (`dinx-rediwm.desktop`), with the built-in RediWM greeter through `rediwm-dm` (no systemd, `systemctl` or UWSM). RediWM Files (`rediwm-files`, `rediwm-files.desktop`) is the default file manager and RediTerm (`rediwm-terminal`, `rediwm-terminal.desktop`) is the default terminal. Both are bundled with RediWM.
 
 ## Current state
 
@@ -93,7 +93,7 @@ QTerminal, Qhostty, Deetty, Ghostty, alternate calculator apps, lxqt-archiver, S
 
 ## RediWM — compositor and session shell
 
-**RediWM** is an all-in-one Wayland compositor and desktop shell written in Zig on `wlroots 0.20`, unifying the panel, start menu (branded with the DINX `D` emblem), Nemo as the default `inode/directory` file manager, settings, system monitor, text editor, PDF viewer and media player into a single lightweight stack. `dinx-rediwm-session` automatically applies `WLR_RENDERER=gles2`, UTF-8 locale fallback (`C.UTF-8`), `GSK_RENDERER=cairo`, `QT_QUICK_CONTROLS_STYLE=Fusion`, and VM software rendering (`LIBGL_ALWAYS_SOFTWARE=1`, `WEBKIT_DISABLE_DMABUF_RENDERER=1`).
+**RediWM** is an all-in-one Wayland compositor and desktop shell written in Zig on `wlroots 0.20`, unifying the panel, start menu (branded with the DINX `D` emblem), RediWM Files as the default `inode/directory` file manager, RediTerm, settings, system monitor, text editor and PDF viewer into a single lightweight stack. `dinx-rediwm-session` automatically applies `WLR_RENDERER=gles2`, UTF-8 locale fallback (`C.UTF-8`), `GSK_RENDERER=cairo`, `QT_QUICK_CONTROLS_STYLE=Fusion`, and VM software rendering (`LIBGL_ALWAYS_SOFTWARE=1`, `WEBKIT_DISABLE_DMABUF_RENDERER=1`).
 
 The [GitHub release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) is **2 GiB** (`2,147,483,648` bytes). ISOs above it use the split delivery (`.iso.part-*` + `.iso.parts.json`); the rolling direct-ISO alias only advances when a release qualifies with a single image below the limit. [Full criteria in the roadmap](docs/roadmap.md).
 

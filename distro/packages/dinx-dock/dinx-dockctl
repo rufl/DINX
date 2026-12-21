@@ -6,7 +6,7 @@ set -eu
 config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
 config_dir=$config_home/dinx
 config=$config_dir/appearance.json
-defaults='["ashyterm.desktop","nemo.desktop","librewolf.desktop","org.gnome.Evince.desktop","dinxpanel.desktop"]'
+defaults='["rediwm-terminal.desktop","rediwm-files.desktop","librewolf.desktop","org.gnome.Evince.desktop","dinxpanel.desktop"]'
 
 usage() {
     printf '%s\n' \

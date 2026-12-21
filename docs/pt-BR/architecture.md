@@ -16,13 +16,13 @@
 
 ```text
 Aplicativos DINX
-  Ptyxis · TuxManager · Pori · Octopi · Atlas · dinx-greeter · dinx-first-run
+  RediTerm · TuxManager · Pori · Octopi · Atlas · dinx-greeter · dinx-first-run
 
 Contratos compartilhados
   Temas Orchis/Skeuos GTK + qt6ct · XDG · .desktop · $TERMINAL · D-Bus padrão
 
 Sessão do desktop
-  Wayland · RediWM (compositor, painel, menu inicial, QTFM, configurações, monitor, editor, PDF, player)
+  Wayland · RediWM (compositor, painel, menu inicial, RediWM Files, RediTerm, configurações, monitor, editor, PDF)
 
 Fundação
   Artix Linux · dinit · kernel · Mesa/Vulkan · PipeWire · D-Bus · portais · polkit
@@ -39,7 +39,7 @@ O alvo é Artix Linux com dinit em x86_64. A imagem base fornece:
 - login gráfico (`dinx-greeter` via `greetd`) com TTY de recuperação;
 - rede, PipeWire, D-Bus, portais, polkit e gráficos acelerados;
 - Pori para discos/montagens sobre UDisks2, com serviços persistentes dinit em `/etc/dinit.d`;
-- RediWM como compositor Wayland, painel, menu inicial, gerenciador de arquivos `QTFM` (handler padrão de `inode/directory`), configurações, monitor de sistema, editor, PDF e player integrados;
+- RediWM como compositor Wayland, painel, menu inicial, RediWM Files (handler padrão de `inode/directory`), RediTerm (terminal padrão), configurações, monitor de sistema, editor e PDF integrados;
 - 7zip para abrir/criar/extrair arquivos compactados e GParted para particionamento independente;
 - manifestos que identificam cada entrada específica da DINX;
 - snapshot reproduzível em ambiente de build limpo.
@@ -109,7 +109,7 @@ DINX Gaming é um launcher manual oculto, não uma sessão selecionável. A ISO 
 
 Pori usa UDisks2 e grava serviços dinit `process` em `/etc/dinit.d` que aguardam dispositivos, repetem montagens, mantêm somente montagens próprias e desmontam no encerramento. Nenhuma unidade de montagem systemd é gerada.
 
-O QTFM é o gerenciador de arquivos base. 7zip e GParted cobrem arquivos compactados e particionamento independente. O módulo `ntfs3` fornece leitura/escrita NTFS na live e no sistema instalado; `ntfs-3g` é opcional pós-instalação. Fast Startup e hibernação do Windows devem ser desativados antes de montar um volume compartilhado.
+O RediWM Files (`rediwm-files.desktop`) é o gerenciador de arquivos padrão e o RediTerm (`rediwm-terminal.desktop`) é o terminal padrão, ambos fornecidos pelo pacote `rediwm`. 7zip e GParted cobrem arquivos compactados e particionamento independente. O módulo `ntfs3` fornece leitura/escrita NTFS na live e no sistema instalado; `ntfs-3g` é opcional pós-instalação. Fast Startup e hibernação do Windows devem ser desativados antes de montar um volume compartilhado.
 
 A configuração de saída vive nas próprias configurações do RediWM; nenhum daemon externo de display é distribuído.
 

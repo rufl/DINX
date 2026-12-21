@@ -107,12 +107,12 @@ minimal pacman config so absolute includes from staged `/etc/pacman.conf` do not
 resolve on the builder host. Assembly fails if Artix does not produce a
 nonempty `/LiveOS/rootfs.img`; post-build inspection checks both SquashFS
 superblocks for xz compression and 1 MiB blocks.
-The P0 budget caps the built ISO at 2,260,000,000 bytes; releases above
+The P0 budget caps the built ISO at 2,600,000,000 bytes; releases above
 GitHub's 2 GiB per-asset limit are published as ordered split parts.
 
 ## Graphical profile
 
-`iso-profiles/dinx/profile.yaml` installs RediWM (built from source), Nemo, the first-run wizard and the built-in RediWM greeter served by `rediwm-dm`. RediWM is the compositor, window manager and built-in shell (panel, menu and desktop surface); no external shell, dock or display daemon is installed. Nemo is the default file manager and directory handler. Ashyterm is the terminal emulator. The only selectable session is `RediWM (DINX)`.
+`iso-profiles/dinx/profile.yaml` installs RediWM (built from source), the first-run wizard and the built-in RediWM greeter served by `rediwm-dm`. RediWM is the compositor, window manager and built-in shell (panel, menu and desktop surface); no external shell, dock or display daemon is installed. Its bundled RediWM Files (`rediwm-files`, `rediwm-files.desktop`) is the default file manager and directory handler. RediTerm (`rediwm-terminal`, `rediwm-terminal.desktop`), also bundled with RediWM, is the terminal emulator. The only selectable session is `RediWM (DINX)`.
 The livefs adds the live-only `dinx-live-autologin` dinit package. Its preparation service sets the `dinxlive` hostname, grants the disposable `dinx` account access to the live `seatd` service, waits for its socket and provisions the private `/run/dinx-session` runtime directory. The live `rediwm-dm` configuration then autologins `dinx` directly into the RediWM session, so no external display manager enters the live boot. The package also supplies no-op root-remount units for the already-writable live overlay. These overrides stay in `livefs`; Calamares installs `rootfs.img`, which retains Artix's generic root-remount units. `dinx-rediwm-session` applies the graphics policy and picks the libseat backend at runtime: `seatd` when `/run/seatd.sock` exists and the session user belongs to the `seat` group, `logind` (elogind) otherwise.
 
 The installed login path uses the `rediwm-greeter` account and the built-in RediWM greeter on VT7 through `rediwm-dm`. `dinx-rediwm-session` detects the graphics profile, applies the renderer policy, selects the seat backend and starts RediWM without systemd or UWSM; its session-ready helper starts the PolicyKit agent and the first-run wizard.
@@ -204,11 +204,11 @@ GTK 3/4 system and skeleton defaults use Adwaita with `gtk-application-prefer-da
 
 
 The runtime payload is Wayland/XWayland only: legacy Xorg/XLibre servers, drivers and Plasma session entries are omitted. Xvfb remains builder-only for package qualification.
-Pori manages disks and mounts; Nemo is the default directory and file-manager surface. 7-Zip CLI and 7zipl GUI handle archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
+Pori manages disks and mounts; RediWM Files is the default directory and file-manager surface. 7-Zip CLI and 7zipl GUI handle archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
 Display configuration lives in RediWM's own settings and TOML configuration; no external display daemon or profile saver is shipped. RediWM is the only selectable session component.
 
 For web browsing, the profile installs the checksum-pinned official LibreWolf x86_64 release and makes it the default HTML/XHTML/HTTP/HTTPS handler. Managed policies disable promotional surfaces, recommendations and the built-in updater; account sign-in remains optional.
-The profile also ships btop/htop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, Free Download Manager, Nemo, Amberol, Cine, Kdenlive, Sessions and Video Trimmer as normal packages, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower and `nm-connection-editor`. The Flatpak runtime remains available with no preinstalled apps. SANE and `scanimage` are not included in the generic ISO.
+The profile also ships btop/htop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, Free Download Manager, Amberol, Cine, Kdenlive, Sessions and Video Trimmer as normal packages, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower and `nm-connection-editor`. The Flatpak runtime remains available with no preinstalled apps. SANE and `scanimage` are not included in the generic ISO.
 
 ### Application launcher labels
 
@@ -217,7 +217,7 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 | App | English | Português (Brasil) |
 | --- | --- | --- |
 | RediWM | Desktop shell | Shell da área de trabalho |
-| Ashyterm | Terminal | Terminal |
+| RediTerm | Terminal | Terminal |
 | Pori | Disks & Mounts | Discos e Montagens |
 | Octopi | Add/Remove Software | Adicionar/remover programas |
 
@@ -250,7 +250,7 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 | 7-Zip CLI and 7zipl GUI | Archive Manager | Gerenciador de arquivos compactados |
 | Firewall configuration | Firewall | Firewall |
 | Kdenlive | Video Editor | Editor de vídeo |
-| Nemo | File Manager | Gerenciador de arquivos |
+| RediWM Files | File Manager | Gerenciador de arquivos |
 | Sessions | Sessions | Sessions |
 | Video Trimmer | Video Trimmer | Cortador de vídeo |
 
@@ -270,11 +270,11 @@ The built-in RediWM greeter through `rediwm-dm` provides the login surface. Redi
 
 Idle timeout and locking are provided by RediWM itself. Standard brightness keys and DINXPanel use fixed 5-percent `brightnessctl` steps; specialist tools remain in the launcher.
 
-`scripts/check_dinx_budget.sh` keeps the current profile at 120 of 128 rootfs package entries and at or below 23 dinit startup entries, caps built DINXPanel/DinitUI binaries at 6 MiB each, limits the QEMU boot qualification window to 120 seconds, and caps the built ISO at 2,260,000,000 bytes when `DINX_ISO_PATH` is supplied (releases above GitHub's 2 GiB per-asset limit are published as split parts). Passing the package-count budget does not guarantee the ISO-size budget; the final artifact must pass both. These are regression ceilings, not measured hardware performance claims. `scripts/measure_dinx_session.sh` records RSS/CPU snapshots from `/proc` when a DINX session is actually running.
+`scripts/check_dinx_budget.sh` caps the profile at 145 rootfs package entries and 25 dinit startup entries, caps built DINXPanel/DinitUI binaries at 6 MiB each, limits the QEMU boot qualification window to 120 seconds, and caps the built ISO at 2,600,000,000 bytes when `DINX_ISO_PATH` is supplied (releases above GitHub's 2 GiB per-asset limit are published as split parts). Passing the package-count budget does not guarantee the ISO-size budget; the final artifact must pass both. These are regression ceilings, not measured hardware performance claims. `scripts/measure_dinx_session.sh` records RSS/CPU snapshots from `/proc` when a DINX session is actually running.
 
 The Artix builder still consumes one `profile.yaml`; the feature-group manifest is a contract, not a package-composition mechanism. The generic ISO profile contains the foundation and desktop groups while gaming and BC-250-specific packages remain outside the base image. DinitUI's Normal/Lite/Gaming service policies continue to provide runtime service separation.
 
-The P0 content gate requires the root and live-session SquashFS images to contain the expected compositor, the built-in RediWM greeter, the RediWM session, Ashyterm as the terminal emulator, Nano recovery editor, Pori dinit storage manager, Nemo file manager, kernel `ntfs3` support, fwupd firmware tooling, the normal Sessions and Video Trimmer packages and expected dinit payloads. The Flatpak runtime remains empty of preinstalled apps. It rejects SANE scanner package metadata and `scanimage` from both images, as well as optional gaming binaries and metadata. The active package/session contracts verify these requirements before the build. The workflow's PPM capture is visual evidence to inspect, not arbitrary hardware qualification.
+The P0 content gate requires the root and live-session SquashFS images to contain the expected compositor, the built-in RediWM greeter, the RediWM session, RediTerm as the terminal emulator, Nano recovery editor, Pori dinit storage manager, RediWM Files, kernel `ntfs3` support, fwupd firmware tooling, the normal Sessions and Video Trimmer packages and expected dinit payloads. The Flatpak runtime remains empty of preinstalled apps. It rejects SANE scanner package metadata and `scanimage` from both images, as well as optional gaming binaries and metadata. The active package/session contracts verify these requirements before the build. The workflow's PPM capture is visual evidence to inspect, not arbitrary hardware qualification.
 
 The installed runtime-library check covers dynamically linked applications. The pinned upstream ZLS release is statically linked; the install smoke checks its version and selected configuration inside the target chroot instead.
 

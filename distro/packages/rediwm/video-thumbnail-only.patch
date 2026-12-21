@@ -1,0 +1,45 @@
+--- a/build/video.zig
++++ b/build/video.zig
+@@ -41,6 +41,22 @@
+ 
+ pub fn add(ctx: Context) Video {
+     const b = ctx.b;
++    const thumbnail = b.addExecutable(.{
++        .name = "rediwm-video-thumbnail",
++        .root_module = b.createModule(.{ .root_source_file = b.path("src/video_thumbnail_main.zig"), .target = ctx.target, .optimize = ctx.optimize, .link_libc = true }),
++        .use_llvm = ctx.use_llvm,
++        .use_lld = ctx.use_llvm,
++    });
++    thumbnail.root_module.addImport("c_av", ctx.c.av);
++    thumbnail.root_module.addImport("c", ctx.c.libc);
++    for (support.av_libs) |lib| thumbnail.root_module.linkSystemLibrary(lib, .{});
++    const install_thumbnail = b.addInstallArtifact(thumbnail, .{});
++    b.getInstallStep().dependOn(&install_thumbnail.step);
++    b.step("video-thumbnail", "Build the headless Files video-thumbnail helper").dependOn(&install_thumbnail.step);
++    const thumbnail_check = b.addSystemCommand(&.{"python3"});
++    thumbnail_check.addFileArg(b.path("tests/video_thumbnail.py"));
++    thumbnail_check.addArtifactArg(thumbnail);
++    b.step("test-dinx-video-thumbnails", "Test the headless Files decoder without the video player").dependOn(&thumbnail_check.step);
+     const video = executable(ctx, false);
+     const install = b.addInstallArtifact(video, .{});
+     const entry = b.addInstallFileWithDir(support.localizedData(b, ctx.i18n_tool, ctx.layout.prefix, "data/rediwm-video.desktop"), .prefix, "share/applications/rediwm-video.desktop");
+--- a/src/files/thumb_decode.zig
++++ b/src/files/thumb_decode.zig
+@@ -151,7 +151,7 @@
+     return outcome;
+ }
+ 
+-/// Extracts a PNG using the sibling headless video decoder. This runs only
++/// Extracts a PNG using the dedicated headless video decoder. This runs only
+ /// on a thumbnail worker, never on the Files UI thread.
+ fn fromVideo(ctx: Context, path: [:0]const u8, edge: i32) ?Outcome {
+     const io = ctx.io orelse return null;
+@@ -162,7 +162,7 @@
+ 
+     var exe_buf: [platform.exe.max_path]u8 = undefined;
+     const executable = ctx.video_executable orelse
+-        platform.exe.siblingOrName(&exe_buf, "rediwm-video");
++        platform.exe.siblingOrName(&exe_buf, "rediwm-video-thumbnail");
+ 
+     const result = std.process.run(mem, io, .{
+         .argv = &.{ executable, "--thumbnail", path },

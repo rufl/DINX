@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=14
+pkgrel=15
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/rufl/rediwm'
@@ -16,6 +16,7 @@ license=('Apache-2.0')
 depends=(
   'cairo'
   'fontconfig'
+  'ffmpeg'
   'freetype2'
   'gdk-pixbuf2'
   'glib2'
@@ -56,20 +57,24 @@ depends=(
   'xdg-desktop-portal-wlr'
   'xorg-xwayland'
 )
-makedepends=('gcc' 'pkgconf' 'wayland-protocols' 'wlroots0.20' 'zig')
+makedepends=('gcc' 'pkgconf' 'python' 'wayland-protocols' 'wlroots0.20' 'zig')
 options=('!strip' '!debug')
 source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
   'vmsvga-gl.c'
   'idle-audio-lazy.patch'
   'settings-title.patch'
   'low-performance-defaults.patch'
+  'video-thumbnail-only.patch'
+  'video-thumbnail-main.zig'
   'dinx-config-tests.zig')
 sha256sums=("${REDIWM_SOURCE_SHA256}"
   '0af461e2fab7f5692cc3dbea05e34cd968d9fa5c40425925d64ee0804856736b'
   '752d281e38dab0fc5b0c229d3c7e499b5e149e6df04513a97e202a91394e740f'
   '322afba08976764539309d9a42fd1b09c65e7939f92dcbabbc0841fed06588c3'
-  '332592a1796fd994a0adfcb5e6185d056a8e542d98fb5a8d469a87c4791e32b7'
-  '73c3f4a4ad029a2c5f3eb2afdce8a23243ec617f003c28675baa43a49cc5d07c')
+  'f192e45f8b87073579991625878caf434bc3dc393b23eef30b6e59ecc60d632a'
+  '9155c96826b1caa5848fd123deffe336e266ced7255e59978b355c546fb62638'
+  'c82e0a9e21aca95287a42ae9302a978a0a29ff16c6601e313517e926d45ec0fe'
+  '3b0aec1fd1b1fd44a3fe39c4d2027511f338a14a0a3602aa864fcc36c1022417')
 
 build() {
   cc ${CPPFLAGS:-} ${CFLAGS:-} ${LDFLAGS:-} "$srcdir/vmsvga-gl.c" \
@@ -80,11 +85,13 @@ build() {
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/idle-audio-lazy.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/settings-title.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/low-performance-defaults.patch"
+  patch -d "rediwm-${pkgver}" -p1 < "$srcdir/video-thumbnail-only.patch"
+  cp "$srcdir/video-thumbnail-main.zig" "rediwm-${pkgver}/src/video_thumbnail_main.zig"
   cp "$srcdir/dinx-config-tests.zig" "rediwm-${pkgver}/src/dinx_config_tests.zig"
   cp "$startdir/../../iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml" \
     "rediwm-${pkgver}/src/dinx-config.toml"
   cd "rediwm-${pkgver}"
-  zig build test-dinx-config -Dcpu=baseline -Doptimize=ReleaseSafe
+  zig build test-dinx-config test-dinx-video-thumbnails -Dcpu=baseline -Doptimize=ReleaseSafe
   zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
 }
 
@@ -127,6 +134,16 @@ package() {
     # Dintor is DINX's primary text editor; disable RediWM's built-in editor.
     rm -f "$pkgdir/usr/local/share/applications/rediwm-editor.desktop" \
       "$pkgdir/usr/local/bin/rediwm-editor"
+    # Retire the redundant GUI apps, not the shared video-thumbnail service.
+    for retired_app in rediwm-calculator rediwm-video; do
+      rm -f "$pkgdir/usr/local/bin/$retired_app" \
+        "$pkgdir/usr/local/share/applications/$retired_app.desktop"
+    done
+    rm -f "$pkgdir/usr/local/share/icons/hicolor/scalable/apps/rediwm-calculator.svg" \
+      "$pkgdir/usr/local/share/icons/hicolor/256x256/apps/redi-video-icon.png" \
+      "$pkgdir/usr/local/share/icons/hicolor/512x512/apps/redi-video-icon.png"
+    # Desktop-specific defaults otherwise outrank DINX's system MIME choices.
+    rm -f "$pkgdir/usr/local/share/applications/rediwm-mimeapps.list"
     # Polkit actions must live under /usr/share/polkit-1/actions.
     if [[ -d "$pkgdir/usr/local/share/polkit-1/actions" ]]; then
       install -dm755 "$pkgdir/usr/share/polkit-1/actions"

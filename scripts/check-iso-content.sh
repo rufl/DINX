@@ -395,11 +395,12 @@ required_paths=(
   usr/lib/dri/vmwgfx_dri.so
   etc/paru.conf
   usr/share/flatpak/remotes.d/flathub.flatpakrepo
-   usr/bin/ashyterm
-   usr/share/applications/org.communitybig.ashyterm.desktop
-   usr/bin/flameshot
-   usr/share/applications/flameshot.desktop
-   usr/local/bin/rediwm-terminal
+  usr/bin/flameshot
+  usr/share/applications/flameshot.desktop
+  usr/local/bin/rediwm-files
+  usr/local/share/applications/rediwm-files.desktop
+  usr/local/bin/rediwm-video-thumbnail
+  usr/local/bin/rediwm-terminal
   usr/local/share/applications/rediwm-terminal.desktop
   usr/bin/librewolf
   usr/lib/librewolf/librewolf
@@ -571,7 +572,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol ashyterm atlas-pm cine flameshot ibis-office kdenlive nemo rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm cine flameshot flatpak ibis-office kdenlive lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -798,12 +799,12 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fi
   done
 done
-terminal_desktops=$(grep -oE 'squashfs-root/usr/share/applications/[^[:space:]]+\.desktop' <<<"$manifest" | sort -u || true)
+terminal_desktops=$(grep -oE 'squashfs-root/usr/(local/)?share/applications/[^[:space:]]+\.desktop' <<<"$manifest" | sort -u || true)
 while IFS= read -r desktop_path; do
   [[ -n "$desktop_path" ]] || continue
   desktop_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" "${desktop_path#squashfs-root/}")
   if grep -Eq '^Categories=.*TerminalEmulator(;|$)' <<<"$desktop_config" \
-    && ! grep -Eq '^(Exec|TryExec)=(ashyterm|/usr/bin/ashyterm|rediwm-terminal|/usr/local/bin/rediwm-terminal)([[:space:]]|$)' <<<"$desktop_config"; then
+    && ! grep -Eq '^(Exec|TryExec)=(rediwm-terminal|/usr/local/bin/rediwm-terminal)([[:space:]]|$)' <<<"$desktop_config"; then
     fail "terminal-emulator desktop entry does not launch an approved terminal: ${desktop_path#squashfs-root/}"
   fi
 done <<<"$terminal_desktops"
@@ -1131,7 +1132,7 @@ for firewall_package in firewalld firewall-config dinx-boot-services; do
   grep -Eq "/var/lib/pacman/local/${firewall_package}-[^/]*/" <<<"$manifest" \
     || fail "Firewall package is missing from installed rootfs: $firewall_package"
 done
-for required_package in ashyterm nemo librewolf; do
+for required_package in rediwm librewolf; do
   grep -Eq "/var/lib/pacman/local/${required_package}-[^/]*/" <<<"$manifest" \
     || fail "required package metadata is missing from installed rootfs: $required_package"
 done
@@ -1190,21 +1191,21 @@ first_run_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img"
 grep -Fq '/usr/bin/dinx-first-run' <<<"$first_run_helper" \
   || fail 'installed first-run helper does not launch the GTK4 wizard'
 shell_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/profile.d/dinx.sh)
-grep -Fq 'export TERMINAL="${TERMINAL:-ashyterm}"' <<<"$shell_config" || fail 'DINX shell does not default to Ashyterm'
+grep -Fq 'export TERMINAL="${TERMINAL:-rediwm-terminal}"' <<<"$shell_config" || fail 'DINX shell does not default to RediTerm'
 grep -Fq 'EDITOR=' <<<"$shell_config" || fail 'DINX shell editor default is missing'
 grep -Fq 'QT_QPA_PLATFORMTHEME=' <<<"$shell_config" || fail 'Qt6ct session integration is missing'
 grep -Fq 'DINX_COLOR_SCHEME=' <<<"$shell_config" || fail 'DINX color scheme session integration is missing'
 grep -Fq 'export SHELL=/bin/fish' <<<"$shell_config" || fail 'DINX POSIX shell default is not Fish'
 fish_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/fish/config.fish)
 grep -Fq 'set -gx SHELL /bin/fish' <<<"$fish_config" || fail 'DINX Fish shell default is missing'
-grep -Fq 'set -gx TERMINAL ashyterm' <<<"$fish_config" || fail 'DINX Fish does not default to Ashyterm'
+grep -Fq 'set -gx TERMINAL rediwm-terminal' <<<"$fish_config" || fail 'DINX Fish does not default to RediTerm'
 useradd_defaults=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/default/useradd)
 grep -Fq 'SHELL=/bin/fish' <<<"$useradd_defaults" || fail 'new-user shell default is not Fish'
 users_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/modules/users.conf)
 grep -Fq 'shell: /bin/fish' <<<"$users_config" || fail 'Calamares user shell is not Fish'
 grep -Fq '    - render' <<<"$users_config" || fail 'Calamares users are missing DRM render-node access'
 mimeapps_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/xdg/mimeapps.list)
-grep -Fq 'inode/directory=nemo.desktop;' <<<"$mimeapps_config" || fail 'Nemo is not the default directory handler'
+grep -Fq 'inode/directory=rediwm-files.desktop;' <<<"$mimeapps_config" || fail 'RediWM Files is not the default directory handler'
 grep -Fq 'text/html=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default HTML handler'
 grep -Fq 'application/xhtml+xml=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default XHTML handler'
 grep -Fq 'x-scheme-handler/http=librewolf.desktop;' <<<"$mimeapps_config" || fail 'LibreWolf is not the default HTTP handler'
@@ -1239,7 +1240,7 @@ done
 # Artix desktop packages may ship inert compatibility unit files; reject the init/runtime itself.
 # Empty compatibility directories are inert; reject files and symlinks under these paths.
 
-# Reject disabled alternate terminal/editor payloads; QTerminal owns the terminal role.
+# Reject disabled alternate terminal/editor payloads; RediTerm owns the terminal role.
 for forbidden_path in \
   etc/systemd \
   usr/lib/systemd \
@@ -1285,11 +1286,31 @@ for forbidden_path in \
     fail "forbidden desktop/runtime payload is present: $forbidden_path"
   fi
 done
-# Nemo requires the base GVFS runtime; reject only the retired GVFS backends.
-if forbidden_matches=$(grep -E '/var/lib/pacman/local/(gvfs-gphoto2|gvfs-mtp|gvfs-smb|partitionmanager|thunar|thunar-archive-plugin|thunar-volman|tumbler)-[^/]*/' <<<"$manifest"); then
-  printf '%s\n' "$forbidden_matches" >&2
-  fail 'removed file-manager, volume-mounter or partition-manager package metadata is present'
-fi
+for image_manifest in "$manifest" "$livefs_manifest"; do
+  if forbidden_matches=$(grep -E '/var/lib/pacman/local/(nemo|ashyterm|python-asyncssh|gvfs(-[^/]+)?|partitionmanager|thunar|thunar-archive-plugin|thunar-volman|tumbler)-[0-9][^/]*/' <<<"$image_manifest"); then
+    printf '%s\n' "$forbidden_matches" >&2
+    fail 'removed file-manager, terminal, exclusive dependency or volume-mounter package metadata is present'
+  fi
+  for retired_path in \
+    usr/bin/nemo \
+    usr/bin/ashyterm \
+    usr/share/applications/nemo.desktop \
+    usr/local/share/applications/nemo.desktop \
+    usr/share/applications/org.communitybig.ashyterm.desktop \
+    usr/local/share/applications/org.communitybig.ashyterm.desktop \
+    usr/bin/rediwm-calculator \
+    usr/local/bin/rediwm-calculator \
+    usr/share/applications/rediwm-calculator.desktop \
+    usr/local/share/applications/rediwm-calculator.desktop \
+    usr/bin/rediwm-video \
+    usr/local/bin/rediwm-video \
+    usr/share/applications/rediwm-video.desktop \
+    usr/local/share/applications/rediwm-video.desktop; do
+    if iso_manifest_contains_path "$retired_path" <<<"$image_manifest"; then
+      fail "retired desktop payload remains in the ISO: $retired_path"
+    fi
+  done
+done
 for image_manifest in "$manifest" "$livefs_manifest"; do
   for removed_package in \
     dhcpcd dhcpcd-dinit dhclient ecryptfs-utils ex-vi-compat exfat-utils \
@@ -1592,4 +1613,4 @@ grep -Fq 'before = rediwm-dm' <<<"$live_autologin_service" \
 live_passwd=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/livefs.img" etc/passwd)
 grep -Eq '^dinx:' <<<"$live_passwd" || fail 'live session user dinx is missing'
 
-printf 'ISO content check passed: RediWM session + rediwm-dm greeter + Nemo + Ashyterm + TuxManager + Calamares NEXT payload checks passed.\n'
+printf 'ISO content check passed: RediWM session + rediwm-dm greeter + RediWM Files + RediTerm + TuxManager + Calamares NEXT payload checks passed.\n'

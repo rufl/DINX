@@ -35,6 +35,13 @@ grep -Fq "  '$test_sha256')" "$pkgbuild" \
   || fail 'PKGBUILD checksum does not match dinx-config-tests.zig'
 grep -Fq 'zig build test-dinx-config' "$pkgbuild" \
   || fail 'RediWM build does not validate config loading and Settings persistence'
+for local_source in video-thumbnail-only.patch video-thumbnail-main.zig; do
+  local_sha256=$(sha256sum "$package_dir/$local_source" | cut -d' ' -f1)
+  grep -Fq "  '$local_sha256'" "$pkgbuild" \
+    || fail "PKGBUILD checksum does not match $local_source"
+done
+grep -Fq 'test-dinx-video-thumbnails' "$pkgbuild" \
+  || fail 'RediWM build does not qualify video thumbnails without the removed player'
 grep -Fqx 'distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml' "$package_dir/cache-inputs" \
   || fail 'RediWM package cache does not include the tested ISO config'
 grep -Fq "'low-performance-defaults.patch'" "$pkgbuild" || fail 'PKGBUILD does not ship the low-performance defaults patch'
@@ -59,8 +66,8 @@ for required in \
   '--- a/src/ui/theme_file.zig' \
   '+    if (eql(u8, name, "window_border_width")) return .{ .min = 0, .max = 16 };' \
   'natural_scroll: bool = false' \
-  'default_file_manager: []const u8 = "nemo.desktop"' \
-  'default_terminal: []const u8 = "ashyterm.desktop"' \
+  'default_file_manager: []const u8 = "rediwm-files.desktop"' \
+  'default_terminal: []const u8 = "rediwm-terminal.desktop"' \
   'icon_theme: []const u8 = "MoreWaita"' \
   'desktop_mode: DesktopMode = .classic' \
   'workspace_window_chrome: bool = true' \
@@ -97,8 +104,8 @@ for required in \
   'DINX low-performance defaults' \
   'desktop_mode = "classic"' \
   'icon_theme = "MoreWaita"' \
-  'default_file_manager = "nemo.desktop"' \
-  'default_terminal = "ashyterm.desktop"' \
+  'default_file_manager = "rediwm-files.desktop"' \
+  'default_terminal = "rediwm-terminal.desktop"' \
   'workspace_window_chrome = true' \
   'taskbar_previews = false' \
   'popup_projection = false' \
@@ -120,13 +127,13 @@ done
 grep -Fq 'apply_rediwm_region' "$first_run" || fail 'First-run helper does not persist the chosen locale for RediWM'
 grep -Fq 'LANG LANGUAGE LC_ALL TZ XKB_DEFAULT_LAYOUT' "$session_ready" \
   || fail 'RediWM readiness helper does not propagate the chosen locale'
-grep -Fq 'default_file_manager = "nemo.desktop"' "$session" \
-  || fail 'RediWM session does not use Nemo desktop entry ID'
-grep -Fq 'default_terminal = "ashyterm.desktop"' "$session" \
-  || fail 'RediWM session does not use Ashyterm desktop entry ID'
+grep -Fq 'default_file_manager = "rediwm-files.desktop"' "$session" \
+  || fail 'RediWM session does not use RediWM Files desktop entry ID'
+grep -Fq 'default_terminal = "rediwm-terminal.desktop"' "$session" \
+  || fail 'RediWM session does not use RediTerm desktop entry ID'
 grep -Fq 'migrate_default_app_ids' "$session" \
   || fail 'RediWM session does not migrate stale default application IDs'
 grep -Fq 'workspace_window_chrome = false$/workspace_window_chrome = true' "$session" \
   || fail 'RediWM session does not restore window chrome for existing configs'
-printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false natural_scroll=false clock_bold=true terminal=ashyterm.desktop file_manager=nemo.desktop icon_theme=MoreWaita\n' \
+printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false natural_scroll=false clock_bold=true terminal=rediwm-terminal.desktop file_manager=rediwm-files.desktop icon_theme=MoreWaita\n' \
   "$REDIWM_VERSION" "$REDIWM_SOURCE_SHA256"

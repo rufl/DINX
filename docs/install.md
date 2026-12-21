@@ -11,8 +11,8 @@ This alpha is **not a production release**. There is no signed bootloader/Secure
 The current ISO roster uses:
 
 - session: **RediWM**;
-- default terminal: **Ashyterm**;
-- default file manager: **Nemo**;
+- default terminal: **RediTerm**;
+- default file manager: **RediWM Files**;
 - storage/partition tools: Pori, GParted and Calamares;
 - package tools: Octopi, paru and `pacman-contrib`;
 - main applications: LibreWolf, Ibis Office, 7-Zip GUI, Amberol, Cine, Kdenlive, Video Trimmer, Sessions, Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Flameshot, Audacity, Inkscape, Krita, LocalSend, qBittorrent, Tailremote, DeskVNCViewer and Vengi VoxEdit.
@@ -126,7 +126,7 @@ Graphics, Wi-Fi, audio, Bluetooth, suspend, brightness and GPU acceleration rema
 From the live desktop:
 
 1. Open **Install DINX** from the desktop shortcut or application launcher.
-2. If the shortcut is missing, run `/usr/local/libexec/dinx-installer` in Ashyterm.
+2. If the shortcut is missing, run `/usr/local/libexec/dinx-installer` in RediTerm.
 3. Read **Install choices** before selecting a disk.
 4. Choose erase disk, install alongside, replace a partition or manual partitioning.
 5. Manual partitioning requires `/` and, on UEFI, a FAT32 ESP mounted at `/boot/efi`.
@@ -142,7 +142,7 @@ As a conservative reference, use at least 16 GiB for a VirtualBox virtual disk a
 
 ## 6. First boot and recovery
 
-After installation, the system uses the RediWM greeter. The default terminal is Ashyterm and the default file manager is Nemo.
+After installation, the system uses the RediWM greeter. The default terminal is RediTerm and the default file manager is RediWM Files.
 
 Open a recovery TTY with `Ctrl+Alt+F2` or `Ctrl+Alt+F3`, then log in with the user created by the installer. Useful commands:
 
@@ -214,7 +214,7 @@ Use the **compatibility** entry. If the screen remains black, try **safe graphic
 
 ### Desktop starts without windows or decorations
 
-Confirm that the selected session is **RediWM (DINX)** and restart `rediwm-dm` from a TTY. Do not replace the terminal with retired roster executables; the supported terminal in the current image is Ashyterm.
+Confirm that the selected session is **RediWM (DINX)** and restart `rediwm-dm` from a TTY. Do not replace the terminal with retired roster executables; the supported terminal in the current image is RediTerm.
 
 ### Installation fails while copying the root filesystem
 

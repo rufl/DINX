@@ -5,10 +5,10 @@
 +    \\natural_scroll    = false
 @@ -185,1 +185,1 @@
 -    \\default_file_manager = ""
-+    \\default_file_manager = "nemo.desktop"
++    \\default_file_manager = "rediwm-files.desktop"
 @@ -186,1 +186,1 @@
 -    \\default_terminal = ""
-+    \\default_terminal = "ashyterm.desktop"
++    \\default_terminal = "rediwm-terminal.desktop"
 --- a/src/config/loader.zig
 +++ b/src/config/loader.zig
 @@ -103,1 +103,1 @@
@@ -21,10 +21,10 @@
 +    workspace_window_chrome: bool = true,
 @@ -216,1 +216,1 @@
 -    default_file_manager: []const u8 = "",
-+    default_file_manager: []const u8 = "nemo.desktop",
++    default_file_manager: []const u8 = "rediwm-files.desktop",
 @@ -217,1 +217,1 @@
 -    default_terminal: []const u8 = "",
-+    default_terminal: []const u8 = "ashyterm.desktop",
++    default_terminal: []const u8 = "rediwm-terminal.desktop",
 @@ -235,1 +235,1 @@
 -    desktop_mode_cube: bool = true,
 +    desktop_mode_cube: bool = false,

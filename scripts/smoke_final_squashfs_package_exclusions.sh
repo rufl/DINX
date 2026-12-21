@@ -170,6 +170,9 @@ assert_vim_compat_aliases_removed() {
 }
 pruned_packages=(
   linux-headers
+  nemo
+  gvfs
+  ashyterm
   breeze
   breeze-cursors
   plasma-integration
@@ -196,8 +199,26 @@ add_fixture_package kiconthemes breeze-icons 1
 add_fixture_package kio kiconthemes 1
 add_fixture_package kparts kio 1
 add_fixture_package calamares-smoke kparts 0
+# Dependency-marked libraries shared by retained apps must survive recursion.
+retained_desktop_packages=(rediwm flatpak lxqt-policykit polkit pori udisks2 python gtk3 gtk4 python-requests libsecret openssh)
+for package in python gtk3 gtk4 python-requests libsecret polkit udisks2; do
+  add_fixture_package "$package" '' 1
+done
+add_fixture_package rediwm $'libsecret\npolkit'
+add_fixture_package flatpak $'python\npython-requests\ngtk3'
+add_fixture_package lxqt-policykit polkit
+add_fixture_package pori udisks2
+add_fixture_package sessions-smoke gtk4
+add_fixture_package openssh
+orphan_desktop_packages=(python-asyncssh sshpass vte4 python-pygments cinnamon-desktop xapp)
+for package in "${orphan_desktop_packages[@]}"; do
+  add_fixture_package "$package" '' 1
+done
 for package in "${pruned_packages[@]:1}"; do
   case "$package" in
+    nemo) add_fixture_package "$package" $'gvfs\ncinnamon-desktop\nxapp\npython\ngtk3' ;;
+    gvfs) add_fixture_package "$package" $'udisks2\nlibsecret' 1 ;;
+    ashyterm) add_fixture_package "$package" $'python-asyncssh\nsshpass\nvte4\npython-pygments\npython-requests\nopenssh\ngtk4\nlibsecret' ;;
     dhcpcd-dinit) add_fixture_package "$package" dhcpcd ;;
     ex-vi-compat) add_fixture_package "$package" vim ;;
     man-db) add_fixture_package "$package" dinx-man-db-runtime ;;
@@ -275,12 +296,16 @@ for package in "${pruned_packages[@]}"; do
   [[ ! -e "$root/usr/share/dinx-prune-fixtures/$package/payload" ]] \
     || fail "$package payload remains in final rootfs layer"
 done
-for runtime in dinx-breeze-runtime dinx-vim-runtime dinx-man-db-runtime dinx-texinfo-runtime; do
+for runtime in dinx-breeze-runtime dinx-vim-runtime dinx-man-db-runtime dinx-texinfo-runtime "${orphan_desktop_packages[@]}"; do
   [[ ! -e "$root/var/lib/pacman/local/$runtime-1.0-1" \
      && ! -e "$root/usr/share/dinx-prune-fixtures/$runtime/payload" ]] \
     || fail "unused $runtime dependency remains in final rootfs layer"
 done
 assert_calamares_icon_chain "$root" 'rootfs prune'
+for package in "${retained_desktop_packages[@]}"; do
+  [[ -f "$root/usr/share/dinx-prune-fixtures/$package/payload" ]] \
+    || fail "rootfs pruning removed a retained app or shared dependency: $package"
+done
 
 vim_present_root="$work_dir/vim-present-rootfs"
 mkdir -p -- "$vim_present_root/var/lib/pacman/local/dinx-prune-smoke-1.0-1" \
@@ -328,12 +353,16 @@ for package in "${pruned_packages[@]}"; do
   [[ ! -e "$live_root/usr/share/dinx-prune-fixtures/$package/payload" ]] \
     || fail "$package payload remains in final livefs layer"
 done
-for runtime in dinx-breeze-runtime dinx-vim-runtime dinx-man-db-runtime dinx-texinfo-runtime; do
+for runtime in dinx-breeze-runtime dinx-vim-runtime dinx-man-db-runtime dinx-texinfo-runtime "${orphan_desktop_packages[@]}"; do
   [[ ! -e "$live_root/var/lib/pacman/local/$runtime-1.0-1" \
      && ! -e "$live_root/usr/share/dinx-prune-fixtures/$runtime/payload" ]] \
     || fail "unused $runtime dependency remains in final livefs layer"
 done
 assert_calamares_icon_chain "$live_root" 'livefs prune'
+for package in "${retained_desktop_packages[@]}"; do
+  [[ -f "$live_root/usr/share/dinx-prune-fixtures/$package/payload" ]] \
+    || fail "livefs pruning removed a retained app or shared dependency: $package"
+done
 [[ -d "$live_root/var/lib/pacman/local/dinx-prune-smoke-1.0-1" \
    && -f "$live_root/usr/share/dinx-prune-smoke/keep" ]] \
   || fail 'livefs pruning modified an unrelated package or runtime file'

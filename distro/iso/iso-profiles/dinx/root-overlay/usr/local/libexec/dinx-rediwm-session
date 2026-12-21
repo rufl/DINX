@@ -66,7 +66,7 @@ esac
 export XDG_CURRENT_DESKTOP=rediwm
 export XDG_SESSION_DESKTOP=rediwm
 export XDG_SESSION_TYPE=wayland
-export TERMINAL="${TERMINAL:-ashyterm}"
+export TERMINAL="${TERMINAL:-rediwm-terminal}"
 export EDITOR="${EDITOR:-nano}"
 export VISUAL="${VISUAL:-$EDITOR}"
 export QT_QPA_PLATFORM='wayland;xcb'
@@ -124,14 +124,15 @@ fi
 
 migrate_default_app_ids() {
   [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] || return 0
-  if ! grep -Eq '^(default_(file_manager|terminal) = "(nemo|qtfm|rediwm-files|ptyxis|ashyterm)"|workspace_window_chrome = false)$' \
+  # Only retired defaults and command-style IDs migrate; custom app choices stay.
+  if ! grep -Eq '^(default_(file_manager|terminal) = "((nemo|qtfm|ptyxis|ashyterm)(\.desktop)?|org\.communitybig\.ashyterm(\.desktop)?|rediwm-files|rediwm-terminal)"|workspace_window_chrome = false)$' \
     "$config_home/rediwm/config.toml" 2>/dev/null; then
     return 0
   fi
   migration_tmp=$config_home/rediwm/config.toml.tmp.$$
-  if sed \
-    -e 's/^default_file_manager = "\(nemo\|qtfm\|rediwm-files\)"$/default_file_manager = "nemo.desktop"/' \
-    -e 's/^default_terminal = "\(ptyxis\|ashyterm\)"$/default_terminal = "ashyterm.desktop"/' \
+  if sed -E \
+    -e 's/^default_file_manager = "((nemo|qtfm)(\.desktop)?|rediwm-files)"$/default_file_manager = "rediwm-files.desktop"/' \
+    -e 's/^default_terminal = "((ptyxis|ashyterm)(\.desktop)?|org\.communitybig\.ashyterm(\.desktop)?|rediwm-terminal)"$/default_terminal = "rediwm-terminal.desktop"/' \
     -e 's/^workspace_window_chrome = false$/workspace_window_chrome = true/' \
     "$config_home/rediwm/config.toml" >"$migration_tmp" 2>/dev/null; then
     chmod --reference="$config_home/rediwm/config.toml" "$migration_tmp" 2>/dev/null || true
@@ -167,8 +168,8 @@ if [ -n "${HOME:-}" ] \
     '[compositor]' \
     'desktop_mode = "classic"' \
     'icon_theme = "MoreWaita"' \
-    'default_file_manager = "nemo.desktop"' \
-    'default_terminal = "ashyterm.desktop"' \
+    'default_file_manager = "rediwm-files.desktop"' \
+    'default_terminal = "rediwm-terminal.desktop"' \
     'workspace_window_chrome = true' \
     'desktop_mode_cube = false' \
     'mini_map_enabled = false' \

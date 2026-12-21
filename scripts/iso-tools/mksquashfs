@@ -186,6 +186,9 @@ prune_excluded_packages() {
   local root=$1
   local local_db="$root/var/lib/pacman/local"
   local -a prune_candidates=(
+    nemo
+    gvfs
+    ashyterm
     dinx-breeze-runtime
     breeze
     breeze-cursors

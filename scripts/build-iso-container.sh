@@ -117,8 +117,8 @@ trap finish EXIT
                   "$zig_archive_path" "$zig_sha256" "$zig_version" zig "$zig_root"
               export PATH="$zig_root:$PATH"
               printf "zig_version=%s\n" "$(zig version)"
-              # Ashyterm is the shipped external terminal; RediWM also provides its
-              # built-in RediTerm terminal and no other terminal toolchain is built.
+              # RediWM provides the shipped file manager and RediTerm terminal;
+              # no external file-manager or terminal toolchain is built.
 
               # Run before makepkg --clean removes source trees used by the static theme contract.
               scripts/check_dinx_theme.sh
@@ -391,8 +391,6 @@ trap finish EXIT
               build_package sessions
               build_package 7zip
               build_package 7zip-gui
-              build_package python-asyncssh
-              build_package ashyterm
               build_package flameshot
               build_package notepad-studio
               build_package localsend

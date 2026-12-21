@@ -38,33 +38,23 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd flameshot gparted flatpak amberol ashyterm atlas-pm cine ibis-office kdenlive nemo sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd flameshot gparted flatpak amberol atlas-pm cine ibis-office kdenlive sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime|ptyxis|qtfm)([[:space:]]|$)' "$profile"; then
-  fail 'profile enables a retired terminal emulator'
+  fail 'profile enables a retired terminal emulator or file manager'
 fi
-for package in octopi pacman-contrib libdecor rediwm ashyterm vengi-voxedit 7zip 7zip-gui; do
+if grep -Eq '^[[:space:]]+- gvfs(-[^[:space:]]+)?([[:space:]]|$)' "$profile" \
+  || jq -e '[.groups[] | select(.iso) | .packages[] | select(. == "gvfs" or startswith("gvfs-"))] | length > 0' "$feature_groups" >/dev/null; then
+  fail 'GVFS remains selected for the DINX ISO'
+fi
+for package in octopi pacman-contrib libdecor rediwm flatpak polkit lxqt-policykit vengi-voxedit 7zip 7zip-gui; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
 grep -Fq 'build_package 7zip-gui' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the 7-Zip GUI package'
-grep -Fq 'build_package python-asyncssh' "$root/scripts/build-iso-container.sh" \
-  || fail 'ISO builder does not build the AsyncSSH dependency package'
-grep -Fq 'build_package ashyterm' "$root/scripts/build-iso-container.sh" \
-  || fail 'ISO builder does not build the Ashyterm package'
-asyncssh_recipe="$root/distro/packages/python-asyncssh/PKGBUILD"
-grep -Fq 'python -m installer --destdir="$pkgdir"' "$asyncssh_recipe" \
-  || fail 'AsyncSSH package does not install its wheel payload'
-grep -Fq "'python-cryptography'" "$asyncssh_recipe" \
-  || fail 'AsyncSSH package does not declare its cryptography dependency'
-ashyterm_recipe="$root/distro/packages/ashyterm/PKGBUILD"
-grep -Fq 'python -m installer --destdir="$pkgdir" dist/*.whl' "$ashyterm_recipe" \
-  || fail 'Ashyterm package does not install its wheel payload'
-grep -Fq 'org.communitybig.ashyterm.desktop' "$ashyterm_recipe" \
-  || fail 'Ashyterm package does not install its desktop entry'
 sevenzip_recipe="$root/distro/packages/7zip/PKGBUILD"
 grep -Fq 'Format7zF' "$sevenzip_recipe" \
   || fail '7-Zip package does not build the shared 7-Zip format library'
@@ -168,7 +158,7 @@ for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-s
   fi
 done
 for retired in vlc vlc-cli wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto floorp topgrade \
-  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm faro top-player waveedit; do
+  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm faro top-player waveedit nemo ashyterm python-asyncssh; do
   # glances stays in scripts/iso-builder/packages.txt for the builder-only Deetty P2
   # qualification; it must not be selected for the ISO itself.
   if grep -Fqx "    - $retired" "$profile" || grep -Fq "\"$retired\"" "$feature_groups"; then
@@ -325,7 +315,19 @@ done
 if grep -Fqx '    - eurooffice' "$profile"; then
   grep -Fqx 'application/pdf=eurooffice.desktop;' "$mimeapps" || fail 'EuroOffice is not the default PDF handler'
 fi
-grep -Fqx 'inode/directory=nemo.desktop;' "$mimeapps" || fail 'Nemo is not the default directory handler'
+grep -Fqx 'inode/directory=rediwm-files.desktop;' "$mimeapps" || fail 'RediWM Files is not the default directory handler'
+for shell_defaults in \
+  "$root/distro/iso/iso-profiles/dinx/root-overlay/etc/profile.d/dinx.sh" \
+  "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"; do
+  grep -Fq 'export TERMINAL="${TERMINAL:-rediwm-terminal}"' "$shell_defaults" \
+    || fail "RediTerm is not the terminal default in ${shell_defaults#$root/}"
+done
+grep -Fq 'set -gx TERMINAL rediwm-terminal' "$root/distro/iso/iso-profiles/dinx/root-overlay/etc/fish/config.fish" \
+  || fail 'RediTerm is not the Fish terminal default'
+for native_default in 'default_file_manager = "rediwm-files.desktop"' 'default_terminal = "rediwm-terminal.desktop"'; do
+  grep -Fq "$native_default" "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session" \
+    || fail "RediWM session does not seed $native_default"
+done
 if grep -Fqx 'inode/directory=pcmanfm.desktop;' "$mimeapps"; then
   fail 'retired GTK PCManFM remains the default directory handler'
 fi
@@ -558,6 +560,6 @@ grep -Fq 'theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not persist the dark Office theme'
 grep -Fq -- '--theme=dark' "$root/distro/office/eurooffice/build.sh" \
   || fail 'EuroOffice launcher does not pass the dark theme to DesktopEditors'
-printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=nemo.desktop terminal=ashyterm retired_appimage=false\n'
+printf 'desktop_packages_contract rediwm=true blender=true octopi=true pacman-contrib=true directory_handler=rediwm-files.desktop terminal=rediwm-terminal retired_appimage=false\n'
 
 

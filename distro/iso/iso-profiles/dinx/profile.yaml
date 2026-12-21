@@ -43,7 +43,6 @@ rootfs:
     - ibis-office
     - 7zip-gui
     - kdenlive
-    - nemo
     - sessions
     - video-trimmer
     - gparted
@@ -68,7 +67,6 @@ rootfs:
     - vulkan-tools
     - nano
     - tinyxxd
-    - ashyterm
     - qt6-wayland
     - qt6-translations
     - qt6ct

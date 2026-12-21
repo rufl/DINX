@@ -27,12 +27,12 @@
             .delay = 300,
         },
         .key = .{
-            // Super+E opens the Nemo file manager.
+            // Super+E opens RediWM Files.
             .{
                 .keysym = "e",
                 .modifiers = .{ .mod4 = true },
                 .event = .{ .click = .{ .pressed = .{
-                    .spawn = .{ .argv = .{ "nemo" } },
+                    .spawn = .{ .argv = .{ "rediwm-files" } },
                 } } },
             },
             // Super+` opens the sole shipped terminal emulator.
@@ -41,7 +41,7 @@
                 .keysym = "grave",
                 .modifiers = .{ .mod4 = true },
                 .event = .{ .click = .{ .pressed = .{
-                    .spawn = .{ .argv = .{ "ashyterm" } },
+                    .spawn = .{ .argv = .{ "rediwm-terminal" } },
                 } } },
             },
             // Alt+Tab  — cycle focus forward (window switcher)

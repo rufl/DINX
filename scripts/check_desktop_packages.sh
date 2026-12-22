@@ -60,7 +60,7 @@ for locale_file in es.json pt-PT.json; do
 done
 grep -Fq "'translation-locales.patch'" "$paint_recipe" \
   || fail 'Paint.software does not add the requested locale resources'
-for wrapper in atlas-pm pori 7zipl notepad-studio librewolf cine sessions por-ai ducksdrive pi amberol video-trimmer calamares paru tailremote; do
+for wrapper in atlas-pm pori 7zipl notepad-studio librewolf cine sessions por-ai ducksdrive pi amberol video-trimmer calamares paru tailremote ibis-office; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   [[ -x "$wrapper_path" ]] || fail "missing locale wrapper: $wrapper"
   grep -Fq 'dinx-app-env' "$wrapper_path" || fail "locale wrapper does not load dinx-app-env: $wrapper"

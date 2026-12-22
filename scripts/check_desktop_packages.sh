@@ -41,6 +41,18 @@ sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syn
 for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm cine ibis-office kdenlive sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
+for package in inkscape krita; do
+  grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
+done
+locale_pruner="$root/scripts/iso-tools/mksquashfs"
+grep -Fq 'trim_shared_translation_locales' "$locale_pruner" \
+  || fail 'SquashFS cleanup does not preserve shared application translations'
+for locale in 'pt_*' 'es_*'; do
+  grep -Fq "$locale" "$locale_pruner" || fail "SquashFS cleanup does not preserve $locale gettext catalogs"
+done
+if grep -Fq 'usr/share/locale usr/share/omf' "$locale_pruner"; then
+  fail 'SquashFS cleanup removes all shared gettext catalogs'
+fi
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime|ptyxis|qtfm)([[:space:]]|$)' "$profile"; then
   fail 'profile enables a retired terminal emulator or file manager'
 fi

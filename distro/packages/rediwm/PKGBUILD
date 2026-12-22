@@ -64,6 +64,7 @@ source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
   'idle-audio-lazy.patch'
   'settings-title.patch'
   'low-performance-defaults.patch'
+  'i18n-raw-label.patch'
   'video-thumbnail-only.patch'
   'video-thumbnail-main.zig'
   'dinx-config-tests.zig')
@@ -72,6 +73,7 @@ sha256sums=("${REDIWM_SOURCE_SHA256}"
   '752d281e38dab0fc5b0c229d3c7e499b5e149e6df04513a97e202a91394e740f'
   '322afba08976764539309d9a42fd1b09c65e7939f92dcbabbc0841fed06588c3'
   'f192e45f8b87073579991625878caf434bc3dc393b23eef30b6e59ecc60d632a'
+  'c85b61d02807072d910cd0aced8b48cd3c7d32c6f74247d2526b184e4391f6bb'
   '9155c96826b1caa5848fd123deffe336e266ced7255e59978b355c546fb62638'
   'c82e0a9e21aca95287a42ae9302a978a0a29ff16c6601e313517e926d45ec0fe'
   '3b0aec1fd1b1fd44a3fe39c4d2027511f338a14a0a3602aa864fcc36c1022417')
@@ -85,9 +87,13 @@ build() {
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/idle-audio-lazy.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/settings-title.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/low-performance-defaults.patch"
+  patch -d "rediwm-${pkgver}" -p1 < "$srcdir/i18n-raw-label.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/video-thumbnail-only.patch"
   cp "$srcdir/video-thumbnail-main.zig" "rediwm-${pkgver}/src/video_thumbnail_main.zig"
   cp "$srcdir/dinx-config-tests.zig" "rediwm-${pkgver}/src/dinx_config_tests.zig"
+  install -Dm644 "$startdir/locales/pt_BR.po" "rediwm-${pkgver}/po/pt_BR.po"
+  install -Dm644 "$startdir/locales/pt_PT.po" "rediwm-${pkgver}/po/pt_PT.po"
+  install -Dm644 "$startdir/locales/es.po" "rediwm-${pkgver}/po/es.po"
   cp "$startdir/../../iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml" \
     "rediwm-${pkgver}/src/dinx-config.toml"
   cd "rediwm-${pkgver}"

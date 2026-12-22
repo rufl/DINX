@@ -85,12 +85,30 @@ strip_documentation() {
 
   [[ "$root" != / && -d "$root/usr/share" ]] || return 0
 
-  for rel in usr/share/man usr/share/gtk-doc usr/share/help usr/share/info usr/share/locale usr/share/omf usr/share/gnome/help usr/share/doc; do
+  for rel in usr/share/man usr/share/gtk-doc usr/share/help usr/share/info usr/share/omf usr/share/gnome/help usr/share/doc; do
     if [[ -d "$root/$rel" ]]; then
       rm -rf -- "$root/$rel"
       printf 'dinx-final-squashfs: removed documentation/locale path=%s\n' "$rel"
     fi
   done
+}
+
+# Keep the translated catalogs required by the first-run language choices for
+# Kdenlive, Krita, Inkscape, and other gettext applications. Qt/KDE catalogs
+# under usr/share/qt6 and application-specific locale directories are kept
+# separately; this only trims the shared gettext tree.
+trim_shared_translation_locales() {
+  local root=$1 path name
+  [[ "$root" != / && -d "$root/usr/share/locale" ]] || return 0
+  for path in "$root/usr/share/locale"/*; do
+    [[ -e "$path" ]] || continue
+    name=${path##*/}
+    case "$name" in
+      C|en|en_*|pt|pt_*|es|es_*|locale.alias) ;;
+      *) rm -rf -- "$path" ;;
+    esac
+  done
+  printf '%s\n' 'dinx-final-squashfs: kept shared gettext locales en/pt/es'
 }
 
 # Build-time-only metadata and developer utilities are dead weight in the
@@ -467,6 +485,7 @@ if [[ -n "$source_root" ]]; then
   merge_eurooffice "$source_root"
   prune_excluded_packages "$source_root"
   strip_documentation "$source_root"
+  trim_shared_translation_locales "$source_root"
   strip_build_metadata "$source_root"
   strip_python_bytecode "$source_root"
   generate_i18n_locales "$source_root"

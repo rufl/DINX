@@ -89,6 +89,8 @@ for recipe in ibis-office oxybrush deskvncviewer tauridium vengi-voxedit tailrem
 done
 grep -Fq 'DINX_FIRST_RUN_LANGUAGE' "$root/distro/packages/ducksdrive/PKGBUILD" \
   || fail 'DucksDrive does not honor the first-run language'
+grep -Fq 'DINX routes application updates through Octopi and Atlas.' "$root/distro/packages/ducksdrive/PKGBUILD" \
+  || fail 'DucksDrive still enables its application updater'
 locale_pruner="$root/scripts/iso-tools/mksquashfs"
 grep -Fq 'trim_shared_translation_locales' "$locale_pruner" \
   || fail 'SquashFS cleanup does not preserve shared application translations'

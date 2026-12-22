@@ -81,6 +81,9 @@ if grep -Eq 'wizard_gtk_theme|GTK_THEME=|Orchis|Skeuos|Fluent|Jasper' "$glue"; t
   fail 'first-run glue still selects a preview theme'
 fi
 grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the locale to session children'
+grep -Fq 'LC_MESSAGES' "$glue" || fail 'first-run glue does not publish LC_MESSAGES'
+grep -Fq 'dbus-update-activation-environment' "$glue" || fail 'first-run glue does not refresh D-Bus activation locale'
+grep -Fq 'dinitctl --user setenv' "$glue" || fail 'first-run glue does not refresh user-service locale'
 grep -Fq "tr '-' '_'" "$glue" || fail 'first-run glue does not convert the BCP47 language to a gettext LANGUAGE for session children'
 grep -Fq 'DINX_FIRST_RUN_LANGUAGE' "$glue" || fail 'first-run glue does not publish the Atlas language'
 if grep -Fq 'export LANGUAGE=$language_value' "$glue"; then

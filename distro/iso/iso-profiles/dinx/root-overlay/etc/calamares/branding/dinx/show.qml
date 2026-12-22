@@ -25,6 +25,11 @@ Presentation {
     }
 
     Slide {
+        x: 0
+        y: 0
+        width: parent.width
+        height: parent.height
+
         DinxSlide {
             anchors.fill: parent
             eyebrow: qsTr("THE FIRST MOMENT")
@@ -37,6 +42,11 @@ Presentation {
     }
 
     Slide {
+        x: 0
+        y: 0
+        width: parent.width
+        height: parent.height
+
         DinxSlide {
             anchors.fill: parent
             eyebrow: qsTr("THE DESKTOP")
@@ -49,6 +59,11 @@ Presentation {
     }
 
     Slide {
+        x: 0
+        y: 0
+        width: parent.width
+        height: parent.height
+
         DinxSlide {
             anchors.fill: parent
             eyebrow: qsTr("THE USEFUL CLOSE")
@@ -61,6 +76,11 @@ Presentation {
     }
 
     Slide {
+        x: 0
+        y: 0
+        width: parent.width
+        height: parent.height
+
         DinxSlide {
             anchors.fill: parent
             eyebrow: qsTr("THE LONG MIDDLE")
@@ -73,6 +93,11 @@ Presentation {
     }
 
     Slide {
+        x: 0
+        y: 0
+        width: parent.width
+        height: parent.height
+
         DinxSlide {
             anchors.fill: parent
             eyebrow: qsTr("YOUR CONTEXT")
@@ -85,6 +110,11 @@ Presentation {
     }
 
     Slide {
+        x: 0
+        y: 0
+        width: parent.width
+        height: parent.height
+
         DinxSlide {
             anchors.fill: parent
             eyebrow: qsTr("THE FIRST BOOT")

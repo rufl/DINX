@@ -31,4 +31,10 @@ package() {
     --exclude='.MTREE' \
     --exclude='.PKGINFO' \
     -C "$pkgdir"
+
+  local main="$pkgdir/usr/share/ducksdrive/ducksdrive/main.py"
+  [[ -f "$main" ]] || { printf 'PKGBUILD: DucksDrive main.py is missing\n' >&2; return 1; }
+  sed -i \
+    -e 's/set_language(cfg.get("language", "pt_BR"))/set_language(os.environ.get("DINX_FIRST_RUN_LANGUAGE") or cfg.get("language", "pt_BR"))/' \
+    "$main"
 }

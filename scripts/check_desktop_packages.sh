@@ -87,6 +87,8 @@ for recipe in ibis-office oxybrush deskvncviewer tauridium vengi-voxedit tailrem
   grep -Fq 'Name[pt_PT]' "$recipe_path" || fail "$recipe desktop metadata lacks pt-PT"
   grep -Fq 'Name[es]' "$recipe_path" || fail "$recipe desktop metadata lacks Spanish"
 done
+grep -Fq 'DINX_FIRST_RUN_LANGUAGE' "$root/distro/packages/ducksdrive/PKGBUILD" \
+  || fail 'DucksDrive does not honor the first-run language'
 locale_pruner="$root/scripts/iso-tools/mksquashfs"
 grep -Fq 'trim_shared_translation_locales' "$locale_pruner" \
   || fail 'SquashFS cleanup does not preserve shared application translations'

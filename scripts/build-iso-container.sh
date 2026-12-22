@@ -417,34 +417,46 @@ trap finish EXIT
               pacman_sync_install \
                 alsa-lib ladspa lv2 lilv libsndfile libvorbis libogg libsamplerate
               build_package qtractor
-              # Blender packages are generated on the blender branch and pinned on main.
-              # Bootstrap builds keep the old source recipe until the first generated
-              # release has been published and pinned.
-              blender_stage_dir=$(scripts/lib/stage-blender.sh)
-              if [[ -n "$blender_stage_dir" ]]; then
-                blender_package=$(awk -F= '$1 == "package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
-                blender_full_package=$(awk -F= '$1 == "full_package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
-                cp -- "$blender_stage_dir/$blender_package" "$blender_stage_dir/$blender_full_package" "$package_repo/"
-                GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_package"
-                GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_full_package"
-                pacman_install_local "$package_repo/$blender_package"
-                printf 'dinx-build-timing phase=blender-staged lean=%s full=%s\n' \
-                  "$blender_package" "$blender_full_package"
-              else
-                pacman_sync_install \
-                  alembic boost boost-libs bullet bzip2 ceres-solver cmake cython draco \
-                  eigen fftw fmt freetype2 fribidi gmp git harfbuzz hip-runtime-amd \
-                  libdecor libgl libpng libtiff libwebp libxcursor \
-                  libxml2 libx11 libxi libxrandr llvm ninja manifold ncurses openal \
-                  opencolorio openexr openimageio openjpeg2 openpgl \
-                  patch pkgconf potrace pugixml python python-numpy rubberband \
-                  sdl2 speexdsp tbb wayland wayland-protocols xxd zlib zstd
-                build_package blender
-                blender_package=$(basename -- "$(find "$package_repo" -maxdepth 1 -type f -name 'blender-*.pkg.tar.zst' -print -quit)")
-                blender_full_package=
-                pacman_install_local "$package_repo/$blender_package"
-                printf 'dinx-build-timing phase=blender-source-bootstrap package=%s\n' "$blender_package"
-              fi
+              case ${DINX_SKIP_BLENDER:-false} in
+                true|1)
+                  blender_stage_dir=
+                  printf 'dinx-build-timing phase=blender-skipped reason=disabled-by-build-policy\n'
+                  ;;
+                false|0)
+                  # Blender packages are generated on the blender branch and pinned on main.
+                  # Bootstrap builds keep the old source recipe until the first generated
+                  # release has been published and pinned.
+                  blender_stage_dir=$(scripts/lib/stage-blender.sh)
+                  if [[ -n "$blender_stage_dir" ]]; then
+                    blender_package=$(awk -F= '$1 == "package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
+                    blender_full_package=$(awk -F= '$1 == "full_package" { print $2; exit }' /workspace/distro/graphics/blender/blender.pin)
+                    cp -- "$blender_stage_dir/$blender_package" "$blender_stage_dir/$blender_full_package" "$package_repo/"
+                    GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_package"
+                    GNUPGHOME="$signing_home" gpg --batch --yes --detach-sign "$package_repo/$blender_full_package"
+                    pacman_install_local "$package_repo/$blender_package"
+                    printf 'dinx-build-timing phase=blender-staged lean=%s full=%s\n' \
+                      "$blender_package" "$blender_full_package"
+                  else
+                    pacman_sync_install \
+                      alembic boost boost-libs bullet bzip2 ceres-solver cmake cython draco \
+                      eigen fftw fmt freetype2 fribidi gmp git harfbuzz hip-runtime-amd \
+                      libdecor libgl libpng libtiff libwebp libxcursor \
+                      libxml2 libx11 libxi libxrandr llvm ninja manifold ncurses openal \
+                      opencolorio openexr openimageio openjpeg2 openpgl \
+                      patch pkgconf potrace pugixml python python-numpy rubberband \
+                      sdl2 speexdsp tbb wayland wayland-protocols xxd zlib zstd
+                    build_package blender
+                    blender_package=$(basename -- "$(find "$package_repo" -maxdepth 1 -type f -name 'blender-*.pkg.tar.zst' -print -quit)")
+                    blender_full_package=
+                    pacman_install_local "$package_repo/$blender_package"
+                    printf 'dinx-build-timing phase=blender-source-bootstrap package=%s\n' "$blender_package"
+                  fi
+                  ;;
+                *)
+                  printf 'DINX_SKIP_BLENDER must be true/false or 1/0\n' >&2
+                  exit 1
+                  ;;
+              esac
               # The first-run wizard is built from checked-in sources.
               build_package dinx-first-run
               build_package dinxpanel

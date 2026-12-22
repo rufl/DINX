@@ -356,6 +356,7 @@ jobs:
           DINX_BUILD_CONTEXT: github-actions
           DINX_SKIP_CONTRACTS: 'true'
           DINX_SKIP_POSTBUILD_CHECKS: 'true'
+          DINX_SKIP_BLENDER: 'true'
           DINX_BUILD_CACHE_DIR: ${{ github.workspace }}/dist/.cache/dinx
           DINX_BUILDER_RECIPE_SHA256: ${{ steps.builder-image.outputs.recipe_sha256 }}
         run: scripts/build-iso-docker.sh

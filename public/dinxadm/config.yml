@@ -1,0 +1,42 @@
+# Decap CMS Configuration - dinxadm (non-default admin path)
+backend:
+  name: git-gateway
+  branch: main
+
+# Pasta onde os ficheiros de conteúdo são guardados (relativo ao repo root)
+media_folder: "public"        # uploads de imagens, etc.
+public_folder: "/"            # URL pública dos media files
+
+# Pasta onde as coleções de conteúdo são guardadas (relative to repo root)
+# Cada coleção tem um `folder` (pasta dentro de `content/`) e `file` (nome do ficheiro)
+# Isto permite usar qualquer caminho não-default
+public_folder: "/"
+
+# Configuração de coleções — mapeia para os dados existentes do site
+# Collections são definidas para corresponder ao src/data/site.ts
+collections:
+  - name: "pages"
+    folder: "content/pages"
+    label: "Pages"
+    # Usar .astro como extensão para páginas Astro
+    fields:
+      - { label: "Title", name: "title", widget: "string" }
+      - { label: "Description", name: "description", widget: "text" }
+      - { label: "Layout", name: "layout", widget: "hidden", default: "BaseLayout" }
+      - { label: "Publish Date", name: "date", widget: "date" }
+      - { label: "Body", name: "body", widget: "markdown" }
+
+  - name: "tools"
+    folder: "content/tools"
+    label: "Tools Catalog"
+    away: true
+    fields:
+      - { label: "Name", name: "name", widget: "string" }
+      - { label: "Category", name: "category", widget: "select", options: ["Desktop & Tools", "Office", "Criação", "Arte", "3D", "Web", "Áudio", "Vídeo", "Captura", "Arquivos", "Editor", "AI", "Workflow", "Cloud"] }
+      - { label: "Tag", name: "tag", widget: "select", options: ["shell", "tools", "create", "everyday", "work", "sound", "media"] }
+      - { label: "Mark", name: "mark", widget: "string" }
+      - { label: "Logo", name: "logo", widget: "image" }
+      - { label: "Description (PT-BR)", name: "description_pt_BR", widget: "markdown" }
+      - { label: "Description (PT-PT)", name: "description_pt_PT", widget: "markdown" }
+      - { label: "Description (ES)", name: "description_es", widget: "markdown" }
+      - { label: "Description (EN)", name: "description_en", widget: "markdown" }

@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DINX Labs — Content Manager</title>
+  <link rel="icon" type="image/svg+xml" href="/dinx-linux-logo.svg" />
+  <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+</head>
+<body>
+  <script>
+    window.CMS_MANIFEST = 'manifest.json';
+    var config = {
+      backend: {
+        name: 'git-gateway',
+        branch: 'main',
+      },
+      media_folder: 'public',
+      public_folder: '/',
+    };
+    CMS.init({ config });
+  </script>
+</body>
+</html>

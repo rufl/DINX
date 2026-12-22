@@ -1,0 +1,16 @@
+{
+  "name": "DINX Labs CMS",
+  "short_name": "DINX CMS",
+  "start_url": "/dinxadm/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff1744",
+  "description": "Gerenciador de conteúdo para o site DINX Labs",
+  "icons": [
+    {
+      "src": "/dinx-logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

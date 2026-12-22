@@ -1,0 +1,49 @@
+backend:
+  name: git-gateway
+  branch: main
+
+# Folder to upload media files from Image picker
+media_folder: "public"
+
+# Base path for uploaded media files. We want images to be accessible via
+# deployed URL, so we leave this as "/"
+public_folder: "/"
+
+# Publicly readable folder
+collections:
+  - name: "pages"
+    label: "Pages"
+    folder: "src/content/pages"
+    create: true
+    slug: "{{slug}}"
+
+    fields:
+      - {label: "Title", name: "title", widget: "string"}
+      - {label: "Description", name: "description", widget: "text"}
+      - {label: "Date", name: "date", widget: "date"}
+      - {label: "Layout", name: "layout", widget: "hidden", default: "default"}
+      - {label: "Body", name: "body", widget: "markdown"}
+
+  - name: "tools"
+    label: "Tools"
+    folder: "src/content/tools"
+    create: true
+    slug: "{{slug}}"
+
+    fields:
+      - {label: "Name", name: "name", widget: "string"}
+      - {label: "Category", name: "category", widget: "select", options: ["Calamares", "Docker", "Kubernetes", "Python", "Rust", "Go", "Bash"]}
+      - {label: "Description", name: "description", widget: "text"}
+      - {label: "URL", name: "url", widget: "string"}
+      - {label: "Tags", name: "tags", widget: "list", required: false}
+
+  - name: "gallery"
+    label: "Gallery"
+    folder: "public/gallery"
+    create: true
+    slug: "{{slug}}"
+
+    fields:
+      - {label: "Title", name: "title", widget: "string"}
+      - {label: "Description", name: "description", widget: "text"}
+      - {label: "Image", name: "image", widget: "image"}

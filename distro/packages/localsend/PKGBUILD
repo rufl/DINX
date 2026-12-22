@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${LOCALSEND_ICON_URL:?missing LOCALSEND_ICON_URL}"
 : "${LOCALSEND_ICON_SHA256:?missing LOCALSEND_ICON_SHA256}"
 pkgver="${LOCALSEND_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc='Share files to nearby devices'
 arch=('x86_64')
 url='https://github.com/localsend/localsend'
@@ -26,6 +26,9 @@ package() {
   install -dm755 "$pkgdir/usr/bin"
   bash "$startdir/../../../scripts/lib/repack-appimage.sh" \
     "$srcdir/LocalSend-${pkgver}-linux-x86_64.AppImage" "$pkgdir/opt/localsend"
+  # LocalSend bundles an inert systemd user unit; DINX uses dinit and rejects
+  # systemd runtime payloads even when they are nested inside an AppImage tree.
+  rm -rf "$pkgdir/opt/localsend/usr/lib/systemd"
   cat > "$pkgdir/usr/bin/localsend" <<'EOF'
 #!/bin/sh
 export APPDIR=/opt/localsend

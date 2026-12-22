@@ -71,12 +71,17 @@ grep -Fq 'Exec=pori' "$pori_recipe" \
   || fail 'Pori desktop entry does not resolve through the locale wrapper'
 grep -Fq 'Exec=notepad-studio %F' "$root/distro/packages/notepad-studio/PKGBUILD" \
   || fail 'Notepad Studio desktop entry does not resolve through the locale wrapper'
-for wrapper in cine sessions por-ai ducksdrive pi amberol video-trimmer calamares paru tailremote; do
+for wrapper in 7zipl cine sessions por-ai ducksdrive pi amberol video-trimmer calamares paru tailremote; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   sh -n "$wrapper_path" || fail "locale wrapper has invalid shell syntax: $wrapper"
   grep -Fq "exec /usr/bin/$wrapper" "$wrapper_path" \
     || fail "locale wrapper does not preserve the packaged executable: $wrapper"
 done
+sevenzip_gui_desktop="$root/distro/packages/7zip-gui/PKGBUILD"
+grep -Fq 'export GTK_THEME=Adwaita:dark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/7zipl" \
+  || fail '7zipl wrapper does not force the GTK4 dark theme'
+grep -Fq 'Exec=/usr/local/bin/7zipl %f' "$sevenzip_gui_desktop" \
+  || fail '7zipl desktop entry does not resolve through the DINX locale/theme wrapper'
 grep -Fq 'dinx-app-env' "$root/distro/packages/pixelorama/pixelorama" \
   || fail 'Pixelorama launcher does not load the first-run locale environment'
 grep -Fq 'pt_PT:pt:pt_BR:en' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-app-env" \

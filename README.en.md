@@ -26,7 +26,7 @@
 
 | If you want to… | Go to |
 |---|---|
-| Download the latest direct ISO (Alpha 0.17) | [Direct ISO](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) · [Alpha 0.17 release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.17) · [All releases](https://github.com/rufl/DINX/releases) |
+| Download the latest direct ISO (Alpha 0.19) | [Direct ISO](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) · [Alpha 0.19 release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.19) · [All releases](https://github.com/rufl/DINX/releases) |
 | Verify and install the ISO | [Installation guide](docs/install.md) |
 | See what CI actually proved | [P0 build status](docs/p0-build.md) |
 | Understand compatibility and limits | [Compatibility](docs/compatibility.md) · [Roadmap](docs/roadmap.md) |
@@ -76,7 +76,7 @@ QTerminal, Qhostty, Deetty, Ghostty, alternate calculator apps, lxqt-archiver, S
 
 `dinx-doctor` produces a read-only report of the session, dinit, storage/display paths and DINX packages. It does not start services, mount devices, perform package transactions or access the network. Set `DINX_DOCTOR_QUERY_DINIT=1` only when you also want it to query the user dinit socket. The `scripts/check_dinx_doctor.sh` and `scripts/smoke_dinx_doctor.sh` contracts enforce this boundary.
 
-## Session stack (Alpha 0.17 / `feat/next`)
+## Session stack (Alpha 0.19 / `feat/next`)
 
 **RediWM** is the default Wayland desktop for both live and installed sessions (`dinx-rediwm.desktop`), with the built-in RediWM greeter through `rediwm-dm` (no systemd, `systemctl` or UWSM). RediWM Files (`rediwm-files`, `rediwm-files.desktop`) is the default file manager and RediTerm (`rediwm-terminal`, `rediwm-terminal.desktop`) is the default terminal. Both are bundled with RediWM.
 
@@ -84,8 +84,8 @@ QTerminal, Qhostty, Deetty, Ghostty, alternate calculator apps, lxqt-archiver, S
 
 | Item | Status |
 |---|---|
-| Direct ISO (rolling alias) | [`dinx-latest-x86_64.iso`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) (Alpha 0.17), with [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) |
-| Latest release | [Alpha 0.17 (`v0.1.0-alpha.17`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.17): **RediWM** primary desktop, **Qhostty**, **Godot**, **Vengi VoxEdit**, **htop**, **Tailscale + KTailctl**, `pt-BR`/`pt-PT`/`es` localization, and full Wayland/VM runtime fixes |
+| Direct ISO (rolling alias) | [`dinx-latest-x86_64.iso`](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) (Alpha 0.19), with [SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512) |
+| Latest release | [Alpha 0.19 (`v0.1.0-alpha.19`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.19): **RediWM** primary desktop, **Qhostty**, **Godot**, **Vengi VoxEdit**, **htop**, **Tailscale + KTailctl**, `pt-BR`/`pt-PT`/`es` localization, and full Wayland/VM runtime fixes |
 | Previous releases | [Alpha 0.16](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16), [Alpha 0.15](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.15) and [Alpha 0.14](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.14) |
 | Base | Artix Linux x86_64 with dinit |
 | Next milestone | System Beta 0.1: planned, not released, and undated |

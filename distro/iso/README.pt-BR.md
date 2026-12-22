@@ -252,7 +252,7 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | OxyBrush | Painting | Pintura |
 | Arandu | Arandu | Arandu |
 | Notepad Studio | Text Editor | Editor de texto |
-| Audacity | Audio Editor | Editor de áudio |
+| Tenacity | Audio Editor | Editor de áudio |
 | Paint.software | Image Editor | Editor de imagens |
 | Inkscape | Vector Graphics | Gráficos vetoriais |
 | Krita | Digital Painting | Pintura digital |

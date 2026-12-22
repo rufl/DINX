@@ -79,6 +79,8 @@ else
 fi
 if [ -n "$dinx_app_env_gettext_language" ]; then
   case "$dinx_app_env_gettext_language" in
+    pt_PT) dinx_app_env_gettext_language='pt_PT:pt:pt_BR:en' ;;
+    pt_BR) dinx_app_env_gettext_language='pt_BR:pt:pt_PT:en' ;;
     en|en_*) ;;
     *) dinx_app_env_gettext_language="$dinx_app_env_gettext_language:en" ;;
   esac

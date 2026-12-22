@@ -60,7 +60,7 @@ for locale_file in es.json pt-PT.json; do
 done
 grep -Fq "'translation-locales.patch'" "$paint_recipe" \
   || fail 'Paint.software does not add the requested locale resources'
-for wrapper in atlas-pm pori 7zipl notepad-studio librewolf; do
+for wrapper in atlas-pm pori 7zipl notepad-studio librewolf cine sessions por-ai ducksdrive pi; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   [[ -x "$wrapper_path" ]] || fail "missing locale wrapper: $wrapper"
   grep -Fq 'dinx-app-env' "$wrapper_path" || fail "locale wrapper does not load dinx-app-env: $wrapper"
@@ -71,6 +71,16 @@ grep -Fq 'Exec=pori' "$pori_recipe" \
   || fail 'Pori desktop entry does not resolve through the locale wrapper'
 grep -Fq 'Exec=notepad-studio %F' "$root/distro/packages/notepad-studio/PKGBUILD" \
   || fail 'Notepad Studio desktop entry does not resolve through the locale wrapper'
+for wrapper in cine sessions por-ai ducksdrive pi; do
+  wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
+  sh -n "$wrapper_path" || fail "locale wrapper has invalid shell syntax: $wrapper"
+  grep -Fq "exec /usr/bin/$wrapper" "$wrapper_path" \
+    || fail "locale wrapper does not preserve the packaged executable: $wrapper"
+done
+grep -Fq 'dinx-app-env' "$root/distro/packages/pixelorama/pixelorama" \
+  || fail 'Pixelorama launcher does not load the first-run locale environment'
+grep -Fq 'pt_PT:pt:pt_BR:en' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-app-env" \
+  || fail 'first-run locale fallback does not try generic Portuguese catalogs'
 locale_pruner="$root/scripts/iso-tools/mksquashfs"
 grep -Fq 'trim_shared_translation_locales' "$locale_pruner" \
   || fail 'SquashFS cleanup does not preserve shared application translations'

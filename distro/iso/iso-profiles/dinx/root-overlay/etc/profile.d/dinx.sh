@@ -1,9 +1,14 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 DINX Contributors
 # SPDX-License-Identifier: Apache-2.0
-export LANG=en_US.UTF-8
-export LC_ALL=en_US.UTF-8
-export LC_MESSAGES=en_US.UTF-8
+export LANG="${LANG:-en_US.UTF-8}"
+export LC_ALL="${LC_ALL:-$LANG}"
+export LC_MESSAGES="${LC_MESSAGES:-$LANG}"
+session_env=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/dinx-session.env
+if [ -r "$session_env" ]; then
+  . "$session_env"
+fi
+unset session_env
 export SHELL=/bin/fish
 export TERMINAL="${TERMINAL:-rediwm-terminal}"
 export EDITOR="${EDITOR:-nano}"

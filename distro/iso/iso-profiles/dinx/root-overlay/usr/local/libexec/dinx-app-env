@@ -57,13 +57,16 @@ DINX_APP_LOCALE=
 if dinx_app_env_locale_available "$dinx_app_env_locale"; then
   export LANG=$dinx_app_env_locale
   export LC_ALL=$dinx_app_env_locale
+  export LC_MESSAGES=$dinx_app_env_locale
   DINX_APP_LOCALE=$dinx_app_env_locale
 elif dinx_app_env_locale_available "$dinx_app_env_default_locale"; then
   export LANG=$dinx_app_env_default_locale
   export LC_ALL=$dinx_app_env_default_locale
+  export LC_MESSAGES=$dinx_app_env_default_locale
   DINX_APP_LOCALE=$dinx_app_env_default_locale
 elif [ -n "$dinx_app_env_locale" ]; then
   export LANG=$dinx_app_env_locale
+  export LC_MESSAGES=$dinx_app_env_locale
   unset LC_ALL
   DINX_APP_LOCALE=$dinx_app_env_locale
 fi

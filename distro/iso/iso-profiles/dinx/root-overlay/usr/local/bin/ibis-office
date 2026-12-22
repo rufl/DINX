@@ -26,4 +26,14 @@ if command -v jq >/dev/null 2>&1 && [ -r "$appearance" ]; then
     unset ibis_gettext_language
   fi
 fi
+
+ibis_settings_dir=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/ibisOffice
+ibis_settings_file="$ibis_settings_dir/settings.txt"
+if [ ! -e "$ibis_settings_file" ]; then
+  mkdir -p -- "$ibis_settings_dir"
+  printf '%s\n' 'app.check-updates=0' >"$ibis_settings_file"
+elif [ -f "$ibis_settings_file" ] && ! grep -q '^app\.check-updates=' "$ibis_settings_file"; then
+  printf '%s\n' 'app.check-updates=0' >>"$ibis_settings_file"
+fi
+
 exec /usr/bin/ibis-office "$@"

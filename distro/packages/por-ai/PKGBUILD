@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${POR_AI_SOURCE_URL:?missing POR_AI_SOURCE_URL}"
 : "${POR_AI_SOURCE_SHA256:?missing POR_AI_SOURCE_SHA256}"
 pkgver="${POR_AI_VERSION}"
-pkgrel=2
+pkgrel=1
 pkgdesc="Chat privado com modelos do OpenRouter (GTK4/Adwaita)"
 arch=('any')
 url='https://github.com/narayanls/por-ai'
@@ -43,4 +43,20 @@ package() {
     --exclude='.MTREE' \
     --exclude='.PKGINFO' \
     -C "$pkgdir"
+
+  local window="$pkgdir/usr/share/por-ai/ui/window.py"
+  grep -Fqx '        #Verifica atualizações silenciosamente' "$window" \
+    || { printf 'PKGBUILD: POR.ai startup updater block changed upstream\n' >&2; return 1; }
+  awk '
+    $0 == "        #Verifica atualizações silenciosamente" {
+      print "        # DINX keeps POR.ai update checks manual; no startup popup."
+      print "        if False and _UPDATE_AVAILABLE:"
+      print "            pass"
+      skip = 2
+      next
+    }
+    skip > 0 { skip--; next }
+    { print }
+  ' "$window" > "$window.tmp"
+  mv "$window.tmp" "$window"
 }

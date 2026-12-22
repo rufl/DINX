@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 export GTK_APPLICATION_PREFER_DARK_THEME=1
+# Patchy exposes PATCHY_NO_UPDATE_CHECK for store-managed packages; DINX
+# keeps update prompts out of the desktop image while retaining the upstream binary.
+export PATCHY_NO_UPDATE_CHECK=1
 # Force Patchy's pt_BR catalog when the user chose pt-BR for the session.
 # Patchy otherwise falls back to its saved preferences/language (English
 # when the first run happened under a C locale), even though upstream

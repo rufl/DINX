@@ -81,6 +81,12 @@ grep -Fq 'dinx-app-env' "$root/distro/packages/pixelorama/pixelorama" \
   || fail 'Pixelorama launcher does not load the first-run locale environment'
 grep -Fq 'pt_PT:pt:pt_BR:en' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-app-env" \
   || fail 'first-run locale fallback does not try generic Portuguese catalogs'
+for recipe in ibis-office oxybrush deskvncviewer tauridium vengi-voxedit tailremote; do
+  recipe_path="$root/distro/packages/$recipe/PKGBUILD"
+  grep -Fq 'Name[pt_BR]' "$recipe_path" || fail "$recipe desktop metadata lacks pt-BR"
+  grep -Fq 'Name[pt_PT]' "$recipe_path" || fail "$recipe desktop metadata lacks pt-PT"
+  grep -Fq 'Name[es]' "$recipe_path" || fail "$recipe desktop metadata lacks Spanish"
+done
 locale_pruner="$root/scripts/iso-tools/mksquashfs"
 grep -Fq 'trim_shared_translation_locales' "$locale_pruner" \
   || fail 'SquashFS cleanup does not preserve shared application translations'

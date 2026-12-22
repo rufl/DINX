@@ -39,7 +39,12 @@ EOF
 Type=Application
 Name=Ibis Office
 Name[pt_BR]=Ibis Office
+Name[pt_PT]=Ibis Office
+Name[es]=Ibis Office
 Comment=Office productivity suite
+Comment[pt_BR]=Suíte de produtividade para escritório
+Comment[pt_PT]=Suíte de produtividade para escritório
+Comment[es]=Suite de productividad de oficina
 Exec=/usr/local/bin/ibis-office %U
 Icon=applications-office
 Terminal=false

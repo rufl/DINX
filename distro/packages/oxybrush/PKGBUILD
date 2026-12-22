@@ -41,7 +41,13 @@ package() {
 [Desktop Entry]
 Type=Application
 Name=OxyBrush
+Name[pt_BR]=OxyBrush
+Name[pt_PT]=OxyBrush
+Name[es]=OxyBrush
 Comment=Digital painting and sculpting application
+Comment[pt_BR]=Aplicativo de pintura digital e escultura
+Comment[pt_PT]=Aplicação de pintura digital e escultura
+Comment[es]=Aplicación de pintura digital y escultura
 Exec=/usr/bin/oxybrush %f
 Icon=oxybrush
 Terminal=false

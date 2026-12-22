@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DINX Labs CMS</title>
+  <script defer src="https://unpkg.com/decap-cms@^3.0.0/dist/decam-cms.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/decap-cms@^3.0.0/dist/decam-cms.css">
+  <link rel="stylesheet" href="https://unpkg.com/@picocss/pico@2/css/pico.min.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    // Initialize Decap CMS with git-gateway backend
+    // The admin path is /dinxadm/ as configured
+    window.decamCms.init({
+      token: 'anonymous',
+      branch: 'main',
+      collections: [
+        {
+          name: 'pages',
+          label: 'Pages',
+          folder: 'src/content/pages',
+          slug: '{{slug}}',
+          extension: 'md',
+          media_folder: 'public',
+          public_folder: '/',
+          file: 'index.md',
+          fields: [
+            { label: 'Title', name: 'title', widget: 'string' },
+            { label: 'Description', name: 'description', widget: 'text' },
+            { label: 'Date', name: 'date', widget: 'date' },
+            { label: 'Layout', name: 'layout', widget: 'hidden', default: 'default' },
+            { label: 'Body', name: 'body', widget: 'markdown' }
+          ]
+        },
+        {
+          name: 'tools',
+          label: 'Tools',
+          folder: 'src/content/tools',
+          slug: '{{slug}}',
+          extension: 'md',
+          media_folder: 'public',
+          public_folder: '/',
+          file: 'index.md',
+          fields: [
+            { label: 'Name', name: 'name', widget: 'string' },
+            { label: 'Category', name: 'category', widget: 'select', options: ['Calamares', 'Docker', 'Kubernetes', 'Python', 'Rust', 'Go', 'Bash'] },
+            { label: 'Description', name: 'description', widget: 'text' },
+            { label: 'URL', name: 'url', widget: 'string' },
+            { label: 'Tags', name: 'tags', widget: 'list', required: false }
+          ]
+        }
+      ],
+      adminPath: '/dinxadm/'
+    });
+  </script>
+</body>
+</html>

@@ -144,7 +144,7 @@ As a conservative reference, use at least 16 GiB for a VirtualBox virtual disk a
 
 After installation, the system uses the RediWM greeter. The default terminal is RediTerm and the default file manager is RediWM Files.
 
-Open a recovery TTY with `Ctrl+Alt+F2` or `Ctrl+Alt+F3`, then log in with the user created by the installer. Useful commands:
+Open the recovery TTY with `Ctrl+Alt+F2`, then log in with the user created by the installer. Useful commands:
 
 ```bash
 dinitctl status rediwm-dm

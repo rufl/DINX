@@ -31,4 +31,30 @@ package() {
     --exclude='.MTREE' \
     --exclude='.PKGINFO' \
     -C "$pkgdir"
+
+  local main="$pkgdir/usr/share/ducksdrive/ducksdrive/main.py"
+  [[ -f "$main" ]] || { printf 'PKGBUILD: DucksDrive main.py is missing\n' >&2; return 1; }
+  sed -i \
+    -e 's/set_language(cfg.get("language", "pt_BR"))/set_language(os.environ.get("DINX_FIRST_RUN_LANGUAGE") or cfg.get("language", "pt_BR"))/' \
+    "$main"
+
+  grep -Fqx '        # Check for updates in background (non-blocking)' "$main" \
+    || { printf 'PKGBUILD: DucksDrive updater block changed upstream\n' >&2; return 1; }
+  awk '
+    $0 == "        # Check for updates in background (non-blocking)" {
+      print "        # DINX routes application updates through Octopi and Atlas."
+      print "        if False:"
+      print "            self._update_worker = None"
+      skip = 1
+      next
+    }
+    skip && $0 == "        # Background scan of configured remotes" {
+      skip = 0
+      print
+      next
+    }
+    skip { next }
+    { print }
+  ' "$main" > "$main.tmp"
+  mv "$main.tmp" "$main"
 }

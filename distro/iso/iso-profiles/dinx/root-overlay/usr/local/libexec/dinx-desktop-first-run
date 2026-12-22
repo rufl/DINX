@@ -51,6 +51,8 @@ apply_locale() {
     # gettext/KF LANGUAGE uses underscore names (pt_BR), not BCP47 (pt-BR).
     gettext_language=$(printf '%s' "$language_value" | tr '-' '_')
     case "$gettext_language" in
+      pt_PT) gettext_language='pt_PT:pt:pt_BR:en' ;;
+      pt_BR) gettext_language='pt_BR:pt:pt_PT:en' ;;
       en|en_*) ;;
       *) gettext_language="$gettext_language:en" ;;
     esac

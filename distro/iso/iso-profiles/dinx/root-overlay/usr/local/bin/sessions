@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if [ -r /usr/local/libexec/dinx-app-env ]; then
+  . /usr/local/libexec/dinx-app-env
+fi
+exec /usr/bin/sessions "$@"

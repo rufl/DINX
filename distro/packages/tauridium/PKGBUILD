@@ -30,4 +30,8 @@ export GDK_BACKEND="x11,wayland"
 exec /usr/lib/tauridium/tauridium "$@"
 EOF
   chmod 0755 "$pkgdir/usr/bin/tauridium"
+  sed -i \
+    -e '/^Name=/a Name[pt_BR]=Tauridium\nName[pt_PT]=Tauridium\nName[es]=Tauridium' \
+    -e '/^Comment=/a Comment[pt_BR]=Hub de aplicativos e gerenciador de espaços de trabalho\nComment[pt_PT]=Hub de aplicações e gestor de espaços de trabalho\nComment[es]=Centro de aplicaciones y gestor de espacios de trabajo' \
+    "$pkgdir/usr/share/applications/Tauridium.desktop"
 }

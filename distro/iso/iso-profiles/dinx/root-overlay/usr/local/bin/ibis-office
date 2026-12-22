@@ -1,6 +1,10 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 DINX Contributors
 # SPDX-License-Identifier: Apache-2.0
+if [ -r /usr/local/libexec/dinx-app-env ]; then
+  . /usr/local/libexec/dinx-app-env
+fi
+
 # Pass the language chosen in the DINX first-run wizard through the
 # standard LANG/LANGUAGE environment. Ibis Office rejects Electron's
 # unsupported --lang command-line option, so do not add one here.

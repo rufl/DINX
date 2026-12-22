@@ -36,7 +36,7 @@ as `pass`.
    volume left hibernated or with Fast Startup enabled.
 5. Use QTFM to browse the mounted volume, 7zip to create and extract an
    archive, and GParted only against a disposable disk.
-6. Verify `Ctrl+Alt+F2` or `Ctrl+Alt+F3` opens the recovery TTY, then return to
+6. Verify `Ctrl+Alt+F2` opens the recovery TTY, then return to
    the graphical session.
 7. Exercise lock, idle lock, suspend/resume, physical brightness, audio,
    networking and Bluetooth on the target hardware.

@@ -73,6 +73,9 @@ rootfs:
     - qt6-declarative
     - adw-gtk-theme
     - librewolf
+    - firefox-i18n-pt-br
+    - firefox-i18n-pt-pt
+    - firefox-i18n-es-es
     - beemodel
     - tailremote
     - deskvncviewer

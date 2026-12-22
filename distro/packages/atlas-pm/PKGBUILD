@@ -72,6 +72,8 @@ package() {
   python -m installer --destdir="${pkgdir}" dist/*.whl
   install -Dm644 atlas/desktop/atlas-pm.desktop \
     "${pkgdir}/usr/share/applications/atlas-pm.desktop"
+  sed -i -e 's#^Exec=/usr/bin/atlas-pm#Exec=atlas-pm#' \
+    "${pkgdir}/usr/share/applications/atlas-pm.desktop"
   install -Dm644 atlas/view/resources/img/logo.svg \
     "${pkgdir}/usr/share/icons/hicolor/scalable/apps/atlas-pm.svg"
   install -Dm644 atlas/view/resources/img/logo.png \

@@ -44,6 +44,33 @@ done
 for package in inkscape krita; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
+for package in pori 7zip-gui librewolf notepad-studio paint-software; do
+  grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
+done
+pori_recipe="$root/distro/packages/pori/PKGBUILD"
+grep -Fq "'pori-i18n.patch'" "$pori_recipe" || fail 'Pori does not apply its translation patch'
+for locale in pt_BR pt_PT es; do
+  grep -Fq "Name[$locale]=" "$pori_recipe" || fail "Pori desktop entry is missing $locale"
+done
+paint_recipe="$root/distro/packages/paint-software/PKGBUILD"
+for locale_file in es.json pt-PT.json; do
+  [[ -s "$root/distro/packages/paint-software/$locale_file" ]] \
+    || fail "Paint.software catalog is missing: $locale_file"
+  grep -Fq "$locale_file" "$paint_recipe" || fail "Paint.software does not install: $locale_file"
+done
+grep -Fq "'translation-locales.patch'" "$paint_recipe" \
+  || fail 'Paint.software does not add the requested locale resources'
+for wrapper in atlas-pm pori 7zipl notepad-studio librewolf; do
+  wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
+  [[ -x "$wrapper_path" ]] || fail "missing locale wrapper: $wrapper"
+  grep -Fq 'dinx-app-env' "$wrapper_path" || fail "locale wrapper does not load dinx-app-env: $wrapper"
+done
+grep -Fq 'Exec=atlas-pm' "$root/distro/packages/atlas-pm/PKGBUILD" \
+  || fail 'Atlas desktop entry does not resolve through the locale wrapper'
+grep -Fq 'Exec=pori' "$pori_recipe" \
+  || fail 'Pori desktop entry does not resolve through the locale wrapper'
+grep -Fq 'Exec=notepad-studio %F' "$root/distro/packages/notepad-studio/PKGBUILD" \
+  || fail 'Notepad Studio desktop entry does not resolve through the locale wrapper'
 locale_pruner="$root/scripts/iso-tools/mksquashfs"
 grep -Fq 'trim_shared_translation_locales' "$locale_pruner" \
   || fail 'SquashFS cleanup does not preserve shared application translations'

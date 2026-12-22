@@ -19,6 +19,13 @@ for path in "$profile" "$groups" "$mimeapps" "$policy" "$iso_check" "$workflow";
 done
 
 grep -Fqx '    - librewolf' "$profile" || fail 'profile is missing LibreWolf'
+for locale_package in firefox-i18n-pt-br firefox-i18n-pt-pt firefox-i18n-es-es; do
+  grep -Fqx "    - $locale_package" "$profile" || fail "profile is missing $locale_package"
+  jq -e --arg package "$locale_package" '.groups.desktop.packages | index($package) != null' "$groups" >/dev/null \
+    || fail "desktop group is missing $locale_package"
+done
+grep -Fq 'dinx-app-env' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/librewolf" \
+  || fail 'LibreWolf wrapper does not consume first-run language'
 jq -e '.groups.desktop.packages | index("librewolf") != null' "$groups" >/dev/null \
   || fail 'desktop group is missing LibreWolf'
 if grep -Eiq '(^|[[:space:]])floorp([[:space:]]|$)|floorp\.desktop' "$profile" "$groups" "$mimeapps"; then

@@ -34,8 +34,14 @@ EOF
 [Desktop Entry]
 Type=Application
 Name=Notepad Studio
+Name[pt_BR]=Notepad Studio
+Name[pt_PT]=Notepad Studio
+Name[es]=Notepad Studio
 Comment=Lightweight text editor inspired by Notepad++
-Exec=/usr/bin/notepad-studio %F
+Comment[pt_BR]=Editor de texto leve inspirado no Notepad++
+Comment[pt_PT]=Editor de texto leve inspirado no Notepad++
+Comment[es]=Editor de texto ligero inspirado en Notepad++
+Exec=notepad-studio %F
 Icon=accessories-text-editor
 Terminal=false
 Categories=Utility;TextEditor;Development;

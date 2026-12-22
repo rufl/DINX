@@ -23,6 +23,17 @@ package() {
   install -Dm755 "$release/bin/7zipl" "$pkgdir/usr/bin/7zipl"
   install -Dm644 "$release/share/applications/org.sevenzipl.SevenZipL.desktop" \
     "$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop"
+  cat >> "$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop" <<'EOF'
+Name[pt_BR]=7zipl
+Name[pt_PT]=7zipl
+Name[es]=7zipl
+GenericName[pt_BR]=Gerenciador de arquivos compactados
+GenericName[pt_PT]=Gestor de arquivos compactados
+GenericName[es]=Gestor de archivos comprimidos
+Comment[pt_BR]=Navegue, crie e extraia arquivos 7z, zip, tar, rar e outros
+Comment[pt_PT]=Navegue, crie e extraia ficheiros 7z, zip, tar, rar e outros
+Comment[es]=Explora, crea y extrae archivos 7z, zip, tar, rar y otros
+EOF
   install -Dm644 "$release/share/icons/hicolor/scalable/apps/org.sevenzipl.SevenZipL.svg" \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.sevenzipl.SevenZipL.svg"
   install -Dm644 "$release/share/metainfo/org.sevenzipl.SevenZipL.metainfo.xml" \

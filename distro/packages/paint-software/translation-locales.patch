@@ -1,0 +1,11 @@
+--- a/translations/translations.qrc
++++ b/translations/translations.qrc
+@@ -2,6 +2,8 @@
+     <qresource prefix="/translations">
+         <file>en.json</file>
+         <file>pt-BR.json</file>
++        <file>pt-PT.json</file>
++        <file>es.json</file>
+         <file>it.json</file>
+     </qresource>
+ </RCC>

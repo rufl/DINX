@@ -15,8 +15,21 @@ url='https://github.com/Univers4craft/paint.software'
 license=('MIT')
 depends=('qt6-base' 'zlib' 'hicolor-icon-theme' 'xcb-util-cursor')
 makedepends=('cmake' 'ninja' 'qt6-base' 'zlib')
-source=("$pkgname-$pkgver.tar.gz::$PAINT_SOFTWARE_SOURCE_URL")
-sha256sums=("$PAINT_SOFTWARE_SOURCE_SHA256")
+source=(
+  "$pkgname-$pkgver.tar.gz::$PAINT_SOFTWARE_SOURCE_URL"
+  'translation-locales.patch'
+)
+sha256sums=(
+  "$PAINT_SOFTWARE_SOURCE_SHA256"
+  'b0e97c71a1450b04c6be665da8d7fd96ad499b320709eb537300cca5c131dffc'
+)
+
+prepare() {
+  cd "$srcdir/paint.software-$pkgver"
+  patch -Np1 -i "$srcdir/translation-locales.patch"
+  install -Dm644 "$startdir/pt-PT.json" translations/pt-PT.json
+  install -Dm644 "$startdir/es.json" translations/es.json
+}
 
 build() {
   cd "$srcdir/paint.software-$pkgver"
@@ -30,6 +43,22 @@ build() {
 package() {
   cd "$srcdir/paint.software-$pkgver"
   DESTDIR="$pkgdir" cmake --install build
+  paint_desktop="$pkgdir/usr/share/applications/paint.software.desktop"
+  if [[ -f "$paint_desktop" ]]; then
+    sed -i -e 's#^Exec=/usr/bin/paintdotnet#Exec=paintdotnet#' \
+      -e 's#^TryExec=/usr/bin/paintdotnet#TryExec=paintdotnet#' "$paint_desktop"
+    cat >> "$paint_desktop" <<'EOF'
+Name[pt_BR]=paint.software
+Name[pt_PT]=paint.software
+Name[es]=paint.software
+GenericName[pt_BR]=Editor de imagens
+GenericName[pt_PT]=Editor de imagens
+GenericName[es]=Editor de imágenes
+Comment[pt_BR]=Clone de código aberto do Paint.NET para Linux
+Comment[pt_PT]=Clone de código aberto do Paint.NET para Linux
+Comment[es]=Clon de código abierto de Paint.NET para Linux
+EOF
+  fi
   # Paint.NET-style floating tool/layer/palette panels use QWidget::move() to
   # position themselves over the canvas, which Wayland forbids on top-level
   # windows. Run via XWayland (xcb) so floating panels stay anchored inside
@@ -38,6 +67,9 @@ package() {
   mv "$pkgdir/usr/bin/paintdotnet" "$pkgdir/usr/lib/paint-software/paintdotnet"
   cat > "$pkgdir/usr/bin/paintdotnet" <<'EOF'
 #!/bin/sh
+if [ -r /usr/local/libexec/dinx-app-env ]; then
+  . /usr/local/libexec/dinx-app-env
+fi
 export QT_QPA_PLATFORM='xcb;wayland'
 exec /usr/lib/paint-software/paintdotnet "$@"
 EOF

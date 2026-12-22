@@ -23,6 +23,7 @@ source=(
   'pori-dinit.patch'
   'pori-refresh.patch'
   'pori-memory.patch'
+  'pori-i18n.patch'
   'pori-mount-service'
 )
 sha256sums=(
@@ -34,6 +35,7 @@ sha256sums=(
   '88cb993d0b32292a8afddff8248083d2606a3f3d0de831f8e20b15904c78b452'
   '6594680ec9758a9af73b3ba235e549e0e41a747c9904fda097cd494d6aabc4cd'
   '7dabe12d3c7f24a2fa8189ae0b7b517527e2867362e24cb4b425f4664b7b2e5d'
+  '99d57cfe376498280faf50603b2188dde0b463d534d2a806c996b74aad38140a'
 )
 
 prepare() {
@@ -44,6 +46,7 @@ prepare() {
   patch --forward --strip=1 < "$srcdir/pori-dinit.patch"
   patch --fuzz=0 --forward --strip=1 < "$srcdir/pori-refresh.patch"
   patch --fuzz=0 --forward --strip=1 < "$srcdir/pori-memory.patch"
+  patch --fuzz=0 --forward --strip=1 < "$srcdir/pori-i18n.patch"
 }
 
 build() {
@@ -77,8 +80,13 @@ package() {
 [Desktop Entry]
 Name=Disks & Mounts
 Name[pt_BR]=Discos e Montagens
+Name[pt_PT]=Discos e Montagens
+Name[es]=Discos y montajes
 Comment=Dinit mount and disk manager
-Exec=/usr/bin/pori
+Comment[pt_BR]=Gerenciador de discos e montagens dinit
+Comment[pt_PT]=Gestor de discos e montagens dinit
+Comment[es]=Gestor de discos y montajes dinit
+Exec=pori
 Icon=pori
 Type=Application
 Categories=System;

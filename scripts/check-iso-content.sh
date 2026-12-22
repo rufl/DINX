@@ -85,7 +85,6 @@ for live_path in \
   etc/dinit.d/early-root-rw.target \
   usr/local/libexec/dinx-live-autologin \
   usr/local/libexec/dinx-live-session \
-  usr/lib/firefox/browser/defaults/preferences/dinx-live.js \
   etc/polkit-1/rules.d/00-dinx-live-passwordless.rules \
   "etc/skel/Desktop/Install DINX.desktop" \
   usr/share/applications/dinx-installer.desktop \

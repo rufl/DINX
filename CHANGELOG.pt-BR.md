@@ -2,7 +2,6 @@
 
 Este arquivo registra as mudanças importantes da DINX em linguagem direta. Ele não afirma que o roadmap terminou; a evidência de qualificação e os metadados do release são a fonte de verdade.
 
-## v0.1.0-alpha.17 (2026-12-03)
 ## v0.1.0-alpha.19 (2026-12-22)
 - Migrar o desktop Wayland padrão da live e do sistema instalado para o **RediWM** (`dinx-rediwm-session` + `dinx-rediwm.desktop`, com `rediwm-files` como handler padrão de `inode/directory`, emblema `D` da DINX no menu inicial, `WLR_RENDERER=gles2` e login via `dinx-greeter`). Remover `redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `ghostty-vt-runtime`, `dinitui`, `dinxpanel`, `shikane`, `wdisplays`, `swayidle`, `swaylock`, `wlopm`, `losslesscut`, `audionaut`, `omp` e `unityhub` do roster da ISO.
 - Compilar e incluir o **Qhostty** (frontend nativo Qt6 para o core Ghostty, com `ghostty-terminfo` para corrigir `glances` e TUIs curses) junto do **QTerminal**; atualizar `/usr/local/bin/btop` e `/usr/local/bin/nvtop` para rodar direto em TTY ou abrir via `qhostty -e` (fallback `qterminal -e`).

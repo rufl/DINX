@@ -1,6 +1,5 @@
 # Changelog
 
-## v0.1.0-alpha.17 (2026-12-03)
 ## v0.1.0-alpha.19 (2026-12-22)
 - Switch the primary live and installed Wayland desktop to **RediWM** (`dinx-rediwm-session` + `dinx-rediwm.desktop`, with built-in `rediwm-files` as the default `inode/directory` handler, DINX `D` emblem in the start menu, `WLR_RENDERER=gles2`, and `dinx-greeter` login). Retire `redbean`, `dinx-dock`, `pcmanfm-qt`, `deetty`, `ghostty-vt-runtime`, `dinitui`, `dinxpanel`, `shikane`, `wdisplays`, `swayidle`, `swaylock`, `wlopm`, `losslesscut`, `audionaut`, `omp`, and `unityhub` from the ISO roster.
 - Build and ship **Qhostty** (native Qt6 frontend for the Ghostty core, with `ghostty-terminfo` so `glances` and curses TUIs work) alongside **QTerminal**; update `/usr/local/bin/btop` and `/usr/local/bin/nvtop` to run inline on a TTY or launch via `qhostty -e` (fallback `qterminal -e`).

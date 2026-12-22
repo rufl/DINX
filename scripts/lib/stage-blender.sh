@@ -31,9 +31,9 @@ for asset in "${assets[@]}"; do
     curl_args=(-fsSL --retry 3)
     [[ -n "${GITHUB_TOKEN:-}" ]] && curl_args+=(-H "Authorization: Bearer $GITHUB_TOKEN")
     if ! curl "${curl_args[@]}" "https://github.com/$repo/releases/download/$tag/$asset" -o "$stage_dir/$asset"; then
-      printf 'stage-blender: release %s is unavailable\n' "$tag" >&2
+      printf 'stage-blender: release %s is unavailable; falling back to the source recipe\n' "$tag" >&2
       rm -f -- "$stage_dir/$asset"
-      exit 1
+      exit 0
     fi
   fi
 done

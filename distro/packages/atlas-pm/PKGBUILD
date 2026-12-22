@@ -57,6 +57,7 @@ prepare() {
     install -d "$target"
     install -m644 "$startdir/locales/$component/pt_br" "$target/pt_br"
     install -m644 "$startdir/locales/$component/pt_pt" "$target/pt_pt"
+    install -m644 "$startdir/locales/$component/es" "$target/es"
   done
 }
 

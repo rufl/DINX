@@ -60,7 +60,7 @@ for locale_file in es.json pt-PT.json; do
 done
 grep -Fq "'translation-locales.patch'" "$paint_recipe" \
   || fail 'Paint.software does not add the requested locale resources'
-for wrapper in atlas-pm pori 7zipl notepad-studio librewolf cine sessions por-ai ducksdrive pi; do
+for wrapper in atlas-pm pori 7zipl notepad-studio librewolf cine sessions por-ai ducksdrive pi amberol video-trimmer calamares paru tailremote; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   [[ -x "$wrapper_path" ]] || fail "missing locale wrapper: $wrapper"
   grep -Fq 'dinx-app-env' "$wrapper_path" || fail "locale wrapper does not load dinx-app-env: $wrapper"
@@ -71,7 +71,7 @@ grep -Fq 'Exec=pori' "$pori_recipe" \
   || fail 'Pori desktop entry does not resolve through the locale wrapper'
 grep -Fq 'Exec=notepad-studio %F' "$root/distro/packages/notepad-studio/PKGBUILD" \
   || fail 'Notepad Studio desktop entry does not resolve through the locale wrapper'
-for wrapper in cine sessions por-ai ducksdrive pi; do
+for wrapper in cine sessions por-ai ducksdrive pi amberol video-trimmer calamares paru tailremote; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   sh -n "$wrapper_path" || fail "locale wrapper has invalid shell syntax: $wrapper"
   grep -Fq "exec /usr/bin/$wrapper" "$wrapper_path" \
@@ -143,6 +143,12 @@ atlas_patch="$root/distro/packages/atlas-pm/dinx-pkexec.patch"
 [[ -r "$atlas_patch" ]] || fail 'Atlas DINX PolicyKit patch is missing'
 grep -Fq "'dinx-pkexec.patch'" "$atlas_recipe" \
   || fail 'Atlas package does not apply the DINX PolicyKit patch'
+for component in view appimage arch flatpak snap web debian; do
+  [[ -s "$root/distro/packages/atlas-pm/locales/$component/es" ]] \
+    || fail "Atlas Spanish catalog is missing: $component"
+  grep -Fq 'locales/$component/es' "$atlas_recipe" \
+    || fail "Atlas does not install Spanish catalog: $component"
+done
 grep -Fq "USE_PKEXEC = shutil.which('sudo') is None and shutil.which('pkexec') is not None" "$atlas_patch" \
   || fail 'Atlas does not detect DINX PolicyKit elevation'
 grep -Fq "final_cmd.append('pkexec')" "$atlas_patch" \

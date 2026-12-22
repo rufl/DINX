@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${TAILREMOTE_SOURCE_URL:?missing TAILREMOTE_SOURCE_URL}"
 : "${TAILREMOTE_SOURCE_SHA256:?missing TAILREMOTE_SOURCE_SHA256}"
 pkgver="${TAILREMOTE_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Pure-C11 remote desktop host for Wayland over Tailscale'
 arch=('x86_64')
 url='https://github.com/LewisOrton/tailremote'

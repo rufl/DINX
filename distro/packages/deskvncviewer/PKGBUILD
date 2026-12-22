@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${DESKVNCVIEWER_SOURCE_URL:?missing DESKVNCVIEWER_SOURCE_URL}"
 : "${DESKVNCVIEWER_SOURCE_SHA256:?missing DESKVNCVIEWER_SOURCE_SHA256}"
 pkgver="$DESKVNCVIEWER_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='VNC, RDP and SSH desktop client (Tauri) with the dvv agent CLI'
 arch=('x86_64')
 url='https://github.com/psmux/DeskVNC'

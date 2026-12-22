@@ -82,6 +82,7 @@ if grep -Eq 'wizard_gtk_theme|GTK_THEME=|Orchis|Skeuos|Fluent|Jasper' "$glue"; t
 fi
 grep -Fq 'dinx-session.env' "$glue" || fail 'first-run glue does not publish the locale to session children'
 grep -Fq "tr '-' '_'" "$glue" || fail 'first-run glue does not convert the BCP47 language to a gettext LANGUAGE for session children'
+grep -Fq 'DINX_FIRST_RUN_LANGUAGE' "$glue" || fail 'first-run glue does not publish the Atlas language'
 if grep -Fq 'export LANGUAGE=$language_value' "$glue"; then
   fail 'first-run glue exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
 fi

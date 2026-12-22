@@ -95,6 +95,20 @@ grep -Fq '"$PYWEBVIEW_SOURCE_SHA256"' distro/packages/python-pywebview/PKGBUILD 
   || fail 'pywebview PKGBUILD checksum is not wired to source.env'
 grep -Fq 'python-pywebview' distro/packages/atlas-pm/PKGBUILD \
   || fail 'Atlas does not declare its pywebview runtime dependency'
+grep -Fq "'dinx-locale.patch'" distro/packages/atlas-pm/PKGBUILD \
+  || fail 'Atlas does not apply the DINX locale patch'
+for locale in pt_br pt_pt; do
+  for component in view appimage arch flatpak snap web debian; do
+    if [[ "$component" == view ]]; then
+      path="distro/packages/atlas-pm/locales/view/$locale"
+    else
+      path="distro/packages/atlas-pm/locales/$component/$locale"
+    fi
+    [[ -s "$path" ]] || fail "Atlas is missing $locale translation for $component"
+  done
+done
+grep -Fq 'DINX_FIRST_RUN_LANGUAGE' distro/packages/atlas-pm/dinx-locale.patch \
+  || fail 'Atlas does not use the first-run language environment'
 grep -Fq 'python-proxy_tools' distro/packages/python-pywebview/PKGBUILD \
   || fail 'pywebview does not declare its proxy_tools runtime dependency'
 

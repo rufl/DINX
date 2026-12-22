@@ -36,15 +36,28 @@ optdepends=(
 source=(
   "${ATLAS_PM_SOURCE_URL}"
   'dinx-pkexec.patch'
+  'dinx-locale.patch'
 )
 sha256sums=(
   "$ATLAS_PM_SOURCE_SHA256"
   '1324e0891a4c46ff8983a7d7ef563e539f43fccecba638957511c7b45f899df1'
+  'e9d6041776044ec3eca45ebc9937a179894bbb2306f37227c5526a8aa737c5ba'
 )
 
 prepare() {
   cd "${srcdir}/Atlas-${pkgver}"
   patch -Np1 -i "$srcdir/dinx-pkexec.patch"
+  patch -Np1 -i "$srcdir/dinx-locale.patch"
+  for component in view appimage arch flatpak snap web debian; do
+    if [[ "$component" == view ]]; then
+      target="atlas/view/resources/locale"
+    else
+      target="atlas/gems/$component/resources/locale"
+    fi
+    install -d "$target"
+    install -m644 "$startdir/locales/$component/pt_br" "$target/pt_br"
+    install -m644 "$startdir/locales/$component/pt_pt" "$target/pt_pt"
+  done
 }
 
 build() {

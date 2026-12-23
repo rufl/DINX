@@ -75,6 +75,13 @@ for wrapper in atlas-pm pori 7zipl notepad-studio librewolf cine sessions por-ai
   [[ -x "$wrapper_path" ]] || fail "missing locale wrapper: $wrapper"
   grep -Fq 'dinx-app-env' "$wrapper_path" || fail "locale wrapper does not load dinx-app-env: $wrapper"
 done
+atlas_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/atlas-pm"
+grep -Fq 'pt-BR)' "$atlas_wrapper" \
+  || fail 'Atlas wrapper does not branch on the first-run language'
+grep -Fq 'export DINX_FIRST_RUN_LANGUAGE=pt-BR' "$atlas_wrapper" \
+  || fail 'Atlas wrapper does not preserve the pt-BR first-run language'
+grep -Fq 'export LANGUAGE=pt_BR:pt:en' "$atlas_wrapper" \
+  || fail 'Atlas wrapper does not expose the pt-BR catalog fallback'
 grep -Fq 'Exec=atlas-pm' "$root/distro/packages/atlas-pm/PKGBUILD" \
   || fail 'Atlas desktop entry does not resolve through the locale wrapper'
 grep -Fq 'Exec=pori' "$pori_recipe" \

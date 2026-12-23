@@ -6,9 +6,9 @@ Os marcos são gates de capacidade, não promessas de calendário.
 
 ## Estado atual
 
-**Release de sistema publicado:** [DINX v0.1.0-alpha.19](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.19), gerada a partir de `1e4177933b49849ca1da2f4fc578420811bd050f` pelo [workflow de release #51061481670](https://github.com/rufl/DINX/actions/runs/51061481670). A ISO direta tem 2.106.384.384 bytes, abaixo do limite de 2 GiB por arquivo do GitHub; [baixe a Alpha 19](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.19/dinx-0.1.0-alpha.19-x86_64.iso) e o [checksum SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.19/dinx-0.1.0-alpha.19-x86_64.iso.sha512).
+**Release de sistema publicado:** [DINX v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), gerada a partir de `cb664e514f9ef3182a944d4c441b838d3e423414` pelo [workflow com tag #51315598796](https://github.com/rufl/DINX/actions/runs/51315598796). A ISO tem 2.259.271.680 bytes, acima do limite de 2 GiB por arquivo do GitHub; baixe as [duas partes ordenadas](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.parts.json), concatene-as e verifique o [checksum SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.sha512). Os jobs de build e publicação passaram; o job inicial do alias móvel falhou por esperar uma ISO única.
 
-**Estado atual do desenvolvimento:** a `main` avançou para `38b5b40c039025a0d045628db69be2e186c4eb7f`. Ela inclui OBS Studio e WaveEdit no roster da ISO, roteamento de locale do primeiro uso para Atlas, Pori e Krita, wrappers de desktop com caminho absoluto e o patch de tradução pt-BR/pt-PT/es do 7zipl. O build P0 correspondente está em execução no [workflow #51221855039](https://github.com/rufl/DINX/actions/runs/51221855039); ele não é evidência de release até concluir.
+**Estado atual do desenvolvimento:** a Alpha 20 inclui OBS Studio e WaveEdit na ISO, roteamento de locale do primeiro uso para Atlas, Pori e Krita (incluindo o idioma do próprio Krita), wrappers de desktop com caminho absoluto e o patch de tradução pt-BR/pt-PT/es do 7zipl. A [qualificação P0 #51296775775](https://github.com/rufl/DINX/actions/runs/51296775775) correspondente passou.
 
 **Próximo release de sistema:** Beta 0.1 está planejada, ainda não foi publicada e não tem data. É um marco de qualificação de hardware físico, instalação, atualização e recuperação; veja os critérios de saída abaixo. A qualificação gaming P5 continua separada e não significa que a Beta 0.1 esteja pronta para jogos.
 
@@ -16,15 +16,15 @@ Os marcos são gates de capacidade, não promessas de calendário.
 
 ## Objetivo do produto
 
-A DINX busca ser um desktop Artix Linux amigável para iniciantes e pensado para iniciar pela sessão live: entrar diretamente em uma sessão RediWM utilizável sem pedir login na live; oferecer um conjunto focado de aplicativos cotidianos, incluindo RediWM Files, Atlas, Octopi, Pori, LibreWolf, Ibis Office e o roster criativo/multimídia; e simplificar a instalação pelo Calamares, com opções guiada ou manual e swap opcional. O desenho permanece de sessão única e somente dinit: sem systemd ou UWSM. A distribuição é entregue em uma ISO x86_64 para download direto, abaixo do limite de 2 GiB por arquivo do GitHub.
+A DINX busca ser um desktop Artix Linux amigável para iniciantes e pensado para iniciar pela sessão live: entrar diretamente em uma sessão RediWM utilizável sem pedir login na live; oferecer um conjunto focado de aplicativos cotidianos, incluindo RediWM Files, Atlas, Octopi, Pori, LibreWolf, Ibis Office e o roster criativo/multimídia; e simplificar a instalação pelo Calamares, com opções guiada ou manual e swap opcional. O desenho permanece de sessão única e somente dinit: sem systemd ou UWSM. A distribuição é entregue em uma ISO x86_64, dividida em partes verificadas quando excede o limite de 2 GiB por arquivo do GitHub; recuperar o download direto permanece um gate de tamanho da Beta.
 
-A Alpha 19 é um marco experimental de sistema, não uma afirmação geral de suporte a hardware. O CI verificou a sessão gráfica no QEMU e os caminhos de instalação/recuperação do workflow; a evidência manual de boot acima é um primeiro smoke físico, não uma qualificação completa de hardware. O boot direto no VirtualBox VMSVGA continua sem qualificação. O comportamento entre todos os toolkits também é um gate da Beta, não uma garantia universal.
+A Alpha 20 é um marco experimental de sistema, não uma afirmação geral de suporte a hardware. O CI verificou a sessão gráfica no QEMU e os caminhos de instalação/recuperação do workflow; a evidência manual de boot acima é um primeiro smoke físico, não uma qualificação completa de hardware. O boot direto no VirtualBox VMSVGA continua sem qualificação. O comportamento entre todos os toolkits também é um gate da Beta, não uma garantia universal.
 
 ## P0 — fundação
 
 **Objetivo:** produzir uma sessão live Artix+dinit reproduzível e definir o caminho de instalação persistente.
 
-**Status:** o gate de fundação ISO/VM está concluído e foi exercitado pelo workflow de release marcado da Alpha 19: passaram as verificações de pacote/repositório assinado, build da ISO e metadados de tamanho/checksum, boot gráfico no QEMU, transações do Calamares e verificações de instalação persistente/recuperação em BIOS/UEFI descartáveis. Rotação/revogação da chave de assinatura de produção, hardware físico, boot direto no VirtualBox, upgrades da ISO instalada, rollback do filesystem e saúde de serviços em hardware por longo prazo continuam gates de release.
+**Status:** o gate de fundação ISO/VM está concluído e foi exercitado pelo build de release com tag da Alpha 20: passaram as verificações de pacote/repositório assinado, build da ISO e metadados de tamanho/checksum, boot gráfico no QEMU, transações do Calamares e verificações de instalação persistente/recuperação em BIOS/UEFI descartáveis. Rotação/revogação da chave de assinatura de produção, hardware físico, boot direto no VirtualBox, upgrades da ISO instalada, rollback do filesystem e saúde de serviços em hardware por longo prazo continuam gates de release.
 
 Implementação entregue:
 
@@ -48,7 +48,7 @@ Gates de release da fundação ainda abertos:
 
 **Objetivo:** distribuir um snapshot conhecido como funcional através do projeto público no GitHub.
 
-**Status:** concluída para o snapshot alpha público `v0.1.0-alpha.19`.
+**Status:** concluída para o snapshot alpha público `v0.1.0-alpha.20`.
 
 Concluído:
 
@@ -163,7 +163,7 @@ Gate de release P3:
 
 **Gates de release restantes:**
 
-- repetir a medição completa da ISO a cada candidata a release; a Alpha 19 estabelece a linha de base publicada atual de 2.106.384.384 bytes;
+- repetir a medição completa da ISO a cada candidata a release; a Alpha 20 mede 2.259.271.680 bytes, acima da meta de download direto de 2 GiB;
 - expandir a evidência inicial de boot para a matriz física completa de desktop, laptop e BC-250;
 - qualificar upgrades da ISO instalada, recuperação do filesystem e rollback;
 - fechar os gates reais de DRM, Steam, controle, PipeWire, suspensão/retomada e recuperação da GPU.
@@ -172,7 +172,7 @@ Gate de release P3:
 
 **Objetivo:** qualificar um sistema útil e instalável para hardware explicitamente listado, sem alterar o desenho de sessão única e dinit-only.
 
-**Status:** planejada. A Alpha 19 é o alpha público de sistema atual; a Beta 0.1 ainda não tem data.
+**Status:** planejada. A Alpha 20 é o alpha público de sistema atual; a Beta 0.1 ainda não tem data.
 
 **Gates do release:**
 
@@ -181,7 +181,7 @@ Gate de release P3:
 - Qualificar bootstrap do repositório assinado, verificação de assinaturas, atualizações do sistema instalado e recuperação de pacotes. Decidir se upgrades de ISO instalada e rollback do filesystem serão suportados; caso contrário, declarar que continuam indisponíveis e documentar o caminho de recuperação/reinstalação.
 - Validar os serviços base e a sessão nas máquinas declaradas: rede, D-Bus, portais, polkit, PipeWire, aceleração de GPU, persistência de displays, lock/idle e suspensão/retomada. RediWM continua sendo a única sessão, supervisionada diretamente pelo dinit; sem systemd ou UWSM.
 - Verificar aplicativos GTK 3/4, Qt 6 e XWayland na sessão RediWM: titlebar, arraste e comportamento das superfícies. Registrar exceções por aplicativo em vez de alegar comportamento uniforme sem evidência.
-- Passar pelos gates P0 existentes de build, QEMU, Calamares, BIOS/UEFI, recuperação, metadados e procedência. Manter a ISO direta abaixo do [limite de 2 GiB por arquivo de release do GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) (`2.147.483.648` bytes); a Alpha 19 mede 2.106.384.384 bytes. Os gráficos no QEMU passaram; o boot direto no VirtualBox VMSVGA ainda não foi qualificado.
+- Passar pelos gates P0 existentes de build, QEMU, Calamares, BIOS/UEFI, recuperação, metadados e procedência. Recuperar uma ISO direta abaixo do [limite de 2 GiB por arquivo de release do GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) (`2.147.483.648` bytes); a Alpha 20 mede 2.259.271.680 bytes e é dividida, portanto este gate de tamanho da Beta não foi atingido. Os gráficos no QEMU passaram; o boot direto no VirtualBox VMSVGA ainda não foi qualificado.
 - Publicar guias correspondentes em inglês e português brasileiro para instalação, compatibilidade, problemas conhecidos e recuperação, com evidências de teste e casos explicitamente não suportados.
 
 **Fora da afirmação da Beta 0.1:** suporte gaming permanece na trilha P5 separada. Não afirmar suporte a Steam, jogos comerciais, controles, saída DRM real ou áudio gaming até passar pelos gates de hardware. Secure Boot e recuperação física também não são alegados sem testes próprios.

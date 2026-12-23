@@ -60,11 +60,22 @@ versioned_iso="dinx-${version}-x86_64.iso"
 alias_iso="dinx-latest-x86_64.iso"
 alias_tag=alpha-latest
 asset_count=$(jq --arg name "$versioned_iso" '[.assets[] | select(.name == $name)] | length' <<<"$release_json")
-[[ "$asset_count" == 1 ]] || fail "release $RELEASE_TAG must contain exactly one $versioned_iso asset"
-asset_size=$(jq -r --arg name "$versioned_iso" '.assets[] | select(.name == $name) | .size' <<<"$release_json")
-[[ "$asset_size" =~ ^[0-9]+$ ]] || fail "release $RELEASE_TAG has an invalid ISO asset size"
-(( asset_size < 2147483648 )) \
-  || fail "release $RELEASE_TAG ISO exceeds GitHub's 2 GiB per-asset limit"
+split_iso=false
+if [[ "$asset_count" == 1 ]]; then
+  asset_size=$(jq -r --arg name "$versioned_iso" '.assets[] | select(.name == $name) | .size' <<<"$release_json")
+  [[ "$asset_size" =~ ^[0-9]+$ ]] || fail "release $RELEASE_TAG has an invalid ISO asset size"
+  (( asset_size < 2147483648 )) \
+    || fail "release $RELEASE_TAG ISO exceeds GitHub's 2 GiB per-asset limit"
+else
+  [[ "$asset_count" == 0 ]] || fail "release $RELEASE_TAG has duplicate ISO assets"
+  split_iso=true
+  split_manifest="$versioned_iso.parts.json"
+  jq -e --arg manifest "$split_manifest" --arg checksum "$versioned_iso.sha512" --arg prefix "$versioned_iso.part-" '
+    ([.assets[] | select(.name == $manifest)] | length) == 1
+    and ([.assets[] | select(.name == $checksum)] | length) == 1
+    and ([.assets[] | select(.name | startswith($prefix))] | length) >= 2
+  ' <<<"$release_json" >/dev/null || fail "release $RELEASE_TAG has no complete split ISO"
+fi
 
 latest_alpha_json='{}'
 latest_alpha_tag=''
@@ -106,43 +117,67 @@ done
 alias_dir="$RUNNER_TEMP/dinx-latest-alpha"
 mkdir -p "$alias_dir"
 download_error_file=$(mktemp "$RUNNER_TEMP/dinx-release-download.XXXXXX")
-downloaded=false
-for attempt in 1 2 3 4 5 6; do
-  echo "Downloading $versioned_iso (attempt $attempt/6)."
-  if gh release download "$RELEASE_TAG" \
-    --repo "$GITHUB_REPOSITORY" \
-    --pattern "$versioned_iso" \
-    --dir "$alias_dir" 2>"$download_error_file"; then
-    [[ ! -s "$download_error_file" ]] || cat "$download_error_file" >&2
-    downloaded=true
-    break
-  else
-    status=$?
-  fi
-  if ! grep -Fq '(HTTP 404)' "$download_error_file"; then
-    cat "$download_error_file" >&2
-    rm -f "$download_error_file"
-    return_code=$status
-    exit "$return_code"
-  fi
-  rm -f "$alias_dir/$versioned_iso"
-  if (( attempt == 6 )); then
-    printf 'publish_latest_alpha_alias: asset %s remained unavailable after %s attempts\n' \
-      "$versioned_iso" "$attempt" >&2
-    cat "$download_error_file" >&2
-    rm -f "$download_error_file"
-    exit "$status"
-  fi
-  printf 'publish_latest_alpha_alias: asset %s is not downloadable yet (404, attempt %s/6); retrying in 5s\n' \
-    "$versioned_iso" "$attempt" >&2
-  sleep 5
+if [[ "$split_iso" == true ]]; then
+  download_assets=("$split_manifest" "$versioned_iso.sha512")
+else
+  download_assets=("$versioned_iso")
+fi
+for download_asset in "${download_assets[@]}"; do
+  downloaded=false
+  for attempt in 1 2 3 4 5 6; do
+    echo "Downloading $download_asset (attempt $attempt/6)."
+    if gh release download "$RELEASE_TAG" \
+      --repo "$GITHUB_REPOSITORY" \
+      --pattern "$download_asset" \
+      --dir "$alias_dir" 2>"$download_error_file"; then
+      [[ ! -s "$download_error_file" ]] || cat "$download_error_file" >&2
+      downloaded=true
+      break
+    else
+      status=$?
+    fi
+    if ! grep -Fq '(HTTP 404)' "$download_error_file"; then
+      cat "$download_error_file" >&2
+      rm -f "$download_error_file"
+      exit "$status"
+    fi
+    rm -f "$alias_dir/$download_asset"
+    if (( attempt == 6 )); then
+      printf 'publish_latest_alpha_alias: asset %s remained unavailable after %s attempts\n' \
+        "$download_asset" "$attempt" >&2
+      cat "$download_error_file" >&2
+      rm -f "$download_error_file"
+      exit "$status"
+    fi
+    printf 'publish_latest_alpha_alias: asset %s is not downloadable yet (404, attempt %s/6); retrying in 5s\n' \
+      "$download_asset" "$attempt" >&2
+    sleep 5
+  done
+  [[ "$downloaded" == true && -s "$alias_dir/$download_asset" ]] \
+    || fail "GitHub did not download a non-empty $download_asset asset"
 done
 rm -f "$download_error_file"
-[[ "$downloaded" == true && -s "$alias_dir/$versioned_iso" ]] \
-  || fail "GitHub did not download a non-empty $versioned_iso asset"
-cp "$alias_dir/$versioned_iso" "$alias_dir/$alias_iso"
-iso_sha512=$(sha512sum "$alias_dir/$alias_iso" | cut -d ' ' -f 1)
-printf '%s  %s\n' "$iso_sha512" "$alias_iso" > "$alias_dir/$alias_iso.sha512"
+if [[ "$split_iso" == true ]]; then
+  release_assets=$(jq -c '[.assets[] | {key: .name, value: .size}] | from_entries' <<<"$release_json")
+  jq -e --arg prefix "$versioned_iso.part-" --argjson assets "$release_assets" '
+    .schema == "dinx.iso-parts/v1"
+    and (.size >= 2147483648)
+    and (.sha512 | test("^[0-9a-f]{128}$"))
+    and (.parts | length >= 2)
+    and ([.parts[].file] == ([.parts[].file] | sort))
+    and ([.parts[].size] | add) == .size
+    and ([.parts[] | select((.file | startswith($prefix) | not) or (.size != ($assets[.file] // -1)))] | length) == 0
+    and ([.parts[].file] | sort) == ([$assets | keys[] | select(startswith($prefix))] | sort)
+  ' "$alias_dir/$split_manifest" >/dev/null || fail "release $RELEASE_TAG has an invalid split ISO manifest"
+  read -r checksum_sha checksum_file < "$alias_dir/$versioned_iso.sha512"
+  iso_sha512=$(jq -r '.sha512' "$alias_dir/$split_manifest")
+  [[ "$checksum_sha" == "$iso_sha512" && "$checksum_file" == "$versioned_iso" ]] \
+    || fail "release $RELEASE_TAG ISO checksum does not match the split manifest"
+else
+  cp "$alias_dir/$versioned_iso" "$alias_dir/$alias_iso"
+  iso_sha512=$(sha512sum "$alias_dir/$alias_iso" | cut -d ' ' -f 1)
+  printf '%s  %s\n' "$iso_sha512" "$alias_iso" > "$alias_dir/$alias_iso.sha512"
+fi
 
 commit_sha=$(api_with_publication_retry \
   "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_TAG}" "commit for $RELEASE_TAG" \
@@ -170,7 +205,19 @@ fi
 rm -f "$ref_error_file"
 
 release_url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
-cat > "$alias_dir/notes.md" <<EOF
+if [[ "$split_iso" == true ]]; then
+  cat > "$alias_dir/notes.md" <<EOF
+# DINX latest alpha ISO
+
+The latest alpha is [${RELEASE_TAG}](${release_url}). Its ISO exceeds GitHub's 2 GiB per-asset limit and is available only as parts on the versioned release.
+
+- [ISO parts manifest](https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${split_manifest})
+- [SHA-512 checksum](https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${versioned_iso}.sha512): \`${iso_sha512}\`
+
+Download every \`${versioned_iso}.part-*\` from the versioned release, concatenate them in lexical order into \`${versioned_iso}\`, and verify with \`sha512sum -c ${versioned_iso}.sha512\`.
+EOF
+else
+  cat > "$alias_dir/notes.md" <<EOF
 # DINX latest alpha ISO
 
 Rolling direct-download alias for [${RELEASE_TAG}](${release_url}).
@@ -178,6 +225,7 @@ Rolling direct-download alias for [${RELEASE_TAG}](${release_url}).
 - ISO: \`${alias_iso}\`
 - SHA-512: \`${iso_sha512}\`
 EOF
+fi
 
 release_error_file=$(mktemp "$RUNNER_TEMP/dinx-release-alias.XXXXXX")
 echo "Updating rolling release $alias_tag."
@@ -240,5 +288,18 @@ upload_asset_with_retry() {
   return 1
 }
 
-upload_asset_with_retry "$alias_dir/$alias_iso" "$alias_iso"
-upload_asset_with_retry "$alias_dir/$alias_iso.sha512" "$alias_iso.sha512"
+if [[ "$split_iso" == true ]]; then
+  # The old direct ISO must not masquerade as the newest release when the
+  # newest version can only be downloaded in parts.
+  alias_release=$(api_with_publication_retry \
+    "repos/${GITHUB_REPOSITORY}/releases/tags/${alias_tag}" "release $alias_tag")
+  for old_name in "$alias_iso" "$alias_iso.sha512"; do
+    old_asset_id=$(jq -r --arg name "$old_name" '.assets[] | select(.name == $name) | .id' <<<"$alias_release")
+    if [[ -n "$old_asset_id" ]]; then
+      gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${old_asset_id}" >/dev/null
+    fi
+  done
+else
+  upload_asset_with_retry "$alias_dir/$alias_iso" "$alias_iso"
+  upload_asset_with_retry "$alias_dir/$alias_iso.sha512" "$alias_iso.sha512"
+fi

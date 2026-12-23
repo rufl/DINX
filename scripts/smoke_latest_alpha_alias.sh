@@ -44,6 +44,12 @@ if [[ "$1" == api ]]; then
       fi
       printf '%s\n' "$MOCK_RELEASE_JSON"
       ;;
+    "repos/${GITHUB_REPOSITORY}/releases/tags/alpha-latest")
+      printf '{"assets":[{"name":"dinx-latest-x86_64.iso","id":123},{"name":"dinx-latest-x86_64.iso.sha512","id":124}]}\n'
+      ;;
+    "repos/${GITHUB_REPOSITORY}/releases/assets/123"|"repos/${GITHUB_REPOSITORY}/releases/assets/124")
+      printf '{}\n'
+      ;;
     "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_TAG}")
       printf '{"sha":"0123456789012345678901234567890123456789"}\n'
       ;;
@@ -82,8 +88,22 @@ if [[ "$1" == release ]]; then
           *) printf 'unexpected release download argument: %s\n' "$1" >&2; exit 2 ;;
         esac
       done
-      [[ "$pattern" == "dinx-${RELEASE_TAG#v}-x86_64.iso" && -n "$directory" ]]
-      printf 'fixture ISO bytes\n' >"$directory/$pattern"
+      [[ -n "$directory" ]]
+      case "$pattern" in
+        "dinx-${RELEASE_TAG#v}-x86_64.iso")
+          printf 'fixture ISO bytes\n' >"$directory/$pattern"
+          ;;
+        "dinx-${RELEASE_TAG#v}-x86_64.iso.parts.json")
+          printf '%s\n' "$MOCK_SPLIT_MANIFEST_JSON" >"$directory/$pattern"
+          ;;
+        "dinx-${RELEASE_TAG#v}-x86_64.iso.sha512")
+          printf '%s  %s\n' "$MOCK_SPLIT_SHA512" "dinx-${RELEASE_TAG#v}-x86_64.iso" >"$directory/$pattern"
+          ;;
+        *)
+          printf 'unexpected release download pattern: %s\n' "$pattern" >&2
+          exit 2
+          ;;
+      esac
       ;;
     view)
       if [[ "$MOCK_ALIAS_MISSING" == true ]]; then
@@ -190,6 +210,52 @@ alias_dir="$successful/tmp/dinx-latest-alpha"
 (cd "$alias_dir" && sha512sum --check dinx-latest-x86_64.iso.sha512 >/dev/null)
 grep -Fq 'release upload' "$successful/gh.log"
 printf 'latest_alpha_alias_smoke publication_retry=true listing_retry=true upload_retry=true checksum=true upload=true\n'
+
+# A split release cannot have a direct rolling ISO. Point to verified versioned
+# parts, and remove old direct assets so they cannot be mistaken for this build.
+split="$tmp_dir/split"
+mkdir -p "$split/tmp" "$split/state"
+split_sha512=$(printf 'a%.0s' {1..128})
+split_iso="dinx-${release_tag#v}-x86_64.iso"
+split_manifest=$(jq -n --arg iso "$split_iso" --arg sha "$split_sha512" '
+  {schema: "dinx.iso-parts/v1", size: 2147483648, sha512: $sha,
+   parts: [
+     {file: ($iso + ".part-00"), size: 2147483640},
+     {file: ($iso + ".part-01"), size: 8}
+   ]}
+')
+split_release_json=$(jq -n --arg tag "$release_tag" --arg iso "$split_iso" '
+  {tag_name: $tag, prerelease: true, draft: false, published_at: "2026-10-31T06:03:49Z",
+   assets: [
+     {name: ($iso + ".parts.json"), size: 1024},
+     {name: ($iso + ".sha512"), size: 160},
+     {name: ($iso + ".part-00"), size: 2147483640},
+     {name: ($iso + ".part-01"), size: 8}
+   ]}
+')
+if output=$(run_helper "$split" \
+  MOCK_RELEASE_404S=0 \
+  MOCK_LATEST_OLD_QUERIES=0 \
+  MOCK_PREVIOUS_RELEASES_JSON="$current_releases" \
+  MOCK_LATEST_RELEASES_JSON="$current_releases" \
+  MOCK_ALIAS_MISSING=false \
+  MOCK_RELEASE_JSON="$split_release_json" \
+  MOCK_SPLIT_MANIFEST_JSON="$split_manifest" \
+  MOCK_SPLIT_SHA512="$split_sha512" 2>&1); then
+  :
+else
+  printf 'smoke_latest_alpha_alias: split release did not replace stale direct alias\n%s\n' "$output" >&2
+  exit 1
+fi
+grep -Fq 'ISO parts manifest' "$split/tmp/dinx-latest-alpha/notes.md"
+grep -Fq 'sha512sum -c' "$split/tmp/dinx-latest-alpha/notes.md"
+grep -Fq 'api --method DELETE repos/rufl/DINX/releases/assets/123' "$split/gh.log"
+grep -Fq 'api --method DELETE repos/rufl/DINX/releases/assets/124' "$split/gh.log"
+if grep -Fq 'release upload' "$split/gh.log"; then
+  printf 'smoke_latest_alpha_alias: split release uploaded a nonexistent direct ISO\n' >&2
+  exit 1
+fi
+printf 'latest_alpha_alias_smoke split_release=true stale_direct_assets_removed=true\n'
 
 stale="$tmp_dir/stale"
 mkdir -p "$stale/tmp" "$stale/state"

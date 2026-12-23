@@ -58,8 +58,10 @@ grep -Fq 'pt-BR) export LANGUAGE=pt_BR' "$pori_wrapper" \
 grep -Fq 'export GTK_THEME=Adwaita:dark' "$pori_wrapper" \
   || fail 'Pori wrapper does not force the GTK4 dark theme'
 krita_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/krita"
-grep -Fq 'pt-BR) export LANGUAGE=pt_BR:pt:en' "$krita_wrapper" \
+grep -Fq 'pt-BR) dinx_krita_languages=pt_BR:pt:en' "$krita_wrapper" \
   || fail 'Krita wrapper does not map pt-BR to its translation catalog'
+grep -Fq 'kwriteconfig6 --file "$dinx_krita_override" --group Language --key krita "$dinx_krita_languages"' "$krita_wrapper" \
+  || fail 'Krita wrapper does not set Krita’s per-application language override'
 grep -Fq 'export KDE_COLOR_SCHEME=DINXDark' "$krita_wrapper" \
   || fail 'Krita wrapper does not force the DINX dark KDE scheme'
 paint_recipe="$root/distro/packages/paint-software/PKGBUILD"

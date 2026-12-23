@@ -378,6 +378,12 @@ for kde_app in krita kdenlive; do
   grep -Fq -- '--key ColorScheme DINXDark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$kde_app" \
     || fail "KDE wrapper does not seed DINXDark into kdeglobals: $kde_app"
 done
+krita_desktop_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/org.kde.krita.desktop"
+[[ -r "$krita_desktop_override" ]] || fail 'Krita desktop override is missing'
+grep -Fqx 'Exec=/usr/local/bin/krita %F' "$krita_desktop_override" \
+  || fail 'Krita desktop entry does not resolve through the locale wrapper'
+grep -Fqx 'TryExec=/usr/local/bin/krita' "$krita_desktop_override" \
+  || fail 'Krita desktop entry lacks the locale wrapper TryExec'
 for override in beemodel oxybrush; do
   override_file="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/$override.desktop"
   [[ -r "$override_file" ]] || fail "desktop override for wrapped app is missing: $override"

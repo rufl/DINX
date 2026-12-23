@@ -127,8 +127,16 @@ grep -Fq 'usr/lib/7zip/7z.so' "$sevenzip_recipe" \
 grep -Fq 'SEVENZIP_SOURCE_CODE_URL' "$root/distro/packages/7zip/source.env" \
   || fail '7-Zip package source pin is missing the shared library source archive'
 sevenzip_gui_recipe="$root/distro/packages/7zip-gui/PKGBUILD"
-grep -Fq 'install -Dm755 "$release/bin/7zipl"' "$sevenzip_gui_recipe" \
-  || fail '7-Zip GUI package does not install its executable'
+grep -Fq 'cmake -S "$srcdir/7zipl-${pkgver}"' "$sevenzip_gui_recipe" \
+  || fail '7-Zip GUI package does not build the translated upstream source'
+grep -Fq "'dinx-7zipl-i18n.patch'" "$sevenzip_gui_recipe" \
+  || fail '7-Zip GUI package does not apply the DINX translation patch'
+grep -Fq 'DINX_FIRST_RUN_LANGUAGE' "$root/distro/packages/7zip-gui/dinx-7zipl-i18n.patch" \
+  || fail '7-Zip GUI translation patch does not honor the first-run language'
+grep -Fq 'const Table pt' "$root/distro/packages/7zip-gui/dinx-7zipl-i18n.patch" \
+  || fail '7-Zip GUI translation patch lacks Portuguese translations'
+grep -Fq 'const Table es' "$root/distro/packages/7zip-gui/dinx-7zipl-i18n.patch" \
+  || fail '7-Zip GUI translation patch lacks Spanish translations'
 grep -Fq 'org.sevenzipl.SevenZipL.desktop' "$sevenzip_gui_recipe" \
   || fail '7-Zip GUI package does not install its desktop entry'
 if grep -Fqx '    - flameshot' "$profile" \

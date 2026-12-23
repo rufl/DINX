@@ -6,33 +6,34 @@ Milestones are capability gates, not calendar promises.
 
 ## Current status
 
-**Published system release:** [DINX v0.1.0-alpha.12](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.12), built from `56a814575e33bfae6215993972784f11b7dae215` by [release workflow #41197618617](https://github.com/rufl/DINX/actions/runs/41197618617). The measured ISO is 1,836,830,720 bytes (below GitHub's 2 GiB per-asset limit); [download the rolling ISO](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) and [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512).
+**Published system release:** [DINX v0.1.0-alpha.19](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.19), built from `1e4177933b49849ca1da2f4fc578420811bd050f` by [release workflow #51061481670](https://github.com/rufl/DINX/actions/runs/51061481670). The direct ISO is 2,106,384,384 bytes, below GitHub's 2 GiB per-asset limit; [download Alpha 19](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.19/dinx-0.1.0-alpha.19-x86_64.iso) and its [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.19/dinx-0.1.0-alpha.19-x86_64.iso.sha512).
+
+**Current development state:** `main` has since advanced to `38b5b40c039025a0d045628db69be2e186c4eb7f`. It includes the OBS Studio and WaveEdit ISO roster, first-run locale routing for Atlas, Pori and Krita, absolute desktop-wrapper routing, and the 7zipl Portuguese/Spanish translation patch. The corresponding P0 ISO build is running in [workflow #51221855039](https://github.com/rufl/DINX/actions/runs/51221855039); it is not release evidence until it completes.
 
 **Next system release:** Beta 0.1 is planned, not released, and has no date. It is a physical-hardware, installation, update and recovery qualification milestone; see the exit gates below. The P5 gaming qualification remains separate and does not imply that Beta 0.1 is gaming-ready.
 
-**Manual physical boot evidence:** the current ISO has been reported booting successfully into a usable RediWM desktop on an Intel N4000 notebook, an HP Pavilion dm1 with AMD E-350 graphics, and a Lenovo notebook with an Intel Core Ultra 9 285H, Intel Arc 140 graphics and 24 GB RAM. This is initial live-boot/session evidence only; it does not certify installation, networking, audio, suspend/resume, brightness, GPU recovery or updates on those machines.
-Tags `v0.1.0-alpha.12` and `alpha-latest` point to the same source commit, and their ISO assets and SHA-512 checksums match. The tagged workflow is the evidence for the published artifact; subsequent documentation-only commits on `main` do not change it.
+**Manual physical boot evidence:** the current published evidence reports successful live boots into a usable RediWM desktop on an Intel N4000 notebook, an HP Pavilion dm1 with AMD E-350 graphics, and a Lenovo notebook with an Intel Core Ultra 9 285H, Intel Arc 140 graphics and 24 GB RAM. This is initial live-boot/session evidence only; it does not certify installation, networking, audio, suspend/resume, brightness, GPU recovery or updates on those machines.
 
 ## Product objective
 
-DINX aims to be a beginner-friendly, live-first Artix Linux desktop: boot straight into a usable RediWM session without a live login prompt; provide a focused set of everyday apps including QTFM, Atlas and Mission Center; and make installation approachable through Calamares guided/manual choices with swap optional. The design stays single-session and dinit-only: no systemd or UWSM. The distribution is delivered as one directly downloadable x86_64 ISO below GitHub's 2 GiB per-file limit.
+DINX aims to be a beginner-friendly, live-first Artix Linux desktop: boot straight into a usable RediWM session without a live login prompt; provide a focused set of everyday apps including RediWM Files, Atlas, Octopi, Pori, LibreWolf, Ibis Office and the creative/media roster; and make installation approachable through Calamares guided/manual choices with swap optional. The design stays single-session and dinit-only: no systemd or UWSM. The distribution is delivered as one directly downloadable x86_64 ISO below GitHub's 2 GiB per-file limit.
 
-Alpha 12 is an experimental milestone, not a blanket hardware-support claim. CI verified the graphical session in QEMU and the release workflow's install/recovery paths; the manual boot evidence above is a first physical smoke result, not full hardware qualification. Direct VirtualBox VMSVGA boot remains unqualified. Cross-toolkit window behavior is also a Beta gate, not a universal guarantee.
+Alpha 19 is an experimental milestone, not a blanket hardware-support claim. CI verified the graphical session in QEMU and the release workflow's install/recovery paths; the manual boot evidence above is a first physical smoke result, not full hardware qualification. Direct VirtualBox VMSVGA boot remains unqualified. Cross-toolkit window behavior is also a Beta gate, not a universal guarantee.
 
 ## P0 — foundation
 
 **Goal:** produce a reproducible, bootable Artix+dinit live system and define the persistent installation path.
 
-**Status:** the ISO/VM foundation gate is complete and exercised by the Alpha 12 tagged release workflow: signed package/repository checks, ISO build and size/checksum metadata, QEMU graphical boot, Calamares transactions, and disposable BIOS/UEFI persistent-install and recovery checks passed. Production signing-key rotation/revocation, physical hardware, direct VirtualBox boot, installed-ISO upgrades, filesystem rollback and long-term hardware service health remain release gates.
+**Status:** the ISO/VM foundation gate is complete and exercised by the Alpha 19 tagged release workflow: signed package/repository checks, ISO build and size/checksum metadata, QEMU graphical boot, Calamares transactions, and disposable BIOS/UEFI persistent-install and recovery checks passed. Production signing-key rotation/revocation, physical hardware, direct VirtualBox boot, installed-ISO upgrades, filesystem rollback and long-term hardware service health remain release gates.
 
 Implementation delivered:
 
 - the P0 ISO/VM foundation gate, signed package transaction path and recovery-TTY contract;
-- the direct River/KWM/Morghulis session, `agreety` through greetd, and dinit-only runtime with no systemd/UWSM;
+- the native RediWM session, DINX greeter/first-run flow and dinit-only runtime with no systemd/UWSM;
 - the Fish defaults, base package boundary and clean-build/VM smoke paths;
-- The live session starts River/KWM without asking for live credentials; installed systems use agreety and do not enable autologin. River/KWM is the only session, launched and supervised directly by dinit, with no systemd or UWSM payload.
-- The supervisor starts KWM as River's required `river-window-management-v1` implementation before any window maps. The packaged policy starts every new window floating and stacked, preserves geometry and disables auto-swallow; users can still opt into another layout in `~/.config/kwm/config.zon`. Compatibility with every GTK, Qt and XWayland app remains to be qualified.
-- Fish is the default shell and RediTerm the default terminal emulator. The current base roster includes RediWM with its bundled RediWM Files and RediTerm, Atlas, Calamares, GParted, Pori, Octopi, LibreWolf, Free Download Manager, 7-Zip CLI and 7zipl GUI, Amberol, Cine, Kdenlive, Sessions, Video Trimmer, Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Tenacity, Paint.software, Inkscape, Krita, Patchy, LocalSend, qBittorrent, Tailscale and the DINX control/diagnostic tools. Sessions and Video Trimmer are installed as normal packages; the Flatpak runtime has no preinstalled apps.
+- The live session starts RediWM without asking for live credentials; installed systems use the DINX greeter and do not enable autologin. RediWM is the only session, launched and supervised directly by dinit, with no systemd or UWSM payload.
+- RediWM provides the compositor, window management, shell, greeter and bundled Files/RediTerm surfaces. The active application wrappers enforce the first-run language/locale and DINX dark defaults for Atlas, Pori, Krita, Kdenlive, Inkscape and the other wrapped applications; compatibility exceptions remain a Beta qualification gate.
+- Fish is the default shell and RediTerm the default terminal emulator. The current base roster includes RediWM with its bundled RediWM Files and RediTerm, Atlas, Calamares, GParted, Pori, Octopi, LibreWolf, Free Download Manager, Ibis Office, OBS Studio, WaveEdit, 7-Zip CLI and 7zipl GUI, Amberol, Cine, Kdenlive, Sessions, Video Trimmer, Godot, Vengi VoxEdit, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Tenacity, Paint.software, Inkscape, Krita, Patchy, LocalSend, qBittorrent, Tailscale and the DINX control/diagnostic tools. Sessions, Video Trimmer, OBS Studio and WaveEdit are installed as normal packages; the Flatpak runtime has no preinstalled apps.
 - GTK 3/4 defaults to the DINX dark theme; system branding is applied without replacing application or desktop icons. The live and installed systems use kernel `ntfs3` for NTFS read/write, and display changes can persist to Shikane profiles.
 - Calamares offers guided and manual partitioning, keeps destructive choices unselected and makes swap optional. CI covers installer transactions, but physical-disk installation and data-preservation claims still require hardware qualification.
 
@@ -47,7 +48,7 @@ Open foundation release gates:
 
 **Goal:** distribute a known-good snapshot through the public GitHub project.
 
-**Status:** complete for the public alpha snapshot `v0.1.0-alpha.12`.
+**Status:** complete for the public alpha snapshot `v0.1.0-alpha.19`.
 
 Completed:
 
@@ -71,7 +72,7 @@ P2 exit evidence:
 - the exact pinned upstream archive that supplies Deetty and Dintor is SHA-256 verified and built into the Artix `deetty` package;
 - the native Zig core qualifies PTY spawn/resize/exit, VT grid/title/paste, terminal-session exit, protocol/Unicode compatibility, allocator-accounted lifecycle and fairness under 30 panes with an 8 MiB paste;
 - the ReleaseSafe matrix qualifies actual tmux, a deterministic Zellij shim, real Nano/Less/Dialog, top/watch/whiptail/fzf/SQLite/Glances/Bash/man/local SFTP, real Vim/btop, and the installed `info` command or its deterministic styled fallback for minimal/non-TTY surfaces;
-- the package is present in the ISO; `$TERMINAL`, shell defaults, `.desktop`, working-directory, River/KWM/Morghulis discovery and package-runtime contracts are verified;
+- the package is present in the ISO; `$TERMINAL`, shell defaults, `.desktop`, working-directory, RediWM discovery and package-runtime contracts are verified;
 - the final P0 workflow proves package creation, ISO generation, QEMU boot, graphical payload, persistent installation, recovery TTY, attestation and artifact upload.
 
 The pinned upstream source retains legacy internal module and resource names. They appear only where the patches and qualification fixtures must address those exact upstream inputs; installed package names and paths are Deetty/Dintor.
@@ -160,11 +161,11 @@ P3 release gate:
 - build metadata now binds the recorded ISO byte count and SHA-512 to the exact artifact checked by CI and the tagged release preflight;
 - metadata records the largest installed packages so size regressions have an actionable diagnostic;
 - the English and Portuguese qualification guides now include an installed-system checklist for display persistence, NTFS read/write, Pori, QTFM, 7zip, GParted, recovery TTY and hardware behavior.
-- shipped River/KWM/Morghulis as the sole user session through direct DINX wrappers: live autologin and installed greetd launch the River session, the init wrapper starts the DINX user-session helpers and Morghulis, and no upstream `uwsm` or systemd user units, systemd library or runtime are installed;
+- shipped RediWM as the sole user session through direct DINX wrappers: live autologin and installed DINX greeter launch the RediWM session, the init wrapper starts the DINX user-session helpers, and no upstream `uwsm` or systemd user units, systemd library or runtime are installed;
 
 **Remaining release gates:**
 
-- repeat a full ISO measurement for each release candidate; Alpha 12 establishes the current measured baseline of 1,836,830,720 bytes;
+- repeat a full ISO measurement for each release candidate; Alpha 19 establishes the current published baseline of 2,106,384,384 bytes;
 - expand the initial physical boot evidence into the complete desktop, laptop and BC-250 matrix;
 - qualify installed-ISO upgrades, filesystem recovery and rollback;
 - close the real DRM, Steam, controller, PipeWire, suspend/resume and GPU-recovery gates.
@@ -173,16 +174,16 @@ P3 release gate:
 
 **Goal:** qualify a useful, installable system for explicitly listed hardware without changing the single-session, dinit-only design.
 
-**Status:** planned. Alpha 12 is the current public system alpha; Beta 0.1 has no release date.
+**Status:** planned. Alpha 19 is the current public system alpha; Beta 0.1 has no release date.
 
 **Release gates:**
 
 - Publish a physical compatibility matrix with exact hardware and tested firmware, GPU/display, network, audio, Bluetooth and suspend/resume results. Limit support claims to tested machines; qualify BC-250 only on detected, separately tested hardware.
 - Test guided and manual installation on disposable physical disks, including the supported UEFI/BIOS paths, first boot, recovery TTY and interrupted-install recovery. Keep swap optional; never require users to create it manually. Document Windows/BitLocker/hibernation boundaries and make no data-preservation claim beyond tested layouts.
 - Qualify the signed package-repository bootstrap, signature verification, installed-system updates and package recovery. Decide whether installed-ISO upgrades and filesystem rollback are supported; otherwise state that they remain unsupported and document the recovery/reinstall path.
-- Validate the base services and session on the declared machines: network, D-Bus, portals, polkit, PipeWire, GPU acceleration, display persistence, lock/idle and suspend/resume. Keep River/KWM/Morghulis as the only session, supervised directly by dinit; install no systemd or UWSM.
-- Verify GTK 3/4, Qt 6 and XWayland apps in the River/KWM/Morghulis session: toolkit titlebar visibility, dragging, and client-surface behavior. Record app-specific exceptions instead of claiming uniform behavior without evidence.
-- Pass the existing P0 build, QEMU, Calamares, BIOS/UEFI, recovery, metadata and provenance gates. Keep the direct ISO below GitHub's [2 GiB release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) (`2,147,483,648` bytes); Alpha 12 measures 1,836,830,720 bytes. QEMU graphics passed; direct VirtualBox VMSVGA boot is not yet qualified.
+- Validate the base services and session on the declared machines: network, D-Bus, portals, polkit, PipeWire, GPU acceleration, display persistence, lock/idle and suspend/resume. Keep RediWM as the only session, supervised directly by dinit; install no systemd or UWSM.
+- Verify GTK 3/4, Qt 6 and XWayland apps in the RediWM session: toolkit titlebar visibility, dragging, and client-surface behavior. Record app-specific exceptions instead of claiming uniform behavior without evidence.
+- Pass the existing P0 build, QEMU, Calamares, BIOS/UEFI, recovery, metadata and provenance gates. Keep the direct ISO below GitHub's [2 GiB release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) (`2,147,483,648` bytes); Alpha 19 measures 2,106,384,384 bytes. QEMU graphics passed; direct VirtualBox VMSVGA boot is not yet qualified.
 - Publish matching English and Brazilian Portuguese installation, compatibility, known-issues and recovery guidance with test evidence and explicit unsupported cases.
 
 **Outside the Beta 0.1 claim:** gaming support remains the separate P5 track. Do not claim Steam, commercial-game, controller, real DRM-output or gaming-audio support until its hardware gates pass. Secure Boot and physical recovery are also unclaimed until separately tested.

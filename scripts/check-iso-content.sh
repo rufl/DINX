@@ -1122,7 +1122,10 @@ grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in
 grep -Fq 'atlas-pm.desktop' <<<"$manifest" || fail 'Atlas desktop entry is not in the ISO payload'
 grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is not in the ISO payload'
 grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry is not in the ISO payload'
-grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
+if profile_has_package obs-studio; then
+  grep -Fq 'squashfs-root/usr/bin/obs' <<<"$manifest" || fail 'OBS Studio binary is not in the ISO payload'
+  grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
+fi
 gtk3_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-3.0/settings.ini)
 gtk4_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-4.0/settings.ini)
 

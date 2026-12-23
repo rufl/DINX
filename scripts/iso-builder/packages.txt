@@ -2,6 +2,7 @@ artools-iso
 iso-profiles
 mkinitcpio
 base-devel
+cmake
 blueprint-compiler
 bubblewrap
 btop

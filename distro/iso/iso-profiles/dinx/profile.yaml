@@ -41,6 +41,7 @@ rootfs:
     - fuse2
     - amberol
     - cine
+    - waveedit
     - ibis-office
     - 7zip-gui
     - kdenlive

@@ -43,6 +43,10 @@ package() {
     -e 's|^Exec=7zipl %f$|Exec=/usr/local/bin/7zipl %f|' \
     -e 's|^Exec=7zipl$|Exec=/usr/local/bin/7zipl|' \
     "$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop"
+  sed -i \
+    -e 's|^Exec=7zipl %f$|Exec=/usr/local/bin/7zipl %f|' \
+    -e 's|^Exec=7zipl$|Exec=/usr/local/bin/7zipl|' \
+    "$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop"
   cat >> "$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop" <<'EOF'
 Name[pt_BR]=7zipl
 Name[pt_PT]=7zipl

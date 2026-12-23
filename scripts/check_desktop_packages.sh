@@ -52,6 +52,16 @@ grep -Fq "'pori-i18n.patch'" "$pori_recipe" || fail 'Pori does not apply its tra
 for locale in pt_BR pt_PT es; do
   grep -Fq "Name[$locale]=" "$pori_recipe" || fail "Pori desktop entry is missing $locale"
 done
+pori_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/pori"
+grep -Fq 'pt-BR) export LANGUAGE=pt_BR' "$pori_wrapper" \
+  || fail 'Pori wrapper does not map pt-BR to its translation catalog'
+grep -Fq 'export GTK_THEME=Adwaita:dark' "$pori_wrapper" \
+  || fail 'Pori wrapper does not force the GTK4 dark theme'
+krita_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/krita"
+grep -Fq 'pt-BR) export LANGUAGE=pt_BR:pt:en' "$krita_wrapper" \
+  || fail 'Krita wrapper does not map pt-BR to its translation catalog'
+grep -Fq 'export KDE_COLOR_SCHEME=DINXDark' "$krita_wrapper" \
+  || fail 'Krita wrapper does not force the DINX dark KDE scheme'
 paint_recipe="$root/distro/packages/paint-software/PKGBUILD"
 for locale_file in es.json pt-PT.json; do
   [[ -s "$root/distro/packages/paint-software/$locale_file" ]] \

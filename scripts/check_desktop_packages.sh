@@ -38,7 +38,7 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm cine ibis-office kdenlive sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tenacity obs-studio udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm cine waveedit ibis-office kdenlive sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tenacity obs-studio udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 for package in inkscape krita; do
@@ -251,7 +251,7 @@ for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-s
   fi
 done
 for retired in vlc vlc-cli wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto floorp topgrade \
-  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm faro top-player waveedit nemo ashyterm python-asyncssh; do
+  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm faro top-player nemo ashyterm python-asyncssh; do
   # glances stays in scripts/iso-builder/packages.txt for the builder-only Deetty P2
   # qualification; it must not be selected for the ISO itself.
   if grep -Fqx "    - $retired" "$profile" || grep -Fq "\"$retired\"" "$feature_groups"; then

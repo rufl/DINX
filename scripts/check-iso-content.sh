@@ -596,7 +596,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit waveedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -606,7 +606,9 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit freedownloadmanager; do
+grep -Fq 'squashfs-root/usr/bin/waveedit' <<<"$manifest" || fail 'WaveEdit binary is not in the ISO payload'
+grep -Fq 'waveedit.desktop' <<<"$manifest" || fail 'WaveEdit desktop entry is not in the ISO payload'
+for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player freedownloadmanager; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -617,8 +619,6 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     usr/bin/pcmanfm \
     usr/share/applications/pcmanfm.desktop \
     usr/local/share/applications/pcmanfm.desktop \
-    usr/local/bin/waveedit \
-    usr/local/share/applications/waveedit.desktop \
     usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop \
     usr/share/glib-2.0/schemas/com.arkye.morghulis.gschema.xml; do
     if iso_manifest_contains_path "$retired_shell_path" <<<"$image_manifest"; then

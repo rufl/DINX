@@ -82,7 +82,7 @@ grep -Fq 'export DINX_FIRST_RUN_LANGUAGE=pt-BR' "$atlas_wrapper" \
   || fail 'Atlas wrapper does not preserve the pt-BR first-run language'
 grep -Fq 'export LANGUAGE=pt_BR:pt:en' "$atlas_wrapper" \
   || fail 'Atlas wrapper does not expose the pt-BR catalog fallback'
-grep -Fq 'Exec=atlas-pm' "$root/distro/packages/atlas-pm/PKGBUILD" \
+grep -Fq 'Exec=/usr/local/bin/atlas-pm' "$root/distro/packages/atlas-pm/PKGBUILD" \
   || fail 'Atlas desktop entry does not resolve through the locale wrapper'
 grep -Fq 'Exec=pori' "$pori_recipe" \
   || fail 'Pori desktop entry does not resolve through the locale wrapper'

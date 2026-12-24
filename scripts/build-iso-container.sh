@@ -393,7 +393,9 @@ trap finish EXIT
               build_package 7zip
               build_package 7zip-gui
               build_package notepad-studio
-              build_package localsend
+              build_package localsend-gtk
+              build_package glass
+              build_package deskvncviewer
               build_package morewaita-icon-theme
               build_package ibis-office
               build_package beemodel
@@ -401,9 +403,7 @@ trap finish EXIT
               build_package rapidraw
               build_package greycard
               build_package rustdesk
-              build_package tailremote
               build_package p2p-kiwi
-              build_package deskvncviewer
               build_package oxybrush
               build_package vengi-voxedit
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched

@@ -102,7 +102,7 @@ grep -Fq 'dinx-app-env' "$root/distro/packages/pixelorama/pixelorama" \
   || fail 'Pixelorama launcher does not load the first-run locale environment'
 grep -Fq 'pt_PT:pt:pt_BR:en' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-app-env" \
   || fail 'first-run locale fallback does not try generic Portuguese catalogs'
-for recipe in ibis-office oxybrush deskvncviewer tauridium vengi-voxedit tailremote; do
+for recipe in ibis-office oxybrush tauridium vengi-voxedit tailremote; do
   recipe_path="$root/distro/packages/$recipe/PKGBUILD"
   grep -Fq 'Name[pt_BR]' "$recipe_path" || fail "$recipe desktop metadata lacks pt-BR"
   grep -Fq 'Name[pt_PT]' "$recipe_path" || fail "$recipe desktop metadata lacks pt-PT"
@@ -286,18 +286,6 @@ grep -Fqx 'BackgroundNormal=11,13,18' "$haruna_scheme" || fail 'DINX KDE color s
 grep -Fq 'pkgver="$HARUNA_VERSION"' "$haruna_recipe" || fail 'Haruna package version is not wired to source.env'
 grep -Fq '${HARUNA_SOURCE_URL}' "$haruna_recipe" || fail 'Haruna source URL is not wired to source.env'
 grep -Fq '"$HARUNA_SOURCE_SHA256"' "$haruna_recipe" || fail 'Haruna checksum is not wired to source.env'
-source "$deskvnc_source"
-[[ "$DESKVNCVIEWER_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid DeskVNCViewer version: $DESKVNCVIEWER_VERSION"
-[[ "$DESKVNCVIEWER_SOURCE_URL" == "https://github.com/psmux/DeskVNC/releases/download/v${DESKVNCVIEWER_VERSION}/DeskVNCViewer_${DESKVNCVIEWER_VERSION}_amd64.deb" ]] \
-  || fail 'DeskVNCViewer source URL does not match its release pin'
-[[ "$DESKVNCVIEWER_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail 'DeskVNCViewer source checksum is invalid'
-[[ -x "$deskvnc_wrapper" ]] || fail 'DeskVNCViewer launcher is missing or not executable'
-sh -n "$deskvnc_wrapper" || fail 'DeskVNCViewer launcher has invalid shell syntax'
-grep -Fq 'exec /usr/bin/deskvncviewer "$@"' "$deskvnc_wrapper" || fail 'DeskVNCViewer launcher does not preserve launch arguments'
-grep -Fq 'pkgver="$DESKVNCVIEWER_VERSION"' "$deskvnc_recipe" || fail 'DeskVNCViewer package version is not wired to source.env'
-grep -Fq '${DESKVNCVIEWER_SOURCE_URL}' "$deskvnc_recipe" || fail 'DeskVNCViewer source URL is not wired to source.env'
-grep -Fqx '    - deskvncviewer' "$profile" || fail 'ISO profile is missing DeskVNCViewer'
-grep -Fq 'build_package deskvncviewer' "$root/scripts/build-iso-container.sh" || fail 'ISO builder does not build DeskVNCViewer'
 
 # Wrapped apps force the first-run language (via dinx-app-env) and the
 # DINX dark toolkit stack. Absolute-Exec package desktops need a
@@ -319,7 +307,7 @@ grep -Fq "tr '-' '_'" "$app_env_helper" \
 if grep -Fq 'export LANGUAGE=$dinx_app_env_language' "$app_env_helper"; then
   fail 'app environment helper exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
 fi
-for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush tauridium deskvncviewer obs; do
+for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush tauridium obs; do
   wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
   [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"
   sh -n "$wrapped_launcher" || fail "wrapped app launcher has invalid shell syntax: $wrapped_app"

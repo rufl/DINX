@@ -395,7 +395,6 @@ trap finish EXIT
               build_package notepad-studio
               build_package localsend-gtk
               build_package glass
-              build_package deskvncviewer
               build_package morewaita-icon-theme
               build_package ibis-office
               build_package beemodel

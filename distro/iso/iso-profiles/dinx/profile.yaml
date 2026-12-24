@@ -75,7 +75,6 @@ rootfs:
     - librewolf
     - tenacity
     - obs-studio
-    - deskvncviewer
     - glass
     - localsend-gtk
     - beemodel

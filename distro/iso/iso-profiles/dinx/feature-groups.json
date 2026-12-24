@@ -140,7 +140,8 @@
         "usbutils",
         "wl-clipboard",
         "os-prober",
-        "tailscale"
+        "tailscale",
+        "trayscale"
       ]
     },
     "gaming": {

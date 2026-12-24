@@ -75,6 +75,7 @@ rootfs:
     - librewolf
     - tenacity
     - obs-studio
+    - deskvncviewer
     - glass
     - localsend-gtk
     - beemodel
@@ -150,6 +151,7 @@ rootfs:
     - wl-clipboard
     - os-prober
     - tailscale
+    - trayscale
   packages-init:
     dinit:
       - userspawn-dinit

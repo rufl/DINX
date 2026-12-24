@@ -75,9 +75,6 @@ rootfs:
     - librewolf
     - glass
     - localsend-gtk
-    - firefox-i18n-pt-br
-    - firefox-i18n-pt-pt
-    - firefox-i18n-es-es
     - beemodel
     - arandu
     - qbittorrent

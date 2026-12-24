@@ -16,9 +16,6 @@ desktop_approval="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libe
 live_policy="$root/distro/iso/iso-profiles/dinx/live-overlay/etc/polkit-1/rules.d/00-dinx-live-passwordless.rules"
 haruna_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/haruna"
 haruna_scheme="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/color-schemes/DINXDark.colors"
-deskvnc_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/deskvncviewer"
-deskvnc_recipe="$root/distro/packages/deskvncviewer/PKGBUILD"
-deskvnc_source="$root/distro/packages/deskvncviewer/source.env"
 obs_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/obs"
 
 fail() {

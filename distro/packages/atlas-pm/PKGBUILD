@@ -41,7 +41,7 @@ source=(
 sha256sums=(
   "$ATLAS_PM_SOURCE_SHA256"
   '1324e0891a4c46ff8983a7d7ef563e539f43fccecba638957511c7b45f899df1'
-  'e9d6041776044ec3eca45ebc9937a179894bbb2306f37227c5526a8aa737c5ba'
+  '0a3ad88872cc0471e6c25fe1c48c2026e80a6e9dadf16a439b59f4718bc9074c'
 )
 
 prepare() {
@@ -57,6 +57,7 @@ prepare() {
     install -d "$target"
     install -m644 "$startdir/locales/$component/pt_br" "$target/pt_br"
     install -m644 "$startdir/locales/$component/pt_pt" "$target/pt_pt"
+    install -m644 "$startdir/locales/$component/es" "$target/es"
   done
 }
 
@@ -72,7 +73,7 @@ package() {
   python -m installer --destdir="${pkgdir}" dist/*.whl
   install -Dm644 atlas/desktop/atlas-pm.desktop \
     "${pkgdir}/usr/share/applications/atlas-pm.desktop"
-  sed -i -e 's#^Exec=/usr/bin/atlas-pm#Exec=atlas-pm#' \
+  sed -i -e 's#^Exec=/usr/bin/atlas-pm#Exec=/usr/local/bin/atlas-pm#' \
     "${pkgdir}/usr/share/applications/atlas-pm.desktop"
   install -Dm644 atlas/view/resources/img/logo.svg \
     "${pkgdir}/usr/share/icons/hicolor/scalable/apps/atlas-pm.svg"

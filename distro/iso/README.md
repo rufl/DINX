@@ -242,7 +242,7 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 | OxyBrush | Painting | Pintura |
 | Arandu | Arandu | Arandu |
 | Notepad Studio | Text Editor | Editor de texto |
-| Audacity | Audio Editor | Editor de áudio |
+| Tenacity | Audio Editor | Editor de áudio |
 | Paint.software | Image Editor | Editor de imagens |
 | Inkscape | Vector Graphics | Gráficos vetoriais |
 | Krita | Digital Painting | Pintura digital |
@@ -267,7 +267,7 @@ For gaming, the `gaming` feature group has `iso:false`; Gamescope, Steam, Steam 
 AMDGPU firmware, Mesa RADV and Vulkan tools remain generic AMD graphics support in the base profile. The BC-250-only Cyan Skillfish governor, its dinit package and BC250 Control Center are not installed in the generic live or installed root. CI keeps the pinned packages in the signed DINX repository.
 Install those packages only after `lspci -n -d 1002:13fe` confirms the device; configure the signed DINX repository and follow the guarded steps in [`docs/install.md`](../../docs/install.md#optional-bc-250-support).
 The compact ISO ships AMDGPU and Intel GPU firmware, Mesa RADV and Vulkan tools for generic graphics, while omitting the broad `linux-firmware` bundle and `powertop`. `linux-headers` remain in the Artix build root only until initramfs generation, then `linux-headers` and its build-only `pahole` dependency are removed before rootfs/livefs SquashFS packaging. exFAT uses `exfatprogs` with the kernel driver; NTFS uses the kernel `ntfs3` driver.
-The firewall payload includes Firewalld and firewall-config. Firewalld uses a Dinit service enabled independently in both live and installed root filesystems; live desktop startup is not gated on the firewall attempt. The live-only PolicyKit rule allows firewall-config to manage Firewalld without a password; installed systems keep Firewalld's normal authentication policy. Firewalld is the image's filtering mechanism. UFW, Gufw and Portmaster are not shipped.
+The firewall payload includes Firewalld and firewall-config for on-demand administration, plus the always-on nftables ruleset from `dinx-boot-services`. Firewalld is not boot-enabled; opening `firewall-config` D-Bus-activates it only when requested. The live-only PolicyKit rule allows that on-demand administration without a password. The default DINX nftables policy protects both live and installed systems; UFW, Gufw and Portmaster are not shipped.
 
 DINXPanel owns the visible hardware and driver actions, fixed control-panel shortcuts, Atlas/Topgrade workflows, optional fwupd discovery and the safe Artix kernel installer. RediWM provides the shell surface natively; no shell plugin is required.
 The built-in RediWM greeter through `rediwm-dm` provides the login surface. RediWM is the base user session.

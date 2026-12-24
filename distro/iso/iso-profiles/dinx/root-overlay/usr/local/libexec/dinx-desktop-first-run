@@ -47,9 +47,12 @@ apply_locale() {
     keyboard_value=$(jq -er '.keyboard | select(. == "us" or . == "br" or . == "fr" or . == "de" or . == "nl" or . == "dk" or . == "pt" or . == "es" or . == "it" or . == "gb" or . == "ua" or . == "jp" or . == "cn" or . == "tw")' "$appearance" 2>/dev/null) || keyboard_value=br
     language_value=$(jq -er '.language | select(. == "en-US" or . == "pt-BR" or . == "fr" or . == "de" or . == "nl" or . == "da" or . == "pt-PT" or . == "es" or . == "it" or . == "en-GB" or . == "uk" or . == "ja" or . == "zh-CN" or . == "zh-TW")' "$appearance" 2>/dev/null) || language_value=pt-BR
     export LANG=$locale_value
+    export LC_MESSAGES=$locale_value
     # gettext/KF LANGUAGE uses underscore names (pt_BR), not BCP47 (pt-BR).
     gettext_language=$(printf '%s' "$language_value" | tr '-' '_')
     case "$gettext_language" in
+      pt_PT) gettext_language='pt_PT:pt:pt_BR:en' ;;
+      pt_BR) gettext_language='pt_BR:pt:pt_PT:en' ;;
       en|en_*) ;;
       *) gettext_language="$gettext_language:en" ;;
     esac
@@ -67,11 +70,33 @@ apply_locale() {
     # The supervisor sources this file before starting any session component,
     # because a child process can never export into its parent.
     session_env_tmp=$session_env.tmp.$$
-    if (umask 077; printf 'export LANG=%s\nexport LANGUAGE=%s\nexport DINX_FIRST_RUN_LANGUAGE=%s\nexport TZ=%s\nexport XKB_DEFAULT_LAYOUT=%s\n' \
-      "$locale_value" "$gettext_language" "$atlas_language" "$timezone_value" "$keyboard_value" >"$session_env_tmp"); then
+    if locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g' \
+      | grep -Fqx "$(printf '%s' "$locale_value" | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g')"; then
+        session_lc_all_line="export LC_ALL=$locale_value"
+    else
+        session_lc_all_line="unset LC_ALL"
+    fi
+    if (umask 077; {
+        printf 'export LANG=%s\nexport LC_MESSAGES=%s\nexport LANGUAGE=%s\nexport DINX_FIRST_RUN_LANGUAGE=%s\n' \
+          "$locale_value" "$locale_value" "$gettext_language" "$atlas_language"
+        printf '%s\n' "$session_lc_all_line"
+        printf 'export TZ=%s\nexport XKB_DEFAULT_LAYOUT=%s\n' \
+          "$timezone_value" "$keyboard_value"
+      } >"$session_env_tmp"); then
         mv -f -- "$session_env_tmp" "$session_env"
     else
         rm -f -- "$session_env_tmp"
+    fi
+    if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+        dbus-update-activation-environment \
+          LANG LC_ALL LC_MESSAGES LANGUAGE DINX_FIRST_RUN_LANGUAGE TZ XKB_DEFAULT_LAYOUT \
+          >/dev/null 2>&1 || true
+    fi
+    if command -v dinitctl >/dev/null 2>&1 \
+      && dinitctl --user is-started dbus >/dev/null 2>&1; then
+        dinitctl --user setenv \
+          LANG LC_ALL LC_MESSAGES LANGUAGE DINX_FIRST_RUN_LANGUAGE TZ XKB_DEFAULT_LAYOUT \
+          >/dev/null 2>&1 || true
     fi
     return 0
 }

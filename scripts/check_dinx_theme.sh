@@ -371,6 +371,14 @@ for kde_app in krita kdenlive; do
   grep -Fq -- '--key ColorScheme DINXDark' "$overlay/usr/local/bin/$kde_app" \
     || fail "KDE app does not seed DINXDark into kdeglobals: $kde_app"
 done
+grep -Fq 'export KDE_COLOR_SCHEME=DINXDark' "$overlay/usr/local/bin/krita" \
+  || fail 'Krita wrapper does not force the DINX KDE color scheme'
+grep -Fq 'export GTK_THEME=Adwaita:dark' "$overlay/usr/local/bin/pori" \
+  || fail 'Pori wrapper does not force the GTK4 dark theme'
+grep -Fq 'export LANGUAGE=pt_BR' "$overlay/usr/local/bin/pori" \
+  || fail 'Pori wrapper does not force the selected Portuguese catalog'
+grep -Fq 'pt-BR) dinx_krita_languages=pt_BR:pt:en' "$overlay/usr/local/bin/krita" \
+  || fail 'Krita wrapper does not force the selected Portuguese catalog'
 grep -Fq 'export BEEMODEL_THEME=dark' "$overlay/usr/local/bin/beemodel" \
   || fail 'BeeModel does not force its dark theme'
 grep -Fq -- '-set ui_style 1' "$overlay/usr/local/bin/vengi-voxedit" \

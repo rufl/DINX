@@ -3,4 +3,11 @@ set -eu
 if [ -r /usr/local/libexec/dinx-app-env ]; then
   . /usr/local/libexec/dinx-app-env
 fi
+case "${DINX_APP_LANGUAGE:-}" in
+  pt-BR) export LANGUAGE=pt_BR ;;
+  pt-PT) export LANGUAGE=pt_PT ;;
+  es) export LANGUAGE=es ;;
+esac
+export GTK_THEME=Adwaita:dark
+export GTK_APPLICATION_PREFER_DARK_THEME=1
 exec /usr/bin/pori "$@"

@@ -42,5 +42,9 @@ EOF
   if [[ -r "$pkgdir/opt/vengi-voxedit/usr/share/applications/com.github.vengi.voxedit.desktop" ]]; then
     install -Dm644 "$pkgdir/opt/vengi-voxedit/usr/share/applications/com.github.vengi.voxedit.desktop" \
       "$pkgdir/usr/share/applications/com.github.vengi.voxedit.desktop"
+    sed -i \
+      -e '/^Name=/a Name[pt_BR]=VoxEdit\nName[pt_PT]=VoxEdit\nName[es]=VoxEdit' \
+      -e '/^Comment=/a Comment[pt_BR]=Editor de voxels 3D\nComment[pt_PT]=Editor de voxels 3D\nComment[es]=Editor de vóxeles 3D' \
+      "$pkgdir/usr/share/applications/com.github.vengi.voxedit.desktop"
   fi
 }

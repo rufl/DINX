@@ -12,7 +12,7 @@
       "checksum_key": "SEVENZIP_GUI_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "",
-      "url_template": "https://github.com/TheElevatedOne/7zipl/releases/download/{tag}/7zipl-{version}-linux-x86_64.tar.gz",
+      "url_template": "https://github.com/TheElevatedOne/7zipl/archive/refs/tags/{tag}.tar.gz",
       "bump_pkgrel_path": "distro/packages/7zip-gui/PKGBUILD"
     },
     {

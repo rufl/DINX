@@ -3,4 +3,18 @@
 if [ -r /usr/local/libexec/dinx-app-env ]; then
   . /usr/local/libexec/dinx-app-env
 fi
+case "${DINX_APP_LANGUAGE:-}" in
+  pt-BR)
+    export DINX_FIRST_RUN_LANGUAGE=pt-BR
+    export LANGUAGE=pt_BR:pt:en
+    ;;
+  pt-PT)
+    export DINX_FIRST_RUN_LANGUAGE=pt-PT
+    export LANGUAGE=pt_PT:pt:en
+    ;;
+  es)
+    export DINX_FIRST_RUN_LANGUAGE=es
+    export LANGUAGE=es:en
+    ;;
+esac
 exec /usr/bin/atlas-pm "$@"

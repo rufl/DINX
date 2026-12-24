@@ -252,7 +252,7 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | OxyBrush | Painting | Pintura |
 | Arandu | Arandu | Arandu |
 | Notepad Studio | Text Editor | Editor de texto |
-| Audacity | Audio Editor | Editor de áudio |
+| Tenacity | Audio Editor | Editor de áudio |
 | Paint.software | Image Editor | Editor de imagens |
 | Inkscape | Vector Graphics | Gráficos vetoriais |
 | Krita | Digital Painting | Pintura digital |
@@ -274,7 +274,7 @@ Para gaming, o grupo `gaming` tem `iso:false`; Gamescope, Steam, regras de dispo
 Os firmwares AMDGPU e Intel, Mesa RADV e as ferramentas Vulkan permanecem no perfil base como suporte gráfico genérico. O governor Cyan Skillfish exclusivo da BC-250, seu pacote dinit e o BC250 Control Center não são instalados na raiz live nem na raiz instalada genéricas. O CI mantém os pacotes fixados no repositório DINX assinado.
 Instale esses pacotes somente após `lspci -n -d 1002:13fe` confirmar o dispositivo; configure o repositório DINX assinado e siga as etapas protegidas em [`docs/pt-BR/install.md`](../../docs/pt-BR/install.md).
 O pacote do governor instala o runtime correspondente e usa dinit; seu wrapper aplica os limites configurados somente ao PCI `1002:13fe`. Use um kernel Artix com as correções upstream atuais da BC-250 (6.17.11 ou mais novo; prefira o kernel LTS do Artix). A raiz compacta da ISO inclui firmware AMDGPU e Intel para suporte gráfico geral, mas omite o bundle genérico `linux-firmware` e o `powertop`; mantém os headers necessários para gerar o initramfs do Artix e exclui a árvore de fontes do SquashFS final.
-O payload de firewall inclui Firewalld e firewall-config. O Firewalld usa um serviço Dinit habilitado independentemente nos root filesystems live e instalado; a inicialização da área de trabalho live não fica bloqueada pela tentativa do firewall. A regra PolicyKit exclusiva da live permite que firewall-config gerencie o Firewalld sem senha; o sistema instalado mantém a autenticação normal do Firewalld. O Firewalld é o mecanismo de filtragem da imagem. UFW, Gufw e Portmaster não são distribuídos.
+O payload de firewall inclui Firewalld e firewall-config para administração sob demanda, além do conjunto de regras nftables sempre ativo fornecido por `dinx-boot-services`. O Firewalld não é habilitado no boot; abrir `firewall-config` o ativa via D-Bus somente quando solicitado. A regra PolicyKit exclusiva da live permite essa administração sob demanda sem senha. A política nftables padrão da DINX protege os sistemas live e instalado; UFW, Gufw e Portmaster não são distribuídos.
 
 A DINXPanel é dona das ações visíveis de hardware e drivers, atalhos fixos, fluxos Atlas/Topgrade, descoberta opcional do fwupd e instalador seguro de kernels Artix. O RediWM fornece a superfície do shell nativamente; nenhum plugin de shell é necessário.
 O greeter embutido do RediWM pelo `rediwm-dm` fornece a superfície de login. O RediWM é a sessão base do usuário.

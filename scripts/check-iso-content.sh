@@ -85,7 +85,6 @@ for live_path in \
   etc/dinit.d/early-root-rw.target \
   usr/local/libexec/dinx-live-autologin \
   usr/local/libexec/dinx-live-session \
-  usr/lib/firefox/browser/defaults/preferences/dinx-live.js \
   etc/polkit-1/rules.d/00-dinx-live-passwordless.rules \
   "etc/skel/Desktop/Install DINX.desktop" \
   usr/share/applications/dinx-installer.desktop \
@@ -601,7 +600,11 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
+<<<<<<< HEAD
 for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend-gtk glass lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+=======
+for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit waveedit; do
+>>>>>>> 4be1bae9f90537609789a58a2a52034be7e2d416
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -611,7 +614,13 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
+<<<<<<< HEAD
 for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit freedownloadmanager localsend; do
+=======
+grep -Fq 'squashfs-root/usr/bin/waveedit' <<<"$manifest" || fail 'WaveEdit binary is not in the ISO payload'
+grep -Fq 'waveedit.desktop' <<<"$manifest" || fail 'WaveEdit desktop entry is not in the ISO payload'
+for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player freedownloadmanager; do
+>>>>>>> 4be1bae9f90537609789a58a2a52034be7e2d416
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -622,8 +631,6 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     usr/bin/pcmanfm \
     usr/share/applications/pcmanfm.desktop \
     usr/local/share/applications/pcmanfm.desktop \
-    usr/local/bin/waveedit \
-    usr/local/share/applications/waveedit.desktop \
     usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop \
     usr/share/glib-2.0/schemas/com.arkye.morghulis.gschema.xml; do
     if iso_manifest_contains_path "$retired_shell_path" <<<"$image_manifest"; then
@@ -1125,10 +1132,19 @@ grep -Fq '"apps": []' <<<"$flatpak_roster" \
   || fail 'Flatpak roster still contains preinstalled applications'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
 grep -Fq 'atlas-pm.desktop' <<<"$manifest" || fail 'Atlas desktop entry is not in the ISO payload'
+<<<<<<< HEAD
 # DeskVNCViewer intentionally disabled from ISO roster
 ! grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary must not be present in the ISO payload'
 ! grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry must not be present in the ISO payload'
 grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
+=======
+grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is not in the ISO payload'
+grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry is not in the ISO payload'
+if profile_has_package obs-studio; then
+  grep -Fq 'squashfs-root/usr/bin/obs' <<<"$manifest" || fail 'OBS Studio binary is not in the ISO payload'
+  grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
+fi
+>>>>>>> 4be1bae9f90537609789a58a2a52034be7e2d416
 gtk3_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-3.0/settings.ini)
 gtk4_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-4.0/settings.ini)
 
@@ -1506,7 +1522,9 @@ grep -Fq 'efiBootloaderId: "DINX"' <<<"$calamares_bootloader" || fail 'Calamares
 grep -Fq 'installEFIFallback: true' <<<"$calamares_bootloader" || fail 'Calamares EFI fallback is not enabled'
 grep -Fq 'GRUB_DISABLE_OS_PROBER=false' <<<"$grub_windows" || fail 'GRUB Windows detection is not enabled'
 grep -Fq 'getty@tty2' <<<"$calamares_services" || fail 'Calamares recovery TTY service is not selected'
-grep -Fq 'getty@tty3' <<<"$calamares_services" || fail 'Calamares second recovery TTY service is not selected'
+if grep -Fq 'getty@tty3' <<<"$calamares_services"; then
+  fail 'Calamares enables an unnecessary second recovery TTY'
+fi
 
 calamares_branding=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/branding/dinx/stylesheet.qss)
 grep -Fq '#0b0d12' <<<"$calamares_branding" || fail 'DINX Calamares surface is missing'

@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${CINE_SOURCE_URL:?missing CINE_SOURCE_URL}"
 : "${CINE_SOURCE_SHA256:?missing CINE_SOURCE_SHA256}"
 pkgver="$CINE_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='Simple GTK4 video player built on mpv'
 arch=('x86_64')
 url='https://github.com/diegopvlk/Cine'

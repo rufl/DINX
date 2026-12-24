@@ -3,13 +3,28 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eu
 
-# Krita (KDE/Qt): language follows LANG/LANGUAGE (Qt translations), theme
-# follows the DINXDark KDE color scheme. Seed kdeglobals like the haruna
-# wrapper so Krita does not keep a light scheme from a fresh profile.
+# Krita reads klanguageoverridesrc before LANG/LANGUAGE. Persist the wizard
+# choice in Krita's own language override, including existing profiles whose
+# previous Krita setting would otherwise win over the session locale.
 . /usr/local/libexec/dinx-app-env
-dinx_kdeglobals=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/kdeglobals
+dinx_krita_config=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
+if [ -n "$DINX_APP_LANGUAGE" ]; then
+  case "$DINX_APP_LANGUAGE" in
+    pt-BR) dinx_krita_languages=pt_BR:pt:en ;;
+    pt-PT) dinx_krita_languages=pt_PT:pt:pt_BR:en ;;
+    *) dinx_krita_languages=$(printf '%s' "$DINX_APP_LANGUAGE" | tr '-' '_'):en ;;
+  esac
+  export LANGUAGE=$dinx_krita_languages
+  dinx_krita_override=$dinx_krita_config/klanguageoverridesrc
+  if [ "$(kreadconfig6 --file "$dinx_krita_override" --group Language --key krita)" != "$dinx_krita_languages" ]; then
+    mkdir -p "$dinx_krita_config"
+    kwriteconfig6 --file "$dinx_krita_override" --group Language --key krita "$dinx_krita_languages"
+  fi
+fi
+export KDE_COLOR_SCHEME=DINXDark
+dinx_kdeglobals=$dinx_krita_config/kdeglobals
 if command -v kwriteconfig6 >/dev/null 2>&1 && [ ! -L "$dinx_kdeglobals" ]; then
   kwriteconfig6 --file "$dinx_kdeglobals" --group General --key ColorScheme DINXDark || true
 fi
-unset dinx_kdeglobals
+unset dinx_krita_config dinx_krita_languages dinx_krita_override dinx_kdeglobals
 exec /usr/bin/krita "$@"

@@ -7,7 +7,7 @@ The release workflow is triggered by a `v*` tag and reuses the P0 Artix build, p
 check, SHA-512 generation and the QEMU boot smokes configured in P0 before publishing assets. The published Alpha 12 run exercised default VGA, not VMware-SVGA; the current shared qualifier tests default VGA and Virtio-VGA. QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a VirtualBox pass.
 Build metadata is bound to the exact ISO artifact in both the P0 and tagged release paths: CI recomputes the ISO byte count and SHA-512 and rejects metadata that does not match the downloaded file.
 
-The release workflow maintains a rolling `alpha-latest` prerelease with `dinx-latest-x86_64.iso` and its SHA-512 checksum. Tagged releases refresh it; use `workflow_dispatch` with `release_tag` only to seed or resync it. GitHub's 2 GiB per-asset limit means the alias is available only when the latest alpha is a single ISO asset; use the versioned release page when an ISO is split. The publisher retries transient 404s while release metadata, assets and alias uploads become visible, waits for the release listing to catch up, and refuses to let an older alpha roll back the alias.
+The release workflow maintains a rolling `alpha-latest` prerelease. Tagged releases refresh it; use `workflow_dispatch` with `release_tag` only to seed or resync it. When the latest ISO fits GitHub's 2 GiB per-asset limit, the alias carries `dinx-latest-x86_64.iso` and its SHA-512 checksum. When it exceeds the limit, the alias links to the versioned release's ordered ISO parts and checksum instead and removes obsolete direct-download assets. The publisher retries transient 404s while release metadata, assets and alias uploads become visible, waits for the release listing to catch up, and refuses to let an older alpha roll back the alias.
 
 
 The P0 build verifies the locally generated upstream source archive for Deetty and Dintor against the exact
@@ -26,9 +26,9 @@ an optional DINX package for Zig and the ISO does not ship the `clang` package.
 
 ## Current validated snapshot
 
-The current tagged release is [v0.1.0-alpha.19](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.19), built and qualified by release workflow [51061481670](https://github.com/rufl/DINX/actions/runs/51061481670) on commit `1e4177933b49849ca1da2f4fc578420811bd050f`. Alpha 19 switches the live and installed desktop to **RediWM** (`dinx-rediwm-session`, `dinx-greeter` with `pt-BR`/`pt-PT`/`es` translations), ships **Qhostty**, **Godot**, **Vengi VoxEdit**, **htop**, **Tailscale + KTailctl**, `firefox-i18n-pt-br`, and `qt6-translations`, and fixes Wayland DMABUF/locale/XWayland/QtQuick runtime issues across the entire active roster (`132/145` rootfs packages).
+The current tagged release is [v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), built and published by the tagged workflow [51315598796](https://github.com/rufl/DINX/actions/runs/51315598796) from commit `cb664e514f9ef3182a944d4c441b838d3e423414`. Its ISO measures 2,259,271,680 bytes and is distributed as [two ordered parts](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.parts.json) with a [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.sha512). It includes OBS Studio and WaveEdit and routes Krita's first-run pt-BR selection through Krita's own language override. The build, ISO qualification and release publication jobs passed; the original alias job failed because it expected a single ISO asset. The [alias resynchronization #51327136845](https://github.com/rufl/DINX/actions/runs/51327136845) subsequently passed and now links to the split release instead of exposing an outdated direct ISO.
 
-The previous tagged release is [v0.1.0-alpha.16](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16), validated by [workflow 43622209772](https://github.com/rufl/DINX/actions/runs/43622209772) on commit `81d2606e8711c6e7a3d5efaedff118df0f4fc7a7` (2,133,706,752 bytes). The current shared qualifier tests default VGA and Virtio-VGA; QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a VirtualBox pass. Direct VirtualBox boot remains formally unqualified.
+The previous tagged release is [v0.1.0-alpha.19](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.19), validated by [workflow 51061481670](https://github.com/rufl/DINX/actions/runs/51061481670) on commit `1e4177933b49849ca1da2f4fc578420811bd050f` (2,106,384,384 bytes). The current shared qualifier tests default VGA and Virtio-VGA; QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a VirtualBox pass. Direct VirtualBox boot remains formally unqualified.
 
 Main P0 run [43618288202](https://github.com/rufl/DINX/actions/runs/43618288202) on commit `c4412214ed3f99a5eceba6fda80786d51e62eff5` passed the full build, QEMU, graphical payload, Calamares and persistent BIOS/UEFI installation/recovery gates, plus metadata, attestation and artifact upload with the EuroOffice-bearing ISO below the 2 GiB limit; Alpha 16 was published by tagged run [43622209772](https://github.com/rufl/DINX/actions/runs/43622209772) on commit `81d2606e8711c6e7a3d5efaedff118df0f4fc7a7`.
 
@@ -38,8 +38,7 @@ Alpha 9 and earlier candidate runs are historical; they are not the current rele
 
 The final SquashFS uses the deterministic compact-ISO path from
 `scripts/build-iso.sh`: xz compression with x86 BCJ filtering, 1 MiB blocks
-and dictionary (the builder's squashfs-tools maximum) and 4 compression threads, keeping the direct ISO below GitHub's 2 GiB
-per-asset limit.
+and dictionary (the builder's squashfs-tools maximum) and 4 compression threads. Alpha 20 nevertheless exceeds GitHub's 2 GiB per-asset limit and is split.
 The source-owned common manifest keeps the documented AMDGPU firmware path while leaving generic firmware and `powertop` out of the final image; kernel headers remain available only to the ISO initramfs build and their source tree is excluded from final SquashFS.
 
 The current profile ships PaintFE and the repacked binary app Patchy as
@@ -53,16 +52,15 @@ runs its single bundled AppImage with `--appimage-extract-and-run` — no FUSE a
 default `application/pdf` and OOXML handler, consumed from the office branch's
 lean `eurooffice/v*` releases with a SHA256-verified pacman package and live
 squashfs. Images over GitHub's 2 GiB per-asset limit use the split release
-path; the rolling single-file alias advances only for a qualifying
-single-image release.
+path; the rolling alias links to their versioned parts without retaining a stale single-file ISO.
 
 ## Published assets
 
 Each alpha release contains:
 
-- `dinx-<version>-x86_64.iso` when it fits GitHub's per-asset limit; older releases that exceed it use ordered `.iso.part-*` files plus `.iso.parts.json`;
+- `dinx-<version>-x86_64.iso` when it fits GitHub's per-asset limit; releases that exceed it (including Alpha 20) use ordered `.iso.part-*` files plus `.iso.parts.json`;
 - the matching `.iso.sha512` file;
-- a rolling direct-download alias, `dinx-latest-x86_64.iso`, and its matching `.sha512` checksum under the `alpha-latest` prerelease; the workflow refreshes it from the newest published alpha with a single ISO asset below GitHub's 2 GiB per-asset limit, which requires a second copy of the ISO;
+- a rolling `alpha-latest` prerelease: a direct `dinx-latest-x86_64.iso` and `.sha512` only for a single-file release, or links to the versioned parts and checksum for a split release;
 - Linux QEMU boot-menu, graphical and post-session PPM captures plus the serial log;
 - `dinx-<version>-dogfood.1-windows-x86_64.zip` — a small Windows launcher package;
 - the Windows package metadata, ZTASH deployment manifest and `SHA256SUMS`;

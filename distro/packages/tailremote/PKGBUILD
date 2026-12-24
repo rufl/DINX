@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${TAILREMOTE_SOURCE_URL:?missing TAILREMOTE_SOURCE_URL}"
 : "${TAILREMOTE_SOURCE_SHA256:?missing TAILREMOTE_SOURCE_SHA256}"
 pkgver="${TAILREMOTE_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Pure-C11 remote desktop host for Wayland over Tailscale'
 arch=('x86_64')
 url='https://github.com/LewisOrton/tailremote'
@@ -61,6 +61,10 @@ package() {
   install -Dm755 "${root}/linux/packaging/waybar-tailremote.sh" \
     "${pkgdir}/usr/share/tailremote/waybar-tailremote.sh"
   install -Dm644 "${root}/linux/packaging/tailremote.desktop" \
+    "${pkgdir}/usr/share/applications/tailremote.desktop"
+  sed -i \
+    -e '/^Name=/a Name[pt_BR]=TailRemote\nName[pt_PT]=TailRemote\nName[es]=TailRemote' \
+    -e '/^Comment=/a Comment[pt_BR]=Servidor de desktop remoto Wayland via Tailscale\nComment[pt_PT]=Servidor de ambiente de trabalho remoto Wayland via Tailscale\nComment[es]=Servidor de escritorio remoto Wayland mediante Tailscale' \
     "${pkgdir}/usr/share/applications/tailremote.desktop"
   install -dm755 "${pkgdir}/usr/share/tailremote/web"
   cp -a "${root}/web/." "${pkgdir}/usr/share/tailremote/web/"

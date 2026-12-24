@@ -55,7 +55,7 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 - **RediTerm** como terminal, com **btop**, **htop**, **top**, **nvtop**, **glances** e **fastfetch**;
 - **TuxManager**, **Octopi**, **Atlas** e **Paru** para serviços dinit, hardware, drivers, kernels e gerenciamento de pacotes;
 - **Calamares** para a instalação experimental, **GParted** para particionamento separado, **Pori** para discos e montagens persistentes via dinit e **7-Zip (CLI) e 7zipl (GUI)** para arquivos compactados;
-- **Firefox** (com pacote `pt-BR`), **Ladybird** (navegador alternativo), **Ibis Office** (modo escuro), **Tauridium**, **DucksDrive** e **Por-AI** para web, escritório, nuvem e IA;
+- **LibreWolf**, **Ladybird** (navegador alternativo), **Ibis Office** (modo escuro), **Tauridium**, **DucksDrive** e **Por-AI** para web, escritório, nuvem e IA;
 - **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **Greycard**, **Venturi**, **Altered Audio Editor**, **Qtractor**, **Mydia**, **Rufin**, **Dintor** (editor de texto padrão), **Amberol**, **Cine**, **Kdenlive**, **Video Trimmer** e **Patchy** para criação 2D/3D/voxel/áudio/vídeo, edição e mídia;
 - **Tailscale + KTailctl** (serviço dinit desativado por padrão) para VPN mesh sob demanda e **RustDesk** para desktop remoto;
 - o módulo de kernel **ntfs3** para leitura e escrita NTFS na ISO live e no sistema instalado;
@@ -68,7 +68,7 @@ A ISO live/instalada atual da `main` inclui:
 - **Desktop e terminal:** shell integrado do RediWM, RediWM Files, RediTerm, btop, htop, nvtop, ícones MoreWaita com fallback Adwaita;
 - **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip (CLI) e 7zipl (GUI);
 - **Web e conectividade:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend, Tailscale;
-- **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
+- **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Tenacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Tauridium, Pi, Por-AI;
 - **Pacotes normais:** Amberol, Cine, Kdenlive, Sessions e Video Trimmer.
 
 QTerminal, Qhostty, Deetty, Ghostty, calculadoras alternativas, lxqt-archiver, Swayimg, WIZP/WIZP-lite e CEF não fazem parte do roster genérico da ISO.

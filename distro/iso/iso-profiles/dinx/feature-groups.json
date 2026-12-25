@@ -68,6 +68,7 @@
         "qbittorrent",
         "oxybrush",
         "notepad-studio",
+        "glass",
         "localsend",
         "obs-studio",
         "tenacity",
@@ -138,7 +139,7 @@
         "usbutils",
         "wl-clipboard",
         "os-prober",
-        "tailscale",
+        "tailscale"
       ]
     },
     "gaming": {

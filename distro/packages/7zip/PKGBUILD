@@ -60,6 +60,7 @@ Comment=File archiver with high compression ratio
 Exec=/usr/bin/7z %F
 Icon=7zip
 Terminal=false
+NoDisplay=true
 Categories=Utility;Archiving;
 MimeType=application/x-7z-compressed;application/x-7z-compressed-tar;application/x-bzip;application/x-bzip-compressed-tar;application/x-compress;application/x-compressed-tar;application/x-gzip;application/x-gzip-compressed-tar;application/x-lzip;application/x-lzip-compressed-tar;application/x-lzma;application/x-lzma-compressed-tar;application/x-rar;application/x-tar;application/x-xz;application/x-xz-compressed-tar;application/zip;application/x-zip;application/x-zip-compressed;
 EOF

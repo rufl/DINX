@@ -1543,6 +1543,7 @@ grep -Fq 'DINX_LIVE_SESSION:-' <<<"$live_session_launcher" || fail 'automatic de
 sevenzip_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/7zip.desktop)
 grep -Fq 'Name=7-Zip' <<<"$sevenzip_desktop" || fail '7-Zip desktop entry is missing'
 grep -Fqx 'Exec=/usr/bin/7z %F' <<<"$sevenzip_desktop" || fail '7-Zip desktop entry does not use the packaged launcher'
+grep -Fqx 'NoDisplay=true' <<<"$sevenzip_desktop" || fail '7-Zip CLI desktop entry remains visible in application menus'
 cine_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/io.github.diegopvlk.Cine.desktop)
 grep -Fqx 'Name=Cine' <<<"$cine_desktop" || fail 'Cine desktop entry is missing'
 grep -Fqx 'Exec=cine --new-window %U' <<<"$cine_desktop" || fail 'Cine desktop entry does not use the packaged launcher'

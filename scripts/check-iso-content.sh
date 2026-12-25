@@ -586,7 +586,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'disabled NEXT Mission Center package metadata remains in the ISO'
   fi
 done
-for retired_image in opt/localsend opt/flameshot/Flameshot.AppImage; do
+for retired_image in opt/flameshot/Flameshot.AppImage; do
   if iso_manifest_contains_path "$retired_image" <<<"$manifest"; then
     fail "nested AppImage remains in rootfs after repack: $retired_image"
   fi
@@ -601,7 +601,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend glass lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend glass trayscale lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done

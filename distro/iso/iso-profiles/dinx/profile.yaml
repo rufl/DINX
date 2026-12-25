@@ -149,6 +149,7 @@ rootfs:
     - wl-clipboard
     - os-prober
     - tailscale
+    - trayscale
   packages-init:
     dinit:
       - userspawn-dinit

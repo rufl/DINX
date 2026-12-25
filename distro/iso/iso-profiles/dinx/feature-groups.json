@@ -140,6 +140,7 @@
         "wl-clipboard",
         "os-prober",
         "tailscale"
+        "trayscale"
       ]
     },
     "gaming": {

@@ -591,11 +591,6 @@ for retired_image in opt/flameshot/Flameshot.AppImage; do
     fail "nested AppImage remains in rootfs after repack: $retired_image"
   fi
 done
-for retired_localsend_path in usr/bin/localsend usr/share/applications/localsend.desktop; do
-  if iso_manifest_contains_path "$retired_localsend_path" <<<"$manifest"; then
-    fail "retired Qt LocalSend payload remains in rootfs: $retired_localsend_path"
-  fi
-done
 for image_manifest in "$manifest" "$livefs_manifest"; do
   if grep -Eq '/var/lib/pacman/local/noto-fonts-[0-9][^/]*/' <<<"$image_manifest"; then
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'

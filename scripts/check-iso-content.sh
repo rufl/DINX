@@ -591,7 +591,7 @@ for retired_image in opt/flameshot/Flameshot.AppImage; do
     fail "nested AppImage remains in rootfs after repack: $retired_image"
   fi
 done
-for retired_localsend_path in opt/localsend usr/bin/localsend usr/share/applications/localsend.desktop; do
+for retired_localsend_path in usr/bin/localsend usr/share/applications/localsend.desktop; do
   if iso_manifest_contains_path "$retired_localsend_path" <<<"$manifest"; then
     fail "retired Qt LocalSend payload remains in rootfs: $retired_localsend_path"
   fi

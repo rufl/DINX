@@ -2,7 +2,7 @@
 Type=Application
 Name=Glass
 Comment=Low-latency remote desktop for macOS, Windows and Linux
-Exec=/usr/bin/glass %U
+Exec=/usr/bin/glass setup
 Icon=glass
 Terminal=false
 Categories=Network;RemoteAccess;

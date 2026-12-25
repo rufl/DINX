@@ -75,7 +75,6 @@ rootfs:
     - librewolf
     - tenacity
     - obs-studio
-    - glass
     - localsend
     - beemodel
     - arandu
@@ -149,7 +148,6 @@ rootfs:
     - wl-clipboard
     - os-prober
     - tailscale
-    - trayscale
   packages-init:
     dinit:
       - userspawn-dinit

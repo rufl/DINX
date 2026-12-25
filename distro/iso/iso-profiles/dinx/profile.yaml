@@ -76,7 +76,7 @@ rootfs:
     - tenacity
     - obs-studio
     - glass
-    - localsend-gtk
+    - localsend
     - beemodel
     - arandu
     - qbittorrent

@@ -408,9 +408,9 @@ required_paths=(
   usr/lib/dri/vmwgfx_dri.so
   etc/paru.conf
   usr/share/flatpak/remotes.d/flathub.flatpakrepo
-  usr/bin/localsend-gtk
+  usr/bin/localsend
   # removed opt/localsend/AppRun
-  usr/share/applications/localsend-gtk.desktop
+  usr/share/applications/localsend.desktop
   usr/local/bin/rediwm-files
   usr/local/share/applications/rediwm-files.desktop
   usr/local/bin/rediwm-video-thumbnail
@@ -601,7 +601,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend-gtk glass lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend glass lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done

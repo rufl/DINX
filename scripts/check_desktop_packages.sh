@@ -16,7 +16,6 @@ desktop_approval="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libe
 live_policy="$root/distro/iso/iso-profiles/dinx/live-overlay/etc/polkit-1/rules.d/00-dinx-live-passwordless.rules"
 haruna_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/haruna"
 haruna_scheme="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/share/color-schemes/DINXDark.colors"
-obs_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/obs"
 
 fail() {
   printf 'desktop_packages_contract: FAIL: %s\n' "$1" >&2
@@ -236,7 +235,7 @@ grep -Fq "tr '-' '_'" "$app_env_helper" \
 if grep -Fq 'export LANGUAGE=$dinx_app_env_language' "$app_env_helper"; then
   fail 'app environment helper exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
 fi
-for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush obs; do
+for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush; do
   wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
   [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"
   sh -n "$wrapped_launcher" || fail "wrapped app launcher has invalid shell syntax: $wrapped_app"
@@ -272,10 +271,6 @@ grep -Fq 'hicolor-icon-theme' "$beemodel_recipe" \
   || fail 'BeeModel package does not depend on the icon theme lookup base'
 grep -Fq -- '-set ui_style 1' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/vengi-voxedit" \
   || fail 'VoxEdit wrapper does not force the dark UI style'
-grep -Fq 'MESA_LOADER_DRIVER_OVERRIDE=llvmpipe' "$obs_wrapper" \
-  || fail 'OBS launcher does not force the llvmpipe Mesa loader on software-GL profiles'
-grep -Fq 'cpu|vmsvga' "$obs_wrapper" \
-  || fail 'OBS launcher does not scope the llvmpipe override to cpu/vmsvga profiles'
 dinx_lock_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-lock"
 [[ -x "$dinx_lock_helper" ]] || fail 'DINX lock helper is missing or not executable'
 sh -n "$dinx_lock_helper" || fail 'DINX lock helper has invalid shell syntax'

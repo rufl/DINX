@@ -73,7 +73,6 @@ rootfs:
     - adw-gtk-theme
     - librewolf
     - tenacity
-    - obs-studio
     - localsend-gtk
     - beemodel
     - arandu

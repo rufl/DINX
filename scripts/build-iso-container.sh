@@ -656,7 +656,7 @@ trap finish EXIT
               # The builder image can carry retired application packages that are not
               # selected by the DINX profile. Remove their local package metadata before
               # buildiso snapshots the builder into the ISO rootfs.
-              for retired_package in cef deskvncviewer fwupd tauridium waveedit; do
+              for retired_package in cef deskvncviewer fwupd obs-studio tauridium waveedit; do
                 if pacman -Qq "$retired_package" >/dev/null 2>&1; then
                   pacman -R --noconfirm "$retired_package"
                 fi

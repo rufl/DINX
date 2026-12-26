@@ -393,7 +393,7 @@ trap finish EXIT
               build_package 7zip
               build_package 7zip-gui
               build_package notepad-studio
-              build_package localsend
+              build_package localsend-gtk
               build_package trayscale
               build_package glass
               build_package morewaita-icon-theme

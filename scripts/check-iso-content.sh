@@ -409,9 +409,8 @@ required_paths=(
   usr/lib/dri/vmwgfx_dri.so
   etc/paru.conf
   usr/share/flatpak/remotes.d/flathub.flatpakrepo
-  usr/bin/localsend
-  # removed opt/localsend/AppRun
-  usr/share/applications/localsend.desktop
+  usr/bin/localsend-gtk
+  usr/share/applications/localsend-gtk.desktop
   usr/local/bin/rediwm-files
   usr/local/share/applications/rediwm-files.desktop
   usr/local/bin/rediwm-video-thumbnail
@@ -592,12 +591,17 @@ for retired_image in opt/flameshot/Flameshot.AppImage; do
     fail "nested AppImage remains in rootfs after repack: $retired_image"
   fi
 done
+for retired_localsend_path in opt/localsend usr/bin/localsend usr/share/applications/localsend.desktop; do
+  if iso_manifest_contains_path "$retired_localsend_path" <<<"$manifest"; then
+    fail "retired Qt LocalSend payload remains in rootfs: $retired_localsend_path"
+  fi
+done
 for image_manifest in "$manifest" "$livefs_manifest"; do
   if grep -Eq '/var/lib/pacman/local/noto-fonts-[0-9][^/]*/' <<<"$image_manifest"; then
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend glass trayscale lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend-gtk glass trayscale lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -607,7 +611,7 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit freedownloadmanager; do
+for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit freedownloadmanager localsend; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi

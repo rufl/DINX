@@ -387,6 +387,20 @@
       "bump_pkgrel_path": "distro/packages/kwm/PKGBUILD"
     },
     {
+      "name": "localsend-gtk",
+      "provider": "github",
+      "repository": "SamSeven777/localsend-gtk",
+      "source_file": "distro/packages/localsend-gtk/source.env",
+      "version_key": "LOCALSEND_VERSION",
+      "package_version_key": "LOCALSEND_VERSION",
+      "source_url_key": "LOCALSEND_SOURCE_URL",
+      "checksum_key": "LOCALSEND_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/SamSeven777/localsend-gtk/releases/download/v{version}/localsend-gtk-v{version}-linux-x86_64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/localsend-gtk/PKGBUILD"
+    },
+    {
       "name": "tuxmanager",
       "provider": "github",
       "repository": "benapetr/TuxManager",

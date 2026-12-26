@@ -75,7 +75,7 @@ rootfs:
     - librewolf
     - tenacity
     - obs-studio
-    - localsend
+    - localsend-gtk
     - beemodel
     - arandu
     - qbittorrent

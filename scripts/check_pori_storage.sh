@@ -28,6 +28,7 @@ for path in \
   "$pori_dir/PKGBUILD" "$pori_dir/source.env" \
   "$pori_dir/units-dinit.zig" "$pori_dir/privops-dinit.zig" \
   "$pori_dir/pori-dinit.patch" "$pori_dir/pori-memory.patch" \
+  "$pori_dir/pori-i18n.zig" "$pori_dir/pori-ui-i18n.patch" \
   "$pori_dir/pori-mount-service" \
   "$pori_dir/pori-memory.patch" \
   "$repo_root/scripts/smoke_pori_zig.sh"; do
@@ -102,6 +103,14 @@ grep -Fq 'std.heap.ArenaAllocator' "$pori_dir/pori-memory.patch" \
   || fail 'Pori dialog allocation lifetime patch is missing'
 grep -Fq 'arena.deinit();' "$pori_dir/pori-memory.patch" \
   || fail 'Pori dialog allocation lifetime patch does not release its arena'
+grep -Fq "'pori-i18n.zig'" "$pori_dir/PKGBUILD" \
+  || fail 'Pori package does not install its language helper'
+grep -Fq "'pori-ui-i18n.patch'" "$pori_dir/PKGBUILD" \
+  || fail 'Pori package does not apply its language patch'
+grep -Fq 'DINX_APP_LANGUAGE' "$pori_dir/pori-i18n.zig" \
+  || fail 'Pori language helper does not read the selected DINX language'
+grep -Fq 'i18n.translate' "$pori_dir/pori-ui-i18n.patch" \
+  || fail 'Pori UI patch does not translate visible strings'
 
 source "$pori_dir/source.env"
 [[ "$PORI_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid Pori version: $PORI_VERSION"

@@ -27,6 +27,7 @@ tar -xzf "$archive" -C "$tmp"
 
 mkdir -p "$tmp/src/services" "$tmp/src/helpers"
 cp -a "$tmp/Pori-${PORI_VERSION}/Pori.Ui/src/helpers/." "$tmp/src/helpers/"
+install -Dm644 "$root/distro/packages/pori/pori-i18n.zig" "$tmp/src/helpers/i18n.zig"
 for source in privops-dinit units-dinit watch-dinit; do
   install -Dm644 "$root/distro/packages/pori/${source}.zig" "$tmp/src/services/${source}.zig"
 done
@@ -51,18 +52,38 @@ pub const Device = struct {
 EOF
 
 cat > "$tmp/src/main.zig" <<'EOF'
+const std = @import("std");
+const env = @import("helpers/env.zig");
+const i18n = @import("helpers/i18n.zig");
 const privops = @import("services/privops-dinit.zig");
 const units = @import("services/units-dinit.zig");
 const watch = @import("services/watch-dinit.zig");
 
+test "Pori follows DINX language selection" {
+  env.set("DINX_APP_LANGUAGE", "pt-BR", true);
+  try std.testing.expectEqualStrings("Cancelar", i18n.translate("Cancel"));
+  const pt = try i18n.translateFormatted(std.testing.allocator, "Mount {s}", "Mount sda1");
+  defer std.testing.allocator.free(pt);
+  try std.testing.expectEqualStrings("Montar sda1", pt);
+
+  env.set("DINX_APP_LANGUAGE", "pt-PT", true);
+  try std.testing.expectEqualStrings("Cancelar", i18n.translate("Cancel"));
+
+  env.set("DINX_APP_LANGUAGE", "es", true);
+  try std.testing.expectEqualStrings("Cancelar", i18n.translate("Cancel"));
+  const es = try i18n.translateFormatted(std.testing.allocator, "Mount {s}", "Mount sda1");
+  defer std.testing.allocator.free(es);
+  try std.testing.expectEqualStrings("Montar sda1", es);
+}
+
 comptime {
-    _ = privops;
-    _ = units;
-    _ = watch;
+  _ = privops;
+  _ = units;
+  _ = watch;
 }
 EOF
 
-"$zig_bin" test "$tmp/src/main.zig" \
+"$zig_bin" test "$tmp/src/main.zig" -lc \
   --cache-dir "$tmp/zig-cache" \
   --global-cache-dir "$tmp/zig-global-cache"
 printf 'pori_zig_smoke version=%s source_pinned=true privops=true units=true watch=true\n' "$PORI_VERSION"

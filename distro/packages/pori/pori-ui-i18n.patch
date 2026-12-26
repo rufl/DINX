@@ -1,0 +1,22 @@
+--- a/Pori.Ui/src/helpers/ui.zig
++++ b/Pori.Ui/src/helpers/ui.zig
+@@ -1,5 +1,6 @@
+ const std = @import("std");
+ const sysutil = @import("sysutil.zig");
++const i18n = @import("i18n.zig");
+ const Pori = @import("Pori");
+ const gtk = Pori.gtk;
+ const glib = Pori.glib;
+@@ -32,9 +32,9 @@
+ pub fn z(s: []const u8) [:0]const u8 {
+-    return sysutil.dupeZ(scratchAlloc(), s) catch "";
++    return sysutil.dupeZ(scratchAlloc(), i18n.translate(s)) catch "";
+ }
+ 
+ pub fn zFmt(comptime fmt_str: []const u8, args: anytype) [:0]const u8 {
+     const alloc = scratchAlloc();
+-    const s = std.fmt.allocPrint(alloc, fmt_str, args) catch "";
++    const s = std.fmt.allocPrint(alloc, fmt_str, args) catch "";
++    return sysutil.dupeZ(alloc, i18n.translateFormatted(alloc, fmt_str, s) catch s) catch "";
+-    return sysutil.dupeZ(alloc, s) catch "";
+ }

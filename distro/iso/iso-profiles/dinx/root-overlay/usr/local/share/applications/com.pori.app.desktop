@@ -1,6 +1,8 @@
 [Desktop Entry]
 Name=Disks & Mounts
 Name[pt_BR]=Discos e Montagens
+Name[pt_PT]=Discos e Montagens
+Name[es]=Discos y Montajes
 Comment=Dinit mount and disk manager
 Exec=pori
 TryExec=pori

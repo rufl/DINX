@@ -2,6 +2,9 @@
 Type=Application
 Version=1.0
 Name=btop++
+Name[pt_BR]=btop++
+Name[pt_PT]=btop++
+Name[es]=btop++
 GenericName=System Monitor
 GenericName[pt_BR]=Monitor de sistema
 Comment=Resource monitor that shows usage and stats for processor, memory, disks, network and processes

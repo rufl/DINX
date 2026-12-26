@@ -1,6 +1,8 @@
 [Desktop Entry]
 Name=Bluetooth
 Name[pt_BR]=Bluetooth
+Name[pt_PT]=Bluetooth
+Name[es]=Bluetooth
 GenericName=Bluetooth Manager
 GenericName[pt_BR]=Gerenciador de Bluetooth
 Comment=Blueman Bluetooth Manager

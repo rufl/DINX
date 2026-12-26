@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${ATRIUM_ICON_URL:?missing ATRIUM_ICON_URL}"
 : "${ATRIUM_ICON_SHA256:?missing ATRIUM_ICON_SHA256}"
 pkgver="$ATRIUM_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='Lightweight messenger aggregator'
 arch=('x86_64')
 url='https://github.com/dfuchss/atrium'
@@ -34,6 +34,9 @@ package() {
 [Desktop Entry]
 Type=Application
 Name=Atrium
+Name[pt_BR]=Atrium
+Name[pt_PT]=Atrium
+Name[es]=Atrium
 GenericName=Messenger aggregator
 Comment=All your messengers in one calm place
 Exec=/usr/bin/atrium %U

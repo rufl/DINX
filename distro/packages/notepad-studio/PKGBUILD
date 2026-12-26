@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${NOTEPAD_STUDIO_SOURCE_URL:?missing NOTEPAD_STUDIO_SOURCE_URL}"
 : "${NOTEPAD_STUDIO_SOURCE_SHA256:?missing NOTEPAD_STUDIO_SOURCE_SHA256}"
 pkgver="${NOTEPAD_STUDIO_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Lightweight cross-platform text editor inspired by Notepad++, written in Rust'
 arch=('x86_64')
 url='https://github.com/alesloa/notepad-studio'
@@ -34,6 +34,9 @@ EOF
 [Desktop Entry]
 Type=Application
 Name=Notepad Studio
+Name[pt_BR]=Notepad Studio
+Name[pt_PT]=Notepad Studio
+Name[es]=Notepad Studio
 Comment=Lightweight text editor inspired by Notepad++
 Exec=/usr/bin/notepad-studio %F
 Icon=accessories-text-editor

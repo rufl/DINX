@@ -2,6 +2,8 @@
 Type=Application
 Name=Kdenlive
 Name[pt_BR]=Kdenlive
+Name[pt_PT]=Kdenlive
+Name[es]=Kdenlive
 Comment=Video editor
 Exec=/usr/local/bin/kdenlive %F
 TryExec=/usr/local/bin/kdenlive

@@ -1590,7 +1590,12 @@ while IFS='|' read -r path english portuguese command; do
   assert_desktop_entry "$path" "$launcher" "$english" "$portuguese" "Exec=$command"
 done <<'EOF'
 
+usr/share/applications/arandu.desktop|Arandu|Arandu|Arandu %U
+usr/share/applications/beemodel.desktop|BeeModel|BeeModel|/usr/bin/beemodel %f
+usr/share/applications/glass.desktop|Glass|Glass|/usr/bin/glass setup
 usr/share/applications/ibis-office.desktop|Ibis Office|Ibis Office|/usr/local/bin/ibis-office %U
+usr/share/applications/notepad-studio.desktop|Notepad Studio|Notepad Studio|/usr/bin/notepad-studio %F
+usr/local/share/applications/beemodel.desktop|BeeModel|BeeModel|/usr/local/bin/beemodel %f
 usr/local/share/applications/org.kde.kdenlive.desktop|Kdenlive|Kdenlive|/usr/local/bin/kdenlive %F
 usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr/local/libexec/dinx-gparted %f
 usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/local/libexec/dinx-bluetooth-manager
@@ -1598,6 +1603,10 @@ usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Aj
 usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt
 usr/share/applications/7zip.desktop|7-Zip|7-Zip|/usr/bin/7z %F
 usr/share/applications/org.sevenzipl.SevenZipL.desktop|7zipl|7zipl|/usr/local/bin/7zipl %f
+usr/share/applications/oxybrush.desktop|OxyBrush|OxyBrush|/usr/bin/oxybrush %f
+usr/local/share/applications/oxybrush.desktop|OxyBrush|OxyBrush|/usr/local/bin/oxybrush %f
+usr/share/applications/patchy.desktop|Patchy|Patchy|patchy %F
+usr/share/applications/com.orama_interactive.Pixelorama.desktop|Pixelorama|Pixelorama|pixelorama %u
 usr/share/applications/atrium.desktop|Atrium|Atrium|/usr/bin/atrium %U
 usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
 EOF

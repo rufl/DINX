@@ -1,5 +1,8 @@
 [Desktop Entry]
 Name=nvtop
+Name[pt_BR]=nvtop
+Name[pt_PT]=nvtop
+Name[es]=nvtop
 GenericName=GPU Process Monitor
 Type=Application
 Terminal=false

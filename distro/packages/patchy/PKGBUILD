@@ -12,7 +12,7 @@ source_env="$startdir/source.env"
 : "${PATCHY_ICON_URL:?missing PATCHY_ICON_URL}"
 : "${PATCHY_ICON_SHA256:?missing PATCHY_ICON_SHA256}"
 pkgver="$PATCHY_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='PSD-focused image editor with Photoshop-familiar workflows'
 arch=('x86_64')
 url='https://github.com/SethRobinson/Patchy'
@@ -33,7 +33,7 @@ sha256sums=(
   "$PATCHY_ICON_SHA256"
   'e11ab9719c556e5b3c0ddfc2ae640df6dc9a16f4d0e7d0501f80668b25557075'
   '532edd0bb0323fbb9730c4d46cc5bd69d3fe48424931976e23c03d09b87310a7'
-  '5134517d6db1131a739af210ef7fb89a909b8be88f3024d413c048ad3e4fdbaa'
+  '6b6ec93b50b194df780e799550c5f98b5d4aa8cb3a312dd33321392f2886acc5'
 )
 
 package() {

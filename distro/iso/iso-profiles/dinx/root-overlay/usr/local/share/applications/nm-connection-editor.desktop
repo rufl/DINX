@@ -1,6 +1,8 @@
 [Desktop Entry]
 Name=Network Connections
 Name[pt_BR]=Ajustes de Rede
+Name[pt_PT]=Definições de Rede
+Name[es]=Conexiones de Red
 GenericName=Network Connections
 GenericName[pt_BR]=Ajustes de Rede
 Comment=Manage and change your network connection settings
@@ -17,3 +19,5 @@ Actions=create;
 Exec=nm-connection-editor --create
 Name=New Connection
 Name[pt_BR]=Nova conexão
+Name[pt_PT]=Nova ligação
+Name[es]=Nueva conexión

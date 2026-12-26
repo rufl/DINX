@@ -1,6 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Glass
+Name[pt_BR]=Glass
+Name[pt_PT]=Glass
+Name[es]=Glass
 Comment=Low-latency remote desktop for macOS, Windows and Linux
 Exec=/usr/bin/glass setup
 Icon=glass

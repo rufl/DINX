@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${IBISOFFICE_SOURCE_URL:?missing IBISOFFICE_SOURCE_URL}"
 : "${IBISOFFICE_SOURCE_SHA256:?missing IBISOFFICE_SOURCE_SHA256}"
 pkgver="$IBISOFFICE_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='Ibis Office productivity suite'
 arch=('x86_64')
 url='https://github.com/ibisjp/ibis-office'
@@ -39,6 +39,8 @@ EOF
 Type=Application
 Name=Ibis Office
 Name[pt_BR]=Ibis Office
+Name[pt_PT]=Ibis Office
+Name[es]=Ibis Office
 Comment=Office productivity suite
 Exec=/usr/local/bin/ibis-office %U
 Icon=applications-office

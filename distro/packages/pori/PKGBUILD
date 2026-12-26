@@ -6,7 +6,7 @@ source_env="$startdir/source.env"
 : "${PORI_REPOSITORY:?missing PORI_REPOSITORY}"
 : "${PORI_SOURCE_SHA256:?missing PORI_SOURCE_SHA256}"
 pkgver="$PORI_VERSION"
-pkgrel=5
+pkgrel=6
 pkgdesc='Pori dinit mount and disk manager'
 arch=('x86_64')
 url="$PORI_REPOSITORY"
@@ -83,6 +83,8 @@ package() {
 [Desktop Entry]
 Name=Disks & Mounts
 Name[pt_BR]=Discos e Montagens
+Name[pt_PT]=Discos e Montagens
+Name[es]=Discos y Montajes
 Comment=Dinit mount and disk manager
 Exec=/usr/bin/pori
 Icon=pori

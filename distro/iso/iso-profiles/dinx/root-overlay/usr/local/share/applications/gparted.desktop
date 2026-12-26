@@ -1,6 +1,8 @@
 [Desktop Entry]
 Name=Partition Editor
 Name[pt_BR]=Particionador
+Name[pt_PT]=Particionador
+Name[es]=Editor de Particiones
 GenericName=Partition Editor
 GenericName[pt_BR]=Particionador
 X-GNOME-FullName=GParted Partition Editor

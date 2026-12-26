@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${GLASS_SOURCE_URL:?missing GLASS_SOURCE_URL}"
 : "${GLASS_SOURCE_SHA256:?missing GLASS_SOURCE_SHA256}"
 pkgver="${GLASS_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='Low-latency remote desktop for macOS, Windows and Linux'
 arch=('x86_64')
 url='https://github.com/Ntarasiuk/glass'

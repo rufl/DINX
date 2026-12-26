@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${OXYBRUSH_SOURCE_URL:?missing OXYBRUSH_SOURCE_URL}"
 : "${OXYBRUSH_SOURCE_SHA256:?missing OXYBRUSH_SOURCE_SHA256}"
 pkgver="$OXYBRUSH_VERSION"
-pkgrel=2
+pkgrel=3
 pkgdesc='OxyBrush digital painting and sculpting application'
 arch=('x86_64')
 url='https://github.com/crisprintsstuff/OxyBrush'
@@ -41,6 +41,9 @@ package() {
 [Desktop Entry]
 Type=Application
 Name=OxyBrush
+Name[pt_BR]=OxyBrush
+Name[pt_PT]=OxyBrush
+Name[es]=OxyBrush
 Comment=Digital painting and sculpting application
 Exec=/usr/bin/oxybrush %f
 Icon=oxybrush

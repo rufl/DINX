@@ -16,7 +16,7 @@ license=('MIT')
 depends=('gcc-libs' 'glibc' 'gtk3' 'openssl' 'webkit2gtk-4.1' 'zstd')
 makedepends=('cargo' 'pkgconf' 'zstd')
 source=("arandu-${pkgver}.tar.gz::${ARANDU_SOURCE_URL}" 'arandu.desktop' 'arandu.png')
-sha256sums=("${ARANDU_SOURCE_SHA256}" '93759968dd42b813ef3f8498dede180b3cf7c0dc87e84fb4c5d39ed3e87de66e' '5e70ddc250d60b4225df4657ea5fe0349c133387aa7a8ca56a85993a44858186')
+sha256sums=("${ARANDU_SOURCE_SHA256}" '9e0566b025c130a0328534ad8ef586e0fdeb0dcb633d70bc98eebc4f8a2234fc' '5e70ddc250d60b4225df4657ea5fe0349c133387aa7a8ca56a85993a44858186')
 
 build() {
   cd "$srcdir/Arandu-arandu-v${pkgver}/backend"

@@ -1,6 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=BeeModel
+Name[pt_BR]=BeeModel
+Name[pt_PT]=BeeModel
+Name[es]=BeeModel
 Comment=3D modeling application
 Exec=/usr/local/bin/beemodel %f
 TryExec=/usr/local/bin/beemodel

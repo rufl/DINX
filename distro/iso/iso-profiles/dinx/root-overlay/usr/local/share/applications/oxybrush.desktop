@@ -1,6 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=OxyBrush
+Name[pt_BR]=OxyBrush
+Name[pt_PT]=OxyBrush
+Name[es]=OxyBrush
 Comment=Digital painting and sculpting application
 Exec=/usr/local/bin/oxybrush %f
 TryExec=/usr/local/bin/oxybrush

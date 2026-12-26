@@ -2,6 +2,8 @@
 Type=Application
 Name=Audio Control
 Name[pt_BR]=Ajustes de Áudio
+Name[pt_PT]=Controlo de Áudio
+Name[es]=Control de Audio
 Comment=Adjust the volume level
 Comment[pt_BR]=Ajuste o volume e dispositivos de áudio
 Exec=pavucontrol-qt

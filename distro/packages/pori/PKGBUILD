@@ -6,7 +6,7 @@ source_env="$startdir/source.env"
 : "${PORI_REPOSITORY:?missing PORI_REPOSITORY}"
 : "${PORI_SOURCE_SHA256:?missing PORI_SOURCE_SHA256}"
 pkgver="$PORI_VERSION"
-pkgrel=4
+pkgrel=5
 pkgdesc='Pori dinit mount and disk manager'
 arch=('x86_64')
 url="$PORI_REPOSITORY"
@@ -33,7 +33,7 @@ sha256sums=(
   'fad750841d3828eb393363d975835b267cea54f71a7ebe4be4df578f0fdfc5d5'
   '3cdb23f243c02efcba94f2aa6c81fcbd58c538d256e270cee6b93e06e14e8e9c'
   '69a2da05e42d1392f4271518613236be0315a75d654a0da4de746fff9053a7ec'
-  'cd57d7482b59fa67a8e858fc552a73ce81f5e128043be8bf99cba99223fed3c1'
+  '1bb47122fd15425c4cfa0b0f0837d6d9b4e82712ba7c33b76fbba5ef9291c272'
   '6594680ec9758a9af73b3ba235e549e0e41a747c9904fda097cd494d6aabc4cd'
   '7dabe12d3c7f24a2fa8189ae0b7b517527e2867362e24cb4b425f4664b7b2e5d'
   '460508c4bc983fc7172bd108f4dbabbf7bba86d3bb86620488766165b151a3f0'

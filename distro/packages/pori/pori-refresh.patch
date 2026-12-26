@@ -27,7 +27,7 @@
          return self;
      }
  
-@@ -138,14 +139,97 @@
+@@ -138,16 +139,99 @@
          return ui.widget(self.root);
      }
  
@@ -43,11 +43,9 @@
 -        self.arena.deinit();
 -        self.arena = std.heap.ArenaAllocator.init(std.heap.page_allocator);
 -        const alloc = self.arena.allocator();
+ 
 -        const empty: devices.Snapshot = .{ .disks = &.{}, .devices = &.{} };
 -        const snap = devices.snapshot(alloc) catch empty;
--        self.disks = snap.disks;
--        self.list = snap.devices;
--        self.unit_list = units.listManaged(alloc) catch &.{};
 +        if (self.busy) {
 +            self.refresh_pending = true;
 +            return;
@@ -96,8 +94,9 @@
 +        self.arena.deinit();
 +        self.arena = result.arena;
 +        const snap = result.snapshot.?;
-+        self.disks = snap.disks;
-+        self.list = snap.devices;
+         self.disks = snap.disks;
+         self.list = snap.devices;
+-        self.unit_list = units.listManaged(alloc) catch &.{};
 +        self.unit_list = result.unit_list;
 +        std.heap.page_allocator.destroy(result);
 +        self.renderRefresh();
@@ -131,5 +130,6 @@
 +
 +    fn renderRefresh(self: *DrivesPage) void {
 +        const alloc = self.arena.allocator();
+ 
          self.list_box.removeAll();
          self.action_buttons.clearRetainingCapacity();

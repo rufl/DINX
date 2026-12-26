@@ -8,26 +8,52 @@ source_env="$startdir/source.env"
 : "${SEVENZIP_GUI_SOURCE_URL:?missing SEVENZIP_GUI_SOURCE_URL}"
 : "${SEVENZIP_GUI_SOURCE_SHA256:?missing SEVENZIP_GUI_SOURCE_SHA256}"
 pkgver="$SEVENZIP_GUI_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='GTK4 graphical file manager for 7-Zip archives'
 arch=('x86_64')
 url='https://github.com/TheElevatedOne/7zipl'
 license=('LGPL-2.1-or-later')
 depends=('7zip' 'glib2' 'glibc' 'gtk4' 'hicolor-icon-theme' 'libgcc' 'libstdc++')
+makedepends=('cmake' 'ninja' 'pkgconf')
 options=('!strip' '!debug')
-source=("7zipl-${pkgver}-linux-x86_64.tar.gz::${SEVENZIP_GUI_SOURCE_URL}")
-sha256sums=("$SEVENZIP_GUI_SOURCE_SHA256")
+source=(
+  "7zipl-${pkgver}.tar.gz::${SEVENZIP_GUI_SOURCE_URL}"
+  'dinx-7zipl-i18n.patch'
+)
+sha256sums=(
+  "$SEVENZIP_GUI_SOURCE_SHA256"
+  '182a59b78b20c2cd2d1cfc735b405be62afec137312ac75d0142ef61aba31c14'
+)
+
+prepare() {
+  cd "$srcdir/7zipl-${pkgver}"
+  patch --fuzz=0 --forward --strip=1 < "$srcdir/dinx-7zipl-i18n.patch"
+}
+
+build() {
+  cmake -S "$srcdir/7zipl-${pkgver}" -B "$srcdir/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/build" --parallel
+}
 
 package() {
-  local release="$srcdir/7zipl-${pkgver}-linux-x86_64"
-  install -Dm755 "$release/bin/7zipl" "$pkgdir/usr/bin/7zipl"
-  install -Dm644 "$release/share/applications/org.sevenzipl.SevenZipL.desktop" \
+  DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+  sed -i \
+    -e 's|^Exec=7zipl %f$|Exec=/usr/local/bin/7zipl %f|' \
+    -e 's|^Exec=7zipl$|Exec=/usr/local/bin/7zipl|' \
     "$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop"
-  install -Dm644 "$release/share/icons/hicolor/scalable/apps/org.sevenzipl.SevenZipL.svg" \
-    "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.sevenzipl.SevenZipL.svg"
-  install -Dm644 "$release/share/metainfo/org.sevenzipl.SevenZipL.metainfo.xml" \
-    "$pkgdir/usr/share/metainfo/org.sevenzipl.SevenZipL.metainfo.xml"
-  install -Dm644 "$release/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
-  install -Dm644 "$release/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
-  install -Dm644 "$release/CHANGELOG.md" "$pkgdir/usr/share/doc/$pkgname/CHANGELOG.md"
+  cat >> "$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop" <<'EOF'
+Name[pt_BR]=7zipl
+Name[pt_PT]=7zipl
+Name[es]=7zipl
+GenericName[pt_BR]=Gerenciador de arquivos compactados
+GenericName[pt_PT]=Gestor de arquivos compactados
+GenericName[es]=Gestor de archivos comprimidos
+Comment[pt_BR]=Navegue, crie e extraia arquivos 7z, zip, tar, rar e outros
+Comment[pt_PT]=Navegue, crie e extraia ficheiros 7z, zip, tar, rar e outros
+Comment[es]=Explora, crea y extrae archivos 7z, zip, tar, rar y otros
+EOF
+  install -Dm644 "$srcdir/7zipl-${pkgver}/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+  install -Dm644 "$srcdir/7zipl-${pkgver}/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
 }

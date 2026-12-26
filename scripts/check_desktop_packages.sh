@@ -63,8 +63,19 @@ grep -Fq 'usr/lib/7zip/7z.so' "$sevenzip_recipe" \
 grep -Fq 'SEVENZIP_SOURCE_CODE_URL' "$root/distro/packages/7zip/source.env" \
   || fail '7-Zip package source pin is missing the shared library source archive'
 sevenzip_gui_recipe="$root/distro/packages/7zip-gui/PKGBUILD"
-grep -Fq 'install -Dm755 "$release/bin/7zipl"' "$sevenzip_gui_recipe" \
-  || fail '7-Zip GUI package does not install its executable'
+sevenzip_gui_patch="$root/distro/packages/7zip-gui/dinx-7zipl-i18n.patch"
+sevenzip_gui_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/7zipl"
+grep -Fq 'cmake --build' "$sevenzip_gui_recipe" \
+  || fail '7-Zip GUI package does not build the localized source'
+grep -Fq "'dinx-7zipl-i18n.patch'" "$sevenzip_gui_recipe" \
+  || fail '7-Zip GUI package does not apply its localization patch'
+grep -Fq 'DINX_APP_LANGUAGE' "$sevenzip_gui_patch" \
+  || fail '7-Zip GUI localization does not read the DINX language'
+grep -Fq '/usr/local/bin/7zipl' "$sevenzip_gui_recipe" \
+  || fail '7-Zip GUI desktop entry does not use the locale wrapper'
+[[ -x "$sevenzip_gui_wrapper" ]] || fail '7-Zip GUI locale wrapper is missing or not executable'
+grep -Fq 'dinx-app-env' "$sevenzip_gui_wrapper" \
+  || fail '7-Zip GUI locale wrapper does not load DINX app locale state'
 grep -Fq 'org.sevenzipl.SevenZipL.desktop' "$sevenzip_gui_recipe" \
   || fail '7-Zip GUI package does not install its desktop entry'
 if grep -Fqx '    - flameshot' "$profile" \

@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+if [ -r /usr/local/libexec/dinx-app-env ]; then
+  . /usr/local/libexec/dinx-app-env
+fi
+# 7zipl is plain GTK4; adw-gtk3-dark is a GTK3 theme and is ignored by GTK4.
+export GTK_THEME=Adwaita:dark
+exec /usr/bin/7zipl "$@"

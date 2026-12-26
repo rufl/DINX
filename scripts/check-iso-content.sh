@@ -358,6 +358,7 @@ required_paths=(
   usr/bin/7za
   usr/bin/7zr
   usr/bin/7zipl
+  usr/local/bin/7zipl
   usr/lib/7zip/7z.so
   usr/share/applications/org.sevenzipl.SevenZipL.desktop
   usr/share/icons/hicolor/scalable/apps/org.sevenzipl.SevenZipL.svg
@@ -1563,6 +1564,7 @@ usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/lo
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor
 usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt
 usr/share/applications/7zip.desktop|7-Zip|7-Zip|/usr/bin/7z %F
+usr/share/applications/org.sevenzipl.SevenZipL.desktop|7zipl|7zipl|/usr/local/bin/7zipl %f
 usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
 EOF
 flatpak_roster=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/flatpak-apps.json)

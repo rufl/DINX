@@ -1,0 +1,164 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 03e17fa..b356bbf 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -52,12 +52,14 @@ add_executable(7zipl
+   gtk/src/engine_ops.cpp
+   gtk/src/app.cpp
+   gtk/src/gtkutil.cpp
++  gtk/src/i18n.cpp
+   gtk/src/style.cpp
+   gtk/src/settings.cpp
+   gtk/src/util.cpp
+   gtk/src/job.cpp
+   gtk/src/panel.cpp
+   gtk/src/mainwindow.cpp
++  gtk/src/i18n.hpp
+   gtk/src/commands.cpp
+   gtk/src/compressdialog.cpp
+   gtk/src/extractdialog.cpp
+diff --git a/gtk/src/gtkutil.cpp b/gtk/src/gtkutil.cpp
+index 4ec4421..b24f7cc 100644
+--- a/gtk/src/gtkutil.cpp
++++ b/gtk/src/gtkutil.cpp
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: LGPL-2.1-or-later
+ #include "gtkutil.hpp"
++#include "i18n.hpp"
+ 
+ namespace szl {
+ 
+@@ -32,7 +33,7 @@ GtkWidget *hbox(int spacing) { return gtk_box_new(GTK_ORIENTATION_HORIZONTAL, sp
+ 
+ GtkWidget *label(const std::string &text, float xalign)
+ {
+-    GtkWidget *l = gtk_label_new_with_mnemonic(text.c_str());
++    GtkWidget *l = gtk_label_new_with_mnemonic(tr(text).c_str());
+     gtk_label_set_xalign(GTK_LABEL(l), xalign);
+     return l;
+ }
+@@ -46,7 +47,7 @@ GtkWidget *bold_label(const std::string &text)
+ 
+ GtkWidget *frame(const std::string &title, GtkWidget *child)
+ {
+-    GtkWidget *f = gtk_frame_new(title.empty() ? nullptr : title.c_str());
++    GtkWidget *f = gtk_frame_new(title.empty() ? nullptr : tr(title).c_str());
+     set_margins(child, 6);
+     gtk_frame_set_child(GTK_FRAME(f), child);
+     return f;
+@@ -102,7 +103,7 @@ bool dropdown_select(GtkWidget *dd, const std::string &text)
+ GtkWidget *dialog_window(GtkWindow *parent, const std::string &title, int width, int height)
+ {
+     GtkWidget *w = gtk_window_new();
+-    gtk_window_set_title(GTK_WINDOW(w), title.c_str());
++    gtk_window_set_title(GTK_WINDOW(w), tr(title).c_str());
+     if (parent) {
+         gtk_window_set_transient_for(GTK_WINDOW(w), parent);
+         gtk_window_set_modal(GTK_WINDOW(w), TRUE);
+@@ -129,7 +130,7 @@ std::vector<GtkWidget *> button_row(GtkWidget *box, const std::vector<std::strin
+     gtk_widget_set_margin_top(row, 6);
+     std::vector<GtkWidget *> out;
+     for (size_t i = 0; i < labels.size(); i++) {
+-        GtkWidget *b = gtk_button_new_with_mnemonic(labels[i].c_str());
++        GtkWidget *b = gtk_button_new_with_mnemonic(tr(labels[i]).c_str());
+         gtk_widget_set_size_request(b, 90, -1);
+         if ((int)i == default_index) gtk_widget_add_css_class(b, "suggested-action");
+         gtk_box_append(GTK_BOX(row), b);
+diff --git a/gtk/src/mainwindow.cpp b/gtk/src/mainwindow.cpp
+index 7eb493e..e492bc1 100644
+--- a/gtk/src/mainwindow.cpp
++++ b/gtk/src/mainwindow.cpp
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: LGPL-2.1-or-later
+ #include "mainwindow.hpp"
++#include "i18n.hpp"
+ 
+ #include "dialogs.hpp"
+ #include "engine.hpp"
+@@ -14,7 +15,7 @@ namespace {
+ // A menu item that shows its keyboard shortcut (also shortcuts that only work in the file list).
+ void item(GMenu *m, const char *label, const char *action, const char *accel = nullptr)
+ {
+-    GMenuItem *i = g_menu_item_new(label, action);
++    GMenuItem *i = g_menu_item_new(tr(label).c_str(), action);
+     if (accel) g_menu_item_set_attribute(i, "accel", "s", accel);
+     g_menu_append_item(m, i);
+     g_object_unref(i);
+@@ -27,7 +28,7 @@ void item(GMenu *m, const char *label, const char *action, const char *accel = n
+ MainWindow::MainWindow(GtkApplication *app)
+ {
+     win_ = gtk_application_window_new(app);
+-    gtk_window_set_title(GTK_WINDOW(win_), "7zipl");
++    gtk_window_set_title(GTK_WINDOW(win_), tr("7zipl").c_str());
+     gtk_window_set_icon_name(GTK_WINDOW(win_), SZL_APP_ID);
+     gtk_window_set_default_size(GTK_WINDOW(win_), settings().width, settings().height);
+     g_object_set_data(G_OBJECT(win_), "szl-main", this);
+diff --git a/gtk/src/i18n.hpp b/gtk/src/i18n.hpp
+new file mode 100644
+index 0000000..f5ece97
+--- /dev/null
++++ b/gtk/src/i18n.hpp
+@@ -0,0 +1,4 @@
++// SPDX-License-Identifier: LGPL-2.1-or-later
++#pragma once
++#include <string>
++namespace szl { std::string tr(const std::string &text); }
+diff --git a/gtk/src/i18n.cpp b/gtk/src/i18n.cpp
+new file mode 100644
+index 0000000..555d638
+--- /dev/null
++++ b/gtk/src/i18n.cpp
+@@ -0,0 +1,53 @@
++// SPDX-License-Identifier: LGPL-2.1-or-later
++#include "i18n.hpp"
++#include <cstdlib>
++#include <string_view>
++#include <unordered_map>
++
++namespace szl {
++namespace {
++using Table = std::unordered_map<std::string_view, std::string_view>;
++const Table pt = {
++    {"_Open", "_Abrir"}, {"Open _Inside", "Abrir _dentro"}, {"Open Inside *", "Abrir dentro *"}, {"Open Inside #", "Abrir dentro #"},
++    {"Open O_utside", "Abrir _fora"}, {"_View", "_Visualizar"}, {"_Edit", "_Editar"}, {"Re_name", "_Renomear"},
++    {"_Copy To...", "_Copiar para..."}, {"_Move To...", "_Mover para..."}, {"_Delete", "_Excluir"}, {"_Split file...", "_Dividir arquivo..."},
++    {"Com_bine files...", "Com_binar arquivos..."}, {"P_roperties", "P_ropriedades"}, {"Di_ff", "Di_ferença"}, {"Create Folder", "Criar pasta"},
++    {"Create File", "Criar arquivo"}, {"_Link...", "_Link..."}, {"E_xit", "Sai_r"}, {"Select _All", "Selecionar _tudo"}, {"Deselect All", "Desmarcar tudo"},
++    {"Large Buttons", "Botões grandes"}, {"Show Buttons Text", "Mostrar texto dos botões"}, {"_Pause", "_Pausar"}, {"_Continue", "_Continuar"},
++    {"_Cancel", "_Cancelar"}, {"OK", "OK"}, {"Cancel", "Cancelar"}, {"_Yes", "_Sim"}, {"_No", "_Não"}, {"Password", "Senha"},
++    {"Enter _password:", "Digite a _senha:"}, {"_Reenter password:", "_Redigite a senha:"}, {"Passwords do not match", "As senhas não coincidem"},
++    {"Confirm File Replace", "Confirmar substituição de arquivo"}, {"Would you like to replace the existing file", "Deseja substituir o arquivo existente"},
++    {"with this one?", "por este?"}, {"Checksum information", "Informações da soma de verificação"}, {"About 7zipl", "Sobre o 7zipl"},
++    {"E_xtract to:", "E_xtrair para:"}, {"_Path mode:", "Modo do _caminho:"}, {"_Overwrite mode:", "Modo de _sobrescrita:"},
++    {"Split to _volumes, bytes:", "Dividir em _volumes, bytes:"}, {"_Dictionary size:", "Tamanho do _dicionário:"}, {"_Number of CPU threads:", "_Número de threads da CPU:"},
++    {"_Passes:", "_Passagens:"}, {"Options", "Opções"}, {"Encryption", "Criptografia"}, {"Encryption method:", "Método de criptografia:"},
++    {"Working folder", "Pasta de trabalho"}, {"Folders History", "Histórico de pastas"}, {"Benchmark", "Benchmark"}, {"Link type", "Tipo de link"},
++    {"_Symbolic link", "Link _simbólico"}, {"_Relative symbolic link", "Link simbólico _relativo"}, {"_Hard link", "Link _rígido"},
++};
++const Table es = {
++    {"_Open", "_Abrir"}, {"Open _Inside", "Abrir _dentro"}, {"Open Inside *", "Abrir dentro *"}, {"Open Inside #", "Abrir dentro #"},
++    {"Open O_utside", "Abrir _fuera"}, {"_View", "_Ver"}, {"_Edit", "_Editar"}, {"Re_name", "_Renombrar"},
++    {"_Copy To...", "_Copiar a..."}, {"_Move To...", "_Mover a..."}, {"_Delete", "_Eliminar"}, {"_Split file...", "_Dividir archivo..."},
++    {"Com_bine files...", "Com_binar archivos..."}, {"P_roperties", "P_ropiedades"}, {"Di_ff", "Di_ferencia"}, {"Create Folder", "Crear carpeta"},
++    {"Create File", "Crear archivo"}, {"_Link...", "_Enlace..."}, {"E_xit", "_Salir"}, {"Select _All", "Seleccionar _todo"}, {"Deselect All", "Deseleccionar todo"},
++    {"Large Buttons", "Botones grandes"}, {"Show Buttons Text", "Mostrar texto de botones"}, {"_Pause", "_Pausar"}, {"_Continue", "_Continuar"},
++    {"_Cancel", "_Cancelar"}, {"OK", "Aceptar"}, {"Cancel", "Cancelar"}, {"_Yes", "_Sí"}, {"_No", "_No"}, {"Password", "Contraseña"},
++    {"Enter _password:", "Introduzca la _contraseña:"}, {"_Reenter password:", "_Repita la contraseña:"}, {"Passwords do not match", "Las contraseñas no coinciden"},
++    {"Confirm File Replace", "Confirmar sustitución de archivo"}, {"Would you like to replace the existing file", "¿Desea sustituir el archivo existente"},
++    {"with this one?", "por este?"}, {"Checksum information", "Información de la suma de comprobación"}, {"About 7zipl", "Acerca de 7zipl"},
++    {"E_xtract to:", "E_xtraer a:"}, {"_Path mode:", "Modo de _ruta:"}, {"_Overwrite mode:", "Modo de _sobrescritura:"},
++    {"Split to _volumes, bytes:", "Dividir en _volúmenes, bytes:"}, {"_Dictionary size:", "Tamaño del _diccionario:"}, {"_Number of CPU threads:", "_Número de hilos de CPU:"},
++    {"_Passes:", "_Pasadas:"}, {"Options", "Opciones"}, {"Encryption", "Cifrado"}, {"Encryption method:", "Método de cifrado:"},
++    {"Working folder", "Carpeta de trabajo"}, {"Folders History", "Historial de carpetas"}, {"Benchmark", "Prueba de rendimiento"}, {"Link type", "Tipo de enlace"},
++    {"_Symbolic link", "Enlace _simbólico"}, {"_Relative symbolic link", "Enlace simbólico _relativo"}, {"_Hard link", "Enlace _duro"},
++};
++std::string lang() { const char *v = std::getenv("DINX_APP_LANGUAGE"); if (!v || !*v) v = std::getenv("DINX_FIRST_RUN_LANGUAGE"); if (!v || !*v) v = std::getenv("LANGUAGE"); if (!v || !*v) v = std::getenv("LANG"); return v ? v : ""; }
++}
++std::string tr(const std::string &text) {
++    const std::string l = lang();
++    const Table *table = (l.rfind("pt", 0) == 0) ? &pt : (l.rfind("es", 0) == 0 ? &es : nullptr);
++    if (!table) return text;
++    auto it = table->find(text);
++    return it == table->end() ? text : std::string(it->second);
++}
++}

@@ -242,6 +242,7 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | LibreWolf | Web Browser | Navegador Web |
 | Amberol | Amberol | Amberol |
 | TailRemote | Remote Access | Acesso remoto |
+| Atrium | Messenger aggregator | Agregador de mensageiros |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
 | LocalSend | File Sharing | Compartilhamento de arquivos |
 | Tailscale | Mesh VPN | VPN mesh |

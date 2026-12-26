@@ -360,6 +360,9 @@ required_paths=(
   usr/local/bin/7zipl
   usr/lib/7zip/7z.so
   usr/share/applications/org.sevenzipl.SevenZipL.desktop
+  usr/bin/atrium
+  usr/share/applications/atrium.desktop
+  usr/share/icons/hicolor/128x128/apps/atrium.png
   usr/share/icons/hicolor/scalable/apps/org.sevenzipl.SevenZipL.svg
   usr/share/metainfo/org.sevenzipl.SevenZipL.metainfo.xml
   usr/share/applications/io.github.diegopvlk.Cine.desktop
@@ -628,7 +631,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend-gtk glass trayscale lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend-gtk atrium glass trayscale lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -1596,6 +1599,7 @@ usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Aj
 usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt
 usr/share/applications/7zip.desktop|7-Zip|7-Zip|/usr/bin/7z %F
 usr/share/applications/org.sevenzipl.SevenZipL.desktop|7zipl|7zipl|/usr/local/bin/7zipl %f
+usr/share/applications/atrium.desktop|Atrium|Atrium|/usr/bin/atrium %U
 usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
 EOF
 flatpak_roster=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/flatpak-apps.json)

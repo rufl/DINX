@@ -55,7 +55,7 @@ DINX is an Artix distribution for a small, legible and controllable desktop sess
 - **RediTerm** as the terminal, alongside **btop**, **htop**, **top**, **nvtop**, **glances** and **fastfetch**;
 - **TuxManager**, **Octopi**, **Atlas** and **Paru** for dinit services, hardware, drivers, kernels and package management;
 - **Calamares** for experimental installation, **GParted** for separate partition editing, **Pori** for persistent disks and mounts through dinit, and **7-Zip CLI and 7zipl GUI** for archive management;
-- **Firefox** (with `pt-BR` language pack), **Ladybird** (alternative browser), **Ibis Office** (dark mode), **DucksDrive** and **Por-AI** for web, office, cloud sync and AI chat;
+- **Firefox** (with `pt-BR` language pack), **Ladybird** (alternative browser), **Ibis Office** (dark mode), **Atrium**, **DucksDrive** and **Por-AI** for web, office, cloud sync and AI chat;
 - **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **Greycard**, **Venturi**, **Altered Audio Editor**, **Qtractor**, **Mydia**, **Rufin**, **Dintor** (default text editor), **Amberol**, **Cine**, **Kdenlive**, **Video Trimmer** and **Patchy** for 2D/3D/voxel/audio/video creation, editing and media;
 - **Tailscale + KTailctl** (dinit service disabled by default) for on-demand mesh VPN and **RustDesk** for remote desktop;
 - the kernel **ntfs3** module for NTFS read/write support in the live ISO and installed system;
@@ -67,7 +67,7 @@ The current `main` live/installed roster includes:
 
 - **Desktop and terminal:** RediWM built-in shell, RediWM Files, RediTerm, btop, htop, nvtop, MoreWaita icons with Adwaita fallback;
 - **System and storage:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip CLI and 7zipl GUI;
-- **Web and connectivity:** LibreWolf, Free Download Manager, TailRemote, qBittorrent, LocalSend, Tailscale;
+- **Web and connectivity:** LibreWolf, Free Download Manager, TailRemote, Atrium, qBittorrent, LocalSend, Tailscale;
 - **Creation and media:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Audacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, DucksDrive, Pi, Por-AI;
 - **Normal packages:** Amberol, Cine, Kdenlive, Sessions and Video Trimmer.
 

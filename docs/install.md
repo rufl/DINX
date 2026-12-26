@@ -15,7 +15,7 @@ The current ISO roster uses:
 - default file manager: **RediWM Files**;
 - storage/partition tools: Pori, GParted and Calamares;
 - package tools: Octopi, paru and `pacman-contrib`;
-- main applications: LibreWolf, Ibis Office, 7-Zip GUI, Amberol, Cine, Kdenlive, Video Trimmer, Sessions, Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Audacity, Inkscape, Krita, LocalSend, qBittorrent, Tailremote and Vengi VoxEdit.
+- main applications: LibreWolf, Ibis Office, 7-Zip GUI, Amberol, Cine, Kdenlive, Video Trimmer, Sessions, Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Audacity, Inkscape, Krita, LocalSend, qBittorrent, Tailremote, Atrium and Vengi VoxEdit.
 
 ## Requirements
 

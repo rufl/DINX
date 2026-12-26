@@ -141,6 +141,7 @@ rootfs:
     - rsync
     - por-ai
     - ducksdrive
+    - atrium
     - pi
     - upower
     - usbutils

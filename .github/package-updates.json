@@ -443,6 +443,27 @@
       "bump_pkgrel_path": "distro/packages/shelly/PKGBUILD"
     },
     {
+      "name": "atrium",
+      "provider": "github",
+      "repository": "dfuchss/atrium",
+      "source_file": "distro/packages/atrium/source.env",
+      "version_key": "ATRIUM_VERSION",
+      "package_version_key": "ATRIUM_VERSION",
+      "source_url_key": "ATRIUM_SOURCE_URL",
+      "checksum_key": "ATRIUM_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/dfuchss/atrium/releases/download/{tag}/atrium-linux-x86_64",
+      "bump_pkgrel_path": "distro/packages/atrium/PKGBUILD",
+      "additional_sources": [
+        {
+          "source_url_key": "ATRIUM_ICON_URL",
+          "checksum_key": "ATRIUM_ICON_SHA256",
+          "url_template": "https://raw.githubusercontent.com/dfuchss/atrium/{tag}/app/src-tauri/icons/128x128.png"
+        }
+      ]
+    },
+    {
       "name": "ducksdrive",
       "provider": "github",
       "repository": "Patopatetico2-lab/ducksdrive",

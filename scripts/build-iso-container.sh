@@ -661,6 +661,10 @@ trap finish EXIT
                   pacman -R --noconfirm "$retired_package"
                 fi
               done
+              # buildiso reuses its target directory; discard the previous DINX
+              # chroot so removed root-overlay payloads cannot survive a rebuild.
+              iso_chroots_dir=${DINX_ISO_CHROOTS:-/var/lib/artools/buildiso}
+              rm -rf -- "$iso_chroots_dir/dinx"
               iso_assembly_started=$SECONDS
               if scripts/build-iso.sh; then
                 printf 'dinx-build-timing phase=iso-assembly elapsed_seconds=%s exit_status=0\n' \

@@ -19,11 +19,11 @@ fail() { printf 'check_rediwm: %s\n' "$*" >&2; exit 1; }
 [[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$config" && -r "$session" && -r "$first_run" && -r "$session_ready" && -r "$greeter" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
   || fail 'RediWM package, patch, profile, workflow or session helper is missing'
 source "$source_env"
-[[ "$REDIWM_VERSION" == 0.4.1 ]] || fail "RediWM source is not pinned to 0.4.1: $REDIWM_VERSION"
-[[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.1.tar.gz ]] \
-  || fail 'RediWM source URL is not the v0.4.1 archive'
-[[ "$REDIWM_SOURCE_SHA256" == ae51825ddbb1c49c370b5672e0dab5bb1cabc1a2f4e2ea29aa5d6656b808d30a ]] \
-  || fail 'RediWM v0.4.1 archive checksum is incorrect'
+[[ "$REDIWM_VERSION" == 0.4.3 ]] || fail "RediWM source is not pinned to 0.4.3: $REDIWM_VERSION"
+[[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.3.tar.gz ]] \
+  || fail 'RediWM source URL is not the v0.4.3 archive'
+[[ "$REDIWM_SOURCE_SHA256" == 518b4ed1c48b2b5602bcfe68e13705bfeb1296d550b03a248f652afe2ba65c0d ]] \
+  || fail 'RediWM v0.4.3 archive checksum is incorrect'
 
 sha256=$(sha256sum "$patch" | cut -d' ' -f1)
 grep -Fq "  '$sha256'" "$pkgbuild" \

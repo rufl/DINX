@@ -770,6 +770,41 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/crisprintsstuff/OxyBrush/releases/download/{tag}/OxyBrush-{version}-linux-x86_64.tar.gz",
       "bump_pkgrel_path": "distro/packages/oxybrush/PKGBUILD"
+    },
+    {
+      "name": "glass",
+      "provider": "github",
+      "repository": "Ntarasiuk/glass",
+      "source_file": "distro/packages/glass/source.env",
+      "version_key": "GLASS_VERSION",
+      "package_version_key": "GLASS_VERSION",
+      "source_url_key": "GLASS_SOURCE_URL",
+      "checksum_key": "GLASS_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/Ntarasiuk/glass/releases/download/{tag}/glass-{version}-linux-x86_64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/glass/PKGBUILD"
+    },
+    {
+      "name": "trayscale",
+      "provider": "github",
+      "repository": "DeedleFake/trayscale",
+      "source_file": "distro/packages/trayscale/source.env",
+      "version_key": "TRAYSCALE_VERSION",
+      "package_version_key": "TRAYSCALE_VERSION",
+      "source_url_key": "TRAYSCALE_SOURCE_URL",
+      "checksum_key": "TRAYSCALE_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/DeedleFake/trayscale/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/trayscale/PKGBUILD",
+      "additional_sources": [
+        {
+          "source_url_key": "TRAYSCALE_VENDOR_URL",
+          "checksum_key": "TRAYSCALE_VENDOR_SHA256",
+          "url_template": "https://github.com/DeedleFake/trayscale/releases/download/{tag}/trayscale-v{version}-vendor.tar.zst"
+        }
+      ]
     }
   ]
 }

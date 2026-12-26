@@ -391,6 +391,7 @@ trap finish EXIT
               build_package cine
               build_package sessions
               build_package 7zip
+              pacman_install_local "$package_repo"/7zip-*.pkg.tar.zst
               build_package 7zip-gui
               build_package notepad-studio
               build_package localsend-gtk

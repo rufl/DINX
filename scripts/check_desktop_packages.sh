@@ -53,6 +53,10 @@ for package in octopi pacman-contrib libdecor rediwm flatpak polkit lxqt-policyk
   jq -e --arg package "$package" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
     || fail "desktop feature group is missing $package"
 done
+grep -Fq 'build_package 7zip' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not build the 7-Zip package'
+grep -Fq 'pacman_install_local "$package_repo"/7zip-*.pkg.tar.zst' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not install 7-Zip before compiling the GUI package'
 grep -Fq 'build_package 7zip-gui' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the 7-Zip GUI package'
 sevenzip_recipe="$root/distro/packages/7zip/PKGBUILD"

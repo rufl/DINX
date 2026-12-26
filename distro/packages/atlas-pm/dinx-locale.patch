@@ -1,0 +1,58 @@
+--- a/atlas/context.py
++++ b/atlas/context.py
+@@ -1,13 +1,26 @@
++import os
+ from typing import Tuple
+ 
+ from atlas.view.util import translation
+ from atlas.view.util.translation import I18n
+ 
+ DEFAULT_I18N_KEY = 'en'
++
++def _selected_locale(app_config: dict) -> str:
++    # Prefer the first-run language, then the session language, over Atlas's
++    # persisted locale so DINX language changes take effect immediately.
++    return (
++        os.getenv('DINX_APP_LANGUAGE')
++        or os.getenv('DINX_FIRST_RUN_LANGUAGE')
++        or app_config.get('locale')
++        or os.getenv('LANGUAGE', '').split(':', 1)[0]
++        or os.getenv('LANG', '').split('.', 1)[0]
++    )
++
+ PROPERTY_HARDCODED_STYLESHEET = 'hcqss'
+ 
+ 
+ def _gen_i18n_data(app_config: dict, locale_dir: str) -> Tuple[str, dict, str, dict]:
+-    i18n_key, current_i18n = translation.get_locale_keys(app_config['locale'], locale_dir=locale_dir)
++    i18n_key, current_i18n = translation.get_locale_keys(_selected_locale(app_config), locale_dir=locale_dir)
+     default_i18n = translation.get_locale_keys(DEFAULT_I18N_KEY, locale_dir=locale_dir)[1] if i18n_key != DEFAULT_I18N_KEY else {}
+     return i18n_key, current_i18n, DEFAULT_I18N_KEY, default_i18n
+--- a/atlas/view/util/translation.py
++++ b/atlas/view/util/translation.py
+@@ -63,9 +63,17 @@
+     if current_locale:
+         current_locale = current_locale[0]
++        current_locale = current_locale.replace('-', '_').lower()
+ 
+-        for locale_file in glob.glob(locale_dir + '/*'):
+-            name = locale_file.split('/')[-1]
++        # Prefer an exact catalog, then fall back from pt_br to pt.
++        for locale_file in glob.glob(locale_dir + '/*'):
++            name = locale_file.split('/')[-1]
++            if current_locale == name:
++                locale_path = locale_file
++                break
++        if not locale_path:
++            for locale_file in glob.glob(locale_dir + '/*'):
++                name = locale_file.split('/')[-1]
++                if current_locale.startswith(name + '_'):
++                    locale_path = locale_file
++                    break
+ 
+-            if current_locale == name or current_locale.startswith(name + '_'):
+-                locale_path = locale_file
+-                break
+-
+     if not locale_path:
+         return current_locale if current_locale else key, {}

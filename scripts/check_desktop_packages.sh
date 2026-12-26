@@ -91,9 +91,17 @@ if grep -Fq -- '--lang=' "$ibis_wrapper"; then
 fi
 atlas_recipe="$root/distro/packages/atlas-pm/PKGBUILD"
 atlas_patch="$root/distro/packages/atlas-pm/dinx-pkexec.patch"
+atlas_locale_patch="$root/distro/packages/atlas-pm/dinx-locale.patch"
 [[ -r "$atlas_patch" ]] || fail 'Atlas DINX PolicyKit patch is missing'
+[[ -r "$atlas_locale_patch" ]] || fail 'Atlas DINX locale patch is missing'
 grep -Fq "'dinx-pkexec.patch'" "$atlas_recipe" \
   || fail 'Atlas package does not apply the DINX PolicyKit patch'
+grep -Fq "'dinx-locale.patch'" "$atlas_recipe" \
+  || fail 'Atlas package does not apply the DINX locale patch'
+grep -Fq "DINX_APP_LANGUAGE" "$atlas_locale_patch" \
+  || fail 'Atlas locale patch does not read the selected DINX language'
+grep -Fq "current_locale = current_locale.replace('-', '_').lower()" "$atlas_locale_patch" \
+  || fail 'Atlas locale patch does not normalize BCP-47 language tags'
 grep -Fq "USE_PKEXEC = shutil.which('sudo') is None and shutil.which('pkexec') is not None" "$atlas_patch" \
   || fail 'Atlas does not detect DINX PolicyKit elevation'
 grep -Fq "final_cmd.append('pkexec')" "$atlas_patch" \

@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${ATLAS_PM_SOURCE_URL:?missing ATLAS_PM_SOURCE_URL}"
 : "${ATLAS_PM_SOURCE_SHA256:?missing ATLAS_PM_SOURCE_SHA256}"
 pkgver="$ATLAS_PM_VERSION"
-pkgrel=4
+pkgrel=5
 pkgdesc='Arch-focused graphical package manager for Arch, AUR, Flatpak and AppImage'
 arch=('any')
 url='https://github.com/Vatteck/Atlas'
@@ -36,15 +36,18 @@ optdepends=(
 source=(
   "${ATLAS_PM_SOURCE_URL}"
   'dinx-pkexec.patch'
+  'dinx-locale.patch'
 )
 sha256sums=(
   "$ATLAS_PM_SOURCE_SHA256"
   '1324e0891a4c46ff8983a7d7ef563e539f43fccecba638957511c7b45f899df1'
+  '4b8e795d07484fa5d30186ef6a50311e0b76915355901b57f9d1da34b0b319dc'
 )
 
 prepare() {
   cd "${srcdir}/Atlas-${pkgver}"
   patch -Np1 -i "$srcdir/dinx-pkexec.patch"
+  patch -Np1 -i "$srcdir/dinx-locale.patch"
 }
 
 build() {

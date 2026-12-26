@@ -20,6 +20,7 @@ for path in \
   distro/packages/octopi/source.env \
   distro/packages/atlas-pm/PKGBUILD \
   distro/packages/atlas-pm/source.env \
+  distro/packages/atlas-pm/dinx-locale.patch \
   distro/packages/python-proxy_tools/PKGBUILD \
   distro/packages/python-proxy_tools/source.env \
   distro/packages/python-pywebview/PKGBUILD \
@@ -77,6 +78,10 @@ grep -Fq "if key == 'ID' and value in {'arch', 'artix'}:" distro/packages/atlas-
   || fail 'Atlas does not recognize Artix as Arch-compatible'
 grep -Fq "if key == 'ID_LIKE' and 'arch' in value.split():" distro/packages/atlas-pm/dinx-pkexec.patch \
   || fail 'Atlas does not parse ID_LIKE values robustly'
+grep -Fq "'dinx-locale.patch'" distro/packages/atlas-pm/PKGBUILD \
+  || fail 'Atlas PKGBUILD does not apply the locale patch'
+grep -Fq "DINX_APP_LANGUAGE" distro/packages/atlas-pm/dinx-locale.patch \
+  || fail 'Atlas locale patch does not read the selected DINX language'
 source distro/packages/python-proxy_tools/source.env
 [[ "$PROXY_TOOLS_VERSION" =~ ^[0-9]+([.][0-9]+)+$ ]] || fail "invalid proxy_tools version: $PROXY_TOOLS_VERSION"
 [[ "$PROXY_TOOLS_SOURCE_URL" == https://files.pythonhosted.org/*/proxy_tools-"${PROXY_TOOLS_VERSION}".tar.gz ]] \

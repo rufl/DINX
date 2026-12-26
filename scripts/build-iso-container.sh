@@ -653,7 +653,14 @@ trap finish EXIT
               scripts/smoke_final_squashfs_package_exclusions.sh
               scripts/smoke_dinx_icon_fallback.sh
               dinx_invalidate_pacman_package_cache "$package_repo" /var/cache/pacman/pkg
-
+              # The builder image can carry retired application packages that are not
+              # selected by the DINX profile. Remove their local package metadata before
+              # buildiso snapshots the builder into the ISO rootfs.
+              for retired_package in cef deskvncviewer fwupd tauridium waveedit; do
+                if pacman -Qq "$retired_package" >/dev/null 2>&1; then
+                  pacman -R --noconfirm "$retired_package"
+                fi
+              done
               iso_assembly_started=$SECONDS
               if scripts/build-iso.sh; then
                 printf 'dinx-build-timing phase=iso-assembly elapsed_seconds=%s exit_status=0\n' \

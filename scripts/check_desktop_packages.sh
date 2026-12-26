@@ -114,7 +114,7 @@ grep -Fq "'dinx-locale.patch'" "$atlas_recipe" \
   || fail 'Atlas package does not apply the DINX locale patch'
 grep -Fq "DINX_APP_LANGUAGE" "$atlas_locale_patch" \
   || fail 'Atlas locale patch does not read the selected DINX language'
-grep -Fq "current_locale = current_locale.replace('-', '_').lower()" "$atlas_locale_patch" \
+grep -Fq ".replace('-', '_').lower()" "$atlas_locale_patch" \
   || fail 'Atlas locale patch does not normalize BCP-47 language tags'
 grep -Fq "USE_PKEXEC = shutil.which('sudo') is None and shutil.which('pkexec') is not None" "$atlas_patch" \
   || fail 'Atlas does not detect DINX PolicyKit elevation'

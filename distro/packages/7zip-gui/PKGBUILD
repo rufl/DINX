@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${SEVENZIP_GUI_SOURCE_URL:?missing SEVENZIP_GUI_SOURCE_URL}"
 : "${SEVENZIP_GUI_SOURCE_SHA256:?missing SEVENZIP_GUI_SOURCE_SHA256}"
 pkgver="$SEVENZIP_GUI_VERSION"
-pkgrel=2
+pkgrel=3
 pkgdesc='GTK4 graphical file manager for 7-Zip archives'
 arch=('x86_64')
 url='https://github.com/TheElevatedOne/7zipl'
@@ -22,7 +22,7 @@ source=(
 )
 sha256sums=(
   "$SEVENZIP_GUI_SOURCE_SHA256"
-  '182a59b78b20c2cd2d1cfc735b405be62afec137312ac75d0142ef61aba31c14'
+  'ccbb206293bef9a027f143925400fe77bef4e5bbdce84d2e2a66f6ad611de94c'
 )
 
 prepare() {

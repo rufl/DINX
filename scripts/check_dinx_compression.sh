@@ -84,6 +84,13 @@ printf 'build-only extractor\n' > "$fixture_root/usr/bin/xgettext"
 printf 'license\n' > "$fixture_root/usr/share/doc/demo/LICENSE"
 printf 'runtime-irrelevant documentation\n' > "$fixture_root/usr/share/doc/demo/README"
 printf 'manual\n' > "$fixture_root/usr/share/man/man1/demo.1"
+# Translations are runtime payloads, including the pt catalog used by pt-PT.
+for language in pt_BR pt es; do
+  mkdir -p "$fixture_root/usr/share/locale/$language/LC_MESSAGES"
+  for application in krita inkscape; do
+    printf 'runtime translation\n' > "$fixture_root/usr/share/locale/$language/LC_MESSAGES/$application.mo"
+  done
+done
 printf 'vt header required by the Deetty build contract\n' > "$fixture_root/usr/include/ghostty/vt.h"
 printf 'nested vt header\n' > "$fixture_root/usr/include/ghostty/vt/grid.h"
 printf 'build-only header\n' > "$fixture_root/usr/include/gtk-4.0/gtk.h"
@@ -120,6 +127,12 @@ DINX_COMPRESSION_ARGS="$args_file" \
   || fail 'documentation directory remains in the final filesystem'
 [[ ! -e "$fixture_root/usr/share/man" ]] \
   || fail 'manual pages remain in the final filesystem'
+for language in pt_BR pt es; do
+  for application in krita inkscape; do
+    [[ -s "$fixture_root/usr/share/locale/$language/LC_MESSAGES/$application.mo" ]] \
+      || fail "$application runtime catalog was stripped: $language"
+  done
+done
 for build_metadata in usr/share/gir-1.0 usr/lib/cmake usr/lib/pkgconfig usr/share/vala usr/share/aclocal; do
   [[ ! -e "$fixture_root/$build_metadata" ]] \
     || fail "build-only metadata remains in the final filesystem: $build_metadata"

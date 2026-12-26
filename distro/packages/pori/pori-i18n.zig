@@ -9,6 +9,48 @@ const Entry = struct {
 };
 
 const entries = [_]Entry{
+    .{ .source = "Drives", .pt = "Unidades", .es = "Unidades" },
+    .{ .source = "Refresh", .pt = "Atualizar", .es = "Actualizar" },
+    .{ .source = "Type", .pt = "Tipo", .es = "Tipo" },
+    .{ .source = "Label", .pt = "Rótulo", .es = "Etiqueta" },
+    .{ .source = "Drive", .pt = "Unidade", .es = "Unidad" },
+    .{ .source = "Device", .pt = "Dispositivo", .es = "Dispositivo" },
+    .{ .source = "Size", .pt = "Tamanho", .es = "Tamaño" },
+    .{ .source = "Available", .pt = "Disponível", .es = "Disponible" },
+    .{ .source = "Access", .pt = "Acesso", .es = "Acceso" },
+    .{ .source = "Read-only", .pt = "Só de leitura", .es = "Solo lectura" },
+    .{ .source = "Managed mount", .pt = "Montagem gerida", .es = "Montaje gestionado" },
+    .{ .source = "Model", .pt = "Modelo", .es = "Modelo" },
+    .{ .source = "Vendor", .pt = "Fabricante", .es = "Fabricante" },
+    .{ .source = "Serial", .pt = "Número de série", .es = "Número de serie" },
+    .{ .source = "Table", .pt = "Tabela", .es = "Tabla" },
+    .{ .source = "Contents", .pt = "Conteúdo", .es = "Contenido" },
+    .{ .source = "Layout", .pt = "Disposição", .es = "Distribución" },
+    .{ .source = "Free", .pt = "Livre", .es = "Libre" },
+    .{ .source = "Mount", .pt = "Montar", .es = "Montar" },
+    .{ .source = "Save", .pt = "Guardar", .es = "Guardar" },
+    .{ .source = "Delete", .pt = "Eliminar", .es = "Eliminar" },
+    .{ .source = "Edit mount", .pt = "Editar montagem", .es = "Editar montaje" },
+    .{ .source = "Remove mount", .pt = "Remover montagem", .es = "Eliminar montaje" },
+    .{ .source = "New partition", .pt = "Nova partição", .es = "Nueva partición" },
+    .{ .source = "Delete partition", .pt = "Eliminar partição", .es = "Eliminar partición" },
+    .{ .source = "Create partition table", .pt = "Criar tabela de partições", .es = "Crear tabla de particiones" },
+    .{ .source = "Format whole disk", .pt = "Formatar disco inteiro", .es = "Formatear disco completo" },
+    .{ .source = "Description", .pt = "Descrição", .es = "Descripción" },
+    .{ .source = "Description (optional)", .pt = "Descrição (opcional)", .es = "Descripción (opcional)" },
+    .{ .source = "Mount point", .pt = "Ponto de montagem", .es = "Punto de montaje" },
+    .{ .source = "Recommended mount options", .pt = "Opções de montagem recomendadas", .es = "Opciones de montaje recomendadas" },
+    .{ .source = "Additional options", .pt = "Opções adicionais", .es = "Opciones adicionales" },
+    .{ .source = "Options", .pt = "Opções", .es = "Opciones" },
+    .{ .source = "State", .pt = "Estado", .es = "Estado" },
+    .{ .source = "Not connected", .pt = "Não ligado", .es = "No conectado" },
+    .{ .source = "The disk is read-only", .pt = "O disco é só de leitura", .es = "El disco es de solo lectura" },
+    .{ .source = "The drive is read-only", .pt = "A unidade é só de leitura", .es = "La unidad es de solo lectura" },
+    .{ .source = "Unmount the drive first", .pt = "Desmonte primeiro a unidade", .es = "Desmonte primero la unidad" },
+    .{ .source = "No free space left on this disk", .pt = "Não há espaço livre neste disco", .es = "No queda espacio libre en este disco" },
+    .{ .source = "{d} disk(s) · {d} filesystem(s)", .pt = "{d} disco(s) · {d} sistema(s) de ficheiros", .es = "{d} disco(s) · {d} sistema(s) de archivos" },
+    .{ .source = "{d} disk(s) · {d} filesystem(s) · {d} not connected", .pt = "{d} disco(s) · {d} sistema(s) de ficheiros · {d} não ligado(s)", .es = "{d} disco(s) · {d} sistema(s) de archivos · {d} no conectado(s)" },
+    .{ .source = "Create a partition in one of {d} gap(s); the largest is {s}", .pt = "Criar uma partição num dos {d} espaços; o maior é {s}", .es = "Crear una partición en uno de {d} espacios; el mayor es {s}" },
     .{ .source = "Active", .pt = "Ativo", .es = "Activo" },
     .{ .source = "Active, mounted at {s}", .pt = "Ativo, montado em {s}", .es = "Activo, montado en {s}" },
     .{ .source = "Cancel", .pt = "Cancelar", .es = "Cancelar" },
@@ -64,14 +106,16 @@ const entries = [_]Entry{
 };
 
 fn language() Language {
-    const keys = [_][]const u8{ "DINX_APP_LANGUAGE", "DINX_FIRST_RUN_LANGUAGE", "LANGUAGE", "LANG" };
+    const keys = [_][]const u8{ "DINX_APP_LANGUAGE", "DINX_FIRST_RUN_LANGUAGE", "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG" };
     for (keys) |key| {
         if (env.get(key)) |value| {
             const end = std.mem.indexOfScalar(u8, value, ':') orelse value.len;
             const tag = value[0..end];
-            if (tag.len >= 2 and std.ascii.eqlIgnoreCase(tag[0..2], "pt")) return .pt;
-            if (tag.len >= 2 and std.ascii.eqlIgnoreCase(tag[0..2], "es")) return .es;
-            if (tag.len >= 2 and std.ascii.eqlIgnoreCase(tag[0..2], "en")) return .en;
+            if (tag.len == 0) continue;
+            const boundary = tag.len == 2 or (tag.len > 2 and (tag[2] == '-' or tag[2] == '_' or tag[2] == '.' or tag[2] == '@'));
+            if (boundary and std.ascii.eqlIgnoreCase(tag[0..2], "pt")) return .pt;
+            if (boundary and std.ascii.eqlIgnoreCase(tag[0..2], "es")) return .es;
+            return .en;
         }
     }
     return .en;

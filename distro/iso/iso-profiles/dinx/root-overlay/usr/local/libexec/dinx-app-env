@@ -48,8 +48,9 @@ esac
 
 dinx_app_env_locale_available() {
   [ -n "$1" ] || return 1
-  locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g' \
-    | grep -Fqx "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g')"
+  # locale -a omits valid non-archive locales supplied through LOCPATH.
+  dinx_app_env_charmap=$(LC_ALL="$1" locale charmap 2>/dev/null) \
+    && [ "$dinx_app_env_charmap" = UTF-8 ]
 }
 
 DINX_APP_LANGUAGE=$dinx_app_env_language
@@ -93,5 +94,5 @@ export GTK_THEME=${GTK_THEME:-${dinx_app_env_gtk_theme:-adw-gtk3-dark}}
 
 unset dinx_app_env_config dinx_app_env_appearance dinx_app_env_language \
   dinx_app_env_locale dinx_app_env_default_locale dinx_app_env_gettext_language \
-  dinx_app_env_gtk_theme
+  dinx_app_env_gtk_theme dinx_app_env_charmap
 unset -f dinx_app_env_locale_available

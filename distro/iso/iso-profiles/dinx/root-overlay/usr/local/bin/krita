@@ -12,4 +12,17 @@ if command -v kwriteconfig6 >/dev/null 2>&1 && [ ! -L "$dinx_kdeglobals" ]; then
   kwriteconfig6 --file "$dinx_kdeglobals" --group General --key ColorScheme DINXDark || true
 fi
 unset dinx_kdeglobals
+# Krita replaces LANGUAGE using Qt's first UI tag (e.g. pt_Latn_BR).
+# Use its native override so the wizard language resolves to an installed catalog.
+dinx_krita_languages=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/klanguageoverridesrc
+if [ -n "${DINX_APP_LANGUAGE:-}" ] && command -v kwriteconfig6 >/dev/null 2>&1 \
+  && [ ! -L "$dinx_krita_languages" ]; then
+  case "$DINX_APP_LANGUAGE" in
+    pt-BR) dinx_krita_language=pt_BR:pt:en ;;
+    pt-PT) dinx_krita_language=pt:en ;;
+    *) dinx_krita_language=$LANGUAGE ;;
+  esac
+  kwriteconfig6 --file "$dinx_krita_languages" --group Language --key krita "$dinx_krita_language"
+fi
+unset dinx_krita_languages dinx_krita_language
 exec /usr/bin/krita "$@"

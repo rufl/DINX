@@ -54,8 +54,9 @@ apply_locale() {
       *) gettext_language="$gettext_language:en" ;;
     esac
     export LANGUAGE=$gettext_language
-    if locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g' \
-      | grep -Fqx "$(printf '%s' "$locale_value" | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g')"; then
+    export DINX_APP_LANGUAGE=$language_value
+    export DINX_APP_LOCALE=$locale_value
+    if charmap=$(LC_ALL="$locale_value" locale charmap 2>/dev/null) && [ "$charmap" = UTF-8 ]; then
         export LC_ALL=$locale_value
     else
         unset LC_ALL
@@ -65,11 +66,16 @@ apply_locale() {
     # The supervisor sources this file before starting any session component,
     # because a child process can never export into its parent.
     session_env_tmp=$session_env.tmp.$$
-    if (umask 077; printf 'export LANG=%s\nexport LANGUAGE=%s\nexport TZ=%s\nexport XKB_DEFAULT_LAYOUT=%s\n' \
-      "$locale_value" "$gettext_language" "$timezone_value" "$keyboard_value" >"$session_env_tmp"); then
+    if (umask 077; printf 'export LANG=%s\nexport LANGUAGE=%s\nexport LC_ALL=%s\nexport DINX_APP_LANGUAGE=%s\nexport DINX_APP_LOCALE=%s\nexport TZ=%s\nexport XKB_DEFAULT_LAYOUT=%s\n' \
+      "$locale_value" "$gettext_language" "${LC_ALL:-}" "$language_value" "$locale_value" "$timezone_value" "$keyboard_value" >"$session_env_tmp"); then
         mv -f -- "$session_env_tmp" "$session_env"
     else
         rm -f -- "$session_env_tmp"
+    fi
+    # Activation services otherwise retain the pre-wizard English environment.
+    if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+        dbus-update-activation-environment LANG LANGUAGE LC_ALL \
+          DINX_APP_LANGUAGE DINX_APP_LOCALE TZ XKB_DEFAULT_LAYOUT >/dev/null 2>&1 || true
     fi
     return 0
 }

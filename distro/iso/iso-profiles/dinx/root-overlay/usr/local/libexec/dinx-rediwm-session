@@ -28,7 +28,7 @@ apply_saved_locale() {
   if ! command -v jq >/dev/null 2>&1 || [ ! -r "$config_home/dinx/appearance.json" ]; then
     return 0
   fi
-  locale_value=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\.UTF-8$"))' \
+  locale_value=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\\.UTF-8$"))' \
     "$config_home/dinx/appearance.json" 2>/dev/null) || return 0
   timezone_value=$(jq -er '.timezone | select(test("^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$"))' \
     "$config_home/dinx/appearance.json" 2>/dev/null) || timezone_value=America/Sao_Paulo
@@ -43,8 +43,7 @@ apply_saved_locale() {
     *) gettext_language="$gettext_language:en" ;;
   esac
   export LANGUAGE=$gettext_language
-  if locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g' \
-    | grep -Fqx "$(printf '%s' "$locale_value" | tr '[:upper:]' '[:lower:]' | sed 's/[.-]//g')"; then
+  if charmap=$(LC_ALL="$locale_value" locale charmap 2>/dev/null) && [ "$charmap" = UTF-8 ]; then
     export LC_ALL=$locale_value
   else
     unset LC_ALL

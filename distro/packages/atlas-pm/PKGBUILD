@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${ATLAS_PM_SOURCE_URL:?missing ATLAS_PM_SOURCE_URL}"
 : "${ATLAS_PM_SOURCE_SHA256:?missing ATLAS_PM_SOURCE_SHA256}"
 pkgver="$ATLAS_PM_VERSION"
-pkgrel=5
+pkgrel=6
 pkgdesc='Arch-focused graphical package manager for Arch, AUR, Flatpak and AppImage'
 arch=('any')
 url='https://github.com/Vatteck/Atlas'
@@ -41,7 +41,7 @@ source=(
 sha256sums=(
   "$ATLAS_PM_SOURCE_SHA256"
   '1324e0891a4c46ff8983a7d7ef563e539f43fccecba638957511c7b45f899df1'
-  '4b8e795d07484fa5d30186ef6a50311e0b76915355901b57f9d1da34b0b319dc'
+  'ab191aea5d9bbd6af4ddd0e81d9fe272c2ea56aaca25229b61bda526519dbe33'
 )
 
 prepare() {
@@ -60,6 +60,15 @@ build() {
 package() {
   cd "${srcdir}/Atlas-${pkgver}"
   python -m installer --destdir="${pkgdir}" dist/*.whl
+  install -dm755 "$pkgdir/usr/lib/atlas-pm"
+  mv "$pkgdir/usr/bin/atlas" "$pkgdir/usr/lib/atlas-pm/atlas"
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/atlas" <<'EOF'
+#!/bin/sh
+if [ -r /usr/local/libexec/dinx-app-env ]; then
+  . /usr/local/libexec/dinx-app-env
+fi
+exec /usr/lib/atlas-pm/atlas "$@"
+EOF
   install -Dm644 atlas/desktop/atlas-pm.desktop \
     "${pkgdir}/usr/share/applications/atlas-pm.desktop"
   install -Dm644 atlas/view/resources/img/logo.svg \

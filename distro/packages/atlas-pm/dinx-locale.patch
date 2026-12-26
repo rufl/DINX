@@ -1,6 +1,6 @@
 --- a/atlas/context.py
 +++ b/atlas/context.py
-@@ -1,13 +1,26 @@
+@@ -1,14 +1,29 @@
 +import os
  from typing import Tuple
  
@@ -15,9 +15,11 @@
 +    return (
 +        os.getenv('DINX_APP_LANGUAGE')
 +        or os.getenv('DINX_FIRST_RUN_LANGUAGE')
-+        or app_config.get('locale')
 +        or os.getenv('LANGUAGE', '').split(':', 1)[0]
-+        or os.getenv('LANG', '').split('.', 1)[0]
++        or os.getenv('LC_ALL')
++        or os.getenv('LC_MESSAGES')
++        or os.getenv('LANG')
++        or app_config.get('locale')
 +    )
 +
  PROPERTY_HARDCODED_STYLESHEET = 'hcqss'
@@ -28,31 +30,26 @@
 +    i18n_key, current_i18n = translation.get_locale_keys(_selected_locale(app_config), locale_dir=locale_dir)
      default_i18n = translation.get_locale_keys(DEFAULT_I18N_KEY, locale_dir=locale_dir)[1] if i18n_key != DEFAULT_I18N_KEY else {}
      return i18n_key, current_i18n, DEFAULT_I18N_KEY, default_i18n
+ 
 --- a/atlas/view/util/translation.py
 +++ b/atlas/view/util/translation.py
-@@ -63,9 +63,17 @@
-     if current_locale:
-         current_locale = current_locale[0]
-+        current_locale = current_locale.replace('-', '_').lower()
+@@ -61,13 +61,12 @@
+         current_locale = [key.strip().lower()]
  
+     if current_locale:
+-        current_locale = current_locale[0]
+-
 -        for locale_file in glob.glob(locale_dir + '/*'):
 -            name = locale_file.split('/')[-1]
-+        # Prefer an exact catalog, then fall back from pt_br to pt.
-+        for locale_file in glob.glob(locale_dir + '/*'):
-+            name = locale_file.split('/')[-1]
-+            if current_locale == name:
-+                locale_path = locale_file
-+                break
-+        if not locale_path:
-+            for locale_file in glob.glob(locale_dir + '/*'):
-+                name = locale_file.split('/')[-1]
-+                if current_locale.startswith(name + '_'):
-+                    locale_path = locale_file
-+                    break
- 
+-
 -            if current_locale == name or current_locale.startswith(name + '_'):
 -                locale_path = locale_file
--                break
--
++        current_locale = current_locale[0].split(':', 1)[0].split('.', 1)[0].split('@', 1)[0].replace('-', '_').lower()
++        # Prefer an exact regional catalog; otherwise use the base language.
++        for candidate in (current_locale, current_locale.split('_', 1)[0]):
++            path = os.path.join(locale_dir, candidate)
++            if os.path.isfile(path):
++                locale_path = path
+                 break
+ 
      if not locale_path:
-         return current_locale if current_locale else key, {}

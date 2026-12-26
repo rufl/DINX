@@ -107,6 +107,14 @@ if grep -Fq '/etc/dinit.d/root-ro' <<<"$manifest" \
   || grep -Fq '/etc/dinit.d/early-root-rw.target' <<<"$manifest"; then
   fail 'live-only root remount overrides leaked into the installed rootfs'
 fi
+# These catalogs must reach the actual ISO; launcher labels are not UI translations.
+for language in pt_BR pt es; do
+  for application in krita inkscape; do
+    catalog="usr/share/locale/$language/LC_MESSAGES/$application.mo"
+    grep -Fq "squashfs-root/$catalog" <<<"$manifest" \
+      || fail "missing runtime translation catalog: $catalog"
+  done
+done
 # man-db/man-pages/texinfo are builder-only; their payloads are stripped from
 # the final images (see scripts/iso-tools/mksquashfs strip_documentation).
 for stripped_path in \

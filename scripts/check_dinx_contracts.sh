@@ -101,5 +101,7 @@ printf 'dinx_contracts: run=test_installed_grub.py\n'
 PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_installed_grub.py"
 printf 'dinx_contracts: run=test_iso_qualification_host.py\n'
 PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_iso_qualification_host.py"
+printf 'dinx_contracts: run=test_dinx_app_languages.py\n'
+PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_dinx_app_languages.py"
 printf 'dinx_contracts: all_static_and_fixture_checks_passed=true\n'
 

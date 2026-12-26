@@ -11,13 +11,10 @@ max_boot_window_seconds=${DINX_MAX_BOOT_WINDOW_SECONDS:-120}
 # Keep the built ISO below GitHub's 2 GiB release-asset limit so a release stays. This deliberately exceeds
 # GitHub's 2 GiB per-asset release limit (2147483648 bytes): release.yml
 # publishes larger images as ordered sub-2 GiB parts (see docs/p0-build.md).
-# The headroom covers DeskVNCViewer (112786244-byte install from the
-# upstream .deb, plus its webkit2gtk-4.1 dependency) on top of the
-# 2205571072-byte ISO measured in CI run 49533873355 with dinx-gtk-themes
-# disabled; p2p-kiwi is currently off-roster (its 133644310-byte AppImage
-# seed stays out of the payload), so the cap sits comfortably above the
-# measured size. Raise DINX_MAX_ISO_BYTES only with a deliberate roster
-# decision; trimming the roster is preferred over raising it.
+# The current cap preserves headroom for the compact base roster and keeps
+# optional packages out of the image; p2p-kiwi is currently off-roster and
+# its AppImage seed stays out of the payload. Raise DINX_MAX_ISO_BYTES only
+# with a deliberate roster decision; trimming the roster is preferred.
 max_iso_bytes=${DINX_MAX_ISO_BYTES:-2147483647}
 boot_window_seconds=${DINX_QEMU_TIMEOUT:-60}
 

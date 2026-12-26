@@ -35,7 +35,7 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm cine ibis-office kdenlive sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme glass trayscale; do
+for package in firewalld firewall-config gparted flatpak amberol atlas-pm cine ibis-office kdenlive sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme glass trayscale; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 glass_desktop="$root/distro/packages/glass/glass.desktop"
@@ -232,7 +232,7 @@ grep -Fq "tr '-' '_'" "$app_env_helper" \
 if grep -Fq 'export LANGUAGE=$dinx_app_env_language' "$app_env_helper"; then
   fail 'app environment helper exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
 fi
-for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush tauridium obs; do
+for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush obs; do
   wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
   [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"
   sh -n "$wrapped_launcher" || fail "wrapped app launcher has invalid shell syntax: $wrapped_app"

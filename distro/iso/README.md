@@ -232,7 +232,6 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 | LibreWolf | Web Browser | Navegador Web |
 | Amberol | Amberol | Amberol |
 | TailRemote | Remote Access | Acesso remoto |
-| DeskVNCViewer | VNC Viewer | Visualizador VNC |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
 | LocalSend | File Sharing | Compartilhamento de arquivos |
 | Tailscale | Mesh VPN | VPN mesh |
@@ -248,7 +247,6 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 | Krita | Digital Painting | Pintura digital |
 | Patchy | Image Editor | Editor de imagens |
 | DucksDrive | Cloud Storage | Armazenamento em nuvem |
-| Tauridium | Web App | Aplicativo web |
 | Pi | Notes | Notas |
 | Cine | Video Player | Reprodutor de vídeo |
 | Por-AI | AI Chat | Chat de IA |
@@ -269,7 +267,7 @@ Install those packages only after `lspci -n -d 1002:13fe` confirms the device; c
 The compact ISO ships AMDGPU and Intel GPU firmware, Mesa RADV and Vulkan tools for generic graphics, while omitting the broad `linux-firmware` bundle and `powertop`. `linux-headers` remain in the Artix build root only until initramfs generation, then `linux-headers` and its build-only `pahole` dependency are removed before rootfs/livefs SquashFS packaging. exFAT uses `exfatprogs` with the kernel driver; NTFS uses the kernel `ntfs3` driver.
 The firewall payload includes Firewalld and firewall-config. Firewalld uses a Dinit service enabled independently in both live and installed root filesystems; live desktop startup is not gated on the firewall attempt. The live-only PolicyKit rule allows firewall-config to manage Firewalld without a password; installed systems keep Firewalld's normal authentication policy. Firewalld is the image's filtering mechanism. UFW, Gufw and Portmaster are not shipped.
 
-DINXPanel owns the visible hardware and driver actions, fixed control-panel shortcuts, Atlas/Topgrade workflows, optional fwupd discovery and the safe Artix kernel installer. RediWM provides the shell surface natively; no shell plugin is required.
+DINXPanel owns the visible hardware and driver actions, fixed control-panel shortcuts, Atlas/Topgrade workflows and the safe Artix kernel installer. RediWM provides the shell surface natively; no shell plugin is required.
 The built-in RediWM greeter through `rediwm-dm` provides the login surface. RediWM is the base user session.
 ### Session safety, hierarchy and resource guard
 
@@ -279,7 +277,7 @@ Idle timeout and locking are provided by RediWM itself. Standard brightness keys
 
 The Artix builder still consumes one `profile.yaml`; the feature-group manifest is a contract, not a package-composition mechanism. The generic ISO profile contains the foundation and desktop groups while gaming and BC-250-specific packages remain outside the base image. DinitUI's Normal/Lite/Gaming service policies continue to provide runtime service separation.
 
-The P0 content gate requires the root and live-session SquashFS images to contain the expected compositor, the built-in RediWM greeter, the RediWM session, RediTerm as the terminal emulator, Nano recovery editor, Pori dinit storage manager, RediWM Files, kernel `ntfs3` support, fwupd firmware tooling, the normal Sessions and Video Trimmer packages and expected dinit payloads. The Flatpak runtime remains empty of preinstalled apps. It rejects SANE scanner package metadata and `scanimage` from both images, as well as optional gaming binaries and metadata. The active package/session contracts verify these requirements before the build. The workflow's PPM capture is visual evidence to inspect, not arbitrary hardware qualification.
+The P0 content gate requires the root and live-session SquashFS images to contain the expected compositor, the built-in RediWM greeter, the RediWM session, RediTerm as the terminal emulator, Nano recovery editor, Pori dinit storage manager, RediWM Files, kernel `ntfs3` support, the normal Sessions and Video Trimmer packages and expected dinit payloads. The Flatpak runtime remains empty of preinstalled apps. It rejects SANE scanner package metadata and `scanimage` from both images, as well as optional gaming binaries and metadata. The active package/session contracts verify these requirements before the build. The workflow's PPM capture is visual evidence to inspect, not arbitrary hardware qualification.
 
 The installed runtime-library check covers dynamically linked applications. The pinned upstream ZLS release is statically linked; the install smoke checks its version and selected configuration inside the target chroot instead.
 

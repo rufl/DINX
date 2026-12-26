@@ -53,7 +53,6 @@ rootfs:
     - libdecor
     - libva
     - pori
-    - fwupd
     - linux-firmware-amdgpu
     - linux-firmware-broadcom
     - linux-firmware-intel
@@ -142,7 +141,6 @@ rootfs:
     - rsync
     - por-ai
     - ducksdrive
-    - tauridium
     - pi
     - upower
     - usbutils

@@ -294,7 +294,6 @@ required_paths=(
   usr/local/bin/dinx-doctor
   usr/share/wayland-sessions/dinx-gaming.desktop
   usr/bin/flatpak
-  usr/bin/fwupdmgr
   usr/local/bin/haruna
   usr/share/color-schemes/DINXDark.colors
   usr/share/dbus-1/system-services/org.bluez.service
@@ -459,7 +458,6 @@ required_paths=(
   usr/local/bin/vengi-voxedit
   usr/local/bin/altered-audio-editor
   usr/local/bin/oxybrush
-  usr/local/bin/tauridium
   usr/local/share/applications/beemodel.desktop
   usr/bin/beemodel
   usr/bin/qemu-x86_64
@@ -591,6 +589,35 @@ for retired_image in opt/flameshot/Flameshot.AppImage; do
     fail "nested AppImage remains in rootfs after repack: $retired_image"
   fi
 done
+for retired_package in cef deskvncviewer fwupd tauridium waveedit; do
+  if iso_manifest_contains_package "$retired_package" <<<"$manifest"; then
+    fail "retired package metadata remains in rootfs: $retired_package"
+  fi
+done
+for retired_payload in \
+  usr/bin/deskvncviewer \
+  usr/lib/DeskVNCViewer \
+  usr/share/applications/DeskVNCViewer.desktop \
+  usr/local/bin/deskvncviewer \
+  opt/waveedit \
+  usr/bin/waveedit \
+  usr/share/applications/waveedit.desktop \
+  usr/local/bin/tauridium \
+  usr/bin/tauridium \
+  usr/lib/tauridium \
+  usr/share/applications/Tauridium.desktop \
+  etc/fwupd \
+  usr/bin/fwupdmgr \
+  usr/lib/fwupd \
+  usr/share/fwupd \
+  usr/share/licenses/fwupd \
+  usr/lib/cef \
+  usr/src/cef \
+  usr/share/licenses/cef; do
+  if iso_manifest_contains_path "$retired_payload" <<<"$manifest"; then
+    fail "retired payload remains in rootfs: $retired_payload"
+  fi
+done
 for retired_localsend_path in opt/localsend usr/bin/localsend usr/share/applications/localsend.desktop; do
   if iso_manifest_contains_path "$retired_localsend_path" <<<"$manifest"; then
     fail "retired Qt LocalSend payload remains in rootfs: $retired_localsend_path"
@@ -611,7 +638,7 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit freedownloadmanager localsend; do
+for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit freedownloadmanager localsend cef deskvncviewer fwupd tauridium; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi

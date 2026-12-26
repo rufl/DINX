@@ -499,7 +499,6 @@ trap finish EXIT
               build_package altered-editor
               build_package por-ai
               build_package ducksdrive
-              build_package tauridium
               build_package phinger-cursors
               build_package paseo
               build_package pi

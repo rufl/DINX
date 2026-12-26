@@ -242,7 +242,6 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | LibreWolf | Web Browser | Navegador Web |
 | Amberol | Amberol | Amberol |
 | TailRemote | Remote Access | Acesso remoto |
-| DeskVNCViewer | VNC Viewer | Visualizador VNC |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
 | LocalSend | File Sharing | Compartilhamento de arquivos |
 | Tailscale | Mesh VPN | VPN mesh |
@@ -258,7 +257,6 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | Krita | Digital Painting | Pintura digital |
 | Patchy | Image Editor | Editor de imagens |
 | DucksDrive | Cloud Storage | Armazenamento em nuvem |
-| Tauridium | Web App | Aplicativo web |
 | Pi | Notes | Notas |
 | Cine | Video Player | Reprodutor de vídeo |
 | Por-AI | AI Chat | Chat de IA |
@@ -276,7 +274,7 @@ Instale esses pacotes somente após `lspci -n -d 1002:13fe` confirmar o disposit
 O pacote do governor instala o runtime correspondente e usa dinit; seu wrapper aplica os limites configurados somente ao PCI `1002:13fe`. Use um kernel Artix com as correções upstream atuais da BC-250 (6.17.11 ou mais novo; prefira o kernel LTS do Artix). A raiz compacta da ISO inclui firmware AMDGPU e Intel para suporte gráfico geral, mas omite o bundle genérico `linux-firmware` e o `powertop`; mantém os headers necessários para gerar o initramfs do Artix e exclui a árvore de fontes do SquashFS final.
 O payload de firewall inclui Firewalld e firewall-config. O Firewalld usa um serviço Dinit habilitado independentemente nos root filesystems live e instalado; a inicialização da área de trabalho live não fica bloqueada pela tentativa do firewall. A regra PolicyKit exclusiva da live permite que firewall-config gerencie o Firewalld sem senha; o sistema instalado mantém a autenticação normal do Firewalld. O Firewalld é o mecanismo de filtragem da imagem. UFW, Gufw e Portmaster não são distribuídos.
 
-A DINXPanel é dona das ações visíveis de hardware e drivers, atalhos fixos, fluxos Atlas/Topgrade, descoberta opcional do fwupd e instalador seguro de kernels Artix. O RediWM fornece a superfície do shell nativamente; nenhum plugin de shell é necessário.
+A DINXPanel é dona das ações visíveis de hardware e drivers, atalhos fixos, fluxos Atlas/Topgrade e instalador seguro de kernels Artix. O RediWM fornece a superfície do shell nativamente; nenhum plugin de shell é necessário.
 O greeter embutido do RediWM pelo `rediwm-dm` fornece a superfície de login. O RediWM é a sessão base do usuário.
 ### Segurança da sessão, hierarquia e guarda de recursos
 
@@ -286,7 +284,7 @@ Timeout de inatividade e bloqueio são fornecidos pelo próprio RediWM. As tecla
 
 O builder Artix ainda consome um único `profile.yaml`; o manifesto de grupos é um contrato, não um mecanismo de composição de pacotes. O perfil da ISO genérica contém os grupos foundation e desktop, enquanto gaming e pacotes específicos da BC-250 ficam fora da imagem base. As políticas de serviço Normal/Lite/Gaming do DinitUI continuam separando serviços em runtime.
 
-O gate de conteúdo do P0 exige que as imagens SquashFS do root e da sessão live contenham o compositor, o greeter embutido do RediWM, a sessão RediWM, RediTerm como emulador de terminal, Nano, Pori, RediWM Files como gerenciador de arquivos, suporte `ntfs3`, fwupd, os pacotes normais Sessions e Video Trimmer e o payload dinit esperado. O runtime Flatpak permanece sem aplicativos pré-instalados. Ele rejeita metadata do pacote SANE e `scanimage` nas duas imagens, além de binários e metadata dos pacotes gaming opcionais. Os contratos ativos de pacote e sessão verificam esses requisitos antes do build.
+O gate de conteúdo do P0 exige que as imagens SquashFS do root e da sessão live contenham o compositor, o greeter embutido do RediWM, a sessão RediWM, RediTerm como emulador de terminal, Nano, Pori, RediWM Files como gerenciador de arquivos, suporte `ntfs3`, os pacotes normais Sessions e Video Trimmer e o payload dinit esperado. O runtime Flatpak permanece sem aplicativos pré-instalados. Ele rejeita metadata do pacote SANE e `scanimage` nas duas imagens, além de binários e metadata dos pacotes gaming opcionais. Os contratos ativos de pacote e sessão verificam esses requisitos antes do build.
 
 O check de bibliotecas de runtime da instalação cobre aplicativos dinamicamente ligados. O release upstream do ZLS, fixado por checksum, é estático; o smoke verifica sua versão e a configuração selecionada dentro do chroot alvo.
 

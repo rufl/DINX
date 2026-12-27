@@ -207,6 +207,12 @@ prune_excluded_packages() {
     nemo
     gvfs
     ashyterm
+    ducksdrive
+    rclone
+    trayscale
+    tailscale
+    tailscale-dinit
+    ktailctl
     dinx-gtk-themes
     dinx-breeze-runtime
     breeze

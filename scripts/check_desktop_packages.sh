@@ -138,6 +138,8 @@ for package in octopi pacman-contrib libdecor rediwm flatpak polkit lxqt-policyk
 done
 grep -Fq 'build_package 7zip-gui' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the 7-Zip GUI package'
+grep -Fq 'pacman_install_local "$package_repo"/7zip-*.pkg.tar.zst' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not install 7z.so before compiling 7zipl'
 sevenzip_recipe="$root/distro/packages/7zip/PKGBUILD"
 grep -Fq 'Format7zF' "$sevenzip_recipe" \
   || fail '7-Zip package does not build the shared 7-Zip format library'

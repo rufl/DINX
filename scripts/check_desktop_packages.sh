@@ -179,6 +179,8 @@ grep -Fq 'export LANGUAGE=' "$ibis_wrapper" \
 if grep -Fq -- '--lang=' "$ibis_wrapper"; then
   fail 'Ibis Office wrapper passes an unsupported --lang option'
 fi
+grep -Fqx 'exec /usr/bin/ibis-office --no-font-prompt "$@"' "$ibis_wrapper" \
+  || fail 'Ibis Office still fetches the font setup list at startup'
 atlas_recipe="$root/distro/packages/atlas-pm/PKGBUILD"
 atlas_patch="$root/distro/packages/atlas-pm/dinx-pkexec.patch"
 [[ -r "$atlas_patch" ]] || fail 'Atlas DINX PolicyKit patch is missing'

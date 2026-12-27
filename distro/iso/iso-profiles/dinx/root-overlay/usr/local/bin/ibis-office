@@ -40,4 +40,4 @@ elif [ -f "$ibis_settings_file" ] && ! grep -q '^app\.check-updates=' "$ibis_set
   printf '%s\n' 'app.check-updates=0' >>"$ibis_settings_file"
 fi
 
-exec /usr/bin/ibis-office "$@"
+exec /usr/bin/ibis-office --no-font-prompt "$@"

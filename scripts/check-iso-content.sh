@@ -1574,6 +1574,9 @@ usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áu
 usr/share/applications/7zip.desktop|7-Zip|7-Zip|/usr/bin/7z %F
 usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/local/bin/pori
 EOF
+ibis_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/bin/ibis-office)
+grep -Fqx 'exec /usr/bin/ibis-office --no-font-prompt "$@"' <<<"$ibis_launcher" \
+  || fail 'Ibis Office ISO launcher still opens the automatic font setup'
 if grep -Fq 'squashfs-root/usr/local/share/applications/com.pori.app.desktop' <<<"$manifest"; then
   fail 'Pori overlay desktop entry shadows the packaged launcher'
 fi

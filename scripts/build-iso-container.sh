@@ -389,7 +389,6 @@ trap finish EXIT
               build_package amberol
               build_package video-trimmer
               build_package cine
-              build_package waveedit
               build_package open-audio-editor
               build_package sessions
               build_package 7zip

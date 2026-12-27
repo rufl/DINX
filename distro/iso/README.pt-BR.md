@@ -245,7 +245,6 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | DeskVNCViewer | VNC Viewer | Visualizador VNC |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
 | LocalSend | File Sharing | Compartilhamento de arquivos |
-| Tailscale | Mesh VPN | VPN mesh |
 | Godot | Game Engine | Motor de jogos |
 | Pixelorama | Pixel Art & Animation | Arte de pixel e animação |
 | BeeModel | 3D Model Viewer | Visualizador 3D |

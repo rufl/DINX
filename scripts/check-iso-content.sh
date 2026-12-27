@@ -568,7 +568,32 @@ for retired_roster_package in aqueous pearl dinx-pearl-themes matugen river kwm 
     fail "retired Aqueous/Pearl package remains in the ISO profile roster: $retired_roster_package"
   fi
 done
+for excluded_roster_package in ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+  if grep -Eq "^[[:space:]]+- ${excluded_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
+    fail "excluded application or dependency remains in the ISO profile roster: $excluded_roster_package"
+  fi
+done
 for image_manifest in "$manifest" "$livefs_manifest"; do
+  for excluded_package in ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+    if iso_manifest_contains_package "$excluded_package" <<<"$image_manifest"; then
+      fail "excluded application or dependency remains in the ISO: $excluded_package"
+    fi
+  done
+  for excluded_path in \
+    usr/bin/ducksdrive \
+    usr/local/bin/ducksdrive \
+    usr/bin/rclone \
+    usr/bin/trayscale \
+    usr/bin/ktailctl \
+    usr/bin/tailscale \
+    usr/sbin/tailscaled \
+    usr/bin/tailscaled \
+    usr/share/applications/ducksdrive.desktop \
+    usr/share/applications/trayscale.desktop; do
+    if iso_manifest_contains_path "$excluded_path" <<<"$image_manifest"; then
+      fail "excluded application or dependency payload remains in the ISO: $excluded_path"
+    fi
+  done
   if iso_manifest_contains_package flameshot <<<"$image_manifest" \
     || iso_manifest_contains_path usr/bin/flameshot <<<"$image_manifest" \
     || iso_manifest_contains_path opt/flameshot/AppRun <<<"$image_manifest" \

@@ -173,6 +173,12 @@ pruned_packages=(
   nemo
   gvfs
   ashyterm
+  ducksdrive
+  rclone
+  trayscale
+  tailscale
+  tailscale-dinit
+  ktailctl
   dinx-gtk-themes
   breeze
   breeze-cursors
@@ -199,10 +205,10 @@ add_fixture_package breeze-icons '' 1
 add_fixture_package kiconthemes breeze-icons 1
 add_fixture_package kio kiconthemes 1
 add_fixture_package kparts kio 1
-add_fixture_package calamares-smoke kparts 0
+add_fixture_package calamares-smoke $'kparts\nqt6-svg' 0
 # Dependency-marked libraries shared by retained apps must survive recursion.
-retained_desktop_packages=(rediwm flatpak lxqt-policykit polkit pori udisks2 python gtk3 gtk4 python-requests libsecret openssh)
-for package in python gtk3 gtk4 python-requests libsecret polkit udisks2; do
+retained_desktop_packages=(rediwm flatpak lxqt-policykit polkit pori udisks2 python gtk3 gtk4 python-requests libsecret openssh qt6-svg)
+for package in python gtk3 gtk4 python-requests libsecret polkit udisks2 qt6-svg; do
   add_fixture_package "$package" '' 1
 done
 add_fixture_package rediwm $'libsecret\npolkit'
@@ -211,15 +217,21 @@ add_fixture_package lxqt-policykit polkit
 add_fixture_package pori udisks2
 add_fixture_package sessions-smoke gtk4
 add_fixture_package openssh
-orphan_desktop_packages=(python-asyncssh sshpass vte4 python-pygments cinnamon-desktop xapp)
+orphan_desktop_packages=(python-asyncssh sshpass vte4 python-pygments cinnamon-desktop xapp fuse3)
 for package in "${orphan_desktop_packages[@]}"; do
   add_fixture_package "$package" '' 1
 done
+add_fixture_package shiboken6 '' 1
+add_fixture_package pyside6 $'python\nqt6-svg\nshiboken6' 1
+add_fixture_package threadweaver '' 1
 for package in "${pruned_packages[@]:1}"; do
   case "$package" in
     nemo) add_fixture_package "$package" $'gvfs\ncinnamon-desktop\nxapp\npython\ngtk3' ;;
     gvfs) add_fixture_package "$package" $'udisks2\nlibsecret' 1 ;;
     ashyterm) add_fixture_package "$package" $'python-asyncssh\nsshpass\nvte4\npython-pygments\npython-requests\nopenssh\ngtk4\nlibsecret' ;;
+    ducksdrive) add_fixture_package "$package" $'python\npyside6\nqt6-svg\nrclone\nfuse3' ;;
+    ktailctl) add_fixture_package "$package" $'tailscale\nthreadweaver\nqt6-svg' ;;
+    tailscale-dinit) add_fixture_package "$package" tailscale ;;
     dhcpcd-dinit) add_fixture_package "$package" dhcpcd ;;
     ex-vi-compat) add_fixture_package "$package" vim ;;
     man-db) add_fixture_package "$package" dinx-man-db-runtime ;;
@@ -297,7 +309,7 @@ for package in "${pruned_packages[@]}"; do
   [[ ! -e "$root/usr/share/dinx-prune-fixtures/$package/payload" ]] \
     || fail "$package payload remains in final rootfs layer"
 done
-for runtime in dinx-breeze-runtime dinx-vim-runtime dinx-man-db-runtime dinx-texinfo-runtime "${orphan_desktop_packages[@]}"; do
+for runtime in dinx-breeze-runtime dinx-vim-runtime dinx-man-db-runtime dinx-texinfo-runtime pyside6 shiboken6 threadweaver "${orphan_desktop_packages[@]}"; do
   [[ ! -e "$root/var/lib/pacman/local/$runtime-1.0-1" \
      && ! -e "$root/usr/share/dinx-prune-fixtures/$runtime/payload" ]] \
     || fail "unused $runtime dependency remains in final rootfs layer"
@@ -354,7 +366,7 @@ for package in "${pruned_packages[@]}"; do
   [[ ! -e "$live_root/usr/share/dinx-prune-fixtures/$package/payload" ]] \
     || fail "$package payload remains in final livefs layer"
 done
-for runtime in dinx-breeze-runtime dinx-vim-runtime dinx-man-db-runtime dinx-texinfo-runtime "${orphan_desktop_packages[@]}"; do
+for runtime in dinx-breeze-runtime dinx-vim-runtime dinx-man-db-runtime dinx-texinfo-runtime pyside6 shiboken6 threadweaver "${orphan_desktop_packages[@]}"; do
   [[ ! -e "$live_root/var/lib/pacman/local/$runtime-1.0-1" \
      && ! -e "$live_root/usr/share/dinx-prune-fixtures/$runtime/payload" ]] \
     || fail "unused $runtime dependency remains in final livefs layer"

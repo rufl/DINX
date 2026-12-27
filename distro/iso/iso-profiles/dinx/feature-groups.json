@@ -131,14 +131,12 @@
         "pavucontrol-qt",
         "rsync",
         "por-ai",
-        "ducksdrive",
         "tauridium",
         "pi",
         "upower",
         "usbutils",
         "wl-clipboard",
-        "os-prober",
-        "tailscale"
+        "os-prober"
       ]
     },
     "gaming": {

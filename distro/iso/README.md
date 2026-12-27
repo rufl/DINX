@@ -235,7 +235,6 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 | DeskVNCViewer | VNC Viewer | Visualizador VNC |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
 | LocalSend | File Sharing | Compartilhamento de arquivos |
-| Tailscale | Mesh VPN | VPN mesh |
 | Godot | Game Engine | Motor de jogos |
 | Pixelorama | Pixel Art & Animation | Arte de pixel e animação |
 | BeeModel | 3D Model Viewer | Visualizador 3D |

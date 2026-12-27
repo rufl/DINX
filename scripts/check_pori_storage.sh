@@ -110,6 +110,20 @@ source "$pori_dir/source.env"
 [[ "$PORI_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail 'Pori source checksum is invalid'
 grep -Fq 'pkgver="$PORI_VERSION"' "$pori_dir/PKGBUILD" \
   || fail 'Pori package version is not wired to source.env'
+# Verify local package sources before the full ISO build invokes makepkg.
+mount_service_digest=$(
+  cd "$pori_dir"
+  startdir=$PWD
+  source ./PKGBUILD
+  for index in "${!source[@]}"; do
+    if [[ "${source[index]}" == pori-mount-service ]]; then
+      printf '%s\n' "${sha256sums[index]}"
+    fi
+  done
+)
+[[ -n "$mount_service_digest" ]] || fail 'Pori mount service is missing from package sources'
+[[ "$(sha256sum "$pori_dir/pori-mount-service" | cut -d' ' -f1)" == "$mount_service_digest" ]] \
+  || fail 'Pori mount service checksum does not match the package recipe'
 grep -Fq '"$PORI_SOURCE_SHA256"' "$pori_dir/PKGBUILD" \
   || fail 'Pori package checksum is not wired to source.env'
 if grep -Fq 'pori-zig17.patch' "$pori_dir/PKGBUILD"; then

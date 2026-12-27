@@ -382,8 +382,8 @@ grep -Fq 'export LANGUAGE=pt_BR' "$overlay/usr/local/bin/pori" \
   || fail 'Pori wrapper does not force the selected Portuguese catalog'
 grep -Fq 'pt-BR) dinx_krita_languages=pt_BR:pt:en' "$overlay/usr/local/bin/krita" \
   || fail 'Krita wrapper does not force the selected Portuguese catalog'
-grep -Fq 'export BEEMODEL_THEME=dark' "$overlay/usr/local/bin/beemodel" \
-  || fail 'BeeModel does not force its dark theme'
+grep -Fq 'export BEEMODEL_THEME="${BEEMODEL_THEME:-dark}"' "$overlay/usr/local/bin/beemodel" \
+  || fail 'BeeModel does not default to dark while respecting an explicit theme'
 grep -Fq -- '-set ui_style 1' "$overlay/usr/local/bin/vengi-voxedit" \
   || fail 'VoxEdit does not force its dark UI style'
 [[ -x "$patchy_force_darkest" ]] || fail 'Patchy Darkest-theme helper is not executable'

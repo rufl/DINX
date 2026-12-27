@@ -212,6 +212,7 @@ prune_excluded_packages() {
     localsend
     glass
     tenacity
+    waveedit
     ducksdrive
     rclone
     trayscale

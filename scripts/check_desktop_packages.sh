@@ -35,14 +35,17 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine waveedit open-audio-editor greycard ibis-office kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori obs-studio udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori obs-studio udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for excluded_package in audacity tauridium localsend glass tenacity tailremote ducksdrive rclone trayscale tailscale; do
+for excluded_package in audacity tauridium localsend glass tenacity waveedit tailremote ducksdrive rclone trayscale tailscale; do
   if grep -Fqx "    - $excluded_package" "$profile"; then
     fail "retired ISO application remains in the rootfs roster: $excluded_package"
   fi
 done
+if grep -Fq 'build_package waveedit' "$root/scripts/build-iso-container.sh"; then
+  fail 'ISO builder still builds WaveEdit'
+fi
 for package in inkscape krita; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done

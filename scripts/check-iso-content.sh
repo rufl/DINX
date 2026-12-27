@@ -576,13 +576,13 @@ for retired_roster_package in aqueous pearl dinx-pearl-themes matugen river kwm 
     fail "retired Aqueous/Pearl package remains in the ISO profile roster: $retired_roster_package"
   fi
 done
-for excluded_roster_package in audacity tauridium localsend glass tenacity tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+for excluded_roster_package in audacity tauridium localsend glass tenacity waveedit tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
   if grep -Eq "^[[:space:]]+- ${excluded_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
     fail "excluded application or dependency remains in the ISO profile roster: $excluded_roster_package"
   fi
 done
 for image_manifest in "$manifest" "$livefs_manifest"; do
-  for excluded_package in audacity tauridium localsend glass tenacity tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+  for excluded_package in audacity tauridium localsend glass tenacity waveedit tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
     if iso_manifest_contains_package "$excluded_package" <<<"$image_manifest"; then
       fail "excluded application or dependency remains in the ISO: $excluded_package"
     fi
@@ -603,6 +603,10 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     usr/share/applications/glass.desktop \
     usr/bin/tenacity \
     usr/share/applications/org.tenacityaudio.Tenacity.desktop \
+    usr/bin/waveedit \
+    usr/local/bin/waveedit \
+    opt/waveedit \
+    usr/share/applications/waveedit.desktop \
     usr/bin/tailremote \
     usr/local/bin/tailremote \
     usr/share/tailremote \
@@ -646,7 +650,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit waveedit; do
+for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -676,8 +680,6 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-grep -Fq 'squashfs-root/usr/bin/waveedit' <<<"$manifest" || fail 'WaveEdit binary is not in the ISO payload'
-grep -Fq 'waveedit.desktop' <<<"$manifest" || fail 'WaveEdit desktop entry is not in the ISO payload'
 for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player freedownloadmanager; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"

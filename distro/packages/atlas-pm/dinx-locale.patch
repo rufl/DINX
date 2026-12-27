@@ -1,6 +1,6 @@
 --- a/atlas/context.py
 +++ b/atlas/context.py
-@@ -1,14 +1,20 @@
+@@ -1,14 +1,19 @@
 +import os
  from typing import Tuple
 
@@ -9,9 +9,8 @@
 
  DEFAULT_I18N_KEY = 'en'
 +def _selected_locale(app_config: dict) -> str:
-+    # DINX's first-run wizard is authoritative for the desktop language. The
-+    # environment is written after the wizard and inherited by every launcher.
-+    return os.getenv('DINX_FIRST_RUN_LANGUAGE') or app_config.get('locale')
++    # An explicit Atlas preference takes precedence over the desktop default.
++    return app_config.get('locale') or os.getenv('DINX_FIRST_RUN_LANGUAGE')
 +
  PROPERTY_HARDCODED_STYLESHEET = 'hcqss'
 
@@ -24,25 +23,19 @@
 
 --- a/atlas/view/util/translation.py
 +++ b/atlas/view/util/translation.py
-@@ -62,6 +62,13 @@
- 
+@@ -64,11 +64,13 @@
      if current_locale:
-         current_locale = current_locale[0]
-+        current_locale = current_locale.replace('-', '_').lower()
-+
-+        # Exact match first so pt_br doesn't incorrectly match pt file.
-+        for locale_file in glob.glob(locale_dir + '/*'):
-+            name = locale_file.split('/')[-1]
-+            if current_locale == name:
-+                locale_path = locale_file
-+                break
-+        if not locale_path:
-+            # Prefix fallback: en_US -> en when no en_US file exists.
-+            for locale_file in glob.glob(locale_dir + '/*'):
-+                name = locale_file.split('/')[-1]
-+                if current_locale.startswith(name + '_'):
-+                    locale_path = locale_file
-+                    break
+-        current_locale = current_locale[0]
++        current_locale = current_locale[0].replace('-', '_').lower()
  
          for locale_file in glob.glob(locale_dir + '/*'):
              name = locale_file.split('/')[-1]
+ 
+-            if current_locale == name or current_locale.startswith(name + '_'):
++            if current_locale == name:
+                 locale_path = locale_file
+                 break
++            if not locale_path and current_locale.startswith(name + '_'):
++                locale_path = locale_file
+ 
+     if not locale_path:

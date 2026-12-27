@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${ATLAS_PM_SOURCE_URL:?missing ATLAS_PM_SOURCE_URL}"
 : "${ATLAS_PM_SOURCE_SHA256:?missing ATLAS_PM_SOURCE_SHA256}"
 pkgver="$ATLAS_PM_VERSION"
-pkgrel=4
+pkgrel=5
 pkgdesc='Arch-focused graphical package manager for Arch, AUR, Flatpak and AppImage'
 arch=('any')
 url='https://github.com/Vatteck/Atlas'
@@ -41,7 +41,7 @@ source=(
 sha256sums=(
   "$ATLAS_PM_SOURCE_SHA256"
   '1324e0891a4c46ff8983a7d7ef563e539f43fccecba638957511c7b45f899df1'
-  '0a3ad88872cc0471e6c25fe1c48c2026e80a6e9dadf16a439b59f4718bc9074c'
+  '2c557e9f0eb28c9f73c66ebd95f1a1588e8003c4c8296bf4cc03721b8b6d7a55'
 )
 
 prepare() {
@@ -73,7 +73,7 @@ package() {
   python -m installer --destdir="${pkgdir}" dist/*.whl
   install -Dm644 atlas/desktop/atlas-pm.desktop \
     "${pkgdir}/usr/share/applications/atlas-pm.desktop"
-  sed -i -e 's#^Exec=/usr/bin/atlas-pm#Exec=/usr/local/bin/atlas-pm#' \
+  sed -E -i -e 's#^Exec=/usr/bin/atlas([[:space:]]|$)#Exec=/usr/local/bin/atlas-pm\1#' \
     "${pkgdir}/usr/share/applications/atlas-pm.desktop"
   install -Dm644 atlas/view/resources/img/logo.svg \
     "${pkgdir}/usr/share/icons/hicolor/scalable/apps/atlas-pm.svg"

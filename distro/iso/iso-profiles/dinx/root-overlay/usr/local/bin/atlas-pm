@@ -17,4 +17,4 @@ case "${DINX_APP_LANGUAGE:-}" in
     export LANGUAGE=es:en
     ;;
 esac
-exec /usr/bin/atlas-pm "$@"
+exec /usr/bin/atlas "$@"

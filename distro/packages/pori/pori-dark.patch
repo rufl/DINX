@@ -1,0 +1,39 @@
+diff --git a/Pori.Ui/src/main.zig b/Pori.Ui/src/main.zig
+--- a/Pori.Ui/src/main.zig
++++ b/Pori.Ui/src/main.zig
+@@ -29,9 +29,5 @@ var main_window: ?*window.MainWindow = null;
+ pub fn main() void {
+     ensureSessionEnvironment();
+-
+-    switch (desktop.detect()) {
+-        .gnome => applyGnomeDark(),
+-        .other => {},
+-    }
++    applyDefaultTheme();
+ 
+     const app = gtk.Application.new(app_id, .{ .handles_command_line = true });
+@@ -106,11 +102,18 @@ fn valueAfterEquals(line: []const u8) ?[]const u8 {
+     return std.mem.trim(u8, std.mem.trim(u8, line[i + 1 ..], "\""), "' ");
+ }
+ 
+-fn applyGnomeDark() void {
+-    const source = gio.SettingsSchemaSource.getDefault() orelse return;
+-    const schema = gio.SettingsSchemaSource.lookup(source, ui.zTr("org.gnome.desktop.interface"), 1) orelse return;
++fn gnomePrefersLight() bool {
++    const source = gio.SettingsSchemaSource.getDefault() orelse return false;
++    const schema = gio.SettingsSchemaSource.lookup(source, ui.z("org.gnome.desktop.interface"), 1) orelse return false;
+     const settings = gio.Settings.newFull(schema, null, null);
+-    const scheme = std.mem.sliceTo(settings.getString(ui.zTr("color-scheme")), 0);
+-    const prefer_dark = std.ascii.eqlIgnoreCase(scheme, "prefer-dark");
+-    env.set("GTK_APPLICATION_PREFER_DARK_THEME", if (prefer_dark) "1" else "0", true);
++    const scheme = std.mem.sliceTo(settings.getString(ui.z("color-scheme")), 0);
++    return std.ascii.eqlIgnoreCase(scheme, "prefer-light");
++}
++
++fn applyDefaultTheme() void {
++    // DINX's GTK3 default is light in GTK4; preserve other explicit themes.
++    const inherited = env.get("GTK_THEME") orelse "";
++    if (inherited.len > 0 and !std.mem.eql(u8, inherited, "adw-gtk3-dark")) return;
++    const light = desktop.detect() == .gnome and gnomePrefersLight();
++    env.set("GTK_THEME", if (light) "Adwaita:light" else "Adwaita:dark", true);
+ }

@@ -35,8 +35,13 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm cine waveedit ibis-office kdenlive sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tenacity obs-studio udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine waveedit open-audio-editor greycard ibis-office kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori obs-studio udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
+done
+for excluded_package in audacity tauridium localsend glass tenacity tailremote ducksdrive rclone trayscale tailscale; do
+  if grep -Fqx "    - $excluded_package" "$profile"; then
+    fail "retired ISO application remains in the rootfs roster: $excluded_package"
+  fi
 done
 for package in inkscape krita; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
@@ -71,7 +76,7 @@ for locale_file in es.json pt-PT.json; do
 done
 grep -Fq "'translation-locales.patch'" "$paint_recipe" \
   || fail 'Paint.software does not add the requested locale resources'
-for wrapper in atlas-pm pori 7zipl notepad-studio librewolf cine sessions por-ai pi amberol video-trimmer calamares paru tailremote ibis-office; do
+for wrapper in atlas-pm pori atrium 7zipl notepad-studio librewolf cine sessions por-ai pi amberol video-trimmer calamares paru ibis-office; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   [[ -x "$wrapper_path" ]] || fail "missing locale wrapper: $wrapper"
   grep -Fq 'dinx-app-env' "$wrapper_path" || fail "locale wrapper does not load dinx-app-env: $wrapper"
@@ -89,7 +94,7 @@ grep -Fq 'Exec=/usr/local/bin/pori' "$pori_recipe" \
   || fail 'Pori desktop entry does not resolve through the locale wrapper'
 grep -Fq 'Exec=notepad-studio %F' "$root/distro/packages/notepad-studio/PKGBUILD" \
   || fail 'Notepad Studio desktop entry does not resolve through the locale wrapper'
-for wrapper in 7zipl cine sessions por-ai pi amberol video-trimmer calamares paru tailremote; do
+for wrapper in 7zipl cine sessions por-ai pi amberol video-trimmer calamares paru; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   sh -n "$wrapper_path" || fail "locale wrapper has invalid shell syntax: $wrapper"
   grep -Fq "exec /usr/bin/$wrapper" "$wrapper_path" \
@@ -104,16 +109,12 @@ grep -Fq 'dinx-app-env' "$root/distro/packages/pixelorama/pixelorama" \
   || fail 'Pixelorama launcher does not load the first-run locale environment'
 grep -Fq 'pt_PT:pt:pt_BR:en' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-app-env" \
   || fail 'first-run locale fallback does not try generic Portuguese catalogs'
-for recipe in ibis-office oxybrush tauridium vengi-voxedit tailremote; do
+for recipe in atrium ibis-office oxybrush vengi-voxedit; do
   recipe_path="$root/distro/packages/$recipe/PKGBUILD"
   grep -Fq 'Name[pt_BR]' "$recipe_path" || fail "$recipe desktop metadata lacks pt-BR"
   grep -Fq 'Name[pt_PT]' "$recipe_path" || fail "$recipe desktop metadata lacks pt-PT"
   grep -Fq 'Name[es]' "$recipe_path" || fail "$recipe desktop metadata lacks Spanish"
 done
-grep -Fq 'DINX_FIRST_RUN_LANGUAGE' "$root/distro/packages/ducksdrive/PKGBUILD" \
-  || fail 'DucksDrive does not honor the first-run language'
-grep -Fq 'DINX routes application updates through Octopi and Atlas.' "$root/distro/packages/ducksdrive/PKGBUILD" \
-  || fail 'DucksDrive still enables its application updater'
 locale_pruner="$root/scripts/iso-tools/mksquashfs"
 grep -Fq 'trim_shared_translation_locales' "$locale_pruner" \
   || fail 'SquashFS cleanup does not preserve shared application translations'
@@ -142,6 +143,9 @@ grep -Fq 'Format7zF' "$sevenzip_recipe" \
   || fail '7-Zip package does not build the shared 7-Zip format library'
 grep -Fq 'usr/lib/7zip/7z.so' "$sevenzip_recipe" \
   || fail '7-Zip package does not install the shared 7-Zip format library'
+if grep -Fq 'usr/share/applications/7zip.desktop' "$sevenzip_recipe"; then
+  fail '7-Zip CLI still installs a start-menu launcher'
+fi
 grep -Fq 'SEVENZIP_SOURCE_CODE_URL' "$root/distro/packages/7zip/source.env" \
   || fail '7-Zip package source pin is missing the shared library source archive'
 sevenzip_gui_recipe="$root/distro/packages/7zip-gui/PKGBUILD"
@@ -311,7 +315,7 @@ grep -Fq "tr '-' '_'" "$app_env_helper" \
 if grep -Fq 'export LANGUAGE=$dinx_app_env_language' "$app_env_helper"; then
   fail 'app environment helper exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
 fi
-for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush tauridium obs; do
+for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush atrium obs; do
   wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
   [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"
   sh -n "$wrapped_launcher" || fail "wrapped app launcher has invalid shell syntax: $wrapped_app"
@@ -331,10 +335,17 @@ assert preferences.tag == "inkscape", "invalid Inkscape preferences root"
 assert preferences.get("version") == "1", "invalid Inkscape preferences version"
 theme = preferences.find("group[@id='theme']")
 assert theme is not None and theme.get("preferDarkTheme") == "1", "Inkscape dark preference is missing"
+boot = preferences.find("group[@id='options']/group[@id='boot']")
+assert boot is not None, "Inkscape startup preferences are missing"
+assert boot.get("mode") == "0", "older Inkscape still opens the welcome dialog"
+assert boot.get("showsplash") == "0", "Inkscape still opens the startup splash"
+assert boot.get("showwelcome") == "0", "Inkscape still opens the welcome dialog"
 PY
-grep -Fq 'export BEEMODEL_THEME=dark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/beemodel" \
-  || fail 'BeeModel wrapper does not force the dark theme env'
+grep -Fq 'export BEEMODEL_THEME="${BEEMODEL_THEME:-dark}"' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/beemodel" \
+  || fail 'BeeModel wrapper does not default to dark while preserving user choice'
 beemodel_recipe="$root/distro/packages/beemodel/PKGBUILD"
+grep -Fq "'dinx-noto-latin'" "$beemodel_recipe" \
+  || fail 'BeeModel package lacks the scalable Noto font provider'
 beemodel_icon="$root/distro/packages/beemodel/beemodel.svg"
 [[ -r "$beemodel_icon" ]] || fail 'BeeModel icon asset is missing'
 grep -Fq "install -Dm644 \"\$startdir/beemodel.svg\"" "$beemodel_recipe" \

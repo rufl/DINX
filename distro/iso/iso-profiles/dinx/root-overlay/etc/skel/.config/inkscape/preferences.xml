@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <inkscape version="1">
   <group id="theme" preferDarkTheme="1" />
+  <group id="options">
+    <group id="boot" mode="0" showsplash="0" showwelcome="0" />
+  </group>
 </inkscape>

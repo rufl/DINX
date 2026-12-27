@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=beemodel
 pkgver=1.3.1
-pkgrel=3
+pkgrel=4
 pkgdesc='BeeModel 3D modeling application'
 arch=('x86_64')
 url='https://github.com/bartbeecoders/beemodel'
 license=('MIT')
-depends=('bash' 'gawk' 'hicolor-icon-theme' 'qemu-user')
+depends=('bash' 'gawk' 'hicolor-icon-theme' 'qemu-user' 'dinx-noto-latin')
 options=('!strip' '!debug')
 source=("beemodel-${pkgver}-linux-x86_64.tar.gz::https://github.com/bartbeecoders/beemodel/releases/download/v${pkgver}/beemodel-${pkgver}-linux-x86_64.tar.gz")
 sha256sums=('991d9c24f38f658df187db1e8f4675aace3c8efe4c655d7d8cfb47eb5f51204d')
@@ -23,6 +23,10 @@ package() {
   install -dm755 "$pkgdir/usr/bin"
   cat > "$pkgdir/usr/bin/beemodel" <<'EOF'
 #!/bin/sh
+# BeeModel probes hard-coded font paths, not fontconfig; DINX installs its
+# Noto faces elsewhere. Keep explicit user font choices (including "none").
+export BEEMODEL_FONT="${BEEMODEL_FONT-/usr/share/fonts/dinx-noto-latin/NotoSans-Regular.ttf}"
+export BEEMODEL_MONO_FONT="${BEEMODEL_MONO_FONT-/usr/share/fonts/dinx-noto-latin/NotoSansMono-Regular.ttf}"
 # The upstream Wayland client uses SSE4.1 for text, SSE4.2 for PNG and POPCNT
 # for mesh operations. Bobcat has SSE4a, which is not SSE4.1 or SSE4.2.
 if awk '/^flags[[:space:]]*:/ {

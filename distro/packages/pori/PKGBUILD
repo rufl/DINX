@@ -6,7 +6,7 @@ source_env="$startdir/source.env"
 : "${PORI_REPOSITORY:?missing PORI_REPOSITORY}"
 : "${PORI_SOURCE_SHA256:?missing PORI_SOURCE_SHA256}"
 pkgver="$PORI_VERSION"
-pkgrel=3
+pkgrel=4
 pkgdesc='Pori dinit mount and disk manager'
 arch=('x86_64')
 url="$PORI_REPOSITORY"
@@ -24,6 +24,7 @@ source=(
   'pori-refresh.patch'
   'pori-memory.patch'
   'pori-i18n.patch'
+  'pori-i18n.zig'
   'pori-dark.patch'
   'pori-mount-service'
 )
@@ -35,8 +36,9 @@ sha256sums=(
   '69a2da05e42d1392f4271518613236be0315a75d654a0da4de746fff9053a7ec'
   '5a628cfbce5d8092ec5fdc1e334de109f4e04bf34830c6c38d631d5f4fdf1490'
   '6594680ec9758a9af73b3ba235e549e0e41a747c9904fda097cd494d6aabc4cd'
-  'dfb71f050c543614a3ce9228cd021116099060e32a4669336132e4cc02045fb6'
-  '7075d81ec8363a8a85550ecaee6fc8666ccabaa8ac00a0debbc705d037e949f0'
+  'b861fd626a8b171c5b76b17d0ee92910286c5d4299727a3ffc66f83a95ec21fe'
+  '7fa0f5f88abd2cd8ddf59697bdc7141348f96453f7389138edd55ad5ffc41546'
+  'ae088e95b5fec2019d074da95345e5d006d6256e38109f6625a8daa4bdddb364'
   '7dabe12d3c7f24a2fa8189ae0b7b517527e2867362e24cb4b425f4664b7b2e5d'
 )
 
@@ -45,6 +47,7 @@ prepare() {
   cp -- "$srcdir/units-dinit.zig" Pori.Ui/src/services/units.zig
   cp -- "$srcdir/privops-dinit.zig" Pori.Ui/src/services/privops.zig
   cp -- "$srcdir/watch-dinit.zig" Pori.Ui/src/services/watch.zig
+  cp -- "$srcdir/pori-i18n.zig" Pori.Ui/src/helpers/i18n.zig
   patch --forward --strip=1 < "$srcdir/pori-dinit.patch"
   patch --fuzz=0 --forward --strip=1 < "$srcdir/pori-refresh.patch"
   patch --fuzz=0 --forward --strip=1 < "$srcdir/pori-memory.patch"

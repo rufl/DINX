@@ -220,11 +220,11 @@ Os defaults globais e do esqueleto GTK 3/4 usam `adw-gtk3-dark` com `gtk-applica
 
 
 O payload runtime é somente Wayland/XWayland: servidores, drivers legados de Xorg/XLibre e entradas de sessão do Plasma são omitidos. Xvfb permanece exclusivo do builder para qualificação de pacotes.
-O RediWM Files é o gerenciador padrão de diretórios e arquivos. O 7-Zip (CLI) e 7zipl (GUI) gerenciam arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
+O RediWM Files é o gerenciador padrão de diretórios e arquivos. O 7zipl (GUI) gerencia arquivos compactados com o 7-Zip como backend de linha de comando, e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
 A configuração de display vive nas próprias configurações e no TOML do RediWM; nenhum daemon externo de display ou salvador de perfil é distribuído. O RediWM é o único componente de sessão selecionável.
 
 Para navegação web, o perfil instala o release oficial x86_64 do LibreWolf, fixado por checksum, como manipulador padrão de HTML/XHTML/HTTP/HTTPS. As políticas gerenciadas desativam superfícies promocionais, recomendações e o atualizador interno; entrar em uma conta continua opcional.
-O perfil também inclui btop/htop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Free Download Manager, Amberol, Cine, Kdenlive, Sessions e Video Trimmer como pacotes normais, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower e `nm-connection-editor`. O runtime Flatpak permanece disponível sem aplicativos pré-instalados. SANE e `scanimage` não fazem parte da ISO genérica.
+O perfil também inclui btop/htop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Amberol, Cine, Kdenlive, Sessions e Video Trimmer como pacotes normais, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower e `nm-connection-editor`. O runtime Flatpak permanece disponível sem aplicativos pré-instalados. SANE e `scanimage` não fazem parte da ISO genérica.
 
 ### Nomes dos launchers
 
@@ -238,30 +238,27 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | Octopi | Add/Remove Software | Adicionar/remover programas |
 
 | GParted | Partition Editor | Particionador |
-| Free Download Manager | Download Manager | Gerenciador de downloads |
 | LibreWolf | Web Browser | Navegador Web |
 | Amberol | Amberol | Amberol |
-| TailRemote | Remote Access | Acesso remoto |
-| DeskVNCViewer | VNC Viewer | Visualizador VNC |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
-| LocalSend | File Sharing | Compartilhamento de arquivos |
+| LocalSend GTK | File Sharing | Compartilhamento de arquivos |
 | Godot | Game Engine | Motor de jogos |
 | Pixelorama | Pixel Art & Animation | Arte de pixel e animação |
 | BeeModel | 3D Model Viewer | Visualizador 3D |
 | OxyBrush | Painting | Pintura |
 | Arandu | Arandu | Arandu |
 | Notepad Studio | Text Editor | Editor de texto |
-| Tenacity | Audio Editor | Editor de áudio |
+| Open Audio Editor | Audio Editor | Editor de áudio |
+| Greycard | RAW Photo Editor | Editor de fotografias RAW |
 | Paint.software | Image Editor | Editor de imagens |
 | Inkscape | Vector Graphics | Gráficos vetoriais |
 | Krita | Digital Painting | Pintura digital |
 | Patchy | Image Editor | Editor de imagens |
-| DucksDrive | Cloud Storage | Armazenamento em nuvem |
-| Tauridium | Web App | Aplicativo web |
+| Atrium | Messenger Hub | Agregador de mensageiros |
 | Pi | Notes | Notas |
 | Cine | Video Player | Reprodutor de vídeo |
 | Por-AI | AI Chat | Chat de IA |
-| 7-Zip (CLI) e 7zipl (GUI) | Archive Manager | Gerenciador de arquivos compactados |
+| 7zipl GUI | Archive Manager | Gerenciador de arquivos compactados |
 | Configuração de Firewall | Firewall | Firewall |
 | Kdenlive | Video Editor | Editor de vídeo |
 | RediWM Files | File Manager | Gerenciador de arquivos |

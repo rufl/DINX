@@ -49,6 +49,7 @@ rootfs:
     - godot
     - vengi-voxedit
     - pixelorama
+    - greycard
     - intel-media-driver
     - libdecor
     - libva
@@ -74,17 +75,14 @@ rootfs:
     - adw-gtk-theme
     - librewolf
     - waveedit
-    - tenacity
+    - open-audio-editor
     - obs-studio
-    - glass
     - localsend-gtk
     - beemodel
     - arandu
     - qbittorrent
     - oxybrush
     - notepad-studio
-    - localsend-gtk
-    - audacity
     - paint-software
     - inkscape
     - krita
@@ -144,7 +142,7 @@ rootfs:
     - pavucontrol-qt
     - rsync
     - por-ai
-    - tauridium
+    - atrium
     - pi
     - upower
     - usbutils

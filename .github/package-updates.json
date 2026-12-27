@@ -220,6 +220,20 @@
       "bump_pkgrel_path": "distro/packages/greycard/PKGBUILD"
     },
     {
+      "name": "open-audio-editor",
+      "provider": "github",
+      "repository": "glenwrhodes/open-audio-editor",
+      "source_file": "distro/packages/open-audio-editor/source.env",
+      "version_key": "OPEN_AUDIO_EDITOR_VERSION",
+      "package_version_key": "OPEN_AUDIO_EDITOR_VERSION",
+      "source_url_key": "OPEN_AUDIO_EDITOR_SOURCE_URL",
+      "checksum_key": "OPEN_AUDIO_EDITOR_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/glenwrhodes/open-audio-editor/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/open-audio-editor/PKGBUILD"
+    },
+    {
       "name": "haruna",
       "provider": "kde",
       "repository": "multimedia/haruna",
@@ -455,6 +469,27 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/Ntarasiuk/glass/releases/download/{tag}/glass-{version}-linux-x86_64.tar.gz",
       "bump_pkgrel_path": "distro/packages/glass/PKGBUILD"
+    },
+    {
+      "name": "atrium",
+      "provider": "github",
+      "repository": "dfuchss/atrium",
+      "source_file": "distro/packages/atrium/source.env",
+      "version_key": "ATRIUM_VERSION",
+      "package_version_key": "ATRIUM_VERSION",
+      "source_url_key": "ATRIUM_SOURCE_URL",
+      "checksum_key": "ATRIUM_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/dfuchss/atrium/releases/download/{tag}/atrium-linux-x86_64",
+      "bump_pkgrel_path": "distro/packages/atrium/PKGBUILD",
+      "additional_sources": [
+        {
+          "source_url_key": "ATRIUM_ICON_URL",
+          "checksum_key": "ATRIUM_ICON_SHA256",
+          "url_template": "https://raw.githubusercontent.com/dfuchss/atrium/{tag}/app/src-tauri/icons/128x128.png"
+        }
+      ]
     },
     {
       "name": "tauridium",

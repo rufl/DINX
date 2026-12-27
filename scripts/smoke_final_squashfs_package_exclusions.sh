@@ -173,6 +173,12 @@ pruned_packages=(
   nemo
   gvfs
   ashyterm
+  audacity
+  tauridium
+  localsend
+  glass
+  tenacity
+  tailremote
   ducksdrive
   rclone
   trayscale
@@ -207,17 +213,20 @@ add_fixture_package kio kiconthemes 1
 add_fixture_package kparts kio 1
 add_fixture_package calamares-smoke $'kparts\nqt6-svg' 0
 # Dependency-marked libraries shared by retained apps must survive recursion.
-retained_desktop_packages=(rediwm flatpak lxqt-policykit polkit pori udisks2 python gtk3 gtk4 python-requests libsecret openssh qt6-svg)
-for package in python gtk3 gtk4 python-requests libsecret polkit udisks2 qt6-svg; do
+retained_desktop_packages=(rediwm flatpak lxqt-policykit polkit pori atrium localsend-gtk kdenlive udisks2 python gtk3 gtk4 python-requests libsecret openssh qt6-svg ffmpeg webkit2gtk-4.1 libayatana-appindicator libadwaita)
+for package in python gtk3 gtk4 python-requests libsecret polkit udisks2 qt6-svg ffmpeg webkit2gtk-4.1 libayatana-appindicator libadwaita; do
   add_fixture_package "$package" '' 1
 done
 add_fixture_package rediwm $'libsecret\npolkit'
 add_fixture_package flatpak $'python\npython-requests\ngtk3'
 add_fixture_package lxqt-policykit polkit
 add_fixture_package pori udisks2
+add_fixture_package atrium $'gtk3\nwebkit2gtk-4.1\nlibayatana-appindicator'
+add_fixture_package localsend-gtk $'gtk4\nlibadwaita'
+add_fixture_package kdenlive ffmpeg
 add_fixture_package sessions-smoke gtk4
 add_fixture_package openssh
-orphan_desktop_packages=(python-asyncssh sshpass vte4 python-pygments cinnamon-desktop xapp fuse3)
+orphan_desktop_packages=(python-asyncssh sshpass vte4 python-pygments cinnamon-desktop xapp fuse3 portmidi portsmf twolame libmatroska)
 for package in "${orphan_desktop_packages[@]}"; do
   add_fixture_package "$package" '' 1
 done
@@ -229,6 +238,10 @@ for package in "${pruned_packages[@]:1}"; do
     nemo) add_fixture_package "$package" $'gvfs\ncinnamon-desktop\nxapp\npython\ngtk3' ;;
     gvfs) add_fixture_package "$package" $'udisks2\nlibsecret' 1 ;;
     ashyterm) add_fixture_package "$package" $'python-asyncssh\nsshpass\nvte4\npython-pygments\npython-requests\nopenssh\ngtk4\nlibsecret' ;;
+    audacity) add_fixture_package "$package" $'gtk3\nffmpeg' ;;
+    tauridium) add_fixture_package "$package" $'gtk3\nwebkit2gtk-4.1\nlibayatana-appindicator' ;;
+    glass) add_fixture_package "$package" $'gtk4\nlibadwaita' ;;
+    tenacity) add_fixture_package "$package" $'gtk3\nffmpeg\nportmidi\nportsmf\ntwolame\nlibmatroska' ;;
     ducksdrive) add_fixture_package "$package" $'python\npyside6\nqt6-svg\nrclone\nfuse3' ;;
     ktailctl) add_fixture_package "$package" $'tailscale\nthreadweaver\nqt6-svg' ;;
     tailscale-dinit) add_fixture_package "$package" tailscale ;;

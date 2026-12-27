@@ -390,12 +390,12 @@ trap finish EXIT
               build_package video-trimmer
               build_package cine
               build_package waveedit
+              build_package open-audio-editor
               build_package sessions
               build_package 7zip
               build_package 7zip-gui
               build_package notepad-studio
               build_package localsend-gtk
-              build_package glass
               build_package morewaita-icon-theme
               build_package ibis-office
               build_package beemodel
@@ -498,8 +498,7 @@ trap finish EXIT
               build_package ladybird
               build_package altered-editor
               build_package por-ai
-              build_package ducksdrive
-              build_package tauridium
+              build_package atrium
               build_package phinger-cursors
               build_package paseo
               build_package pi

@@ -83,7 +83,7 @@ for required in \
   '  usr/share/applications/com.pori.app.desktop' \
   '  usr/bin/7z' \
   '  usr/lib/7zip/7z.so' \
-  '  usr/share/applications/7zip.desktop' \
+  '  usr/share/applications/org.sevenzipl.SevenZipL.desktop' \
   '  usr/share/applications/gparted.desktop'; do
   grep -Fqx "$required" "$iso_check" || fail "ISO contract is missing: $required"
 done

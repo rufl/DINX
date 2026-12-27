@@ -238,10 +238,6 @@ msgstr "La comprobación de direcciones admite impresoras IPP. Las demás conexi
 msgid "Administrator"
 msgstr "Administrador"
 
-#: src/polkit/dialog.zig
-msgid "Administrator privileges are required to continue."
-msgstr "Se necesitan privilegios de administrador para continuar."
-
 #: src/control_center/sections/services.zig
 msgid "All"
 msgstr "Todo"

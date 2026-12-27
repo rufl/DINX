@@ -27,7 +27,7 @@ builder; o ZLS é publicado como pacote DINX opcional para Zig e a ISO não dist
 
 ## Snapshot validado atual
 
-O release atual com tag é o [v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), construído e publicado pelo workflow com tag [51315598796](https://github.com/rufl/DINX/actions/runs/51315598796) a partir do commit `cb664e514f9ef3182a944d4c441b838d3e423414`. Sua ISO mede 2.259.271.680 bytes e é distribuída em [duas partes ordenadas](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.parts.json) com [checksum SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.sha512). Inclui OBS Studio e WaveEdit e aplica a escolha pt-BR do primeiro uso na configuração de idioma do próprio Krita. Os jobs de build, qualificação da ISO e publicação passaram; o job inicial do alias falhou porque esperava um arquivo ISO único. A [ressincronização do alias #51327136845](https://github.com/rufl/DINX/actions/runs/51327136845) passou e agora aponta para o release dividido, sem expor uma ISO direta desatualizada.
+O release atual com tag é o [v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), recompilado e republicado pelo [workflow #52158462681](https://github.com/rufl/DINX/actions/runs/52158462681) no commit `02442e59c85ca4011432017603dba9f0b3f7283f`, após autorização do responsável para substituir a tag existente. A [ISO direta](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso) tem 1.960.005.632 bytes; confira o [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.sha512). Tinycorder substitui OBS Studio e WaveEdit está ausente. Passaram build, qualificação da ISO, repositório assinado com chave persistente, publicação e alias direto `alpha-latest`. As partes antigas e os pacotes obsoletos foram removidos. O artefato anterior da Alpha 20 permanece como evidência histórica no [run #51315598796](https://github.com/rufl/DINX/actions/runs/51315598796); a tag publicada agora aponta para o novo commit.
 
 O release anterior é a [v0.1.0-alpha.19](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.19), validada pela [execução marcada 51061481670](https://github.com/rufl/DINX/actions/runs/51061481670) no commit `1e4177933b49849ca1da2f4fc578420811bd050f` (2.106.384.384 bytes). O qualificador compartilhado atual testa VGA padrão e Virtio-VGA; o caminho `vmware-svga` do QEMU 11.1.2/KVM trava no udev inicial com `vmwgfx` carregado e não é um passe de VirtualBox. O boot direto no VirtualBox continua sem qualificação formal.
 
@@ -39,14 +39,14 @@ Alpha 9 e as candidatas anteriores são evidência histórica, não o release at
 
 O SquashFS final usa o caminho determinístico de ISO compacta de
 `scripts/build-iso.sh`: compressão xz com filtro BCJ x86, blocos e dicionário
-de 1 MiB (máximo do squashfs-tools do builder) e 4 threads de compressão. Mesmo assim, a Alpha 20 ultrapassa o limite de 2 GiB por asset do GitHub e é dividida em partes.
+de 1 MiB (máximo do squashfs-tools do builder) e 4 threads de compressão. A Alpha 20 atualizada cabe no limite de 2 GiB por arquivo do GitHub e é publicada como ISO direta.
 O manifesto comum versionado mantém o caminho documentado de firmware AMDGPU, deixa firmware genérico e `powertop` fora da imagem final e mantém os headers do kernel apenas para a geração do initramfs da ISO; sua árvore de fontes é excluída do SquashFS final.
 
 ## Artefatos publicados
 
 Cada release alpha contém:
 
-- `dinx-<versão>-x86_64.iso` quando ela couber no limite por arquivo do GitHub; releases que excedam o limite (inclusive a Alpha 20) usam arquivos ordenados `.iso.part-*` mais `.iso.parts.json`;
+- `dinx-<versão>-x86_64.iso` quando ela couber no limite por arquivo do GitHub, como a Alpha 20 atualizada; releases que excedam o limite usam arquivos ordenados `.iso.part-*` mais `.iso.parts.json`;
 - o arquivo `.iso.sha512` correspondente;
 - um pré-release móvel `alpha-latest`: arquivo direto `dinx-latest-x86_64.iso` e `.sha512` somente para uma ISO única, ou links para as partes versionadas e o checksum quando a ISO é dividida;
 - capturas PPM do menu de boot, gráficas e da sessão posterior do QEMU Linux, além do log serial;

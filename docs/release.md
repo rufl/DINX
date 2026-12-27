@@ -26,7 +26,7 @@ an optional DINX package for Zig and the ISO does not ship the `clang` package.
 
 ## Current validated snapshot
 
-The current tagged release is [v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), built and published by the tagged workflow [51315598796](https://github.com/rufl/DINX/actions/runs/51315598796) from commit `cb664e514f9ef3182a944d4c441b838d3e423414`. Its ISO measures 2,259,271,680 bytes and is distributed as [two ordered parts](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.parts.json) with a [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.sha512). It includes OBS Studio and WaveEdit and routes Krita's first-run pt-BR selection through Krita's own language override. The build, ISO qualification and release publication jobs passed; the original alias job failed because it expected a single ISO asset. The [alias resynchronization #51327136845](https://github.com/rufl/DINX/actions/runs/51327136845) subsequently passed and now links to the split release instead of exposing an outdated direct ISO.
+The current tagged release is [v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), rebuilt and republished by [workflow #52158462681](https://github.com/rufl/DINX/actions/runs/52158462681) from commit `02442e59c85ca4011432017603dba9f0b3f7283f` after the owner approved replacing the existing tag. Its [direct ISO](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso) measures 1,960,005,632 bytes; verify it with the [SHA-512 file](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.sha512). Tinycorder replaces OBS Studio and WaveEdit is absent. The tagged build, ISO qualification, persistent-signed package repository, release publication and direct `alpha-latest` alias passed. The old split-ISO parts and superseded package assets were removed. The prior Alpha 20 artifact remains historical evidence under [run #51315598796](https://github.com/rufl/DINX/actions/runs/51315598796); the published tag now points to the new commit.
 
 The previous tagged release is [v0.1.0-alpha.19](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.19), validated by [workflow 51061481670](https://github.com/rufl/DINX/actions/runs/51061481670) on commit `1e4177933b49849ca1da2f4fc578420811bd050f` (2,106,384,384 bytes). The current shared qualifier tests default VGA and Virtio-VGA; QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a VirtualBox pass. Direct VirtualBox boot remains formally unqualified.
 
@@ -38,7 +38,7 @@ Alpha 9 and earlier candidate runs are historical; they are not the current rele
 
 The final SquashFS uses the deterministic compact-ISO path from
 `scripts/build-iso.sh`: xz compression with x86 BCJ filtering, 1 MiB blocks
-and dictionary (the builder's squashfs-tools maximum) and 4 compression threads. Alpha 20 nevertheless exceeds GitHub's 2 GiB per-asset limit and is split.
+and dictionary (the builder's squashfs-tools maximum) and 4 compression threads. The refreshed Alpha 20 fits GitHub's 2 GiB per-asset limit and is published as a direct ISO.
 The source-owned common manifest keeps the documented AMDGPU firmware path while leaving generic firmware and `powertop` out of the final image; kernel headers remain available only to the ISO initramfs build and their source tree is excluded from final SquashFS.
 
 The current profile ships PaintFE and the repacked binary app Patchy as
@@ -58,7 +58,7 @@ path; the rolling alias links to their versioned parts without retaining a stale
 
 Each alpha release contains:
 
-- `dinx-<version>-x86_64.iso` when it fits GitHub's per-asset limit; releases that exceed it (including Alpha 20) use ordered `.iso.part-*` files plus `.iso.parts.json`;
+- `dinx-<version>-x86_64.iso` when it fits GitHub's per-asset limit, as refreshed Alpha 20 does; releases that exceed it use ordered `.iso.part-*` files plus `.iso.parts.json`;
 - the matching `.iso.sha512` file;
 - a rolling `alpha-latest` prerelease: a direct `dinx-latest-x86_64.iso` and `.sha512` only for a single-file release, or links to the versioned parts and checksum for a split release;
 - Linux QEMU boot-menu, graphical and post-session PPM captures plus the serial log;

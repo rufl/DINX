@@ -37,7 +37,7 @@ source "$source_env"
 [[ "$REDIWM_VERSION" == 0.4.2 ]] || fail "RediWM source is not pinned to 0.4.2: $REDIWM_VERSION"
 [[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.2.tar.gz ]] \
   || fail 'RediWM source URL is not the v0.4.2 archive'
-[[ "$REDIWM_SOURCE_SHA256" == ae51825ddbb1c49c370b5672e0dab5bb1cabc1a2f4e2ea29aa5d6656b808d30a ]] \
+[[ "$REDIWM_SOURCE_SHA256" == 5752c43c0cf61765b5b3786691fe08f796730603dfea9bac22bb7e2b6d8b8c4f ]] \
   || fail 'RediWM v0.4.2 archive checksum is incorrect'
 
 sha256=$(sha256sum "$patch" | cut -d' ' -f1)

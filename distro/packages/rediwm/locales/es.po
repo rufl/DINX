@@ -459,20 +459,12 @@ msgid "Authenticating…"
 msgstr "Autenticando…"
 
 #: src/polkit/dialog.zig
-msgid "Authentication"
-msgstr "Autenticación"
-
-#: src/polkit/dialog.zig
 msgid "Authentication failed."
 msgstr "La autenticación falló."
 
 #: src/polkit/agent.zig
 msgid "Authentication failed. Please try again."
 msgstr "La autenticación falló. Inténtalo de nuevo."
-
-#: src/polkit/dialog.zig
-msgid "Authentication required"
-msgstr "Se requiere autenticación"
 
 #: src/polkit/dialog.zig
 msgid "Authentication service unavailable."
@@ -517,10 +509,6 @@ msgstr "Automático ($TERMINAL / RediTerm)"
 #: src/control_center/search_index.zig
 msgid "Automatic login"
 msgstr "Inicio de sesión automático"
-
-#: src/control_center/sections/desktop.zig
-msgid "Automatic tiles with a fixed view and Hyprland-style shortcuts. Drag tiles to rearrange; Super+V toggles floating."
-msgstr "Mosaico automático con una vista fija y atajos al estilo de Hyprland. Arrastra las ventanas para reorganizarlas; Super+V cambia el modo flotante."
 
 #: src/control_center/sections/desktop.zig
 msgid "Automatic tiling"
@@ -2188,10 +2176,6 @@ msgstr "Terminar proceso"
 #: src/files/app_terminal.zig
 msgid "Enlarge this window to show the terminal"
 msgstr "Amplía esta ventana para mostrar el terminal"
-
-#: src/polkit/dialog.zig
-msgid "Enter Password"
-msgstr "Introducir contraseña"
 
 #: src/images/app_dialogs.zig
 msgid "Enter a filename or an absolute path."

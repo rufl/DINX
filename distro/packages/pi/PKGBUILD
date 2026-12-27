@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${PI_SOURCE_URL:?missing PI_SOURCE_URL}"
 : "${PI_SOURCE_SHA256:?missing PI_SOURCE_SHA256}"
 pkgver="${PI_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc="Minimal, extensible terminal AI coding agent (pi.dev)"
 arch=('x86_64')
 url='https://pi.dev'
@@ -23,9 +23,5 @@ package() {
   install -dm755 "$pkgdir/opt"
   bsdtar -xf "$srcdir/pi-${pkgver}-linux-x64.tar.gz" -C "$pkgdir/opt"
   install -dm755 "$pkgdir/usr/bin"
-  if [[ -x "$pkgdir/opt/pi/pi" ]]; then
-    ln -sf "/opt/pi/pi" "$pkgdir/usr/bin/pi"
-  elif [[ -x "$pkgdir/opt/pi/bin/pi" ]]; then
-    ln -sf "/opt/pi/bin/pi" "$pkgdir/usr/bin/pi"
-  fi
+  ln -s "/opt/pi/pi" "$pkgdir/usr/bin/pi"
 }

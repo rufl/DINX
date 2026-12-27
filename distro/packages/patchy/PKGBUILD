@@ -12,7 +12,7 @@ source_env="$startdir/source.env"
 : "${PATCHY_ICON_URL:?missing PATCHY_ICON_URL}"
 : "${PATCHY_ICON_SHA256:?missing PATCHY_ICON_SHA256}"
 pkgver="$PATCHY_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='PSD-focused image editor with Photoshop-familiar workflows'
 arch=('x86_64')
 url='https://github.com/SethRobinson/Patchy'
@@ -68,6 +68,6 @@ Patchy ${pkgver} upstream source and build information:
 https://github.com/SethRobinson/Patchy/tree/v${pkgver}
 
 The DINX package repacks the upstream x86_64 AppImage as a pre-extracted tree
-(ELF stripped, locales trimmed to en/pt) so launches never extract into tmpfs.
+(ELF stripped, locales trimmed to en/pt/es) so launches never extract into tmpfs.
 EOF
 }

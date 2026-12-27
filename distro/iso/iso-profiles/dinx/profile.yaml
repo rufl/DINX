@@ -75,7 +75,7 @@ rootfs:
     - adw-gtk-theme
     - librewolf
     - open-audio-editor
-    - obs-studio
+    - tinycorder
     - localsend-gtk
     - beemodel
     - arandu

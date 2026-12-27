@@ -390,6 +390,8 @@ trap finish EXIT
               build_package video-trimmer
               build_package cine
               build_package open-audio-editor
+              pacman_sync_install gst-plugins-base gst-plugins-good
+              build_package tinycorder
               build_package sessions
               build_package 7zip
               # makepkg runs --nodeps; 7zipl's CMake probe needs the built 7z.so now.

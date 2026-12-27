@@ -213,6 +213,7 @@ prune_excluded_packages() {
     glass
     tenacity
     waveedit
+    obs-studio
     ducksdrive
     rclone
     trayscale

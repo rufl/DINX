@@ -234,6 +234,20 @@
       "bump_pkgrel_path": "distro/packages/open-audio-editor/PKGBUILD"
     },
     {
+      "name": "tinycorder",
+      "provider": "github",
+      "repository": "25Dark25/Tinycorder",
+      "source_file": "distro/packages/tinycorder/source.env",
+      "version_key": "TINYCORDER_VERSION",
+      "package_version_key": "TINYCORDER_VERSION",
+      "source_url_key": "TINYCORDER_SOURCE_URL",
+      "checksum_key": "TINYCORDER_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/25Dark25/Tinycorder/archive/refs/tags/{tag}.tar.gz",
+      "bump_pkgrel_path": "distro/packages/tinycorder/PKGBUILD"
+    },
+    {
       "name": "haruna",
       "provider": "kde",
       "repository": "multimedia/haruna",

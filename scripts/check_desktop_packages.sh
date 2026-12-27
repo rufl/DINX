@@ -52,8 +52,10 @@ done
 pori_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/pori"
 grep -Fq 'pt-BR) export LANGUAGE=pt_BR' "$pori_wrapper" \
   || fail 'Pori wrapper does not map pt-BR to its translation catalog'
-grep -Fq 'export GTK_THEME=Adwaita:dark' "$pori_wrapper" \
-  || fail 'Pori wrapper does not force the GTK4 dark theme'
+grep -Fq "'pori-dark.patch'" "$pori_recipe" \
+  || fail 'Pori package does not apply its GTK4 dark-default patch'
+[[ ! -e "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/com.pori.app.desktop" ]] \
+  || fail 'Pori overlay desktop entry shadows the packaged launcher'
 krita_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/krita"
 grep -Fq 'pt-BR) dinx_krita_languages=pt_BR:pt:en' "$krita_wrapper" \
   || fail 'Krita wrapper does not map pt-BR to its translation catalog'
@@ -83,7 +85,7 @@ grep -Fq 'export LANGUAGE=pt_BR:pt:en' "$atlas_wrapper" \
   || fail 'Atlas wrapper does not expose the pt-BR catalog fallback'
 grep -Fq 'Exec=/usr/local/bin/atlas-pm' "$root/distro/packages/atlas-pm/PKGBUILD" \
   || fail 'Atlas desktop entry does not resolve through the locale wrapper'
-grep -Fq 'Exec=pori' "$pori_recipe" \
+grep -Fq 'Exec=/usr/local/bin/pori' "$pori_recipe" \
   || fail 'Pori desktop entry does not resolve through the locale wrapper'
 grep -Fq 'Exec=notepad-studio %F' "$root/distro/packages/notepad-studio/PKGBUILD" \
   || fail 'Notepad Studio desktop entry does not resolve through the locale wrapper'

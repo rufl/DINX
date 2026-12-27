@@ -106,15 +106,6 @@ diff -r a/Pori.Ui/src/dialogs.zig b/Pori.Ui/src/dialogs.zig
      if (mode == .edit) {
          const e = edit orelse unreachable;
          var additional: std.ArrayList(u8) = .empty;
-@@ -270,7 +270,7 @@
-             additional.appendSlice(std.heap.page_allocator, o) catch {};
-             first = false;
-         }
--        gtk.Editable.setText(ui.editable(extra_entry), ui.z(additional.items));
-+        gtk.Editable.setText(ui.editable(extra_entry), ui.zTr(additional.items));
-     }
-     gtk.Box.append(content, ui.widget(extra_entry));
- 
 @@ -292,10 +292,10 @@
      ui.widget(button_box).setMarginStart(20);
      ui.widget(button_box).setMarginEnd(20);
@@ -611,8 +602,8 @@ diff -r a/Pori.Ui/src/pages/drives.zig b/Pori.Ui/src/pages/drives.zig
  
          if (state == .unmanaged) {
              const mount_button = ui.button("Mount", "suggested-action");
--            ui.widget(mount_button).setTooltipText(ui.z("Create a systemd mount unit for this drive"));
-+            ui.widget(mount_button).setTooltipText(ui.zTr("Create a systemd mount unit for this drive"));
+-            ui.widget(mount_button).setTooltipText(ui.z("Create a dinit mount service for this drive"));
++            ui.widget(mount_button).setTooltipText(ui.zTr("Create a dinit mount service for this drive"));
              _ = gtk.Button.signals.clicked.connect(mount_button, *DrivesPage, &onMountClicked, self, .{});
              gtk.Box.append(bar, ui.widget(mount_button));
              self.trackAction(mount_button);

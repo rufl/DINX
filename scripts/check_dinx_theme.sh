@@ -373,8 +373,11 @@ for kde_app in krita kdenlive; do
 done
 grep -Fq 'export KDE_COLOR_SCHEME=DINXDark' "$overlay/usr/local/bin/krita" \
   || fail 'Krita wrapper does not force the DINX KDE color scheme'
-grep -Fq 'export GTK_THEME=Adwaita:dark' "$overlay/usr/local/bin/pori" \
-  || fail 'Pori wrapper does not force the GTK4 dark theme'
+pori_dark_patch="$repo_root/distro/packages/pori/pori-dark.patch"
+grep -Fq 'applyDefaultTheme();' "$pori_dark_patch" \
+  || fail 'Pori does not initialize its GTK4 theme before application creation'
+grep -Fq '"Adwaita:dark"' "$pori_dark_patch" \
+  || fail 'Pori does not default to the GTK4 dark theme'
 grep -Fq 'export LANGUAGE=pt_BR' "$overlay/usr/local/bin/pori" \
   || fail 'Pori wrapper does not force the selected Portuguese catalog'
 grep -Fq 'pt-BR) dinx_krita_languages=pt_BR:pt:en' "$overlay/usr/local/bin/krita" \

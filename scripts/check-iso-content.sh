@@ -600,11 +600,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-<<<<<<< HEAD
-for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend-gtk glass lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
-=======
-for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit waveedit; do
->>>>>>> 4be1bae9f90537609789a58a2a52034be7e2d416
+for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend-gtk glass lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit waveedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -614,13 +610,9 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-<<<<<<< HEAD
-for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit freedownloadmanager localsend; do
-=======
 grep -Fq 'squashfs-root/usr/bin/waveedit' <<<"$manifest" || fail 'WaveEdit binary is not in the ISO payload'
 grep -Fq 'waveedit.desktop' <<<"$manifest" || fail 'WaveEdit desktop entry is not in the ISO payload'
-for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player freedownloadmanager; do
->>>>>>> 4be1bae9f90537609789a58a2a52034be7e2d416
+for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player freedownloadmanager localsend; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -1132,19 +1124,16 @@ grep -Fq '"apps": []' <<<"$flatpak_roster" \
   || fail 'Flatpak roster still contains preinstalled applications'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
 grep -Fq 'atlas-pm.desktop' <<<"$manifest" || fail 'Atlas desktop entry is not in the ISO payload'
-<<<<<<< HEAD
-# DeskVNCViewer intentionally disabled from ISO roster
+grep -Fq 'squashfs-root/usr/bin/atlas' <<<"$manifest" || fail 'Atlas wheel entry point is not in the ISO payload'
+grep -Fq 'squashfs-root/usr/local/bin/atlas-pm' <<<"$manifest" || fail 'Atlas locale wrapper is not in the ISO payload'
+atlas_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/atlas-pm.desktop)
+grep -Fqx 'Exec=/usr/local/bin/atlas-pm' <<<"$atlas_desktop" || fail 'Atlas desktop entry bypasses its locale wrapper'
 ! grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary must not be present in the ISO payload'
 ! grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry must not be present in the ISO payload'
-grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
-=======
-grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is not in the ISO payload'
-grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry is not in the ISO payload'
 if profile_has_package obs-studio; then
   grep -Fq 'squashfs-root/usr/bin/obs' <<<"$manifest" || fail 'OBS Studio binary is not in the ISO payload'
   grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
 fi
->>>>>>> 4be1bae9f90537609789a58a2a52034be7e2d416
 gtk3_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-3.0/settings.ini)
 gtk4_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-4.0/settings.ini)
 
@@ -1583,8 +1572,11 @@ usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/lo
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor
 usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt
 usr/share/applications/7zip.desktop|7-Zip|7-Zip|/usr/bin/7z %F
-usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
+usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/local/bin/pori
 EOF
+if grep -Fq 'squashfs-root/usr/local/share/applications/com.pori.app.desktop' <<<"$manifest"; then
+  fail 'Pori overlay desktop entry shadows the packaged launcher'
+fi
 flatpak_roster=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/flatpak-apps.json)
 grep -Fq '"apps": []' <<<"$flatpak_roster" \
   || fail 'Flatpak roster still contains preinstalled applications'

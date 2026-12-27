@@ -4,8 +4,8 @@
 set -eu
 
 # BeeModel has no translation catalogue (English UI upstream); the env
-# still applies if a future build adds one. Its startup theme is
-# overridable through BEEMODEL_THEME, forced to the dark default.
+# still applies if a future build adds one. Default to the DINX dark
+# theme without replacing an explicit user choice.
 . /usr/local/libexec/dinx-app-env
-export BEEMODEL_THEME=dark
+export BEEMODEL_THEME="${BEEMODEL_THEME:-dark}"
 exec /usr/bin/beemodel "$@"

@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${SEVENZIP_SOURCE_CODE_URL:?missing SEVENZIP_SOURCE_CODE_URL}"
 : "${SEVENZIP_SOURCE_CODE_SHA256:?missing SEVENZIP_SOURCE_CODE_SHA256}"
 pkgver="${SEVENZIP_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc='File archiver with high compression ratio'
 arch=('x86_64')
 url='https://www.7-zip.org/'
@@ -50,17 +50,4 @@ EOF
     chmod 0755 "$pkgdir/usr/bin/$command"
   done
 
-  install -dm755 "$pkgdir/usr/share/applications"
-  cat > "$pkgdir/usr/share/applications/7zip.desktop" <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=7-Zip
-Name[pt_BR]=7-Zip
-Comment=File archiver with high compression ratio
-Exec=/usr/bin/7z %F
-Icon=7zip
-Terminal=false
-Categories=Utility;Archiving;
-MimeType=application/x-7z-compressed;application/x-7z-compressed-tar;application/x-bzip;application/x-bzip-compressed-tar;application/x-compress;application/x-compressed-tar;application/x-gzip;application/x-gzip-compressed-tar;application/x-lzip;application/x-lzip-compressed-tar;application/x-lzma;application/x-lzma-compressed-tar;application/x-rar;application/x-tar;application/x-xz;application/x-xz-compressed-tar;application/zip;application/x-zip;application/x-zip-compressed;
-EOF
 }

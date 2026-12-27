@@ -210,11 +210,11 @@ GTK 3/4 system and skeleton defaults use `adw-gtk3-dark` with `gtk-application-p
 
 
 The runtime payload is Wayland/XWayland only: legacy Xorg/XLibre servers, drivers and Plasma session entries are omitted. Xvfb remains builder-only for package qualification.
-Pori manages disks and mounts; RediWM Files is the default directory and file-manager surface. 7-Zip CLI and 7zipl GUI handle archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
+Pori manages disks and mounts; RediWM Files is the default directory and file-manager surface. The 7zipl GUI handles archives with 7-Zip as its CLI backend, and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
 Display configuration lives in RediWM's own settings and TOML configuration; no external display daemon or profile saver is shipped. RediWM is the only selectable session component.
 
 For web browsing, the profile installs the checksum-pinned official LibreWolf x86_64 release and makes it the default HTML/XHTML/HTTP/HTTPS handler. Managed policies disable promotional surfaces, recommendations and the built-in updater; account sign-in remains optional.
-The profile also ships btop/htop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, Free Download Manager, Amberol, Cine, Kdenlive, Sessions and Video Trimmer as normal packages, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower and `nm-connection-editor`. The Flatpak runtime remains available with no preinstalled apps. SANE and `scanimage` are not included in the generic ISO.
+The profile also ships btop/htop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, Amberol, Cine, Kdenlive, Sessions and Video Trimmer as normal packages, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower and `nm-connection-editor`. The Flatpak runtime remains available with no preinstalled apps. SANE and `scanimage` are not included in the generic ISO.
 
 ### Application launcher labels
 
@@ -228,30 +228,27 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 | Octopi | Add/Remove Software | Adicionar/remover programas |
 
 | GParted | Partition Editor | Particionador |
-| Free Download Manager | Download Manager | Gerenciador de downloads |
 | LibreWolf | Web Browser | Navegador Web |
 | Amberol | Amberol | Amberol |
-| TailRemote | Remote Access | Acesso remoto |
-| DeskVNCViewer | VNC Viewer | Visualizador VNC |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
-| LocalSend | File Sharing | Compartilhamento de arquivos |
+| LocalSend GTK | File Sharing | Compartilhamento de arquivos |
 | Godot | Game Engine | Motor de jogos |
 | Pixelorama | Pixel Art & Animation | Arte de pixel e animação |
 | BeeModel | 3D Model Viewer | Visualizador 3D |
 | OxyBrush | Painting | Pintura |
 | Arandu | Arandu | Arandu |
 | Notepad Studio | Text Editor | Editor de texto |
-| Tenacity | Audio Editor | Editor de áudio |
+| Open Audio Editor | Audio Editor | Editor de áudio |
+| Greycard | RAW Photo Editor | Editor de fotografias RAW |
 | Paint.software | Image Editor | Editor de imagens |
 | Inkscape | Vector Graphics | Gráficos vetoriais |
 | Krita | Digital Painting | Pintura digital |
 | Patchy | Image Editor | Editor de imagens |
-| DucksDrive | Cloud Storage | Armazenamento em nuvem |
-| Tauridium | Web App | Aplicativo web |
+| Atrium | Messenger Hub | Agregador de mensageiros |
 | Pi | Notes | Notas |
 | Cine | Video Player | Reprodutor de vídeo |
 | Por-AI | AI Chat | Chat de IA |
-| 7-Zip CLI and 7zipl GUI | Archive Manager | Gerenciador de arquivos compactados |
+| 7zipl GUI | Archive Manager | Gerenciador de arquivos compactados |
 | Firewall configuration | Firewall | Firewall |
 | Kdenlive | Video Editor | Editor de vídeo |
 | RediWM Files | File Manager | Gerenciador de arquivos |

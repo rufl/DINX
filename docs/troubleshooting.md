@@ -5,7 +5,7 @@ Start with the exact Alpha release and the symptom. Do not retry destructive dis
 | Symptom | First steps |
 |---|---|
 | USB or ISO does not boot | Follow the installation guide's checksum and boot steps; check UEFI/BIOS mode and use the compatibility entry on older hardware. |
-| Black screen, display hang or no desktop | Try the documented safe-graphics entry for diagnosis; record the last visible boot text. See [Alpha 21 graphics limits](known-issues-alpha-21.md#boot-and-firmware). |
+| Black screen, display hang or no desktop | Try the documented safe-graphics entry for diagnosis; record the last visible boot text. See [Alpha 22 graphics limits](known-issues-alpha-22.md#boot-and-firmware). |
 | Wi-Fi, sound, Bluetooth or brightness missing | Confirm the device is visible and service state is available; these functions are hardware-dependent and not universally qualified. Check the [compatibility contract](compatibility.md). |
 | Install fails or the wrong disk is selected | Stop before confirming another write. Review the installation guide's installer instructions. |
 | Installed desktop does not start | Switch to recovery TTY with `Ctrl+Alt+F2`; inspect the session service and logs below. |
@@ -31,7 +31,7 @@ DINX_DOCTOR_QUERY_DINIT=1 dinx-doctor
 ## Existing recovery procedures
 
 - [Installation troubleshooting](install.md)
-- [Alpha 21 known issues](known-issues-alpha-21.md)
+- [Alpha 22 known issues](known-issues-alpha-22.md)
 - [Hardware qualification and limits](alpha7-qualification.md)
 - [P0 qualification evidence](p0-build.md)
 

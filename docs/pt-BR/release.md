@@ -1,10 +1,10 @@
 # Release alpha da DINX
 
-## Alpha 21 em resumo
+## Alpha 22 em resumo
 
-- **ISO:** [Baixar DINX v0.1.0-alpha.21](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso) · [Checksum SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512)
-- **Notas e arquivos do release:** [Release Alpha 21 no GitHub](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21)
-- **Problemas conhecidos e limites:** [Problemas conhecidos da Alpha 21](known-issues-alpha-21.md)
+- **ISO:** [Baixar DINX v0.1.0-alpha.22](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) · [Checksum SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512)
+- **Notas e arquivos do release:** [Release Alpha 22 no GitHub](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22)
+- **Problemas conhecidos e limites:** [Problemas conhecidos da Alpha 22](known-issues-alpha-22.md)
 - **Desktop:** compositor/shell RediWM, RediWM Files e RediTerm; init dinit; Wayland + XWayland.
 
 ## Ciclo de vida dos releases
@@ -30,9 +30,11 @@ metadados que não correspondam ao arquivo baixado.
 
 ## Snapshot validado atual
 
-O release atual com tag é o [v0.1.0-alpha.21](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21), recompilado e republicado pelo [workflow #52276579239](https://github.com/rufl/DINX/actions/runs/52276579239) no commit `e39b0cfd0544d4b68ab41edeb527be4529628b14`. A [ISO direta](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso) tem 2.045.747.200 bytes, 101.736.448 bytes abaixo de 2 GiB; confira o [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512), digest `affaca1b38c1fc395e26dfebbdb0cbbbd76fd8e2d056efd6542d9dc351c51fbd6c34ce5b3c3a5371c3a8c67f14e282abbbdadd713ddfe538d95adbdd096074e7`. Estão incluídos os pacotes nativos HopToDesk, FormPortal e Craft Launcher, além do Fastfetch. Passaram build, qualificação da ISO, repositório assinado com chave persistente, publicação, metadados do launcher Windows e alias direto `alpha-latest`. A ISO anterior da Alpha 21 no commit dos wallpapers `220725c462a5807422093b4f854b21e50cf989d6` permanece como evidência histórica no [run #52206985759](https://github.com/rufl/DINX/actions/runs/52206985759); seu checksum antigo não verifica mais o download publicado.
+O release atual com tag é a [v0.1.0-alpha.22](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22), reconstruída no commit `d62120e1c462958ad4888892eb77e11014b558e4` pelo [workflow marcado #52333371027](https://github.com/rufl/DINX/actions/runs/52333371027), concluído com sucesso nos jobs de build, publicação e alias móvel. A [ISO direta](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) tem 2.027.241.472 bytes, 120.242.176 bytes abaixo de 2 GiB; o [arquivo SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512) registra `af81d180b3ae66b1baea21a121f93f350f019fced1eb54fad150441360b9c3bbffd8a74650ab548b7710cd11f24e76d20b80c9bad95c0b892fefbbcc481c47ba`. Download da ISO e do checksum, `sha512sum -c`, metadados de build e `SHA256SUMS` passaram. O repositório usa chave de assinatura persistente; SBOM, procedência, boots QEMU VGA padrão/Virtio-VGA e instalação/recuperação em discos BIOS/UEFI descartáveis passaram. O SBOM do rootfs registra `pig 0.9.6-1` e `pragtical 3.16.0-1`, sem `pi`, `nodejs` ou `npm`. Pragtical e PiG nativo integram o roster, mas não há plugin Pragtical–PiG–Dintor na ISO. Uso interativo dos aplicativos e boot direto no VirtualBox não foram verificados. A ISO direta em `alpha-latest` tem o mesmo SHA-256 do asset versionado, seu arquivo SHA-512 corresponde e assets obsoletos do alias foram removidos.
 
-O release anterior é a [v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), republicada pelo [workflow #52158462681](https://github.com/rufl/DINX/actions/runs/52158462681) no commit `02442e59c85ca4011432017603dba9f0b3f7283f` (1.960.005.632 bytes). A Alpha 19 é histórica. O qualificador compartilhado atual testa VGA padrão e Virtio-VGA; o caminho `vmware-svga` do QEMU 11.1.2/KVM trava no udev inicial com `vmwgfx` carregado e não é um passe de VirtualBox. O boot direto no VirtualBox continua sem qualificação formal.
+A [Alpha 21](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21) anterior foi reconstruída pelo [workflow #52276579239](https://github.com/rufl/DINX/actions/runs/52276579239) no commit `e39b0cfd0544d4b68ab41edeb527be4529628b14`. Sua ISO tinha 2.045.747.200 bytes, 101.736.448 bytes abaixo de 2 GiB, e SHA-512 `affaca1b38c1fc395e26dfebbdb0cbbbd76fd8e2d056efd6542d9dc351c51fbd6c34ce5b3c3a5371c3a8c67f14e282abbbdadd713ddfe538d95adbdd096074e7`. Incluía HopToDesk, FormPortal, Craft Launcher e Fastfetch; passaram build, qualificação da ISO, repositório assinado com chave persistente, publicação, metadados do launcher Windows e o alias direto daquela época. Uma ISO anterior da Alpha 21 no commit dos wallpapers `220725c462a5807422093b4f854b21e50cf989d6` permanece como evidência histórica no [run #52206985759](https://github.com/rufl/DINX/actions/runs/52206985759); seu checksum não verifica a ISO Alpha 21 reconstruída.
+
+A [Alpha 20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20) foi republicada pelo [workflow #52158462681](https://github.com/rufl/DINX/actions/runs/52158462681) no commit `02442e59c85ca4011432017603dba9f0b3f7283f` (1.960.005.632 bytes). A Alpha 19 é histórica. O qualificador compartilhado atual testa VGA padrão e Virtio-VGA; o caminho `vmware-svga` do QEMU 11.1.2/KVM trava no udev inicial com `vmwgfx` carregado e não é um passe de VirtualBox. O boot direto no VirtualBox continua sem qualificação formal.
 
 A execução P0 da main [43618288202](https://github.com/rufl/DINX/actions/runs/43618288202), no commit `c4412214ed3f99a5eceba6fda80786d51e62eff5`, passou pelo build completo, QEMU, payload gráfico, Calamares e gates de instalação persistente/recuperação BIOS/UEFI, além de metadados, atestação e upload do artefato, com a ISO contendo EuroOffice abaixo do limite de 2 GiB; a Alpha 16 foi publicada pela execução marcada [43622209772](https://github.com/rufl/DINX/actions/runs/43622209772), no commit `81d2606e8711c6e7a3d5efaedff118df0f4fc7a7`.
 
@@ -42,14 +44,14 @@ Alpha 9 e as candidatas anteriores são evidência histórica, não o release at
 
 O SquashFS final usa o caminho determinístico de ISO compacta de
 `scripts/build-iso.sh`: compressão xz com filtro BCJ x86, blocos e dicionário
-de 1 MiB (máximo do squashfs-tools do builder) e 4 threads de compressão. A Alpha 21 atualizada cabe no limite de 2 GiB por arquivo do GitHub e é publicada como ISO direta.
+de 1 MiB (máximo do squashfs-tools do builder) e 4 threads de compressão. A Alpha 22 cabe no limite de 2 GiB por arquivo do GitHub e é publicada como ISO direta.
 O manifesto comum versionado mantém o caminho documentado de firmware AMDGPU, deixa firmware genérico e `powertop` fora da imagem final e mantém os headers do kernel apenas para a geração do initramfs da ISO; sua árvore de fontes é excluída do SquashFS final.
 
 ## Artefatos publicados
 
 Cada release alpha contém:
 
-- `dinx-<versão>-x86_64.iso` quando ela couber no limite por arquivo do GitHub, como a Alpha 21 atualizada; releases que excedam o limite usam arquivos ordenados `.iso.part-*` mais `.iso.parts.json`;
+- `dinx-<versão>-x86_64.iso` quando ela couber no limite por arquivo do GitHub, como a Alpha 22; releases que excedam o limite usam arquivos ordenados `.iso.part-*` mais `.iso.parts.json`;
 - o arquivo `.iso.sha512` correspondente;
 - um pré-release móvel `alpha-latest`: arquivo direto `dinx-latest-x86_64.iso` e `.sha512` somente para uma ISO única, ou links para as partes versionadas e o checksum quando a ISO é dividida;
 - capturas PPM do menu de boot, gráficas e da sessão posterior do QEMU Linux, além do log serial;
@@ -60,7 +62,7 @@ Cada release alpha contém:
   assinaturas, `dinx-package-signing-key.gpg`, `dinx-repository-metadata.txt` e
   os arquivos customizados `*.pkg.tar.zst` com assinaturas destacadas;
 
-A ISO base da Alpha 21 usa RediWM como única sessão gráfica, com RediWM Files e RediTerm integrados ao desktop. O perfil atual também inclui LibreWolf, Calamares, Pori, GParted, Octopi, 7zipl, Krita, Inkscape, Godot, Kdenlive, Pixelorama, FormPortal, HopToDesk e Craft Launcher. Pacotes gaming opcionais ficam fora da ISO base. O contrato de integração e os limites de hardware estão em `compatibility.md`; o perfil do repositório é a fonte de verdade para a lista exata de pacotes.
+A ISO base da Alpha 22 usa RediWM como única sessão gráfica, com RediWM Files e RediTerm integrados ao desktop. O perfil atual também inclui LibreWolf, Calamares, Pori, GParted, Octopi, 7zipl, Krita, Inkscape, Godot, Kdenlive, Pixelorama, FormPortal, HopToDesk, Craft Launcher, Pragtical e PiG nativo. O SBOM registra `pragtical 3.16.0-1` e `pig 0.9.6-1`, sem `pi`, `nodejs` ou `npm`; o plugin de integração Pragtical–PiG–Dintor não é distribuído. O CI confirma o payload, não o uso interativo dessas GUIs. Pacotes gaming opcionais ficam fora da ISO base. O contrato de integração e os limites de hardware estão em `compatibility.md`; o perfil do repositório é a fonte de verdade para a lista exata de pacotes.
 
 ## Repositório móvel de pacotes assinado
 

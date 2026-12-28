@@ -55,7 +55,7 @@ O repositório GitHub é público durante a alpha. O código é público; pacote
 
 - escopo de hardware suportado;
 - instruções de instalação e recuperação;
-- [problemas conhecidos da Alpha 21](known-issues-alpha-21.md);
+- [problemas conhecidos da Alpha 22](known-issues-alpha-22.md);
 - etapas de verificação de checksum/assinatura;
 - aviso claro sobre possível perda de dados;
 - orientação de rollback ou reinstalação quando atualizações forem inseguras.

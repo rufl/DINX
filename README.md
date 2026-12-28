@@ -26,12 +26,12 @@
 
 | Você quer… | Vá para |
 |---|---|
-| Baixar a ISO direta mais recente (Alpha 21) | [ISO direta](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512) · [Release Alpha 21](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21) · [Todas as releases](https://github.com/rufl/DINX/releases) |
+| Baixar a ISO direta mais recente (Alpha 22) | [ISO direta](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512) · [Release Alpha 22](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22) · [Todas as releases](https://github.com/rufl/DINX/releases) |
 | Verificar e instalar a ISO | [Guia de instalação](docs/pt-BR/install.md) |
 | Começar no desktop | [Primeiros passos](docs/pt-BR/getting-started.md) |
 | Ver o que o CI realmente provou | [Status do build P0](docs/pt-BR/p0-build.md) |
 | Entender compatibilidade e limites | [Compatibilidade](docs/pt-BR/compatibility.md) · [Roadmap](docs/pt-BR/roadmap.md) |
-| Consultar problemas e recuperação | [Problemas conhecidos Alpha 21](docs/pt-BR/known-issues-alpha-21.md) · [Solução de problemas](docs/pt-BR/troubleshooting.md) |
+| Consultar problemas e recuperação | [Problemas conhecidos Alpha 22](docs/pt-BR/known-issues-alpha-22.md) · [Solução de problemas](docs/pt-BR/troubleshooting.md) |
 | Ler o processo de release | [Release alpha](docs/pt-BR/release.md) |
 | Contribuir | [Guia de contribuição](docs/pt-BR/contributing.md) |
 | Consultar a licença e o REUSE | [Licenciamento](docs/pt-BR/licensing.md) |
@@ -71,7 +71,7 @@ A ISO live/instalada atual da `main` inclui:
 - **Desktop e terminal:** shell integrado do RediWM, RediWM Files, RediTerm, btop, htop, nvtop, ícones MoreWaita com fallback Adwaita;
 - **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Atlas, Firewalld, 7-Zip (CLI) e 7zipl (GUI);
 - **Web e conectividade:** LibreWolf, qBittorrent, LocalSend GTK, HopToDesk, Atrium;
-- **Criação e mídia:** Godot, Craft Launcher, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Open Audio Editor, Tinycorder, Greycard, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, Pi, Por-AI, FormPortal;
+- **Criação e mídia:** Godot, Craft Launcher, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Open Audio Editor, Tinycorder, Greycard, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, Pragtical e PiG nativo (sem `pi`, `nodejs` ou `npm`), Por-AI, FormPortal; a integração Pragtical–PiG–Dintor por plugin não está incluída.
 - **Pacotes normais:** Amberol, Cine, Kdenlive, Sessions e Video Trimmer.
 
 QTerminal, Qhostty, Deetty, Ghostty, calculadoras alternativas, lxqt-archiver, Swayimg, WIZP/WIZP-lite e CEF não fazem parte do roster genérico da ISO.
@@ -79,7 +79,7 @@ QTerminal, Qhostty, Deetty, Ghostty, calculadoras alternativas, lxqt-archiver, S
 
 `dinx-doctor` produz um relatório somente leitura da sessão, do dinit, dos caminhos de armazenamento/display e dos pacotes DINX. Defina `DINX_DOCTOR_QUERY_DINIT=1` somente quando também quiser consultar o socket do dinit do usuário. Ele não inicia serviços, monta dispositivos, executa transações de pacotes nem acessa a rede. Os contratos `scripts/check_dinx_doctor.sh` e `scripts/smoke_dinx_doctor.sh` verificam esse limite.
 
-## Pilha da sessão (Alpha 21 / `main`)
+## Pilha da sessão (Alpha 22 / `main`)
 
 O **RediWM** é o desktop Wayland padrão da live e do sistema instalado (`dinx-rediwm.desktop`), com o greeter embutido do RediWM via `rediwm-dm` (sem systemd, `systemctl` ou UWSM). O RediWM Files (`rediwm-files`, `rediwm-files.desktop`) é o gerenciador de arquivos padrão e o RediTerm (`rediwm-terminal`, `rediwm-terminal.desktop`) é o terminal padrão. Ambos fazem parte do pacote RediWM.
 
@@ -87,9 +87,9 @@ O **RediWM** é o desktop Wayland padrão da live e do sistema instalado (`dinx-
 
 | Item | Estado |
 |---|---|
-| ISO direta | [`dinx-0.1.0-alpha.21-x86_64.iso`](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso), com [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512) |
-| Release mais recente | [Alpha 21 (`v0.1.0-alpha.21`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21): validação do desktop RediWM, ISO direta, attestation, artefatos e pacotes criativos/desktop atuais |
-| Releases anteriores | [Alpha 0.16](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16), [Alpha 0.15](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.15) e [Alpha 0.14](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.14) |
+| ISO direta | [`dinx-0.1.0-alpha.22-x86_64.iso`](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso), com [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512): 2.027.241.472 bytes (120.242.176 abaixo de 2 GiB), digest `af81d180b3ae66b1baea21a121f93f350f019fced1eb54fad150441360b9c3bbffd8a74650ab548b7710cd11f24e76d20b80c9bad95c0b892fefbbcc481c47ba` |
+| Release mais recente | [Alpha 22 (`v0.1.0-alpha.22`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22): build/publicação e alias `alpha-latest` passaram no [workflow marcado #52333371027](https://github.com/rufl/DINX/actions/runs/52333371027); uso interativo dos aplicativos e VirtualBox ainda não foram verificados |
+| Releases anteriores | [Alpha 21](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21) e [Alpha 20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20) |
 | Base | Artix Linux x86_64 com dinit |
 | Próximo marco | Beta 0.1 do sistema: planejada, ainda não publicada e sem data |
 | Qualificação gaming | P5 separada da beta do sistema; ainda não concluída |
@@ -102,11 +102,11 @@ O [limite por arquivo de release do GitHub](https://docs.github.com/en/repositor
 
 ## Instalação rápida
 
-1. Baixe a [ISO direta mais recente](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso) e seu [arquivo SHA-512](https://github.com/rufl/DINX/releases/download/alpha-latest/dinx-latest-x86_64.iso.sha512).
+1. Baixe a [ISO direta Alpha 22](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) e seu [arquivo SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512). O alias `alpha-latest` também aponta para esta ISO direta verificada.
 2. No mesmo diretório, verifique o arquivo:
 
    ```bash
-   sha512sum -c dinx-latest-x86_64.iso.sha512
+   sha512sum -c dinx-0.1.0-alpha.22-x86_64.iso.sha512
    ```
 
 3. Grave a ISO verificada no dispositivo USB inteiro — não em uma partição — e inicialize em UEFI.
@@ -131,7 +131,7 @@ Cinco automações independentes com concorrência controlada (detalhes em [Auto
 | Boot x86_64 e payload gráfico em QEMU, mais smoke manual inicial de boot live em três notebooks | Matriz física completa, instalação e saúde de longo prazo dos dispositivos |
 | Contratos de particionamento Calamares BIOS/UEFI/Btrfs | Secure Boot |
 | Instalação descartável BIOS/UEFI, primeiro boot dinit e TTY de recuperação | Steam autenticado, jogo comercial, controle e áudio PipeWire |
-| ISO compacta, checksums, metadados, atestação e repositório assinado | Suspensão/retomada, recuperação de GPU e upgrade/rollback da ISO instalada |
+| ISO Alpha 22 de 2.027.241.472 bytes, SHA-512 verificado, metadados, SBOM, procedência e repositório assinado | Uso interativo dos aplicativos, boot direto no VirtualBox, suspensão/retomada, recuperação de GPU e upgrade/rollback da ISO instalada |
 
 ## REUSE e licenciamento
 
@@ -145,7 +145,7 @@ Cinco automações independentes com concorrência controlada (detalhes em [Auto
 
 - [Arquitetura](docs/pt-BR/architecture.md)
 - [Primeiros passos](docs/pt-BR/getting-started.md)
-- [Problemas conhecidos Alpha 21](docs/pt-BR/known-issues-alpha-21.md)
+- [Problemas conhecidos Alpha 22](docs/pt-BR/known-issues-alpha-22.md)
 - [Solução de problemas](docs/pt-BR/troubleshooting.md)
 - [Contribuir](docs/pt-BR/contributing.md)
 - [Guia de instalação](docs/pt-BR/install.md)

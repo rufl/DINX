@@ -50,7 +50,7 @@ Pacotes upstream são preferidos. Pacotes e patches específicos da DINX permane
 
 ### Aplicativos integrados ao RediWM
 
-O RediWM é o compositor e shell da ISO atual. RediWM Files e RediTerm vêm integrados e são, respectivamente, o gerenciador de arquivos e o terminal padrão. O trabalho P2 do Deetty abaixo é histórico de implementação/qualificação, não o terminal padrão atual da Alpha 21.
+O RediWM é o compositor e shell da ISO atual. RediWM Files e RediTerm vêm integrados e são, respectivamente, o gerenciador de arquivos e o terminal padrão. O trabalho P2 do Deetty abaixo é histórico de implementação/qualificação, não o terminal padrão atual da Alpha 22.
 
 Dintor é um editor leve, não um IDE completo. Seus limites são estado/UI Zig, motor de edição, parser de sintaxe, cliente LSP, status/diff Git limitado e abertura XDG. O ZLS é um pacote opcional para projetos Zig; C/C++ pode usar `clangd` quando o pacote opcional `clang` estiver instalado. O editor escolhe o esquema por `DINX_COLOR_SCHEME` ou `DINTOR_THEME` e usa o esquema escuro DINX por default. Ele continua funcional sem serviço de shell ou IPC privado.
 

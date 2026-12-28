@@ -168,6 +168,7 @@ if [ -n "${HOME:-}" ] \
     '[compositor]' \
     'desktop_mode = "classic"' \
     'icon_theme = "MoreWaita"' \
+    'wallpaper = "wallp1.jpg"' \
     'default_file_manager = "rediwm-files.desktop"' \
     'default_terminal = "rediwm-terminal.desktop"' \
     'workspace_window_chrome = true' \

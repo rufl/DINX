@@ -72,6 +72,16 @@ done
 manifest=$(unsquashfs -no-xattrs -no-progress -lls "$tmp_dir/rootfs.img")
 livefs_manifest=$(unsquashfs -no-xattrs -no-progress -lls "$tmp_dir/livefs.img")
 
+# The live overlay inherits these files from rootfs.img; Calamares installs rootfs.img.
+for index in {1..10}; do
+  wallpaper_path="usr/local/share/rediwm/wallpapers/wallp${index}.jpg"
+  grep -Fq "squashfs-root/$wallpaper_path" <<<"$manifest" \
+    || fail "live and installed RediWM wallpaper is missing: $wallpaper_path"
+done
+if grep -Fq 'squashfs-root/usr/local/share/rediwm/wallpapers/default.png' <<<"$manifest"; then
+  fail 'RediWM default wallpaper remains in the rootfs'
+fi
+
 if grep -Fq 'squashfs-root/usr/share/applications/artix-installer.desktop' <<<"$manifest"; then
   fail 'live ISO ships an Artix installer desktop shortcut'
 fi
@@ -967,6 +977,8 @@ grep -Fq 'Exec=/usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediw
 grep -Fq 'TryExec=/usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session TryExec is missing'
 grep -Fq 'DesktopNames=rediwm' <<<"$rediwm_session_entry" || fail 'DINX RediWM session does not advertise its desktop name'
 rediwm_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-rediwm-session)
+grep -Fq 'wallpaper = "wallp1.jpg"' <<<"$rediwm_session" \
+  || fail 'live and installed RediWM sessions do not select the DINX wallpaper'
 graphics_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-profile)
 graphics_environment=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-environment.sh)
 grep -Fq 'export WLR_RENDERER=gles2' <<<"$graphics_environment" || fail 'DINX GLES2 renderer policy is missing'

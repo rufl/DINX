@@ -23,7 +23,7 @@ for locale in pt_BR pt_PT es; do
   catalog="$package_dir/locales/$locale.po"
   [[ -s "$catalog" ]] || fail "RediWM catalog is missing: $locale"
   catalog_stats=$(msgfmt --check --statistics -o /dev/null "$catalog" 2>&1) \
-    || fail "RediWM catalog is invalid: $locale"
+    || fail "RediWM catalog is invalid: $locale: $catalog_stats"
   [[ "$catalog_stats" != *"untranslated message"* ]] \
     || fail "RediWM catalog has untranslated entries: $locale"
   ! grep -Fxq '#, fuzzy' "$catalog" || fail "RediWM catalog still contains fuzzy entries: $locale"

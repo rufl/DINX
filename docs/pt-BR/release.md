@@ -1,10 +1,24 @@
 # Release alpha da DINX
 
+## Alpha 21 em resumo
+
+- **ISO:** [Baixar DINX v0.1.0-alpha.21](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso) · [Checksum SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512)
+- **Notas e arquivos do release:** [Release Alpha 21 no GitHub](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21)
+- **Problemas conhecidos e limites:** [Problemas conhecidos da Alpha 21](known-issues-alpha-21.md)
+- **Desktop:** compositor/shell RediWM, RediWM Files e RediTerm; init dinit; Wayland + XWayland.
+
+## Ciclo de vida dos releases
+
+- **Alpha:** snapshots experimentais de validação. Espere regressões; verifique checksums, faça backup e não presuma upgrade ou rollback do sistema instalado.
+- **Beta:** marco separado de qualificação do sistema. Deve declarar hardware suportado e passar pelos gates publicados de boot, instalação, recuperação, atualização e compatibilidade.
+- **Stable:** somente após publicar critérios de release, política de segurança/atualização, hardware suportado, recuperação e compromissos de manutenção. A DINX ainda não declarou uma versão estável.
+- **Atualizações rolling:** `alpha-latest` aponta para a ISO alpha qualificada mais recente; não é um canal de upgrade do sistema instalado. Atualizações pacman são separadas e dependem da configuração de repositório/chave assinada descrita abaixo. Substituir/reinstalar a ISO não é atualmente um caminho de upgrade suportado.
+
 [English](../release.md)
 
 Os releases da DINX são snapshots de validação em pré-release, não releases de
 instalação persistente suportados. O workflow de release é acionado por uma tag `v*`
-e reutiliza o build Artix do P0, a verificação de payload, a geração de SHA-512 e os smokes de boot QEMU configurados antes de publicar. O release Alpha 12 testou VGA padrão, não VMware-SVGA; o qualificador compartilhado atual testa VGA padrão e Virtio-VGA. O caminho `vmware-svga` do QEMU 11.1.2/KVM trava no udev inicial com `vmwgfx` carregado e não qualifica o VirtualBox.
+e reutiliza o build Artix do P0, a verificação de payload, a geração de SHA-512 e os smokes de boot QEMU configurados antes de publicar. A qualificação P0 atual cobre VGA padrão e Virtio-VGA; o boot direto VMSVGA no VirtualBox continua sem qualificação. O caminho `vmware-svga` do QEMU 11.1.2/KVM trava no udev inicial com `vmwgfx` carregado e não qualifica o VirtualBox.
 
 O workflow mantém o pré-release móvel `alpha-latest`. Releases por tag o atualizam; use `workflow_dispatch` com `release_tag` somente para inicializar ou resincronizar o alias. Quando a ISO mais recente cabe no limite de 2 GiB por asset do GitHub, o alias contém `dinx-latest-x86_64.iso` e seu checksum SHA-512. Quando excede o limite, o alias aponta para as partes ordenadas e o checksum do release versionado e remove os arquivos de download direto obsoletos. O publicador tenta novamente erros 404 transitórios enquanto metadados, arquivos e uploads do alias ficam disponíveis, aguarda a listagem de releases e impede que uma alpha antiga reverta o alias.
 
@@ -12,18 +26,7 @@ A metadata do build fica vinculada ao artefato exato da ISO nos caminhos P0 e de
 release com tag: o CI recalcula o tamanho em bytes e o SHA-512 da ISO e rejeita
 metadados que não correspondam ao arquivo baixado.
 
-O build P0 verifica o archive versionado do código upstream Deetty contra o commit exato
-do repositório e o contrato SHA-256 em `distro/packages/deetty/source.env`, compila o
-pacote nativo `deetty` com Zig 0.17.0 e verifica que os aplicativos Deetty/Dintor e seus
-recursos desktop/editor estão na ISO. O caminho de release não clona o repositório
-Deetty durante o build; atualize o archive e o contrato juntos quando alterar a origem
-fixada.
 
-Na P3, o mesmo build do pacote executa `scripts/dintor_p3_qualification.sh`. Ele
-qualifica o core do editor Dintor, os esquemas GTK/X11 nativos claro e escuro,
-marcadores limitados de status/diff do Git e o cliente LSP genérico por stdio
-contra um servidor `clangd` real. Esse é um check de protocolo somente do
-builder; o ZLS é publicado como pacote DINX opcional para Zig e a ISO não distribui o pacote `clang`.
 
 ## Snapshot validado atual
 
@@ -57,20 +60,7 @@ Cada release alpha contém:
   assinaturas, `dinx-package-signing-key.gpg`, `dinx-repository-metadata.txt` e
   os arquivos customizados `*.pkg.tar.zst` com assinaturas destacadas;
 
-O perfil atual inclui o EuroOffice (fork lean do ONLYOFFICE, AGPL-3.0) como
-suíte de escritório e PDF, consumido dos releases `eurooffice/v*` da branch
-office com pacote pacman e squashfs live verificados por SHA256; o EuroOffice
-é o handler padrão de `application/pdf` e dos formatos OOXML. O perfil também
-envia PaintFE e o aplicativo binário Patchy como árvores `/opt/<pacote>/`
-pré-extraídas (convenção de repack no `distro/iso/README.pt-BR.md`), com
-launchers que executam `AppRun` sem FUSE nem extração em tmpfs, o Pixelorama do
-release oficial Linux com checksum fixado, o Audionaut como editor e gravador de
-áudio multifaixa, executado como um único AppImage com
-`--appimage-extract-and-run` em vez de uma árvore pré-extraída, e o Blender
-como suíte de criação 3D. Imagens acima
-do limite de 2 GiB por asset do GitHub usam a entrega dividida; o alias ISO de
-arquivo único só avança quando o release publica uma imagem que cabe nesse
-limite.
+A ISO base da Alpha 21 usa RediWM como única sessão gráfica, com RediWM Files e RediTerm integrados ao desktop. O perfil atual também inclui LibreWolf, Calamares, Pori, GParted, Octopi, 7zipl, Krita, Inkscape, Godot, Kdenlive, Pixelorama, FormPortal, HopToDesk e Craft Launcher. Pacotes gaming opcionais ficam fora da ISO base. O contrato de integração e os limites de hardware estão em `compatibility.md`; o perfil do repositório é a fonte de verdade para a lista exata de pacotes.
 
 ## Repositório móvel de pacotes assinado
 
@@ -80,9 +70,9 @@ hospedado como assets de GitHub Release sob `dinx-packages-latest`, em
 O atualizador semanal verifica 20 pins de origem de pacotes toda segunda-feira,
 às 04:17 UTC, e abre um pull request para revisão; nunca altera pins diretamente
 na `main`. O EuroOffice acompanha os releases lean `eurooffice/v*` publicados
-pela branch office (consumidor `eurooffice-refresh.yml` na main); o commit privado do
-Deetty e os pins acoplados do ZLS/Zig 0.16 continuam mantidos manualmente. Após
-a integração de alterações de pacotes, um workflow separado compila e assina o
+pela branch office (consumidor `eurooffice-refresh.yml` na main); os pins
+acoplados do ZLS/Zig 0.16 continuam mantidos manualmente. Após a integração de
+alterações de pacotes, um workflow separado compila e assina o
 repositório sem montar uma ISO; alterações somente de pacotes não acionam mais a
 montagem P0 da ISO. Esses workflows estão configurados, mas ainda não foram
 confirmados verdes nem publicados no release móvel.
@@ -104,11 +94,6 @@ seu fingerprint exato. A chave deve poder ser usada sem interação pelo
 `makepkg --sign`. Configure os segredos em uma máquina confiável do operador;
 nunca faça commit nem upload da chave privada.
 
-Se `rufl/DEETTY` continuar privado, configure o segredo do Actions
-`DEETTY_SOURCE_READ_TOKEN` com acesso Contents somente de leitura a esse
-repositório. Os contratos e o publicador precisam dele para buscar a fonte
-fixada; o `GITHUB_TOKEN` da DINX só pode ser usado se a política do repositório
-conceder esse acesso.
 
 ```bash
 fingerprint='D8F294B7367BD0DAF626E4DCD411E36494CB9CEB'

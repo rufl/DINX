@@ -42,3 +42,46 @@
 +    <script src="dinx-locale.js"></script>
  </body>
  </html>
+--- a/atlas/view/webview/main.js
++++ b/atlas/view/webview/main.js
+@@ -1097 +1097 @@
+-                ${n.date ? `<span class="news-date">${escapeHtml(n.date)}</span>` : ''}
++                ${n.date ? `<span class="news-date">${escapeHtml(n.date_iso ? new Date(n.date_iso).toLocaleDateString(document.documentElement.lang, {year: 'numeric', month: 'short', day: 'numeric'}) : n.date)}</span>` : ''}
+@@ -1823 +1823 @@
+-        const when = e.timestamp ? new Date(e.timestamp).toLocaleString() : '';
++        const when = e.timestamp ? new Date(e.timestamp).toLocaleString(document.documentElement.lang) : '';
+@@ -1910 +1910 @@
+-            ? new Date(c.date).toLocaleString() : c.date) : '';
++            ? new Date(c.date).toLocaleString(document.documentElement.lang) : c.date) : '';
+@@ -1996 +1996 @@
+-        ? `<div class="if-note">Showing the first ${MAX_FILE_ROWS.toLocaleString()} of ${files.length.toLocaleString()} files — use the filter to narrow down.</div>`
++        ? `<div class="if-note">Showing the first ${MAX_FILE_ROWS.toLocaleString(document.documentElement.lang)} of ${files.length.toLocaleString(document.documentElement.lang)} files — use the filter to narrow down.</div>`
+@@ -2001 +2001 @@
+-                <span class="if-count">${files.length.toLocaleString()} file${files.length === 1 ? '' : 's'}</span>
++                <span class="if-count">${files.length.toLocaleString(document.documentElement.lang)} file${files.length === 1 ? '' : 's'}</span>
+@@ -3361 +3361 @@
+-                    <span class="rich-badge-value">${meta.installs_last_month.toLocaleString()}</span>
++                    <span class="rich-badge-value">${meta.installs_last_month.toLocaleString(document.documentElement.lang)}</span>
+@@ -3436 +3436 @@
+-                    <span class="rich-badge-value">${info.votes.toLocaleString()}</span>
++                    <span class="rich-badge-value">${info.votes.toLocaleString(document.documentElement.lang)}</span>
+@@ -3987 +3987 @@
+-    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
++    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)).toLocaleString(document.documentElement.lang) + ' ' + sizes[i];
+@@ -4797 +4797 @@
+-    const timeStr = new Date(act.timestamp).toLocaleString();
++    const timeStr = new Date(act.timestamp).toLocaleString(document.documentElement.lang);
+@@ -5025 +5025 @@
+-                ${n.date ? `<span class="news-date">${escapeHtml(n.date)}</span>` : ''}
++                ${n.date ? `<span class="news-date">${escapeHtml(n.date_iso ? new Date(n.date_iso).toLocaleDateString(document.documentElement.lang, {year: 'numeric', month: 'short', day: 'numeric'}) : n.date)}</span>` : ''}
+@@ -5612 +5612 @@
+-    const mirrorWhen = mirror.last_modified_iso ? new Date(mirror.last_modified_iso).toLocaleString() : null;
++    const mirrorWhen = mirror.last_modified_iso ? new Date(mirror.last_modified_iso).toLocaleString(document.documentElement.lang) : null;
+@@ -6109 +6109 @@
+-            'Install Date': new Date().toLocaleDateString()
++            'Install Date': new Date().toLocaleDateString(document.documentElement.lang)
+--- a/atlas/view/webview/api.py
++++ b/atlas/view/webview/api.py
+@@ -1407 +1407 @@
+-            items.append({'title': title, 'url': url, 'date': date_str, 'summary': summary, 'dt': dt})
++            items.append({'title': title, 'url': url, 'date': date_str, 'date_iso': dt.isoformat() if dt else None, 'summary': summary, 'dt': dt})

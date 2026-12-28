@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=3
+pkgrel=4
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/oxydizer/rediwm'
@@ -65,6 +65,7 @@ source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
   'settings-title.patch'
   'low-performance-defaults.patch'
   'i18n-raw-label.patch'
+  'clock-locale.patch'
   'video-thumbnail-only.patch'
   'video-thumbnail-main.zig'
   'dinx-config-tests.zig')
@@ -74,6 +75,7 @@ sha256sums=("${REDIWM_SOURCE_SHA256}"
   '322afba08976764539309d9a42fd1b09c65e7939f92dcbabbc0841fed06588c3'
   'f192e45f8b87073579991625878caf434bc3dc393b23eef30b6e59ecc60d632a'
   'c85b61d02807072d910cd0aced8b48cd3c7d32c6f74247d2526b184e4391f6bb'
+  'fb3b84913d389aade254f113734145efd2306d838da5ac02605d86b43fd01979'
   '9155c96826b1caa5848fd123deffe336e266ced7255e59978b355c546fb62638'
   'c82e0a9e21aca95287a42ae9302a978a0a29ff16c6601e313517e926d45ec0fe'
   '3b0aec1fd1b1fd44a3fe39c4d2027511f338a14a0a3602aa864fcc36c1022417')
@@ -88,6 +90,7 @@ build() {
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/settings-title.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/low-performance-defaults.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/i18n-raw-label.patch"
+  patch -d "rediwm-${pkgver}" -p1 < "$srcdir/clock-locale.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/video-thumbnail-only.patch"
   cp "$srcdir/video-thumbnail-main.zig" "rediwm-${pkgver}/src/video_thumbnail_main.zig"
   cp "$srcdir/dinx-config-tests.zig" "rediwm-${pkgver}/src/dinx_config_tests.zig"
@@ -97,7 +100,7 @@ build() {
   cp "$startdir/../../iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml" \
     "rediwm-${pkgver}/src/dinx-config.toml"
   cd "rediwm-${pkgver}"
-  zig build test-dinx-config test-dinx-video-thumbnails -Dcpu=baseline -Doptimize=ReleaseSafe
+  zig build test-dinx-config test-dinx-video-thumbnails test-clock -Dcpu=baseline -Doptimize=ReleaseSafe
   zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
 }
 

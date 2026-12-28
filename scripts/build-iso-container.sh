@@ -403,6 +403,7 @@ trap finish EXIT
               build_package morewaita-icon-theme
               build_package ibis-office
               build_package formportal
+              build_package pragtical
               build_package craft-launcher
               build_package beemodel
               build_package arandu

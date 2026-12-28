@@ -34,7 +34,7 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal craft-launcher hoptodesk fastfetch kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal pragtical craft-launcher hoptodesk fastfetch kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale; do
@@ -49,7 +49,7 @@ for excluded_build in waveedit obs-studio; do
 done
 grep -Fq 'build_package tinycorder' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build Tinycorder'
-for package in hoptodesk formportal craft-launcher; do
+for package in hoptodesk formportal pragtical craft-launcher; do
   grep -Fq "build_package $package" "$root/scripts/build-iso-container.sh" \
     || fail "ISO builder does not build $package"
 done

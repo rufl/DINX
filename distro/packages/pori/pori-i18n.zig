@@ -122,7 +122,128 @@ const catalog = [_]Entry{
     .{ .en = "No room to grow or shrink into", .pt_br = "Sem espaço para crescer ou diminuir", .pt_pt = "Sem espaço para aumentar ou diminuir", .es = "No hay espacio para ampliar o reducir" },
     .{ .en = "Grow or shrink this partition at its end, filesystem included", .pt_br = "Aumentar ou diminuir esta partição no final, incluindo o sistema de arquivos", .pt_pt = "Aumentar ou diminuir esta partição no fim, incluindo o sistema de ficheiros", .es = "Ampliar o reducir esta partición por el final, incluido el sistema de archivos" },
     .{ .en = "Remove this partition from the table and leave its space unallocated", .pt_br = "Remover esta partição da tabela e deixar seu espaço não alocado", .pt_pt = "Remover esta partição da tabela e deixar o seu espaço não atribuído", .es = "Eliminar esta partición de la tabla y dejar su espacio sin asignar" },
+    .{ .en = "⚠ NTFS Compatibility Warning", .pt_br = "⚠ Aviso de compatibilidade com NTFS", .pt_pt = "⚠ Aviso de compatibilidade com NTFS", .es = "⚠ Advertencia de compatibilidad con NTFS" },
+    .{ .en = "Linux does not have full native support for NTFS. While mounting is possible you may experience issues.\n\nEspecially if trying to mount an NTFS drive and play games off Steam it is recommended to back up important data and reformat the drive to a format like ext4.", .pt_br = "O Linux não oferece suporte nativo completo a NTFS. Embora seja possível montar a unidade, podem ocorrer problemas.\n\nEspecialmente se você pretende jogar no Steam usando uma unidade NTFS, recomendamos fazer backup dos dados importantes e reformatá-la com um sistema de arquivos como ext4.", .pt_pt = "O Linux não oferece suporte nativo completo a NTFS. Embora seja possível montar a unidade, podem ocorrer problemas.\n\nEspecialmente se pretender jogar no Steam a partir de uma unidade NTFS, recomendamos fazer uma cópia de segurança dos dados importantes e reformatá-la com um sistema de ficheiros como ext4.", .es = "Linux no ofrece compatibilidad nativa completa con NTFS. Aunque se puede montar la unidad, pueden surgir problemas.\n\nEspecialmente si quieres jugar en Steam desde una unidad NTFS, conviene hacer una copia de seguridad de los datos importantes y reformatearla con un sistema de archivos como ext4." },
+    .{ .en = "Remove mount unit", .pt_br = "Remover serviço de montagem", .pt_pt = "Remover serviço de montagem", .es = "Eliminar servicio de montaje" },
+    .{ .en = "Remove", .pt_br = "Remover", .pt_pt = "Remover", .es = "Eliminar" },
+    .{ .en = "Authentication cancelled", .pt_br = "Autenticação cancelada", .pt_pt = "Autenticação cancelada", .es = "Autenticación cancelada" },
+    .{ .en = "Edit", .pt_br = "Editar", .pt_pt = "Editar", .es = "Editar" },
+    .{ .en = "Use%", .pt_br = "Uso%", .pt_pt = "Uso%", .es = "Uso%" },
+    .{ .en = "none", .pt_br = "nenhuma", .pt_pt = "nenhuma", .es = "ninguna" },
+    .{ .en = "GPT table", .pt_br = "Tabela GPT", .pt_pt = "Tabela GPT", .es = "Tabla GPT" },
+    .{ .en = "MBR table", .pt_br = "Tabela MBR", .pt_pt = "Tabela MBR", .es = "Tabla MBR" },
+    .{ .en = "no table", .pt_br = "sem tabela", .pt_pt = "sem tabela", .es = "sin tabla" },
+    .{ .en = "No partition table, nothing allocated", .pt_br = "Sem tabela de partições; nada alocado", .pt_pt = "Sem tabela de partições; nada atribuído", .es = "Sin tabla de particiones; nada asignado" },
+    .{ .en = "no filesystem", .pt_br = "sem sistema de arquivos", .pt_pt = "sem sistema de ficheiros", .es = "sin sistema de archivos" },
+    .{ .en = "unformatted", .pt_br = "não formatado", .pt_pt = "não formatado", .es = "sin formato" },
+    .{ .en = "whole disk", .pt_br = "disco inteiro", .pt_pt = "disco inteiro", .es = "disco completo" },
+    .{ .en = "Refreshing drives…", .pt_br = "Atualizando unidades…", .pt_pt = "A atualizar unidades…", .es = "Actualizando unidades…" },
+    .{ .en = "Unable to allocate drive refresh", .pt_br = "Não foi possível reservar memória para atualizar as unidades", .pt_pt = "Não foi possível reservar memória para atualizar as unidades", .es = "No se pudo reservar memoria para actualizar las unidades" },
+    .{ .en = "Unable to start drive refresh", .pt_br = "Não foi possível iniciar a atualização das unidades", .pt_pt = "Não foi possível iniciar a atualização das unidades", .es = "No se pudo iniciar la actualización de las unidades" },
+    .{ .en = "Use default mount options", .pt_br = "Usa as opções de montagem padrão", .pt_pt = "Usa as opções de montagem predefinidas", .es = "Usa las opciones de montaje predeterminadas" },
+    .{ .en = "Reduces file sizes and increases lifespan of flash-based media", .pt_br = "Reduz o tamanho dos arquivos e aumenta a vida útil da memória flash", .pt_pt = "Reduz o tamanho dos ficheiros e prolonga a vida útil da memória flash", .es = "Reduce el tamaño de los archivos y prolonga la vida útil de la memoria flash" },
+    .{ .en = "Improves performance and reduces writes to the drive", .pt_br = "Melhora o desempenho e reduz as gravações na unidade", .pt_pt = "Melhora o desempenho e reduz as escritas na unidade", .es = "Mejora el rendimiento y reduce las escrituras en la unidad" },
+    .{ .en = "Keeps data ordered closely on the platter (beneficial for HDDs)", .pt_br = "Mantém os dados próximos no disco (útil para HDDs)", .pt_pt = "Mantém os dados próximos no disco (útil para HDDs)", .es = "Mantiene los datos próximos en el disco (útil para HDD)" },
+    .{ .en = "Frees unused blocks on SSDs for better write performance", .pt_br = "Libera blocos não utilizados em SSDs para melhorar a gravação", .pt_pt = "Liberta blocos não utilizados em SSDs para melhorar a escrita", .es = "Libera bloques sin usar en SSD para mejorar la escritura" },
+    .{ .en = "Reduces metadata overhead by disabling extended permissions", .pt_br = "Reduz o custo dos metadados desativando as permissões estendidas", .pt_pt = "Reduz o custo dos metadados desativando as permissões alargadas", .es = "Reduce la sobrecarga de metadatos al desactivar permisos extendidos" },
+    .{ .en = "Optimizes allocation for low-end SSDs", .pt_br = "Otimiza a alocação para SSDs de entrada", .pt_pt = "Otimiza a atribuição para SSDs de entrada", .es = "Optimiza la asignación para SSD de gama baja" },
+    .{ .en = "Security", .pt_br = "Segurança", .pt_pt = "Segurança", .es = "Seguridad" },
+    .{ .en = "Shows the mount in the file manager and sidebar", .pt_br = "Mostra a montagem no gerenciador de arquivos e na barra lateral", .pt_pt = "Mostra a montagem no gestor de ficheiros e na barra lateral", .es = "Muestra el montaje en el gestor de archivos y la barra lateral" },
+    .{ .en = "Remounts the filesystem as read-only in case of errors", .pt_br = "Remonta o sistema de arquivos como somente leitura em caso de erros", .pt_pt = "Remonta o sistema de ficheiros como só de leitura em caso de erros", .es = "Vuelve a montar el sistema de archivos en modo de solo lectura si hay errores" },
+    .{ .en = "Mount with your user permissions", .pt_br = "Monta com as permissões do usuário", .pt_pt = "Monta com as permissões do utilizador", .es = "Monta con los permisos de tu usuario" },
+    .{ .en = "Mount with your user group permissions", .pt_br = "Monta com as permissões do grupo do usuário", .pt_pt = "Monta com as permissões do grupo do utilizador", .es = "Monta con los permisos del grupo de tu usuario" },
+    .{ .en = "Forces all write operations to be flushed immediately", .pt_br = "Força a gravação imediata de todas as operações de escrita", .pt_pt = "Força a escrita imediata de todas as operações", .es = "Fuerza que todas las escrituras se guarden inmediatamente" },
+    .{ .en = "Show otherwise hidden files", .pt_br = "Mostra arquivos que normalmente ficam ocultos", .pt_pt = "Mostra ficheiros que normalmente ficam ocultos", .es = "Muestra archivos que normalmente están ocultos" },
+    .{ .en = "Only allow Windows-compliant file names", .pt_br = "Permite apenas nomes de arquivos compatíveis com Windows", .pt_pt = "Permite apenas nomes de ficheiros compatíveis com Windows", .es = "Permite solo nombres de archivo compatibles con Windows" },
+    .{ .en = "Prevents execution of set-user/group-ID programs (security)", .pt_br = "Impede a execução de programas set-user/group-ID (segurança)", .pt_pt = "Impede a execução de programas set-user/group-ID (segurança)", .es = "Impide ejecutar programas set-user/group-ID (seguridad)" },
+    .{ .en = "Prevents interpretation of block/character devices (security)", .pt_br = "Impede a interpretação de dispositivos de bloco/caractere (segurança)", .pt_pt = "Impede a interpretação de dispositivos de bloco/caractere (segurança)", .es = "Impide interpretar dispositivos de bloques/caracteres (seguridad)" },
+    .{ .en = "Sets standard file/directory permissions (rw-r--r-- / rwxr-xr-x)", .pt_br = "Define permissões padrão para arquivos/diretórios (rw-r--r-- / rwxr-xr-x)", .pt_pt = "Define permissões predefinidas para ficheiros/diretórios (rw-r--r-- / rwxr-xr-x)", .es = "Establece permisos estándar para archivos/directorios (rw-r--r-- / rwxr-xr-x)" },
+    .{ .en = "Mounted at {s}", .pt_br = "Montado em {s}", .pt_pt = "Montado em {s}", .es = "Montado en {s}" },
+    .{ .en = "Mount {s}", .pt_br = "Montar {s}", .pt_pt = "Montar {s}", .es = "Montar {s}" },
+    .{ .en = "Edit {s}", .pt_br = "Editar {s}", .pt_pt = "Editar {s}", .es = "Editar {s}" },
+    .{ .en = "Type {s} to confirm", .pt_br = "Digite {s} para confirmar", .pt_pt = "Introduza {s} para confirmar", .es = "Escribe {s} para confirmar" },
+    .{ .en = "Type {s} exactly. Nothing happens until you do.", .pt_br = "Digite exatamente {s}. Nada acontecerá antes disso.", .pt_pt = "Introduza exatamente {s}. Nada acontecerá antes disso.", .es = "Escribe {s} exactamente. No ocurrirá nada hasta que lo hagas." },
+    .{ .en = "Format {s}", .pt_br = "Formatar {s}", .pt_pt = "Formatar {s}", .es = "Formatear {s}" },
+    .{ .en = "Everything on {s} ({s}) will be permanently destroyed.\n\nThis cannot be undone and the data cannot be recovered.{s}", .pt_br = "Tudo em {s} ({s}) será destruído permanentemente.\n\nIsso não pode ser desfeito e os dados não poderão ser recuperados.{s}", .pt_pt = "Tudo em {s} ({s}) será destruído permanentemente.\n\nIsto não pode ser anulado e os dados não poderão ser recuperados.{s}", .es = "Todo lo que hay en {s} ({s}) se destruirá permanentemente.\n\nEsto no se puede deshacer y los datos no se podrán recuperar.{s}" },
+    .{ .en = "New partition on {s}", .pt_br = "Nova partição em {s}", .pt_pt = "Nova partição em {s}", .es = "Nueva partición en {s}" },
+    .{ .en = "The new partition goes into whichever gap you pick below. The partitions already on the disk are left alone.", .pt_br = "A nova partição ocupará o espaço livre escolhido abaixo. As partições existentes no disco não serão alteradas.", .pt_pt = "A nova partição ocupará o espaço livre escolhido abaixo. As partições existentes no disco não serão alteradas.", .es = "La nueva partición ocupará el espacio libre que elijas abajo. Las particiones existentes no se modificarán." },
+    .{ .en = "Enter a size like 500M, 20G or 50%, up to {s}", .pt_br = "Digite um tamanho como 500M, 20G ou 50%, até {s}", .pt_pt = "Introduza um tamanho como 500M, 20G ou 50%, até {s}", .es = "Escribe un tamaño como 500M, 20G o 50%, hasta {s}" },
+    .{ .en = "A partition has to be at least 1M", .pt_br = "A partição deve ter pelo menos 1M", .pt_pt = "A partição deve ter pelo menos 1M", .es = "La partición debe tener al menos 1M" },
+    .{ .en = "Resize {s}", .pt_br = "Redimensionar {s}", .pt_pt = "Redimensionar {s}", .es = "Redimensionar {s}" },
+    .{ .en = "Resizing rewrites the partition table and the filesystem inside it. Shrinking only goes as far as the filesystem has room to give up, and a resize interrupted part-way can leave the partition unusable.", .pt_br = "Redimensionar reescreve a tabela de partições e o sistema de arquivos. A redução depende do espaço livre no sistema de arquivos, e uma interrupção pode deixar a partição inutilizável.", .pt_pt = "Redimensionar reescreve a tabela de partições e o sistema de ficheiros. A redução depende do espaço livre no sistema de ficheiros, e uma interrupção pode deixar a partição inutilizável.", .es = "Redimensionar reescribe la tabla de particiones y el sistema de archivos. Solo se puede reducir hasta donde el sistema de archivos lo permita; una interrupción puede inutilizar la partición." },
+    .{ .en = "Up to {s}. The partition grows or shrinks at its end; it cannot be moved.", .pt_br = "Até {s}. A partição aumenta ou diminui pela extremidade; ela não pode ser movida.", .pt_pt = "Até {s}. A partição aumenta ou diminui pela extremidade; não pode ser movida.", .es = "Hasta {s}. La partición se amplía o reduce por el final; no se puede mover." },
+    .{ .en = "There is no free space after this partition, so it can only be made smaller. Space in front of it is out of reach: a partition changes at its end only, and moving one means copying all of its data. Create a new partition in the gap instead.", .pt_br = "Não há espaço livre depois desta partição; ela só pode ser reduzida. O espaço antes dela não pode ser usado: a partição muda apenas pela extremidade, e movê-la exigiria copiar todos os dados. Crie outra partição no espaço livre.", .pt_pt = "Não há espaço livre depois desta partição; só pode ser reduzida. O espaço antes dela não pode ser usado: a partição muda apenas pela extremidade, e movê-la exigiria copiar todos os dados. Crie outra partição no espaço livre.", .es = "No hay espacio libre después de esta partición, así que solo se puede reducir. El espacio anterior no se puede usar: la partición cambia por el final y moverla implica copiar todos los datos. Crea otra partición en el espacio libre." },
+    .{ .en = "Enter a size like 500M or 20G, up to {s}", .pt_br = "Digite um tamanho como 500M ou 20G, até {s}", .pt_pt = "Introduza um tamanho como 500M ou 20G, até {s}", .es = "Escribe un tamaño como 500M o 20G, hasta {s}" },
+    .{ .en = "That is already its size", .pt_br = "Esse já é o tamanho atual", .pt_pt = "Esse já é o tamanho atual", .es = "Ese ya es su tamaño actual" },
+    .{ .en = "Partition table on {s}", .pt_br = "Tabela de partições em {s}", .pt_pt = "Tabela de partições em {s}", .es = "Tabla de particiones en {s}" },
+    .{ .en = "Create a partition table on {s}", .pt_br = "Criar tabela de partições em {s}", .pt_pt = "Criar tabela de partições em {s}", .es = "Crear tabla de particiones en {s}" },
+    .{ .en = "The disk's current layout ({s}) will be discarded and everything on {s} becomes unreachable.\n\nThis cannot be undone.", .pt_br = "A organização atual do disco ({s}) será descartada e tudo em {s} ficará inacessível.\n\nIsso não pode ser desfeito.", .pt_pt = "A disposição atual do disco ({s}) será descartada e tudo em {s} ficará inacessível.\n\nIsto não pode ser anulado.", .es = "Se descartará la distribución actual del disco ({s}) y todo lo que hay en {s} quedará inaccesible.\n\nEsto no se puede deshacer." },
+    .{ .en = "{d} will be deleted", .pt_br = "{d} serão excluídas", .pt_pt = "{d} serão eliminadas", .es = "Se eliminarán {d}" },
+    .{ .en = "{s} will be stopped and deleted from /etc/dinit.d/.\n\nThe drive itself is not modified and can be mounted again at any time.", .pt_br = "{s} será interrompido e removido de /etc/dinit.d/.\n\nA unidade não será modificada e poderá ser montada novamente a qualquer momento.", .pt_pt = "{s} será parado e removido de /etc/dinit.d/.\n\nA unidade não será modificada e poderá ser montada novamente a qualquer momento.", .es = "Se detendrá {s} y se eliminará de /etc/dinit.d/.\n\nLa unidad no se modificará y se podrá montar de nuevo en cualquier momento." },
+    .{ .en = "{s} failed: {s}", .pt_br = "Falha ao executar {s}: {s}", .pt_pt = "Falha ao executar {s}: {s}", .es = "Error al ejecutar {s}: {s}" },
+    .{ .en = "Mounted {s} at {s}", .pt_br = "{s} montado em {s}", .pt_pt = "{s} montado em {s}", .es = "{s} montado en {s}" },
+    .{ .en = "Saved {s}", .pt_br = "Montagem salva em {s}", .pt_pt = "Montagem guardada em {s}", .es = "Montaje guardado en {s}" },
+    .{ .en = "Removed {s}", .pt_br = "{s} removido", .pt_pt = "{s} removido", .es = "{s} eliminado" },
+    .{ .en = "The {s} partition will be removed from the partition table.\n\nIts contents become unreachable, and the space is left unallocated until you create a new partition there.", .pt_br = "A partição {s} será removida da tabela de partições.\n\nSeu conteúdo ficará inacessível e o espaço permanecerá não alocado até que você crie outra partição.", .pt_pt = "A partição {s} será removida da tabela de partições.\n\nO seu conteúdo ficará inacessível e o espaço permanecerá não atribuído até criar outra partição.", .es = "La partición {s} se eliminará de la tabla de particiones.\n\nSu contenido quedará inaccesible y el espacio seguirá sin asignar hasta que crees otra partición." },
+    .{ .en = "Formatted {s} as {s}", .pt_br = "{s} formatado como {s}", .pt_pt = "{s} formatado como {s}", .es = "{s} formateado como {s}" },
+    .{ .en = "Created a {s} table on {s}", .pt_br = "Tabela {s} criada em {s}", .pt_pt = "Tabela {s} criada em {s}", .es = "Tabla {s} creada en {s}" },
+    .{ .en = "Created a partition on {s} as {s}", .pt_br = "Partição criada em {s} como {s}", .pt_pt = "Partição criada em {s} como {s}", .es = "Partición creada en {s} como {s}" },
+    .{ .en = "Deleted partition {s}", .pt_br = "Partição {s} excluída", .pt_pt = "Partição {s} eliminada", .es = "Partición {s} eliminada" },
+    .{ .en = "Resized {s} to {s}", .pt_br = "{s} redimensionado para {s}", .pt_pt = "{s} redimensionado para {s}", .es = "{s} redimensionado a {s}" },
+    .{ .en = "Drive refresh failed: {s}", .pt_br = "Falha ao atualizar as unidades: {s}", .pt_pt = "Falha ao atualizar as unidades: {s}", .es = "Error al actualizar las unidades: {s}" },
+    .{ .en = "{d} disk(s) · {d} filesystem(s)", .pt_br = "{d} discos · {d} sistemas de arquivos", .pt_pt = "{d} discos · {d} sistemas de ficheiros", .es = "{d} discos · {d} sistemas de archivos" },
+    .{ .en = "{d} disk(s) · {d} filesystem(s) · {d} not connected", .pt_br = "{d} discos · {d} sistemas de arquivos · {d} não conectados", .pt_pt = "{d} discos · {d} sistemas de ficheiros · {d} não ligados", .es = "{d} discos · {d} sistemas de archivos · {d} no conectados" },
+    .{ .en = "partition {d}", .pt_br = "partição {d}", .pt_pt = "partição {d}", .es = "partición {d}" },
+    .{ .en = "disk · {s} · {s}", .pt_br = "disco · {s} · {s}", .pt_pt = "disco · {s} · {s}", .es = "disco · {s} · {s}" },
+    .{ .en = "Create a partition in one of {d} gap(s); the largest is {s}", .pt_br = "Cria uma partição em um dos {d} espaços livres; o maior tem {s}", .pt_pt = "Cria uma partição num dos {d} espaços livres; o maior tem {s}", .es = "Crea una partición en uno de los {d} espacios libres; el mayor tiene {s}" },
+    .{ .en = "{s} table", .pt_br = "tabela {s}", .pt_pt = "tabela {s}", .es = "tabla {s}" },
+    .{ .en = "{s} · {d} partition(s)", .pt_br = "{s} · {d} partições", .pt_pt = "{s} · {d} partições", .es = "{s} · {d} particiones" },
+    .{ .en = "{s} filesystem, no partition table", .pt_br = "sistema de arquivos {s}, sem tabela de partições", .pt_pt = "sistema de ficheiros {s}, sem tabela de partições", .es = "sistema de archivos {s}, sin tabla de particiones" },
+    .{ .en = "{s} of free space", .pt_br = "{s} de espaço livre", .pt_pt = "{s} de espaço livre", .es = "{s} de espacio libre" },
+    .{ .en = "{s} before {s}", .pt_br = "{s} antes de {s}", .pt_pt = "{s} antes de {s}", .es = "{s} antes de {s}" },
+    .{ .en = "{s} after {s}", .pt_br = "{s} depois de {s}", .pt_pt = "{s} depois de {s}", .es = "{s} después de {s}" },
+    .{ .en = "{s} between {s} and {s}", .pt_br = "{s} entre {s} e {s}", .pt_pt = "{s} entre {s} e {s}", .es = "{s} entre {s} y {s}" },
+    .{ .en = "disk · {s} · {s} · {s}", .pt_br = "disco · {s} · {s} · {s}", .pt_pt = "disco · {s} · {s} · {s}", .es = "disco · {s} · {s} · {s}" },
+    .{ .en = "{s} · {s} free", .pt_br = "{s} · {s} livres", .pt_pt = "{s} · {s} livres", .es = "{s} · {s} libres" },
+    .{ .en = "mount unit · {s}", .pt_br = "serviço de montagem · {s}", .pt_pt = "serviço de montagem · {s}", .es = "servicio de montaje · {s}" },
+    .{ .en = "mount unit · {s} · {s}", .pt_br = "serviço de montagem · {s} · {s}", .pt_pt = "serviço de montagem · {s} · {s}", .es = "servicio de montaje · {s} · {s}" },
+    .{ .en = "Active, mounted at {s}", .pt_br = "Ativo, montado em {s}", .pt_pt = "Ativo, montado em {s}", .es = "Activo, montado en {s}" },
+    .{ .en = "active", .pt_br = "ativo", .pt_pt = "ativo", .es = "activo" },
+    .{ .en = "inactive", .pt_br = "inativo", .pt_pt = "inativo", .es = "inactivo" },
+    .{ .en = "mounted", .pt_br = "montado", .pt_pt = "montado", .es = "montado" },
+    .{ .en = "dead", .pt_br = "parado", .pt_pt = "parado", .es = "detenido" },
+    .{ .en = "unknown", .pt_br = "desconhecido", .pt_pt = "desconhecido", .es = "desconocido" },
+    .{ .en = "A Pori mount unit points at this drive's UUID, which the new filesystem replaces. Remove the mount unit afterwards so it does not fail at boot.", .pt_br = "Um serviço de montagem do Pori aponta para o UUID desta unidade, que será substituído pelo novo sistema de arquivos. Remova o serviço depois para evitar falhas na inicialização.", .pt_pt = "Um serviço de montagem do Pori aponta para o UUID desta unidade, que será substituído pelo novo sistema de ficheiros. Remova o serviço depois para evitar falhas no arranque.", .es = "Un servicio de montaje de Pori apunta al UUID de esta unidad, que el nuevo sistema de archivos sustituirá. Elimina el servicio después para evitar fallos al arrancar." },
+    .{ .en = "out of memory", .pt_br = "memória insuficiente", .pt_pt = "memória insuficiente", .es = "memoria insuficiente" },
+    .{ .en = "cannot reach the system bus", .pt_br = "não foi possível acessar o barramento do sistema", .pt_pt = "não foi possível aceder ao barramento do sistema", .es = "no se puede acceder al bus del sistema" },
+    .{ .en = "UDisks2 created no partition", .pt_br = "O UDisks2 não criou nenhuma partição", .pt_pt = "O UDisks2 não criou nenhuma partição", .es = "UDisks2 no creó ninguna partición" },
+    .{ .en = "Partition created, but formatting it failed", .pt_br = "Partição criada, mas a formatação falhou", .pt_pt = "Partição criada, mas a formatação falhou", .es = "Se creó la partición, pero falló el formateo" },
+    .{ .en = "Partition created, but formatting it failed: {s}", .pt_br = "Partição criada, mas a formatação falhou: {s}", .pt_pt = "Partição criada, mas a formatação falhou: {s}", .es = "Se creó la partición, pero falló el formateo: {s}" },
 };
+
+// Format strings must remain comptime so Zig checks argument types and counts.
+// Looking up the literal at comptime preserves that guarantee for every locale.
+pub fn template(comptime locale: Language, comptime text: []const u8) []const u8 {
+    @setEvalBranchQuota(50000);
+    inline for (catalog) |entry| {
+        if (std.mem.eql(u8, text, entry.en)) return switch (locale) {
+            .pt_br => entry.pt_br,
+            .pt_pt => entry.pt_pt,
+            .es => entry.es,
+            .en => entry.en,
+        };
+    }
+    return text;
+}
+
+pub fn format(allocator: std.mem.Allocator, locale: Language, comptime text: []const u8, args: anytype) ![]u8 {
+    return switch (locale) {
+        .en => std.fmt.allocPrint(allocator, text, args),
+        .pt_br => std.fmt.allocPrint(allocator, comptime template(.pt_br, text), args),
+        .pt_pt => std.fmt.allocPrint(allocator, comptime template(.pt_pt, text), args),
+        .es => std.fmt.allocPrint(allocator, comptime template(.es, text), args),
+    };
+}
 
 pub fn tr(locale: Language, text: []const u8) []const u8 {
     if (locale == .en) return text;
@@ -177,4 +298,29 @@ test "selected language translates Pori UI, unknown text falls back unchanged" {
     inline for (.{ "nvme0n1", "/mnt/Save", "destructive-action", "view-refresh-symbolic" }) |value| {
         try std.testing.expectEqualStrings(value, tr(.pt_br, value));
     }
+}
+
+test "previously untranslated warnings, option help and dynamic templates" {
+    const warning = "The new partition goes into whichever gap you pick below. " ++
+        "The partitions already on the disk are left alone.";
+    try std.testing.expectEqualStrings(
+        "A nova partição ocupará o espaço livre escolhido abaixo. As partições existentes no disco não serão alteradas.",
+        tr(.pt_br, warning),
+    );
+    try std.testing.expectEqualStrings("Monta com as permissões do utilizador", tr(.pt_pt, "Mount with your user permissions"));
+    try std.testing.expectEqualStrings("Muestra archivos que normalmente están ocultos", tr(.es, "Show otherwise hidden files"));
+    try std.testing.expectEqualStrings("Escribe {s} para confirmar", template(.es, "Type {s} to confirm"));
+    try std.testing.expectEqualStrings("Partição {s} eliminada", template(.pt_pt, "Deleted partition {s}"));
+    const confirmed = try std.fmt.allocPrint(std.testing.allocator, template(.pt_br, "Type {s} to confirm"), .{"/dev/nvme0n1"});
+    defer std.testing.allocator.free(confirmed);
+    try std.testing.expectEqualStrings("Digite /dev/nvme0n1 para confirmar", confirmed);
+    const status = try std.fmt.allocPrint(std.testing.allocator, template(.es, "{d} disk(s) · {d} filesystem(s)"), .{ 2, 4 });
+    defer std.testing.allocator.free(status);
+    try std.testing.expectEqualStrings("2 discos · 4 sistemas de archivos", status);
+    try std.testing.expectEqualStrings("Sistema desconhecido", tr(.pt_br, "Sistema desconhecido"));
+    try std.testing.expectEqualStrings("/mnt/Games", tr(.es, "/mnt/Games"));
+    const failure = try format(std.testing.allocator, .es, "Partition created, but formatting it failed: {s}", .{"/dev/nvme0n1"});
+    defer std.testing.allocator.free(failure);
+    try std.testing.expectEqualStrings("Se creó la partición, pero falló el formateo: /dev/nvme0n1", failure);
+    try std.testing.expectEqualStrings("memória insuficiente", tr(.pt_br, "out of memory"));
 }

@@ -22,7 +22,10 @@ fail() { printf 'check_rediwm: %s\n' "$*" >&2; exit 1; }
 for locale in pt_BR pt_PT es; do
   catalog="$package_dir/locales/$locale.po"
   [[ -s "$catalog" ]] || fail "RediWM catalog is missing: $locale"
-  [[ $(grep -c '^msgstr ""$' "$catalog") -eq 1 ]] || fail "RediWM catalog has untranslated entries: $locale"
+  catalog_stats=$(msgfmt --check --statistics -o /dev/null "$catalog" 2>&1) \
+    || fail "RediWM catalog is invalid: $locale: $catalog_stats"
+  [[ "$catalog_stats" != *"untranslated message"* ]] \
+    || fail "RediWM catalog has untranslated entries: $locale"
   ! grep -Fxq '#, fuzzy' "$catalog" || fail "RediWM catalog still contains fuzzy entries: $locale"
   grep -Fq 'No power profile service is running.' "$catalog" \
     || fail "RediWM catalog is missing the completed battery translation key: $locale"

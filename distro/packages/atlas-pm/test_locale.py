@@ -6,7 +6,9 @@ Usage: python distro/packages/atlas-pm/test_locale.py [upstream-0.16.1.tar.gz]
 An optional pinned archive argument lets builders run offline.
 """
 
+import ast
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -72,13 +74,14 @@ def main():
 
         # Import from the actual installed wheel and use Atlas's real configuration,
         # catalog reader and i18n generator. The fake home isolates user preferences.
-        smoke = '''
+        smoke = r'''
 import os
 from pathlib import Path
 from unittest.mock import patch
 from atlas.view.core.config import CoreConfigManager
 from atlas.context import generate_i18n
-from atlas.view.util import resource
+from atlas.view.util import resource, translation
+import re
 
 configman = CoreConfigManager()
 assert configman.get_default_config()['locale'] is None
@@ -99,7 +102,45 @@ for first_run, override, expected, label in (
         i18n = generate_i18n(config, locale_dir)
         assert i18n.current_key == expected, (first_run, override, i18n.current_key)
         assert i18n['app.name'] == label, (first_run, override, i18n['app.name'])
-print('atlas_locale pt_br=ok pt_pt=ok es=ok en=ok override=ok wheel_resources=ok')
+
+atlas_dir = Path(locale_dir).parents[2]
+components = {
+    'view': atlas_dir / 'view/resources/locale',
+    **{name: atlas_dir / 'gems' / name / 'resources/locale'
+       for name in ('appimage', 'arch', 'flatpak', 'snap', 'web', 'debian')}
+}
+newly_covered = {
+    'view': ('category.mail', 'correio eletrônico', 'correio eletrónico', 'correo electrónico'),
+    'appimage': ('appimage.error.uninstall_current_version',
+                 'Não foi possível desinstalar a versão atual de {}',
+                 'Não foi possível desinstalar a versão atual de {}',
+                 'No se pudo desinstalar la versión actual de {}'),
+    'arch': ('arch.install.optdep.warning',
+             '{pkg} foi instalado, mas não foi possível compilar estas dependências opcionais: {failed}',
+             '{pkg} foi instalado, mas não foi possível compilar estas dependências opcionais: {failed}',
+             '{pkg} se instaló, pero no se pudieron compilar estas dependencias opcionales: {failed}'),
+    'web': ('web.install.error', 'Ocorreu um erro durante a instalação de {}',
+            'Ocorreu um erro durante a instalação de {}',
+            'Ha ocurrido un error durante la instalación de {}'),
+    'debian': ('debian.info.04.priority.optional', 'opcional', 'opcional', 'opcional'),
+}
+for component, directory in components.items():
+    _, english = translation.get_locale_keys('en', str(directory))
+    assert english, component
+    for language_index, language in enumerate(('pt_br', 'pt_pt', 'es'), 1):
+        chosen, localized = translation.get_locale_keys(language, str(directory))
+        assert chosen == language, (component, language, chosen)
+        missing = english.keys() - localized.keys()
+        assert not missing, (component, language, sorted(missing))
+        empty = [key for key in english if not localized[key].strip()]
+        assert not empty, (component, language, empty)
+        for key, source in english.items():
+            tokens = lambda text: sorted(re.findall(r'\{[^{}]*\}', text))
+            assert tokens(source) == tokens(localized[key]), (component, language, key)
+        if component in newly_covered:
+            key, *translations = newly_covered[component]
+            assert localized[key] == translations[language_index - 1], (component, language, key)
+print('atlas_locale pt_br=ok pt_pt=ok es=ok en=ok override=ok wheel_resources=ok catalog_coverage=ok')
 '''
         # The catalog label is a real localized key from the packaged resource;
         # compare data, not a synthetic marker inserted into the wheel.
@@ -110,13 +151,40 @@ print('atlas_locale pt_br=ok pt_pt=ok es=ok en=ok override=ok wheel_resources=ok
 
         # The shipped webview script must render translated navigation and newly
         # inserted UI labels from the Python-selected locale, not navigator.language.
+        audit_tree = ast.parse((atlas / 'gems/arch/pkgbuild_audit.py').read_text())
+        audit_labels = []
+        for assignment in ast.walk(audit_tree):
+            if not isinstance(assignment, ast.Assign) or len(assignment.targets) != 1:
+                continue
+            target = assignment.targets[0]
+            if not isinstance(target, ast.Name):
+                continue
+            if target.id in ('_RULES', '_STRUCTURAL'):
+                audit_labels.extend(ast.literal_eval(entry.elts[2])
+                                    for entry in assignment.value.elts)
+            elif target.id in ('DISCLAIMER', '_SRCINFO_DIVERGENCE_WHY'):
+                audit_labels.append(ast.literal_eval(assignment.value))
+
         webview_smoke = r'''
 const fs = require('fs');
 const vm = require('vm');
 const source = fs.readFileSync(process.argv[1], 'utf8');
-async function check(locale, navLabel, dynamicLabel) {
+const auditLabels = JSON.parse(process.argv[2]);
+async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, attrLabel) {
     const nav = {nodeType: 3, nodeValue: 'Dashboard'};
     const added = {nodeType: 3, nodeValue: 'Install'};
+    const queue = {nodeType: 3, nodeValue: 'Queue (12)'};
+    const prompt = {nodeType: 3, nodeValue: 'Install firefox?'};
+    const safety = {nodeType: 3, nodeValue: 'Potentially unsafe permissions'};
+    const greeting = {nodeType: 3, nodeValue: 'Good evening'};
+    const files = {nodeType: 3, nodeValue: 'Showing the first 200 of 300 files — use the filter to narrow down.'};
+    const findings = auditLabels.map(text => ({nodeType: 3, nodeValue: text}));
+    const settings = {
+        nodeType: 1, childNodes: [], matches: () => false,
+        attributes: {title: 'Remember root password for the session'},
+        getAttribute(attr) { return this.attributes[attr] || null; },
+        setAttribute(attr, value) { this.attributes[attr] = value; }
+    };
     const body = {
         nodeType: 1, childNodes: [nav], matches: () => false,
         getAttribute: () => null, setAttribute: () => {}
@@ -140,22 +208,49 @@ async function check(locale, navLabel, dynamicLabel) {
     await handlers.pywebviewready();
     if (nav.nodeValue !== navLabel) throw Error(`${locale}: ${nav.nodeValue}`);
     if (observer) {
-        observer.callback([{type: 'childList', addedNodes: [added]}]);
+        observer.callback([{type: 'childList', addedNodes: [added, queue, prompt, safety, greeting, files, settings, ...findings]}]);
         if (added.nodeValue !== dynamicLabel) throw Error(`${locale}: ${added.nodeValue}`);
+        for (let i = 0; i < findings.length; i++)
+            if (findings[i].nodeValue === auditLabels[i]) throw Error(`${locale}: audit warning untranslated: ${auditLabels[i]}`);
+        if (queue.nodeValue !== queueLabel) throw Error(`${locale}: ${queue.nodeValue}`);
+        if (prompt.nodeValue !== promptLabel) throw Error(`${locale}: ${prompt.nodeValue}`);
+        if (settings.attributes.title !== attrLabel) throw Error(`${locale}: ${settings.attributes.title}`);
+        if (safety.nodeValue === 'Potentially unsafe permissions') throw Error(`${locale}: untranslated permission warning`);
+        if (greeting.nodeValue === 'Good evening') throw Error(`${locale}: untranslated dashboard greeting`);
+        if (!files.nodeValue.startsWith(locale === 'es' ? 'Mostrando los primeros' : 'Mostrando os primeiros'))
+            throw Error(`${locale}: untranslated file count: ${files.nodeValue}`);
+        if (document.documentElement.lang !== locale.toLowerCase())
+            throw Error(`${locale}: document language: ${document.documentElement.lang}`);
+        settings.attributes.placeholder = 'Type a command or page…';
+        observer.callback([{type: 'attributes', target: settings, attributeName: 'placeholder'}]);
+        if (locale !== 'en' && locale !== 'zz-ZZ' && settings.attributes.placeholder === 'Type a command or page…')
+            throw Error(`${locale}: dynamic attribute was not translated`);
     } else if (dynamicLabel !== 'Install') {
         throw Error(`${locale}: observer missing`);
     }
 }
 (async () => {
-    await check('pt-BR', 'Painel', 'Instalar');
-    await check('pt-PT', 'Painel', 'Instalar');
-    await check('es', 'Panel', 'Instalar');
-    await check('en', 'Dashboard', 'Install');
-    await check('zz-ZZ', 'Dashboard', 'Install');
+    await check('pt-BR', 'Painel', 'Instalar', 'Fila (12)', 'Instalar firefox?',
+                'Lembrar a senha de administrador durante a sessão');
+    await check('pt-PT', 'Painel', 'Instalar', 'Fila (12)', 'Instalar firefox?',
+                'Lembrar a senha de administrador durante a sessão');
+    await check('es', 'Panel', 'Instalar', 'Cola (12)', '¿Instalar firefox?',
+                'Recordar la contraseña de administrador durante la sesión');
+    await check('en', 'Dashboard', 'Install', 'Queue (12)', 'Install firefox?',
+                'Remember root password for the session');
+    await check('zz-ZZ', 'Dashboard', 'Install', 'Queue (12)', 'Install firefox?',
+                'Remember root password for the session');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 '''
-        run('node', '-e', webview_smoke, str(atlas / 'view/webview/dinx-locale.js'))
-        print(summary.strip(), 'webview=ok')
+        run('node', '-e', webview_smoke, str(atlas / 'view/webview/dinx-locale.js'),
+            json.dumps(audit_labels, ensure_ascii=False))
+        main_js = (atlas / 'view/webview/main.js').read_text()
+        assert 'new Date(act.timestamp).toLocaleString(document.documentElement.lang)' in main_js
+        assert 'new Date().toLocaleDateString(document.documentElement.lang)' in main_js
+        assert main_js.count('new Date(n.date_iso).toLocaleDateString(document.documentElement.lang') == 2
+        assert "'date_iso': dt.isoformat() if dt else None" in (atlas / 'view/webview/api.py').read_text()
+        assert not __import__('re').search(r'\.toLocale(?:Date)?String\(\)', main_js), 'browser-default locale leaked into dates or numbers'
+        print(summary.strip(), f'webview=ok audit_labels={len(audit_labels)} localized_dates=ok')
 
 
 if __name__ == '__main__':

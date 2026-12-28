@@ -198,7 +198,7 @@ Add these lines to `~/.config/fetch/config` for DINX coral:
 logo_outer=38;2;244;81;91
 logo_inner=38;2;244;81;91
 ```
-Fastfetch and Areofyl's `fetch` are optional and are not included in the base ISO.
+Fastfetch is included in the base ISO and uses the DINX ASCII logo configuration; Areofyl's `fetch` remains optional. The desktop roster also includes native packages for HopToDesk, FormPortal and Craft Launcher, without AppImage runtime payloads.
 
 The profile includes the experimental Calamares installer and GParted for standalone partition editing. Calamares copies the ISO root filesystem offline, keeps dinit as the installed init system, and removes the live-only Artix packages during installation. The base image includes the kernel `ntfs3` driver and the `ntfs-3g` userspace driver for NTFS read/write access, plus `os-prober` for Windows discovery. Existing Windows ESP/NTFS layouts are preserved by the installer and use a separate DINX EFI directory.
 

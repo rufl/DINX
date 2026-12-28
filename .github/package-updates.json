@@ -798,6 +798,34 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/crisprintsstuff/OxyBrush/releases/download/{tag}/OxyBrush-{version}-linux-x86_64.tar.gz",
       "bump_pkgrel_path": "distro/packages/oxybrush/PKGBUILD"
+    },
+    {
+      "name": "formportal",
+      "provider": "github",
+      "repository": "nodemode-dev/formportal",
+      "source_file": "distro/packages/formportal/source.env",
+      "version_key": "FORMPORTAL_VERSION",
+      "package_version_key": "FORMPORTAL_VERSION",
+      "source_url_key": "FORMPORTAL_SOURCE_URL",
+      "checksum_key": "FORMPORTAL_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/nodemode-dev/formportal/releases/download/{tag}/formportal-{version}-linux-x86_64.deb",
+      "bump_pkgrel_path": "distro/packages/formportal/PKGBUILD"
+    },
+    {
+      "name": "craft-launcher",
+      "provider": "github",
+      "repository": "storytold/craft-launcher",
+      "source_file": "distro/packages/craft-launcher/source.env",
+      "version_key": "CRAFT_LAUNCHER_VERSION",
+      "package_version_key": "CRAFT_LAUNCHER_VERSION",
+      "source_url_key": "CRAFT_LAUNCHER_SOURCE_URL",
+      "checksum_key": "CRAFT_LAUNCHER_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/storytold/craft-launcher/releases/download/{tag}/artcraft-launcher-{version}-linux-x86_64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/craft-launcher/PKGBUILD"
     }
   ]
 }

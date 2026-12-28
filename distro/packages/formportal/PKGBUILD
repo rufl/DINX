@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+pkgname=formportal
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${FORMPORTAL_VERSION:?missing FORMPORTAL_VERSION}"
+: "${FORMPORTAL_SOURCE_URL:?missing FORMPORTAL_SOURCE_URL}"
+: "${FORMPORTAL_SOURCE_SHA256:?missing FORMPORTAL_SOURCE_SHA256}"
+pkgver="$FORMPORTAL_VERSION"
+pkgrel=1
+pkgdesc='Install, open, update and roll back Form family apps'
+arch=('x86_64')
+url='https://github.com/nodemode-dev/formportal'
+license=('GPL-3.0-only')
+depends=('glibc' 'gcc-libs' 'gtk3' 'gdk-pixbuf2' 'cairo' 'glib2' 'webkit2gtk-4.1' 'libsoup3' 'dbus' 'hicolor-icon-theme' 'shared-mime-info')
+options=('!strip' '!debug')
+noextract=("formportal-${pkgver}-linux-x86_64.deb")
+source=("formportal-${pkgver}-linux-x86_64.deb::${FORMPORTAL_SOURCE_URL}" 'formportal.xml')
+sha256sums=("$FORMPORTAL_SOURCE_SHA256" '43bc209c56f6592b631d7a4b8571d0aec197c5ca29ce519a7c097b2f38ff7d48')
+
+package() {
+  set -o pipefail
+  install -dm755 "$pkgdir"
+  ar p "$srcdir/formportal-${pkgver}-linux-x86_64.deb" data.tar.gz \
+    | bsdtar -xzf - -C "$pkgdir"
+
+  local desktop="$pkgdir/usr/share/applications/FormPortal.desktop"
+  [[ -x "$pkgdir/usr/bin/formportal" && -f "$desktop" ]] || {
+    printf 'PKGBUILD: upstream executable or desktop entry is missing\n' >&2
+    return 1
+  }
+  [[ -f "$pkgdir/usr/share/icons/hicolor/128x128/apps/formportal.png" ]] || {
+    printf 'PKGBUILD: upstream icon is missing\n' >&2
+    return 1
+  }
+  grep -qx 'Exec=formportal' "$desktop" || {
+    printf 'PKGBUILD: upstream desktop entry changed\n' >&2
+    return 1
+  }
+  sed -i \
+    -e 's/^Exec=formportal$/Exec=formportal %u/' \
+    -e 's/^MimeType=application\/x-formpkg;x-scheme-handler\/formai$/MimeType=application\/x-formpkg;x-scheme-handler\/formai;/' \
+    "$desktop"
+  cat >> "$desktop" <<'EOF'
+GenericName=Form app manager
+GenericName[pt_BR]=Gerenciador de aplicativos Form
+GenericName[pt_PT]=Gestor de aplicações Form
+GenericName[es]=Gestor de aplicaciones Form
+Comment[pt_BR]=Instala, abre e atualiza todos os aplicativos Form
+Comment[pt_PT]=Instala, abre e atualiza todas as aplicações Form
+Comment[es]=Instala, abre y actualiza todas las aplicaciones Form
+EOF
+  install -Dm644 "$srcdir/formportal.xml" \
+    "$pkgdir/usr/share/mime/packages/formportal.xml"
+
+  local notice
+  for notice in LICENSE LICENSES.md NOTICE THIRD-PARTY-NOTICES.txt; do
+    [[ -f "$pkgdir/usr/lib/FormPortal/$notice" ]] || {
+      printf 'PKGBUILD: upstream license file %s is missing\n' "$notice" >&2
+      return 1
+    }
+  done
+  install -dm755 "$pkgdir/usr/share/licenses/$pkgname"
+  mv "$pkgdir/usr/lib/FormPortal/"{LICENSE,LICENSES.md,NOTICE,THIRD-PARTY-NOTICES.txt} \
+    "$pkgdir/usr/share/licenses/$pkgname/"
+  rmdir "$pkgdir/usr/lib/FormPortal" "$pkgdir/usr/lib"
+}

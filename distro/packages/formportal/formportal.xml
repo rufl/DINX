@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-formpkg">
+    <comment>Form application package</comment>
+    <comment xml:lang="pt_BR">Pacote de aplicativo Form</comment>
+    <comment xml:lang="pt_PT">Pacote de aplicação Form</comment>
+    <comment xml:lang="es">Paquete de aplicación Form</comment>
+    <glob pattern="*.formpkg"/>
+  </mime-type>
+</mime-info>

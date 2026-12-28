@@ -26,9 +26,9 @@ an optional DINX package for Zig and the ISO does not ship the `clang` package.
 
 ## Current validated snapshot
 
-The current tagged release is [v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), rebuilt and republished by [workflow #52158462681](https://github.com/rufl/DINX/actions/runs/52158462681) from commit `02442e59c85ca4011432017603dba9f0b3f7283f` after the owner approved replacing the existing tag. Its [direct ISO](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso) measures 1,960,005,632 bytes; verify it with the [SHA-512 file](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.sha512). Tinycorder replaces OBS Studio and WaveEdit is absent. The tagged build, ISO qualification, persistent-signed package repository, release publication and direct `alpha-latest` alias passed. The old split-ISO parts and superseded package assets were removed. The prior Alpha 20 artifact remains historical evidence under [run #51315598796](https://github.com/rufl/DINX/actions/runs/51315598796); the published tag now points to the new commit.
+The current tagged release is [v0.1.0-alpha.21](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21), rebuilt and republished by [workflow #52276579239](https://github.com/rufl/DINX/actions/runs/52276579239) from commit `e39b0cfd0544d4b68ab41edeb527be4529628b14`. Its [direct ISO](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso) is 2,045,747,200 bytes, 101,736,448 bytes below 2 GiB; verify with the [SHA-512 file](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512), digest `affaca1b38c1fc395e26dfebbdb0cbbbd76fd8e2d056efd6542d9dc351c51fbd6c34ce5b3c3a5371c3a8c67f14e282abbbdadd713ddfe538d95adbdd096074e7`. Native HopToDesk, FormPortal and Craft Launcher packages plus Fastfetch are included. The tagged build, ISO qualification, persistent-signed package repository, release publication, Windows launcher metadata and direct `alpha-latest` alias passed. The prior Alpha 21 ISO on wallpaper commit `220725c462a5807422093b4f854b21e50cf989d6` remains historical evidence under [run #52206985759](https://github.com/rufl/DINX/actions/runs/52206985759); its old checksum no longer verifies the published download.
 
-The previous tagged release is [v0.1.0-alpha.19](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.19), validated by [workflow 51061481670](https://github.com/rufl/DINX/actions/runs/51061481670) on commit `1e4177933b49849ca1da2f4fc578420811bd050f` (2,106,384,384 bytes). The current shared qualifier tests default VGA and Virtio-VGA; QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a VirtualBox pass. Direct VirtualBox boot remains formally unqualified.
+The previous tagged release is [v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), republished by [workflow #52158462681](https://github.com/rufl/DINX/actions/runs/52158462681) on commit `02442e59c85ca4011432017603dba9f0b3f7283f` (1,960,005,632 bytes). Alpha 19 is historical. The current shared qualifier tests default VGA and Virtio-VGA; QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a VirtualBox pass. Direct VirtualBox boot remains formally unqualified.
 
 Main P0 run [43618288202](https://github.com/rufl/DINX/actions/runs/43618288202) on commit `c4412214ed3f99a5eceba6fda80786d51e62eff5` passed the full build, QEMU, graphical payload, Calamares and persistent BIOS/UEFI installation/recovery gates, plus metadata, attestation and artifact upload with the EuroOffice-bearing ISO below the 2 GiB limit; Alpha 16 was published by tagged run [43622209772](https://github.com/rufl/DINX/actions/runs/43622209772) on commit `81d2606e8711c6e7a3d5efaedff118df0f4fc7a7`.
 
@@ -38,7 +38,7 @@ Alpha 9 and earlier candidate runs are historical; they are not the current rele
 
 The final SquashFS uses the deterministic compact-ISO path from
 `scripts/build-iso.sh`: xz compression with x86 BCJ filtering, 1 MiB blocks
-and dictionary (the builder's squashfs-tools maximum) and 4 compression threads. The refreshed Alpha 20 fits GitHub's 2 GiB per-asset limit and is published as a direct ISO.
+and dictionary (the builder's squashfs-tools maximum) and 4 compression threads. The refreshed Alpha 21 fits GitHub's 2 GiB per-asset limit and is published as a direct ISO.
 The source-owned common manifest keeps the documented AMDGPU firmware path while leaving generic firmware and `powertop` out of the final image; kernel headers remain available only to the ISO initramfs build and their source tree is excluded from final SquashFS.
 
 The current profile ships PaintFE and the repacked binary app Patchy as
@@ -58,7 +58,7 @@ path; the rolling alias links to their versioned parts without retaining a stale
 
 Each alpha release contains:
 
-- `dinx-<version>-x86_64.iso` when it fits GitHub's per-asset limit, as refreshed Alpha 20 does; releases that exceed it use ordered `.iso.part-*` files plus `.iso.parts.json`;
+- `dinx-<version>-x86_64.iso` when it fits GitHub's per-asset limit, as refreshed Alpha 21 does; releases that exceed it use ordered `.iso.part-*` files plus `.iso.parts.json`;
 - the matching `.iso.sha512` file;
 - a rolling `alpha-latest` prerelease: a direct `dinx-latest-x86_64.iso` and `.sha512` only for a single-file release, or links to the versioned parts and checksum for a split release;
 - Linux QEMU boot-menu, graphical and post-session PPM captures plus the serial log;

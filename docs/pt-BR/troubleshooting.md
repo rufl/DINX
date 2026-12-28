@@ -5,7 +5,7 @@ Comece pela versão exata do release e pelo sintoma. Não repita ações destrut
 | Sintoma | Primeiros passos |
 |---|---|
 | USB ou ISO não inicializa | Siga as etapas de checksum e boot no guia de instalação; confira UEFI/BIOS e use a entrada de compatibilidade em hardware antigo. |
-| Tela preta, vídeo travado ou desktop ausente | Use a entrada safe-graphics para diagnóstico; anote a última mensagem visível do boot. Veja os [limites gráficos da Alpha 21](known-issues-alpha-21.md#boot-e-firmware). |
+| Tela preta, vídeo travado ou desktop ausente | Use a entrada safe-graphics para diagnóstico; anote a última mensagem visível do boot. Veja os [limites gráficos da Alpha 22](known-issues-alpha-22.md#boot-e-firmware). |
 | Wi-Fi, áudio, Bluetooth ou brilho indisponível | Confirme se o dispositivo é detectado e se há status de serviço; esses recursos dependem do hardware e não foram qualificados universalmente. Consulte o [contrato de compatibilidade](compatibility.md). |
 | Instalação falha ou disco errado foi selecionado | Pare antes de confirmar outra gravação. Revise as instruções de instalação e recuperação no guia de instalação. |
 | Desktop instalado não inicia | Mude para a TTY de recuperação com `Ctrl+Alt+F2`; verifique o serviço e os logs abaixo. |
@@ -31,7 +31,7 @@ DINX_DOCTOR_QUERY_DINIT=1 dinx-doctor
 ## Procedimentos de recuperação existentes
 
 - [Solução de problemas da instalação](install.md)
-- [Problemas conhecidos da Alpha 21](known-issues-alpha-21.md)
+- [Problemas conhecidos da Alpha 22](known-issues-alpha-22.md)
 - [Qualificação e limites de hardware](alpha7-qualification.md)
 - [Evidências de qualificação P0](p0-build.md)
 

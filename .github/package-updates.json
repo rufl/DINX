@@ -562,18 +562,18 @@
       "bump_pkgrel_path": "distro/packages/omp/PKGBUILD"
     },
     {
-      "name": "pi",
+      "name": "pig",
       "provider": "github",
-      "repository": "earendil-works/pi",
-      "source_file": "distro/packages/pi/source.env",
-      "version_key": "PI_VERSION",
-      "package_version_key": "PI_VERSION",
-      "source_url_key": "PI_SOURCE_URL",
-      "checksum_key": "PI_SOURCE_SHA256",
+      "repository": "Pi-in-Go/PiG",
+      "source_file": "distro/packages/pig/source.env",
+      "version_key": "PIG_VERSION",
+      "package_version_key": "PIG_VERSION",
+      "source_url_key": "PIG_SOURCE_URL",
+      "checksum_key": "PIG_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
-      "url_template": "https://github.com/earendil-works/pi/releases/download/{tag}/pi-linux-x64.tar.gz",
-      "bump_pkgrel_path": "distro/packages/pi/PKGBUILD"
+      "url_template": "https://github.com/Pi-in-Go/PiG/releases/download/{tag}/pig-{version}-linux-amd64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/pig/PKGBUILD"
     },
     {
       "name": "rediwm",

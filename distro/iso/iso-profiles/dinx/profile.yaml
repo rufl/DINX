@@ -147,7 +147,7 @@ rootfs:
     - rsync
     - por-ai
     - atrium
-    - pi
+    - pig
     - upower
     - usbutils
     - wl-clipboard

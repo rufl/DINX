@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+pkgname=pig
+source_env="$startdir/source.env"
+[[ -r "$source_env" ]] || { printf 'PKGBUILD: missing %s\n' "$source_env" >&2; exit 1; }
+. "$source_env"
+: "${PIG_VERSION:?missing PIG_VERSION}"
+: "${PIG_SOURCE_URL:?missing PIG_SOURCE_URL}"
+: "${PIG_SOURCE_SHA256:?missing PIG_SOURCE_SHA256}"
+pkgver="$PIG_VERSION"
+pkgrel=1
+pkgdesc='PiG, a Go-native terminal AI coding agent'
+arch=('x86_64')
+url='https://pi-in-go.dev/'
+license=('MIT')
+depends=('ca-certificates')
+options=('!strip' '!debug')
+source=("pig-${pkgver}-linux-amd64.tar.gz::${PIG_SOURCE_URL}")
+sha256sums=("${PIG_SOURCE_SHA256}")
+
+package() {
+  local tree="$srcdir/pig-${pkgver}-linux-amd64"
+  [[ -x "$tree/pig" && -s "$tree/LICENSE" && -s "$tree/NOTICE" && -s "$tree/THIRD_PARTY_NOTICES.md" && -d "$tree/LICENSES" ]] || {
+    printf 'PKGBUILD: upstream binary or license notices are missing\n' >&2
+    return 1
+  }
+  install -Dm755 "$tree/pig" "$pkgdir/usr/bin/pig"
+  install -Dm644 "$tree/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$tree/NOTICE" "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+  install -Dm644 "$tree/THIRD_PARTY_NOTICES.md" \
+    "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_NOTICES.md"
+  install -dm755 "$pkgdir/usr/share/licenses/$pkgname/LICENSES"
+  cp -a "$tree/LICENSES/." "$pkgdir/usr/share/licenses/$pkgname/LICENSES/"
+}

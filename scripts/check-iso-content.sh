@@ -465,6 +465,9 @@ required_paths=(
   etc/dinit.d/user/dbus
   etc/skel/.config/fastfetch/config.jsonc
   usr/bin/fastfetch
+  usr/bin/pig
+  usr/local/bin/pig
+  usr/share/licenses/pig/NOTICE
   etc/skel/.config/PaintDali/PaintDali.conf
   opt/ibis-office/usr/bin/ibisOffice
   usr/local/bin/ibis-office
@@ -600,13 +603,13 @@ for retired_roster_package in aqueous pearl dinx-pearl-themes matugen river kwm 
     fail "retired Aqueous/Pearl package remains in the ISO profile roster: $retired_roster_package"
   fi
 done
-for excluded_roster_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+for excluded_roster_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl pi nodejs; do
   if grep -Eq "^[[:space:]]+- ${excluded_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
     fail "excluded application or dependency remains in the ISO profile roster: $excluded_roster_package"
   fi
 done
 for image_manifest in "$manifest" "$livefs_manifest"; do
-  for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+  for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl pi nodejs; do
     if iso_manifest_contains_package "$excluded_package" <<<"$image_manifest"; then
       fail "excluded application or dependency remains in the ISO: $excluded_package"
     fi
@@ -637,6 +640,11 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     usr/bin/tailremote \
     usr/local/bin/tailremote \
     usr/share/tailremote \
+    usr/bin/pi \
+    usr/local/bin/pi \
+    opt/pi \
+    usr/bin/node \
+    usr/bin/npm \
     usr/share/applications/tailremote.desktop \
     usr/share/applications/7zip.desktop \
     usr/bin/ducksdrive \
@@ -680,7 +688,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal pragtical craft-launcher hoptodesk fastfetch kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal pragtical craft-launcher hoptodesk fastfetch pig kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -706,6 +714,7 @@ assert_current_iso_package hoptodesk HOPTODESK_VERSION
 assert_current_iso_package formportal FORMPORTAL_VERSION
 assert_current_iso_package pragtical PRAGTICAL_VERSION
 assert_current_iso_package craft-launcher CRAFT_LAUNCHER_VERSION
+assert_current_iso_package pig PIG_VERSION
 assert_current_iso_package open-audio-editor OPEN_AUDIO_EDITOR_VERSION
 
 for package in mydia rufin; do

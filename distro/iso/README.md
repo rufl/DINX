@@ -198,7 +198,7 @@ Add these lines to `~/.config/fetch/config` for DINX coral:
 logo_outer=38;2;244;81;91
 logo_inner=38;2;244;81;91
 ```
-Fastfetch is included in the base ISO and uses the DINX ASCII logo configuration; Areofyl's `fetch` remains optional. The desktop roster also includes native packages for HopToDesk, FormPortal, Craft Launcher and Pragtical, without AppImage runtime payloads. Pragtical keeps its upstream Lua plugins and themes; its packaged binary omits the portable `user/` directory so settings use each user's XDG configuration.
+Fastfetch is included in the base ISO and uses the DINX ASCII logo configuration; Areofyl's `fetch` remains optional. The desktop roster also includes native packages for HopToDesk, FormPortal, Craft Launcher and Pragtical, without AppImage runtime payloads. Pragtical keeps its upstream Lua plugins and themes; its packaged binary omits the portable `user/` directory so settings use each user's XDG configuration. The Go-native `pig` terminal agent replaces Pi; Node.js is excluded from the ISO, and no Pragtical/Pig/Dintor integration plugin is bundled.
 
 The profile includes the experimental Calamares installer and GParted for standalone partition editing. Calamares copies the ISO root filesystem offline, keeps dinit as the installed init system, and removes the live-only Artix packages during installation. The base image includes the kernel `ntfs3` driver and the `ntfs-3g` userspace driver for NTFS read/write access, plus `os-prober` for Windows discovery. Existing Windows ESP/NTFS layouts are preserved by the installer and use a separate DINX EFI directory.
 

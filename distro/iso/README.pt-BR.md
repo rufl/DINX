@@ -208,7 +208,7 @@ Adicione estas linhas a `~/.config/fetch/config` para usar o coral DINX:
 logo_outer=38;2;244;81;91
 logo_inner=38;2;244;81;91
 ```
-Fastfetch faz parte da ISO base e usa a configuração do logo ASCII DINX; o `fetch` de Areofyl continua opcional. A seleção de aplicativos também inclui pacotes nativos de HopToDesk, FormPortal e Craft Launcher, sem payloads AppImage em tempo de execução.
+Fastfetch faz parte da ISO base e usa a configuração do logo ASCII DINX; o `fetch` de Areofyl continua opcional. A seleção de aplicativos também inclui pacotes nativos de HopToDesk, FormPortal, Craft Launcher e Pragtical, sem payloads AppImage em tempo de execução. O Pragtical mantém plugins Lua e temas upstream; seu pacote omite o diretório portátil `user/` para que as configurações usem o XDG de cada usuário.
 
 O perfil inclui o instalador experimental Calamares e o GParted para particionamento gráfico independente. O Calamares copia o root filesystem da ISO sem rede, mantém o dinit como init instalado e remove os pacotes exclusivos da sessão live durante a instalação. A imagem base inclui o driver de kernel `ntfs3` e o driver de espaço de usuário `ntfs-3g` para leitura e escrita em NTFS, além de `os-prober` para descobrir o Windows. Layouts Windows existentes de ESP/NTFS são preservados pelo instalador e usam um diretório EFI DINX separado.
 

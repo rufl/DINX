@@ -423,6 +423,13 @@ required_paths=(
   usr/share/applications/hoptodesk.desktop
   usr/bin/formportal
   usr/share/applications/FormPortal.desktop
+  usr/bin/pragtical
+  opt/pragtical/pragtical
+  opt/pragtical/data/core/start.lua
+  usr/share/applications/dev.pragtical.Pragtical.desktop
+  usr/share/icons/hicolor/scalable/apps/pragtical.svg
+  usr/share/metainfo/dev.pragtical.Pragtical.appdata.xml
+  usr/share/licenses/pragtical/LICENSE
   usr/bin/artcraft-launcher
   usr/share/applications/ai.storyteller.artcraft-launcher.desktop
   usr/local/bin/rediwm-files
@@ -665,12 +672,15 @@ done
 if iso_manifest_contains_path opt/flameshot/Flameshot.AppImage <<<"$manifest"; then
   fail 'nested Flameshot AppImage remains in rootfs after repack'
 fi
+if iso_manifest_contains_path opt/pragtical/user/README.md <<<"$manifest"; then
+  fail 'Pragtical portable user directory would override per-user XDG settings'
+fi
 for image_manifest in "$manifest" "$livefs_manifest"; do
   if grep -Eq '/var/lib/pacman/local/noto-fonts-[0-9][^/]*/' <<<"$image_manifest"; then
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal craft-launcher hoptodesk fastfetch kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal pragtical craft-launcher hoptodesk fastfetch kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -694,6 +704,7 @@ assert_current_iso_package atrium ATRIUM_VERSION
 assert_current_iso_package greycard GREYCARD_VERSION
 assert_current_iso_package hoptodesk HOPTODESK_VERSION
 assert_current_iso_package formportal FORMPORTAL_VERSION
+assert_current_iso_package pragtical PRAGTICAL_VERSION
 assert_current_iso_package craft-launcher CRAFT_LAUNCHER_VERSION
 assert_current_iso_package open-audio-editor OPEN_AUDIO_EDITOR_VERSION
 

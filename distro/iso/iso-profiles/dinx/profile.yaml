@@ -42,6 +42,7 @@ rootfs:
     - cine
     - ibis-office
     - formportal
+    - pragtical
     - 7zip-gui
     - kdenlive
     - sessions

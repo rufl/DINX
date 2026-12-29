@@ -94,6 +94,57 @@ QCheckBox::indicator:checked:disabled {
     image: url(/etc/calamares/branding/dinx/checkbox-check.svg);
 }
 
+/* Partition choices need the same contrast and keyboard focus as checkboxes.
+   A styled radio indicator needs an explicit selected dot. */
+QRadioButton {
+    border: 1px solid transparent;
+    padding: 3px;
+    spacing: 8px;
+}
+
+QRadioButton:focus {
+    border-color: #8fb8ff;
+}
+
+QRadioButton:disabled {
+    color: #7f8a9c;
+}
+
+QRadioButton::indicator:unchecked,
+QRadioButton::indicator:checked {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #7f8a9c;
+    border-radius: 11px;
+    background: #11151d;
+}
+
+QRadioButton::indicator:unchecked:hover {
+    background: #263249;
+    border-color: #8fb8ff;
+}
+
+QRadioButton::indicator:checked {
+    background: #8fb8ff;
+    border-color: #8fb8ff;
+    image: url(/etc/calamares/branding/dinx/radio-dot.svg);
+}
+
+QRadioButton::indicator:checked:hover {
+    border-color: #d7dde8;
+}
+
+QRadioButton::indicator:unchecked:disabled {
+    background: #11151d;
+    border-color: #565f89;
+}
+
+QRadioButton::indicator:checked:disabled {
+    background: #7f8a9c;
+    border-color: #7f8a9c;
+    image: url(/etc/calamares/branding/dinx/radio-dot.svg);
+}
+
 QLineEdit,
 QTextEdit,
 QPlainTextEdit,

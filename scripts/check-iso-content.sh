@@ -432,6 +432,11 @@ required_paths=(
   usr/share/licenses/pragtical/LICENSE
   usr/bin/artcraft-launcher
   usr/share/applications/ai.storyteller.artcraft-launcher.desktop
+  usr/bin/splay
+  usr/bin/splayctl
+  usr/share/applications/com.penberg.splay.ui.desktop
+  usr/share/icons/hicolor/scalable/apps/com.penberg.splay.ui.svg
+  usr/share/licenses/splay/LICENSE.md
   usr/bin/faderframe
   usr/lib/faderframe/faderframe
   usr/lib/faderframe/bin/faderframe
@@ -702,7 +707,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal pragtical craft-launcher faderframe hoptodesk fastfetch pig kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal pragtical craft-launcher splay faderframe hoptodesk fastfetch pig kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -728,6 +733,7 @@ assert_current_iso_package hoptodesk HOPTODESK_VERSION
 assert_current_iso_package formportal FORMPORTAL_VERSION
 assert_current_iso_package pragtical PRAGTICAL_VERSION
 assert_current_iso_package craft-launcher CRAFT_LAUNCHER_VERSION
+assert_current_iso_package splay SPLAY_VERSION
 assert_current_iso_package faderframe FADERFRAME_VERSION
 assert_current_iso_package pig PIG_VERSION
 assert_current_iso_package open-audio-editor OPEN_AUDIO_EDITOR_VERSION

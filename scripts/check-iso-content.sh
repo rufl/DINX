@@ -320,6 +320,7 @@ required_paths=(
   etc/dinit.d/user/wireplumber
   usr/local/bin/rediwm
   usr/bin/dinx-first-run
+  usr/libexec/dinx-first-run/apply-rediwm-bar
   usr/share/applications/dinx-first-run.desktop
   usr/local/libexec/dinx-desktop-first-run
   usr/local/libexec/dinx-qt6ct-palette-seed

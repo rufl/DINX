@@ -3,9 +3,11 @@
 # DINX First Run
 
 `dinx-first-run` é o assistente de configuração inicial do DINX, em
-GTK4/libadwaita. São três páginas: idioma e formatos, país e fuso horário,
-e posição da barra. Não há seletor de família de tema, variante ou cantos:
-a janela usa o estilo escuro padrão do libadwaita, sem carregar CSS de prévia.
+GTK4/libadwaita. A janela central apresenta a marca DINX, progresso, navegação
+Voltar/Continuar/Ignorar e três páginas: idioma e formatos, país e fuso
+horário, e posição da barra com prévias superior/inferior. Não há seletor de
+família de tema, variante ou cantos: a janela usa o estilo escuro padrão do
+libadwaita, sem carregar CSS de prévia.
 
 O helper `/usr/local/libexec/dinx-desktop-first-run` inicia o assistente uma
 vez por conta, publica a localização na sessão e executa
@@ -24,7 +26,12 @@ vez por conta, publica a localização na sessão e executa
 - **Aplicar** ou usar um preset atualiza os campos de idioma, locale, fuso,
   teclado e barra. Em um `appearance.json` válido já existente, os campos de
   aparência personalizados e os campos desconhecidos são preservados.
-  Se os valores não mudaram, o arquivo permanece intacto.
+  Se os valores não mudaram, o arquivo permanece intacto. A escolha também
+  atualiza `[compositor] taskbar_position` em `rediwm/config.toml` sem alterar
+  as demais opções e executa `rediwm-msg reload` quando há mudança. Se a
+  sessão RediWM ainda não está ativa, a posição salva vale no próximo login.
+- **Voltar** mantém as seleções já feitas; **Ignorar** não muda uma configuração
+  de barra existente.
 - As preferências de instalação existentes nunca são substituídas. Ao fechar
   sem aplicar, um novo arquivo de preferências usa a localização já salva em
   `appearance.json`, quando válida, em vez de trocar o idioma pelos padrões.
@@ -40,6 +47,8 @@ Os arquivos usam escrita atômica, permissão `600` e diretórios novos com `700
 - `$XDG_CONFIG_HOME/dinx/installer-preferences.json`: idioma, locale,
   fuso horário e teclado para o instalador, criado apenas quando ausente.
 - `$XDG_STATE_HOME/dinx/desktop-first-run-complete`: marcador de conclusão.
+- `$XDG_CONFIG_HOME/rediwm/config.toml`: posição da barra nativa do RediWM
+  (`top` ou `bottom`), atualizada somente após Aplicar ou preset.
 
 O assistente não escreve CSS de shell nem altera dconf, dock ou tema GTK
 personalizado. A sincronização dos toolkits pertence ao helper da sessão.
@@ -106,7 +115,10 @@ separadamente e use `DISPLAY=:99` no lugar de `xvfb-run` para compartilhar o
 display com a ferramenta de inspeção. A variável `DINX_FIRST_RUN_REDUCED_MOTION=1`
 desativa animações e facilita capturas; não altera as páginas.
 
-Verifique a navegação **Idioma → Localização → Barra → Aplicar**, a ausência
-dos controles de tema, o arquivo de preferências do instalador e o marcador.
+Verifique a navegação **Idioma → Localização → Barra → Aplicar**, o botão
+**Voltar**, **Ignorar**, as prévias de barra superior/inferior, a ausência dos
+controles de tema, o arquivo de preferências do instalador e o marcador.
 Também verifique o fechamento antecipado, a preservação de aparência
-personalizada e uma segunda execução com o marcador presente.
+personalizada e uma segunda execução com o marcador presente. Execute
+`scripts/test_dinx_first_run_bar.sh` para verificar as duas posições e o
+reload contra arquivos e IPC descartáveis, sem tocar na sessão real.

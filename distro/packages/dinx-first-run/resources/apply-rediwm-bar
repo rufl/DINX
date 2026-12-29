@@ -1,0 +1,81 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 1 ]; then
+  printf 'usage: %s top|bottom\n' "$0" >&2
+  exit 2
+fi
+case $1 in
+  top|bottom) bar=$1 ;;
+  *) printf 'invalid RediWM bar position: %s\n' "$1" >&2; exit 2 ;;
+esac
+
+config_home=${XDG_CONFIG_HOME:-${HOME:?HOME is not set}/.config}
+config_dir=$config_home/rediwm
+config=$config_dir/config.toml
+
+# Never follow a redirected RediWM directory or replace a user-owned symlink.
+if [ -L "$config_dir" ] || [ -L "$config" ]; then
+  printf 'refusing symlinked RediWM config path: %s\n' "$config" >&2
+  exit 1
+fi
+mkdir -p -- "$config_dir"
+if [ -L "$config_dir" ] || [ -L "$config" ] || { [ -e "$config" ] && [ ! -f "$config" ]; }; then
+  printf 'refusing non-regular RediWM config path: %s\n' "$config" >&2
+  exit 1
+fi
+
+umask 077
+tmp=$(mktemp "$config_dir/.config.toml.XXXXXXXXXX")
+trap 'rm -f -- "$tmp"' 0
+trap 'exit 1' 1 2 3 15
+
+if [ -f "$config" ]; then
+  # Rewrite only the compositor key. Other tables, options and comments remain
+  # byte-for-byte unchanged, including those following the compositor table.
+  awk -v bar="$bar" '
+    function position() { print "taskbar_position = \"" bar "\"" }
+    /^[[:space:]]*\[/ {
+      if (in_compositor && !found) position()
+      in_compositor = ($0 ~ /^[[:space:]]*\[compositor\][[:space:]]*(#.*)?$/)
+      if (in_compositor) seen = 1
+      found = 0
+    }
+    in_compositor && /^[[:space:]]*taskbar_position[[:space:]]*=/ {
+      if (!found) {
+        # Retain formatting and user comments when the existing value is valid.
+        if ($0 ~ /^[[:space:]]*taskbar_position[[:space:]]*=[[:space:]]*"(top|bottom)"/) {
+          match($0, /=[[:space:]]*"(top|bottom)"/)
+          prefix = substr($0, 1, RSTART - 1)
+          assignment = substr($0, RSTART, RLENGTH)
+          suffix = substr($0, RSTART + RLENGTH)
+          sub(/"(top|bottom)"$/, "\"" bar "\"", assignment)
+          print prefix assignment suffix
+        } else position()
+      }
+      found = 1
+      next
+    }
+    { print }
+    END {
+      if (in_compositor && !found) position()
+      if (!seen) {
+        print ""
+        print "[compositor]"
+        position()
+      }
+    }
+  ' "$config" > "$tmp"
+  if cmp -s -- "$config" "$tmp"; then
+    exit 0
+  fi
+  chmod --reference="$config" "$tmp"
+else
+  printf '[compositor]\ntaskbar_position = "%s"\n' "$bar" > "$tmp"
+fi
+
+mv -f -- "$tmp" "$config"
+# A missing compositor is normal during setup; its saved config applies at launch.
+if command -v rediwm-msg >/dev/null 2>&1; then
+  rediwm-msg reload || printf 'RediWM reload failed; bar position saved for next launch\n' >&2
+fi

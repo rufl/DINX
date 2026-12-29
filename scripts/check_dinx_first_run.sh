@@ -6,17 +6,19 @@ pkgdir="$root/distro/packages/dinx-first-run"
 pkgbuild="$pkgdir/PKGBUILD"
 frontend="$pkgdir/src/main.zig"
 desktop="$pkgdir/resources/dinx-first-run.desktop"
+bar_helper="$pkgdir/resources/apply-rediwm-bar"
 glue="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-desktop-first-run"
 theme_sync="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-sync-session-theme"
 rediwm_session="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
 rediwm_ready="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session-ready"
+rediwm_config="$root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml"
 profile="$root/distro/iso/iso-profiles/dinx/profile.yaml"
 fail() {
   printf 'dinx_first_run_contract: %s\n' "$*" >&2
   exit 1
 }
 
-for path in "$pkgbuild" "$frontend" "$desktop" "$glue" "$theme_sync" "$rediwm_session" "$profile"; do
+for path in "$pkgbuild" "$frontend" "$desktop" "$bar_helper" "$glue" "$theme_sync" "$rediwm_session" "$rediwm_config" "$profile"; do
   [[ -r "$path" ]] || fail "missing input: $path"
 done
 
@@ -26,6 +28,11 @@ grep -Eq '^[[:space:]]*source=\(\)[[:space:]]*$' "$pkgbuild" || fail 'first-run 
 grep -Fq 'depends=(gtk4 libadwaita glib2)' "$pkgbuild" || fail 'first-run runtime dependency contract changed'
 grep -Fq 'install -Dm755 "$srcdir/stage/bin/dinx-first-run" "$pkgdir/usr/bin/dinx-first-run"' "$pkgbuild" \
   || fail 'first-run is not installed to /usr/bin/dinx-first-run'
+grep -Fq 'install -Dm755 resources/apply-rediwm-bar "$pkgdir/usr/libexec/dinx-first-run/apply-rediwm-bar"' "$pkgbuild" \
+  || fail 'RediWM bar helper is not packaged at its wizard invocation path'
+sh -n "$bar_helper" || fail 'RediWM bar helper has invalid shell syntax'
+grep -Fq '/usr/libexec/dinx-first-run/apply-rediwm-bar' "$frontend" \
+  || fail 'first-run does not invoke its packaged RediWM bar helper'
 grep -Fqx 'Exec=dinx-first-run' "$desktop" || fail 'first-run desktop entry launch command is incorrect'
 grep -Fqx 'NoDisplay=true' "$desktop" || fail 'first-run must not appear in the application menu'
 
@@ -35,9 +42,9 @@ grep -Fq 'dinx/appearance.json' "$frontend" || fail 'first-run does not write th
 grep -Fq 'installer-preferences.json' "$frontend" || fail 'first-run does not persist Calamares installer preferences'
 grep -Fq 'desktop-first-run-complete' "$frontend" || fail 'first-run has no completion marker'
 grep -Fq 'const Bar = enum { top, bottom };' "$frontend" \
-  || fail 'first-run does not offer top and bottom Redbean bar placements'
+  || fail 'first-run does not offer top and bottom RediWM bar placements'
 grep -Fq 'bar: Bar = .bottom' "$frontend" || fail 'first-run default bar placement is not bottom'
-grep -Fq '"bar":"{s}"' "$frontend" || fail 'first-run does not persist Redbean bar placement in appearance.json'
+grep -Fq '"bar":"{s}"' "$frontend" || fail 'first-run does not persist bar placement in appearance.json'
 if grep -Eiq 'com\.arkye\.morghulis|navbar-anchor|dinx-dock' "$frontend"; then
   fail 'first-run still configures the retired shell or dock'
 fi
@@ -63,10 +70,14 @@ for location in America/New_York America/Chicago America/Denver America/Los_Ange
 done
 grep -Fq 'c.adw_window_title_new("DINX", "Configuração inicial / Initial setup")' "$frontend" \
   || fail 'first-run header does not expose DINX setup identity'
-grep -Fq 'c.adw_toolbar_view_set_content(@ptrCast(toolbar), stack_widget);' "$frontend" \
-  || fail 'first-run pages are not attached below the branded toolbar'
+grep -Fq 'c.adw_toolbar_view_set_content(@ptrCast(toolbar), content);' "$frontend" \
+  || fail 'first-run split content is not attached below the branded toolbar'
 grep -Fq 'c.adw_application_window_set_content(window, toolbar);' "$frontend" \
   || fail 'first-run window bypasses the branded toolbar'
+grep -Fq 'app_id = "com.dinx.FirstRun"' "$rediwm_config" \
+  || fail 'RediWM does not identify the setup window for centered placement'
+grep -Fq 'center = true' "$rediwm_config" \
+  || fail 'RediWM does not center the setup window'
 
 # The session glue runs the wizard once, applies locale, then syncs the toolkits,
 # and it must never be able to abort the session.
@@ -97,4 +108,4 @@ grep -Fq 'dinx-rediwm-session-ready' "$rediwm_session" || fail 'the RediWM sessi
 grep -Fq 'dinx-desktop-first-run' "$rediwm_ready" || fail 'the session-ready helper does not run the first-run glue'
 grep -Fq '    - dinx-first-run' "$profile" || fail 'the DINX profile does not install dinx-first-run'
 
-printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=preserve_custom installer_preferences=true marker=true redbean_bar=appearance_json theme=stock_dark theme_chooser=false glue=locale+sync session_hook=true systemd=false\n'
+printf 'dinx_first_run_contract package=in-tree gtk4_wizard=true appearance=preserve_custom installer_preferences=true marker=true rediwm_bar=appearance_json+config_toml helper=packaged theme=stock_dark theme_chooser=false glue=locale+sync session_hook=true systemd=false\n'

@@ -1442,41 +1442,78 @@
         return original;
     }
 
-    function localize(root, dictionary) {
+    // Keep the English source for nodes we changed so switching locale restores it,
+    // while fresh text written by Atlas (or a provider) is translated from that text.
+    const originals = new WeakMap();
+    let dictionary = null;
+    let observer;
+    let localeRequest = 0;
+    const englishTitle = document.title;
+
+    function localizedValue(node, key, value) {
+        const previous = originals.get(node)?.get(key);
+        const source = previous && value === previous.localized ? previous.source : value;
+        const localized = dictionary ? translate(source, dictionary) : source;
+        if (localized !== value) {
+            let entries = originals.get(node);
+            if (!entries) {
+                entries = new Map();
+                originals.set(node, entries);
+            }
+            entries.set(key, {source, localized});
+        }
+        return localized;
+    }
+
+    function localize(root) {
         if (root.nodeType === Node.TEXT_NODE) {
             const text = root.nodeValue;
             const original = text.trim();
-            const localized = translate(original, dictionary);
+            const localized = localizedValue(root, 'text', original);
             if (localized !== original) root.nodeValue = text.replace(original, localized);
             return;
         }
         if (root.nodeType !== Node.ELEMENT_NODE || root.matches('script, style')) return;
         for (const attr of ['title', 'placeholder', 'aria-label', 'alt']) {
-            const original = root.getAttribute(attr);
-            if (original) {
-                const localized = translate(original, dictionary);
-                if (localized !== original) root.setAttribute(attr, localized);
+            const value = root.getAttribute(attr);
+            if (value) {
+                const localized = localizedValue(root, attr, value);
+                if (localized !== value) root.setAttribute(attr, localized);
             }
         }
-        for (const child of root.childNodes) localize(child, dictionary);
+        for (const child of root.childNodes) localize(child);
     }
 
-    window.addEventListener('pywebviewready', async () => {
-        const selected = (await window.pywebview.api.get_ui_locale()).replace('-', '_').toLowerCase();
-        const dictionary = selected === 'pt_br' ? ptBR : selected === 'pt_pt' ? ptPT : selected === 'es' ? es : null;
-        if (!dictionary) return;
-        document.documentElement.lang = selected.replace('_', '-');
-        document.title = dictionary[document.title] || document.title;
-        localize(document.body, dictionary);
-        new MutationObserver(records => {
-            for (const record of records) {
-                if (record.type === 'characterData' || record.type === 'attributes')
-                    localize(record.target, dictionary);
-                else for (const node of record.addedNodes) localize(node, dictionary);
+    // main.js waits for this before hiding the splash and rendering the dashboard.
+    window.dinxLocaleReady = new Promise(resolve => {
+        window.addEventListener('pywebviewready', async () => {
+            const request = ++localeRequest;
+            let selected;
+            try {
+                selected = (await window.pywebview.api.get_ui_locale()).replace('-', '_').toLowerCase();
+            } catch (error) {
+                console.warn('Atlas locale unavailable; using English', error);
+                selected = 'en';
             }
-        }).observe(document.body, {
-            subtree: true, childList: true, characterData: true,
-            attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label', 'alt']
+            if (request !== localeRequest) return;
+            dictionary = selected === 'pt_br' ? ptBR : selected === 'pt_pt' ? ptPT : selected === 'es' ? es : null;
+            document.documentElement.lang = dictionary ? selected.replace('_', '-') : 'en';
+            document.title = dictionary ? dictionary[englishTitle] || englishTitle : englishTitle;
+            localize(document.body);
+            if (!observer) {
+                observer = new MutationObserver(records => {
+                    for (const record of records) {
+                        if (record.type === 'characterData' || record.type === 'attributes')
+                            localize(record.target);
+                        else for (const node of record.addedNodes) localize(node);
+                    }
+                });
+                observer.observe(document.body, {
+                    subtree: true, childList: true, characterData: true,
+                    attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label', 'alt']
+                });
+            }
+            resolve();
         });
     });
 })();

@@ -19,7 +19,8 @@ for path in "$manifest" "$updater" "$refresh_workflow" "$cache_workflow" "$publi
   "$keyring/dinx-configure-repository" "$keyring/dinx-mirrorlist" \
   "$keyring/dinx-keyring-bootstrap" "$keyring/dinx-keyring-bootstrap.service" \
   "$keyring/dinx-keyring-populate.service" "$live_keyring_service" \
-  scripts/test_refresh_package_sources.py scripts/smoke_dinx_keyring_config.sh; do
+  scripts/test_refresh_package_sources.py scripts/smoke_dinx_keyring_config.sh \
+  scripts/smoke_dinx_package_clients.sh; do
   [[ -r "$path" ]] || fail "required package-channel input is missing: $path"
 done
 [[ -x scripts/check_package_update_manifest.py && -x scripts/check_dinx_package_channel.sh ]] \
@@ -57,7 +58,8 @@ for required in \
   'if [[ "$package_repository_only" != true ]]; then' \
   'if [[ "$package_repository_only" == true ]]; then' \
   'scripts/check_dinx_package_repository.sh "$package_repo"' \
-  'scripts/smoke_dinx_update.sh "$package_repo"'; do
+  'scripts/smoke_dinx_update.sh "$package_repo"' \
+  'scripts/smoke_dinx_package_clients.sh "$package_repo"'; do
   grep -Fq -- "$required" scripts/build-iso-container.sh \
     || fail "package-only build path is missing: $required"
 done

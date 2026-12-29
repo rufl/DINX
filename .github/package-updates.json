@@ -862,6 +862,20 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/storytold/craft-launcher/releases/download/{tag}/artcraft-launcher-{version}-linux-x86_64.tar.gz",
       "bump_pkgrel_path": "distro/packages/craft-launcher/PKGBUILD"
+    },
+    {
+      "name": "faderframe",
+      "provider": "github",
+      "repository": "BurningTreeC/faderframe",
+      "source_file": "distro/packages/faderframe/source.env",
+      "version_key": "FADERFRAME_VERSION",
+      "package_version_key": "FADERFRAME_VERSION",
+      "source_url_key": "FADERFRAME_SOURCE_URL",
+      "checksum_key": "FADERFRAME_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/BurningTreeC/faderframe/releases/download/{tag}/faderframe-{version}-linux-x86_64.tar.xz",
+      "bump_pkgrel_path": "distro/packages/faderframe/PKGBUILD"
     }
   ]
 }

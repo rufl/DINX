@@ -57,7 +57,7 @@ depends=(
   'xdg-desktop-portal-wlr'
   'xorg-xwayland'
 )
-makedepends=('gcc' 'pkgconf' 'python' 'wayland-protocols' 'wlroots0.20' 'zig')
+makedepends=('gcc' 'glibc-locales' 'pkgconf' 'python' 'wayland-protocols' 'wlroots0.20' 'zig')
 options=('!strip' '!debug')
 source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
   'vmsvga-gl.c'

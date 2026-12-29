@@ -510,7 +510,7 @@ trap finish EXIT
               build_package paseo
               build_package pig
               pacman_sync_install wlroots0.20 poppler-glib vulkan-headers \
-                libtorrent-rasterbar glib2 json-glib boost openssl
+                libtorrent-rasterbar glib2 json-glib boost openssl glibc-locales
               scripts/check_rediwm.sh
               build_package rediwm
               rediwm_version=$(awk -F= '$1 == "REDIWM_VERSION" { print $2; exit }' distro/packages/rediwm/source.env)

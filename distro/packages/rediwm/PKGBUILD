@@ -75,7 +75,7 @@ sha256sums=("${REDIWM_SOURCE_SHA256}"
   '322afba08976764539309d9a42fd1b09c65e7939f92dcbabbc0841fed06588c3'
   'f192e45f8b87073579991625878caf434bc3dc393b23eef30b6e59ecc60d632a'
   'c85b61d02807072d910cd0aced8b48cd3c7d32c6f74247d2526b184e4391f6bb'
-  'fb3b84913d389aade254f113734145efd2306d838da5ac02605d86b43fd01979'
+  'a59683d1f63ccbf205f68ec08367b7ed622885e3cb84071c649006e1320146d6'
   '9155c96826b1caa5848fd123deffe336e266ced7255e59978b355c546fb62638'
   'c82e0a9e21aca95287a42ae9302a978a0a29ff16c6601e313517e926d45ec0fe'
   '3b0aec1fd1b1fd44a3fe39c4d2027511f338a14a0a3602aa864fcc36c1022417')
@@ -99,8 +99,13 @@ build() {
   install -Dm644 "$startdir/locales/es.po" "rediwm-${pkgver}/po/es.po"
   cp "$startdir/../../iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml" \
     "rediwm-${pkgver}/src/dinx-config.toml"
+  # The ISO generates these locales later, but package tests need them now.
+  mkdir -p "$srcdir/test-locales"
+  for locale in pt_BR pt_PT es_ES; do
+    localedef -i "$locale" -f UTF-8 "$srcdir/test-locales/$locale.UTF-8"
+  done
   cd "rediwm-${pkgver}"
-  zig build test-dinx-config test-dinx-video-thumbnails test-clock -Dcpu=baseline -Doptimize=ReleaseSafe
+  LOCPATH="$srcdir/test-locales" zig build test-dinx-config test-dinx-video-thumbnails test-clock-locales -Dcpu=baseline -Doptimize=ReleaseSafe
   zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
 }
 

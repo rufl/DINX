@@ -405,6 +405,7 @@ trap finish EXIT
               build_package formportal
               build_package pragtical
               build_package craft-launcher
+              build_package splay
               build_package faderframe
               build_package beemodel
               build_package arandu

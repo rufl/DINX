@@ -567,6 +567,33 @@ fn writeAppearance(io: std.Io, path: []const u8, selections: Selections) void {
     writePrivateFileAtomic(io, path, json);
 }
 
+fn appearanceBarMatches(io: std.Io, path: []const u8, bar: Bar) bool {
+    const data = std.Io.Dir.readFileAlloc(.cwd(), io, path, allocator, .limited(64 * 1024)) catch return false;
+    defer allocator.free(data);
+    var parsed = std.json.parseFromSlice(std.json.Value, allocator, data, .{}) catch return false;
+    defer parsed.deinit();
+    const stored = presetString(parsed.value, "bar") orelse return false;
+    return std.mem.eql(u8, stored, if (bar == .top) "top" else "bottom");
+}
+
+fn applyRediwmBar(bar: Bar) void {
+    const override = c.g_getenv("DINX_FIRST_RUN_BAR_HELPER");
+    const helper: [*:0]const u8 = if (override != null and override[0] == '/')
+        @ptrCast(override)
+    else
+        "/usr/libexec/dinx-first-run/apply-rediwm-bar";
+    const position: [*:0]const u8 = if (bar == .top) "top" else "bottom";
+    var args = [_:null]?[*:0]u8{ @constCast(helper), @constCast(position), null };
+    var status: c.gint = 0;
+    var err: ?*c.GError = null;
+    defer if (err) |failure| c.g_error_free(failure);
+    if (c.g_spawn_sync(null, @ptrCast(&args), null, c.G_SPAWN_DEFAULT, null, null, null, null, &status, &err) == 0 or
+        c.g_spawn_check_wait_status(status, &err) == 0)
+    {
+        std.log.warn("RediWM taskbar position was saved, but the live config could not be updated", .{});
+    }
+}
+
 fn applyFirstRunTheme() void {
     c.adw_style_manager_set_color_scheme(
         c.adw_style_manager_get_default(),
@@ -615,6 +642,11 @@ const App = struct {
     tz_touched: bool = false,
     bar_top_button: ?*c.GtkCheckButton = null,
     bar_bottom_button: ?*c.GtkCheckButton = null,
+    page_index: usize = 0,
+    progress_label: ?*c.GtkLabel = null,
+    progress_bar: ?*c.GtkProgressBar = null,
+    back_button: ?*c.GtkWidget = null,
+    next_button: ?*c.GtkButton = null,
 
     /// Reads the live widget state into the selection record.
     fn collect(self: *App) void {
@@ -652,6 +684,11 @@ const App = struct {
         if (update_existing or !pathExists(self.io, self.paths.appearance)) {
             writeAppearance(self.io, self.paths.appearance, selections);
         }
+        // Only an explicit Apply (or preset) changes RediWM's own taskbar.
+        // Closing or skipping must leave an existing compositor choice alone.
+        if (update_existing and appearanceBarMatches(self.io, self.paths.appearance, selections.bar)) {
+            applyRediwmBar(selections.bar);
+        }
         if (!pathExists(self.io, self.paths.installer_preferences)) {
             const installer_selections = if (update_existing)
                 selections
@@ -667,19 +704,35 @@ const App = struct {
 
     fn gotoPage(self: *App, name: [*:0]const u8) void {
         if (self.stack) |stack| c.gtk_stack_set_visible_child_name(stack, name);
+        const page = std.mem.span(name);
+        self.page_index = if (std.mem.eql(u8, page, "language")) 0 else if (std.mem.eql(u8, page, "location")) 1 else 2;
+        if (self.progress_label) |label| {
+            const step: [*:0]const u8 = switch (self.page_index) {
+                0 => "01 / 03  ·  IDIOMA / LANGUAGE",
+                1 => "02 / 03  ·  LOCALIZAÇÃO / LOCATION",
+                else => "03 / 03  ·  ÁREA DE TRABALHO / DESKTOP",
+            };
+            c.gtk_label_set_text(label, step);
+        }
+        if (self.progress_bar) |bar| c.gtk_progress_bar_set_fraction(bar, @as(f64, @floatFromInt(self.page_index + 1)) / 3.0);
+        if (self.back_button) |button| c.gtk_widget_set_sensitive(button, if (self.page_index == 0) 0 else 1);
+        if (self.next_button) |button| c.gtk_button_set_label(button, if (self.page_index == 2) "Aplicar / Apply" else "Continuar / Continue");
     }
 
-    fn makePage(self: *App, name: [*:0]const u8, heading: [*:0]const u8) ?*c.GtkWidget {
-        const page = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 10) orelse return null;
-        c.gtk_widget_set_margin_start(page, 24);
-        c.gtk_widget_set_margin_end(page, 24);
-        c.gtk_widget_set_margin_top(page, 20);
-        c.gtk_widget_set_margin_bottom(page, 24);
+    fn makePage(self: *App, name: [*:0]const u8, heading: [*:0]const u8, subtitle: [*:0]const u8) ?*c.GtkWidget {
+        const page = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 14) orelse return null;
+        c.gtk_widget_set_valign(page, c.GTK_ALIGN_CENTER);
         const title = c.gtk_label_new(heading) orelse return page;
         c.gtk_label_set_xalign(@ptrCast(title), 0.0);
-        c.gtk_widget_add_css_class(title, "title-3");
-        c.gtk_widget_set_margin_bottom(title, 8);
+        c.gtk_label_set_wrap(@ptrCast(title), 1);
+        c.gtk_widget_add_css_class(title, "title-1");
         c.gtk_box_append(@ptrCast(page), title);
+        const description = c.gtk_label_new(subtitle) orelse return page;
+        c.gtk_label_set_xalign(@ptrCast(description), 0.0);
+        c.gtk_label_set_wrap(@ptrCast(description), 1);
+        c.gtk_widget_add_css_class(description, "dim-label");
+        c.gtk_widget_set_margin_bottom(description, 18);
+        c.gtk_box_append(@ptrCast(page), description);
         if (self.stack) |stack| _ = c.gtk_stack_add_titled(stack, page, name, heading);
         return page;
     }
@@ -688,6 +741,7 @@ const App = struct {
         _ = self;
         const label = c.gtk_label_new(text) orelse return;
         c.gtk_label_set_xalign(@ptrCast(label), 0.0);
+        c.gtk_widget_add_css_class(label, "heading");
         c.gtk_box_append(@ptrCast(page), label);
     }
 
@@ -695,28 +749,45 @@ const App = struct {
         _ = self;
         const widget = c.gtk_drop_down_new_from_strings(strings) orelse return null;
         c.gtk_widget_set_hexpand(widget, 1);
+        c.gtk_widget_set_size_request(widget, -1, 44);
         c.gtk_box_append(@ptrCast(page), widget);
         return @ptrCast(widget);
     }
 
     /// Radio behaviour comes from a GtkCheckButton group: the first member is
     /// the group leader and later members join it.
-    fn addCheck(self: *App, page: *c.GtkWidget, label: [*:0]const u8, group: ?*c.GtkCheckButton, active: bool) ?*c.GtkCheckButton {
+    fn addCheck(self: *App, page: *c.GtkWidget, label: [*:0]const u8, group: ?*c.GtkCheckButton, active: bool, top: bool) ?*c.GtkCheckButton {
         _ = self;
+        const row = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 16) orelse return null;
+        c.gtk_widget_add_css_class(row, "card");
+        c.gtk_widget_set_margin_bottom(row, 10);
         const widget = c.gtk_check_button_new_with_label(label) orelse return null;
         const button: *c.GtkCheckButton = @ptrCast(widget);
         if (group) |leader| c.gtk_check_button_set_group(button, leader);
         c.gtk_check_button_set_active(button, if (active) 1 else 0);
-        c.gtk_box_append(@ptrCast(page), widget);
-        return button;
-    }
+        c.gtk_widget_set_hexpand(widget, 1);
+        c.gtk_widget_set_margin_start(widget, 18);
+        c.gtk_box_append(@ptrCast(row), widget);
 
-    fn addButton(self: *App, page: *c.GtkWidget, label: [*:0]const u8, callback: anytype) void {
-        const button = c.gtk_button_new_with_label(label) orelse return;
-        connect(button, "clicked", callback, self);
-        c.gtk_widget_set_halign(button, c.GTK_ALIGN_END);
-        c.gtk_widget_add_css_class(button, "suggested-action");
-        c.gtk_box_append(@ptrCast(page), button);
+        // A little screen drawing shows where the actual RediWM taskbar goes.
+        const preview = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 0) orelse return button;
+        c.gtk_widget_set_size_request(preview, 102, 62);
+        c.gtk_widget_set_margin_top(preview, 10);
+        c.gtk_widget_set_margin_bottom(preview, 10);
+        c.gtk_widget_set_margin_end(preview, 18);
+        c.gtk_widget_add_css_class(preview, "view");
+        const rail = c.gtk_progress_bar_new() orelse return button;
+        c.gtk_progress_bar_set_fraction(@ptrCast(rail), 1.0);
+        c.gtk_widget_set_size_request(rail, -1, 9);
+        const desktop = c.gtk_label_new("DINX") orelse return button;
+        c.gtk_widget_set_vexpand(desktop, 1);
+        c.gtk_widget_add_css_class(desktop, "dim-label");
+        if (top) c.gtk_box_append(@ptrCast(preview), rail);
+        c.gtk_box_append(@ptrCast(preview), desktop);
+        if (!top) c.gtk_box_append(@ptrCast(preview), rail);
+        c.gtk_box_append(@ptrCast(row), preview);
+        c.gtk_box_append(@ptrCast(page), row);
+        return button;
     }
 
     fn setStrings(dropdown: *c.GtkDropDown, items: []const [:0]const u8) void {
@@ -794,8 +865,8 @@ const App = struct {
         const window_widget = c.adw_application_window_new(@ptrCast(self.application)) orelse return;
         const window: *c.AdwApplicationWindow = @ptrCast(window_widget);
         c.gtk_window_set_title(@ptrCast(window), window_title);
-        c.gtk_window_set_resizable(@ptrCast(window), 0);
-        c.gtk_window_set_default_size(@ptrCast(window), 560, 420);
+        c.gtk_window_set_resizable(@ptrCast(window), 1);
+        c.gtk_window_set_default_size(@ptrCast(window), 900, 590);
         connect(window, "close-request", &onCloseRequest, self);
 
         const toolbar = c.adw_toolbar_view_new() orelse return;
@@ -805,17 +876,68 @@ const App = struct {
         c.adw_header_bar_set_title_widget(@ptrCast(header), heading);
         c.adw_toolbar_view_add_top_bar(@ptrCast(toolbar), @ptrCast(header));
 
+        const content = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 28) orelse return;
+        c.gtk_widget_set_margin_start(content, 28);
+        c.gtk_widget_set_margin_end(content, 28);
+        c.gtk_widget_set_margin_top(content, 26);
+        c.gtk_widget_set_margin_bottom(content, 20);
+
+        const visual = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 18) orelse return;
+        c.gtk_widget_set_size_request(visual, 272, -1);
+        c.gtk_widget_set_valign(visual, c.GTK_ALIGN_CENTER);
+        c.gtk_widget_add_css_class(visual, "card");
+        const image_path: [*:0]const u8 = if (c.g_getenv("DINX_FIRST_RUN_BRAND_IMAGE")) |requested|
+            (if (requested[0] == '/') @ptrCast(requested) else "/usr/share/dinx/branding/dinx-emblem.png")
+        else
+            "/usr/share/dinx/branding/dinx-emblem.png";
+        const image = c.gtk_picture_new_for_filename(image_path) orelse return;
+        c.gtk_picture_set_alternative_text(@ptrCast(image), "DINX");
+        c.gtk_picture_set_content_fit(@ptrCast(image), c.GTK_CONTENT_FIT_CONTAIN);
+        c.gtk_widget_set_size_request(image, 150, 150);
+        c.gtk_widget_set_margin_top(image, 32);
+        c.gtk_box_append(@ptrCast(visual), image);
+        const visual_title = c.gtk_label_new("Um desktop com a sua cara.\nYour desktop, your way.") orelse return;
+        c.gtk_label_set_wrap(@ptrCast(visual_title), 1);
+        c.gtk_label_set_justify(@ptrCast(visual_title), c.GTK_JUSTIFY_CENTER);
+        c.gtk_widget_add_css_class(visual_title, "title-2");
+        c.gtk_widget_set_margin_start(visual_title, 16);
+        c.gtk_widget_set_margin_end(visual_title, 16);
+        c.gtk_box_append(@ptrCast(visual), visual_title);
+        const visual_detail = c.gtk_label_new("Idioma  ·  Região  ·  Barra\nLanguage  ·  Region  ·  Taskbar") orelse return;
+        c.gtk_label_set_wrap(@ptrCast(visual_detail), 1);
+        c.gtk_label_set_justify(@ptrCast(visual_detail), c.GTK_JUSTIFY_CENTER);
+        c.gtk_widget_add_css_class(visual_detail, "dim-label");
+        c.gtk_widget_set_margin_start(visual_detail, 16);
+        c.gtk_widget_set_margin_end(visual_detail, 16);
+        c.gtk_widget_set_margin_bottom(visual_detail, 32);
+        c.gtk_box_append(@ptrCast(visual), visual_detail);
+        c.gtk_box_append(@ptrCast(content), visual);
+
+        const form = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 10) orelse return;
+        c.gtk_widget_set_hexpand(form, 1);
+        const progress_label = c.gtk_label_new(null) orelse return;
+        self.progress_label = @ptrCast(progress_label);
+        c.gtk_label_set_xalign(@ptrCast(progress_label), 0.0);
+        c.gtk_widget_add_css_class(progress_label, "caption");
+        c.gtk_widget_add_css_class(progress_label, "dim-label");
+        c.gtk_box_append(@ptrCast(form), progress_label);
+        const progress_bar = c.gtk_progress_bar_new() orelse return;
+        self.progress_bar = @ptrCast(progress_bar);
+        c.gtk_widget_set_margin_bottom(progress_bar, 12);
+        c.gtk_box_append(@ptrCast(form), progress_bar);
+
         const stack_widget = c.gtk_stack_new() orelse return;
         const stack: *c.GtkStack = @ptrCast(stack_widget);
         self.stack = stack;
         c.gtk_stack_set_hhomogeneous(stack, 1);
         c.gtk_stack_set_vhomogeneous(stack, 1);
         c.gtk_widget_set_vexpand(stack_widget, 1);
-        c.gtk_widget_set_margin_top(stack_widget, 8);
-        c.gtk_widget_set_margin_bottom(stack_widget, 8);
+        c.gtk_stack_set_transition_type(stack, c.GTK_STACK_TRANSITION_TYPE_SLIDE_LEFT_RIGHT);
+        c.gtk_box_append(@ptrCast(form), stack_widget);
+        c.gtk_box_append(@ptrCast(content), form);
 
         // P1 language.
-        const language_page = self.makePage("language", "Idioma / Language") orelse return;
+        const language_page = self.makePage("language", "Idioma / Language", "Escolha o idioma e o formato regional.\nChoose your language and regional format.") orelse return;
         self.addLabel(language_page, "Idioma do sistema / System language");
         self.language_dropdown = self.addDropdown(language_page, &language_strings);
         if (self.language_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, languageIndex(self.selections.language));
@@ -824,10 +946,8 @@ const App = struct {
         if (self.locale_dropdown) |dropdown| enableSearch(dropdown);
         self.refreshLocales();
         if (self.language_dropdown) |dropdown| connect(dropdown, "notify::selected", &onLanguageChanged, self);
-        self.addButton(language_page, "Continuar / Continue", &onLanguageContinue);
-
         // P2 location.
-        const location_page = self.makePage("location", "Localização / Location") orelse return;
+        const location_page = self.makePage("location", "Localização / Location", "Ajuste o relógio para onde você está.\nSet the clock for where you live.") orelse return;
         loadData();
         self.addLabel(location_page, "País / Country");
         self.country_dropdown = self.addDropdown(location_page, &empty_strings);
@@ -851,19 +971,39 @@ const App = struct {
             connect(dropdown, "notify::selected", &onZoneChanged, self);
         }
         self.selectTimezone(self.selections.tz);
-        self.addButton(location_page, "Continuar / Continue", &onLocationContinue);
-
         // P3 bar: the top button leads the group, bottom is the DINX default.
-        const bar_page = self.makePage("bar", "Barra / Bar") orelse return;
-        self.bar_top_button = self.addCheck(bar_page, "Barra superior / Top bar", null, false);
-        self.bar_bottom_button = self.addCheck(bar_page, "Barra inferior / Bottom bar", self.bar_top_button, true);
-        self.addButton(bar_page, "Aplicar / Apply", &onApplyClicked);
+        const bar_page = self.makePage("bar", "Sua barra / Your taskbar", "Escolha onde a barra do RediWM aparece.\nThe RediWM bar moves as soon as you apply.") orelse return;
+        self.bar_top_button = self.addCheck(bar_page, "Barra superior / Top bar", null, self.selections.bar == .top, true);
+        self.bar_bottom_button = self.addCheck(bar_page, "Barra inferior / Bottom bar", self.bar_top_button, self.selections.bar == .bottom, false);
 
+        const footer = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 12) orelse return;
+        c.gtk_widget_set_margin_start(footer, 28);
+        c.gtk_widget_set_margin_end(footer, 28);
+        c.gtk_widget_set_margin_top(footer, 12);
+        c.gtk_widget_set_margin_bottom(footer, 18);
+        const skip = c.gtk_button_new_with_label("Ignorar / Skip") orelse return;
+        c.gtk_widget_add_css_class(skip, "flat");
+        connect(skip, "clicked", &onSkipClicked, self);
+        c.gtk_box_append(@ptrCast(footer), skip);
+        const spacer = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 0) orelse return;
+        c.gtk_widget_set_hexpand(spacer, 1);
+        c.gtk_box_append(@ptrCast(footer), spacer);
+        const back = c.gtk_button_new_with_label("Voltar / Back") orelse return;
+        self.back_button = back;
+        connect(back, "clicked", &onBackClicked, self);
+        c.gtk_box_append(@ptrCast(footer), back);
+        const next = c.gtk_button_new_with_label("Continuar / Continue") orelse return;
+        self.next_button = @ptrCast(next);
+        c.gtk_widget_add_css_class(next, "suggested-action");
+        c.gtk_widget_set_size_request(next, 154, 42);
+        connect(next, "clicked", &onNextClicked, self);
+        c.gtk_box_append(@ptrCast(footer), next);
+        c.adw_toolbar_view_add_bottom_bar(@ptrCast(toolbar), footer);
 
-        c.adw_toolbar_view_set_content(@ptrCast(toolbar), stack_widget);
+        c.adw_toolbar_view_set_content(@ptrCast(toolbar), content);
         c.adw_application_window_set_content(window, toolbar);
         c.gtk_widget_set_cursor_from_name(@ptrCast(window), "wait");
-        c.gtk_stack_set_visible_child_name(stack, "language");
+        self.gotoPage("language");
         c.gtk_window_present(@ptrCast(window));
         c.gtk_widget_set_cursor_from_name(@ptrCast(window), "default");
     }
@@ -926,24 +1066,32 @@ fn onZoneChanged(_: *c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.
     if (!app.programmatic) app.tz_touched = true;
 }
 
-fn onLanguageContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+fn onBackClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     const app = asApp(data);
-    app.collect();
-    // Until the user picks a place themselves, follow the language's home zone.
-    if (!app.tz_touched) app.selectTimezone(defaultTimezone(app.selections.language));
-    app.gotoPage("location");
+    app.gotoPage(if (app.page_index == 2) "location" else "language");
 }
 
-fn onLocationContinue(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
-    asApp(data).gotoPage("bar");
-}
-
-
-fn onApplyClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+fn onSkipClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     const app = asApp(data);
-    app.collect();
-    app.commit(app.selections, true);
+    app.commit(.{}, false);
     c.g_application_quit(@ptrCast(app.application));
+}
+
+fn onNextClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    switch (app.page_index) {
+        0 => {
+            app.collect();
+            if (!app.tz_touched) app.selectTimezone(defaultTimezone(app.selections.language));
+            app.gotoPage("location");
+        },
+        1 => app.gotoPage("bar"),
+        else => {
+            app.collect();
+            app.commit(app.selections, true);
+            c.g_application_quit(@ptrCast(app.application));
+        },
+    }
 }
 
 fn readSelections(io: std.Io, path: []const u8) ?Selections {

@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=dinx-first-run
 pkgver=0.1.0
-pkgrel=8
+pkgrel=9
 pkgdesc='DINX desktop first-run setup wizard'
 arch=(x86_64)
 url='https://github.com/rufl/DINX'
 license=(Apache)
 # GTK4/libadwaita provide the stock dark wizard UI; GLib loads system data.
 # The session glue starts this binary once per account and reads its locale
-# inputs; Redbean reads the bar placement and Calamares the installer inputs.
+# inputs; RediWM reads its compositor bar position and Calamares the installer inputs.
 depends=(gtk4 libadwaita glib2)
 makedepends=('zig>=0.17')
 source=()
@@ -25,6 +25,7 @@ build() {
 package() {
   cd "$startdir"
   install -Dm755 "$srcdir/stage/bin/dinx-first-run" "$pkgdir/usr/bin/dinx-first-run"
+  install -Dm755 resources/apply-rediwm-bar "$pkgdir/usr/libexec/dinx-first-run/apply-rediwm-bar"
   install -Dm644 resources/dinx-first-run.desktop "$pkgdir/usr/share/applications/dinx-first-run.desktop"
   install -Dm644 README.md "$pkgdir/usr/share/doc/dinx-first-run/README.md"
   install -Dm644 "$startdir/../../../LICENSE" "$pkgdir/usr/share/licenses/dinx-first-run/LICENSE"

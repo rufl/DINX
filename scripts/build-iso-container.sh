@@ -452,7 +452,7 @@ trap finish EXIT
                       libxml2 libx11 libxi libxrandr llvm ninja manifold ncurses openal \
                       opencolorio openexr openimageio openjpeg2 openpgl \
                       patch pkgconf potrace pugixml python python-numpy rubberband \
-                      sdl2 speexdsp tbb vulkan-headers wayland wayland-protocols xxd zlib zstd
+                      sdl2 speexdsp spirv-headers tbb vulkan-headers wayland wayland-protocols xxd zlib zstd
                     build_package blender
                     blender_package=$(basename -- "$(find "$package_repo" -maxdepth 1 -type f -name 'blender-*.pkg.tar.zst' -print -quit)")
                     blender_full_package=

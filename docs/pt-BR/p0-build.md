@@ -2,6 +2,12 @@
 
 [Português (Brasil)](p0-build.md) · [English](../p0-build.md)
 
+## Checkpoint P0 das traduções (2026-12-29)
+
+A [PR #167](https://github.com/rufl/DINX/pull/167) completou os catálogos de interface pt-BR, pt-PT e espanhol do Atlas, Pori e RediWM, inclusive formatos regionais de data/hora do Clock. As [PRs #168](https://github.com/rufl/DINX/pull/168), [#169](https://github.com/rufl/DINX/pull/169), [#170](https://github.com/rufl/DINX/pull/170) e [#171](https://github.com/rufl/DINX/pull/171) corrigiram os pré-requisitos do gettext e dos testes de locale durante o empacotamento Artix. Os runs iniciados por push [#52376829425](https://github.com/rufl/DINX/actions/runs/52376829425), [#52463399612](https://github.com/rufl/DINX/actions/runs/52463399612), [#52470906138](https://github.com/rufl/DINX/actions/runs/52470906138) e [#52475008922](https://github.com/rufl/DINX/actions/runs/52475008922) falharam antes da montagem da ISO; os diagnósticos apontaram ausência do gettext, testes de animação upstream incompatíveis com os padrões de baixo desempenho da DINX e a disponibilização de locales pré-compilados pelo Artix. Nenhuma ISO desses runs foi qualificada.
+
+O [P0 #52480712122](https://github.com/rufl/DINX/actions/runs/52480712122), disparado pelo push, **passou** na `main` em `bb0be2a93bd70f0e9bea2792ed24afb5730e1437`. Seu [artefato](https://github.com/rufl/DINX/actions/runs/52480712122/artifacts/18130421818) foi baixado: `dinx-dinit-20261229-x86_64.iso` tem 2.027.892.736 bytes (119.590.912 bytes abaixo de 2 GiB), SHA-512 `7009dca1bbecdd58e4f9a890c993b4be75b8caff0f3cdd41a1cf7f1267338efadd4a9d9f963d76368a206f5b3eb255caf5c2cfec8fdb7370b465219570d1771a`. `sha512sum -c` e `scripts/check_build_metadata.sh` verificaram o digest, o run/commit exatos e as entradas de código e repositório. Passaram conteúdo e limites da ISO, atualizações de pacotes assinados, boots live QEMU VGA/Virtio-VGA, boot híbrido MBR, boots da instalação BIOS/UEFI, verificações da área de trabalho e TTY de recuperação, SBOM e atestação de procedência. São testes no QEMU, não no VirtualBox nem uma instalação completa pela GUI do Calamares. Esta ISO é um artefato do workflow, **não** um novo alpha publicado; ainda falta revisão da redação pt-PT por falante nativo.
+
 ## Implementação selecionada
 
 A DINX usa o fluxo atual `artools`/`buildiso` do Artix com um `profile.yaml` local no repositório, em `distro/iso/iso-profiles/dinx`. Isso mantém a seleção de pacotes de serviços dinit no caminho suportado pelo Artix e evita inventar uma segunda ferramenta de ISO.

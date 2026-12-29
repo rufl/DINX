@@ -77,9 +77,19 @@
 @@ -5612 +5612 @@
 -    const mirrorWhen = mirror.last_modified_iso ? new Date(mirror.last_modified_iso).toLocaleString() : null;
 +    const mirrorWhen = mirror.last_modified_iso ? new Date(mirror.last_modified_iso).toLocaleString(document.documentElement.lang) : null;
-@@ -6109 +6109 @@
+@@ -6072,2 +6072,3 @@
+     await waitForBackendReady();
++    await window.dinxLocaleReady;
+     hideBootSplash();
+@@ -6109 +6110 @@
 -            'Install Date': new Date().toLocaleDateString()
 +            'Install Date': new Date().toLocaleDateString(document.documentElement.lang)
+@@ -6446,4 +6447,4 @@
+ function buildDashboardHeaderHTML(greeting, name, message, tone) {
+-    const who = name ? `${escapeHtml(greeting)}, ${escapeHtml(name)}` : escapeHtml(greeting);
++    const who = `<span class="dash-greeting-label">${escapeHtml(greeting)}</span>${name ? `, ${escapeHtml(name)}` : ''}`;
+     const t = tone ? ` tone-${tone}` : '';
+     const check = tone === 'ok' ? '<span class="dash-check">✓</span> ' : '';
 --- a/atlas/view/webview/api.py
 +++ b/atlas/view/webview/api.py
 @@ -1407 +1407 @@

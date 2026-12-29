@@ -44,6 +44,56 @@ QTableWidget {
     color: #d7dde8;
 }
 
+/* Keep setup options legible even when the platform checkbox style is light.
+   A styled Qt indicator does not draw the native check mark, so supply one. */
+QCheckBox {
+    border: 1px solid transparent;
+    padding: 3px;
+    spacing: 8px;
+}
+
+QCheckBox:focus {
+    border-color: #8fb8ff;
+}
+
+QCheckBox:disabled {
+    color: #7f8a9c;
+}
+
+QCheckBox::indicator:unchecked,
+QCheckBox::indicator:checked {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #7f8a9c;
+    background: #11151d;
+}
+
+QCheckBox::indicator:unchecked:hover {
+    background: #263249;
+    border-color: #8fb8ff;
+}
+
+QCheckBox::indicator:checked {
+    background: #8fb8ff;
+    border-color: #8fb8ff;
+    image: url(/etc/calamares/branding/dinx/checkbox-check.svg);
+}
+
+QCheckBox::indicator:checked:hover {
+    border-color: #d7dde8;
+}
+
+QCheckBox::indicator:unchecked:disabled {
+    background: #11151d;
+    border-color: #565f89;
+}
+
+QCheckBox::indicator:checked:disabled {
+    background: #7f8a9c;
+    border-color: #7f8a9c;
+    image: url(/etc/calamares/branding/dinx/checkbox-check.svg);
+}
+
 QLineEdit,
 QTextEdit,
 QPlainTextEdit,

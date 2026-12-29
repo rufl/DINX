@@ -102,6 +102,7 @@ makedepends=(
   patch
   pkgconf
   python-numpy
+  vulkan-headers
   wayland-protocols
 )
 optdepends=(

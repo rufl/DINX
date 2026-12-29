@@ -50,6 +50,7 @@ rootfs:
     - gparted
     - godot
     - craft-launcher
+    - faderframe
     - vengi-voxedit
     - pixelorama
     - greycard

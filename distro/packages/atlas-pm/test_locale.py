@@ -170,6 +170,34 @@ const fs = require('fs');
 const vm = require('vm');
 const source = fs.readFileSync(process.argv[1], 'utf8');
 const auditLabels = JSON.parse(process.argv[2]);
+const mainSource = fs.readFileSync(process.argv[3], 'utf8');
+const headerSource = mainSource.slice(mainSource.indexOf('function buildDashboardHeaderHTML('),
+    mainSource.indexOf('\nasync function renderAttentionCenter('));
+const renderHeader = vm.runInNewContext(headerSource + '\nbuildDashboardHeaderHTML', {
+    escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+});
+function renderedGreeting(greeting, name) {
+    // Use the installed Atlas renderer, not a greeting copied into the test.
+    const html = renderHeader(greeting, name, 'Checking your system…', null);
+    const match = /<h1 class="dash-greeting"><span class="dash-greeting-label">([^<]*)<\/span>([^<]*)<\/h1>/.exec(html);
+    if (!match) throw Error(`Atlas dashboard greeting lost its translatable boundary: ${html}`);
+    if (name && !html.includes(`, ${name.replace(/&/g, '&amp;')}`))
+        throw Error(`Atlas dashboard escaped name changed: ${html}`);
+    const label = {nodeType: 3, nodeValue: match[1]};
+    const user = {nodeType: 3, nodeValue: match[2].replace(/&amp;/g, '&')};
+    const heading = {
+        nodeType: 1, childNodes: [label, user], matches: () => false,
+        getAttribute: () => null, setAttribute: () => {}
+    };
+    return {heading, label, user};
+}
+const greetings = {
+    'pt-BR': ['Bom dia', 'Boa tarde', 'Boa noite'],
+    'pt-PT': ['Bom dia', 'Boa tarde', 'Boa noite'],
+    es: ['Buenos días', 'Buenas tardes', 'Buenas noches'],
+    en: ['Good morning', 'Good afternoon', 'Good evening'],
+    'zz-ZZ': ['Good morning', 'Good afternoon', 'Good evening']
+};
 async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, attrLabel) {
     const nav = {nodeType: 3, nodeValue: 'Dashboard'};
     const added = {nodeType: 3, nodeValue: 'Install'};
@@ -185,41 +213,51 @@ async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, at
         getAttribute(attr) { return this.attributes[attr] || null; },
         setAttribute(attr, value) { this.attributes[attr] = value; }
     };
+    const initial = renderedGreeting('Good morning', 'Ana & Bob');
     const body = {
-        nodeType: 1, childNodes: [nav], matches: () => false,
+        nodeType: 1, childNodes: [nav, initial.heading], matches: () => false,
         getAttribute: () => null, setAttribute: () => {}
     };
     const handlers = {};
     let observer;
+    let observerCount = 0;
+    let selectedLocale = locale;
     const document = {body, title: 'Atlas - Application Manager', documentElement: {lang: 'en'}};
     const context = {
         Node: {TEXT_NODE: 3, ELEMENT_NODE: 1},
         document,
         window: {
             addEventListener: (event, fn) => { handlers[event] = fn; },
-            pywebview: {api: {get_ui_locale: async () => locale}}
+            pywebview: {api: {get_ui_locale: async () => selectedLocale}}
         },
         MutationObserver: class {
-            constructor(callback) { this.callback = callback; }
+            constructor(callback) { this.callback = callback; observerCount++; }
             observe() { observer = this; }
         }
     };
     vm.runInNewContext(source, context);
     await handlers.pywebviewready();
+    await context.window.dinxLocaleReady;
+    if (initial.label.nodeValue !== greetings[locale][0] || initial.user.nodeValue !== ', Ana & Bob')
+        throw Error(`${locale}: initial dashboard greeting: ${initial.label.nodeValue}${initial.user.nodeValue}`);
     if (nav.nodeValue !== navLabel) throw Error(`${locale}: ${nav.nodeValue}`);
     if (observer) {
+        body.childNodes.push(settings);
         observer.callback([{type: 'childList', addedNodes: [added, queue, prompt, safety, greeting, files, settings, ...findings]}]);
         if (added.nodeValue !== dynamicLabel) throw Error(`${locale}: ${added.nodeValue}`);
-        for (let i = 0; i < findings.length; i++)
-            if (findings[i].nodeValue === auditLabels[i]) throw Error(`${locale}: audit warning untranslated: ${auditLabels[i]}`);
+        if (locale !== 'en' && locale !== 'zz-ZZ')
+            for (let i = 0; i < findings.length; i++)
+                if (findings[i].nodeValue === auditLabels[i]) throw Error(`${locale}: audit warning untranslated: ${auditLabels[i]}`);
         if (queue.nodeValue !== queueLabel) throw Error(`${locale}: ${queue.nodeValue}`);
         if (prompt.nodeValue !== promptLabel) throw Error(`${locale}: ${prompt.nodeValue}`);
         if (settings.attributes.title !== attrLabel) throw Error(`${locale}: ${settings.attributes.title}`);
-        if (safety.nodeValue === 'Potentially unsafe permissions') throw Error(`${locale}: untranslated permission warning`);
-        if (greeting.nodeValue === 'Good evening') throw Error(`${locale}: untranslated dashboard greeting`);
-        if (!files.nodeValue.startsWith(locale === 'es' ? 'Mostrando los primeros' : 'Mostrando os primeiros'))
-            throw Error(`${locale}: untranslated file count: ${files.nodeValue}`);
-        if (document.documentElement.lang !== locale.toLowerCase())
+        if (locale !== 'en' && locale !== 'zz-ZZ') {
+            if (safety.nodeValue === 'Potentially unsafe permissions') throw Error(`${locale}: untranslated permission warning`);
+            if (greeting.nodeValue === 'Good evening') throw Error(`${locale}: untranslated dashboard greeting`);
+            if (!files.nodeValue.startsWith(locale === 'es' ? 'Mostrando los primeros' : 'Mostrando os primeiros'))
+                throw Error(`${locale}: untranslated file count: ${files.nodeValue}`);
+        }
+        if (document.documentElement.lang !== (locale === 'zz-ZZ' ? 'en' : locale.toLowerCase()))
             throw Error(`${locale}: document language: ${document.documentElement.lang}`);
         settings.attributes.placeholder = 'Type a command or page…';
         observer.callback([{type: 'attributes', target: settings, attributeName: 'placeholder'}]);
@@ -228,10 +266,47 @@ async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, at
     } else if (dynamicLabel !== 'Install') {
         throw Error(`${locale}: observer missing`);
     }
+    const rerendered = renderedGreeting('Good afternoon', 'João & Ana');
+    body.childNodes.push(rerendered.heading);
+    observer.callback([{type: 'childList', addedNodes: [rerendered.heading]}]);
+    if (rerendered.label.nodeValue !== greetings[locale][1] || rerendered.user.nodeValue !== ', João & Ana')
+        throw Error(`${locale}: rerendered dashboard greeting: ${rerendered.label.nodeValue}${rerendered.user.nodeValue}`);
+    const unnamed = renderedGreeting('Good evening', '');
+    body.childNodes.push(unnamed.heading);
+    observer.callback([{type: 'childList', addedNodes: [unnamed.heading]}]);
+    if (unnamed.label.nodeValue !== greetings[locale][2] || unnamed.user.nodeValue !== '')
+        throw Error(`${locale}: greeting without a name: ${unnamed.label.nodeValue}${unnamed.user.nodeValue}`);
+    return {
+        async switchTo(next) {
+            selectedLocale = next;
+            await handlers.pywebviewready();
+            if (observerCount !== 1 || rerendered.label.nodeValue !== greetings[next][1]
+                || rerendered.user.nodeValue !== ', João & Ana'
+                || nav.nodeValue !== (next === 'es' ? 'Panel' : next === 'en' ? 'Dashboard' : 'Painel')
+                || document.documentElement.lang !== (next === 'en' ? 'en' : next.toLowerCase())
+                || settings.attributes.title !== (next === 'es'
+                    ? 'Recordar la contraseña de administrador durante la sesión'
+                    : next === 'en' ? 'Remember root password for the session'
+                    : 'Lembrar a senha de administrador durante a sessão'))
+                throw Error(`${locale} → ${next}: greeting, navigation or settings did not switch: ${rerendered.label.nodeValue}${rerendered.user.nodeValue}, ${nav.nodeValue}, ${settings.attributes.title}`);
+            const last = renderedGreeting('Good evening', 'Maria');
+            observer.callback([{type: 'childList', addedNodes: [last.heading]}]);
+            if (last.label.nodeValue !== greetings[next][2] || last.user.nodeValue !== ', Maria')
+                throw Error(`${locale} → ${next}: newly rendered greeting: ${last.label.nodeValue}${last.user.nodeValue}`);
+            last.label.nodeValue = 'Good morning';
+            observer.callback([{type: 'characterData', target: last.label}]);
+            if (last.label.nodeValue !== greetings[next][0] || last.user.nodeValue !== ', Maria')
+                throw Error(`${locale} → ${next}: updated greeting: ${last.label.nodeValue}${last.user.nodeValue}`);
+        }
+    };
 }
 (async () => {
-    await check('pt-BR', 'Painel', 'Instalar', 'Fila (12)', 'Instalar firefox?',
+    const switched = await check('pt-BR', 'Painel', 'Instalar', 'Fila (12)', 'Instalar firefox?',
                 'Lembrar a senha de administrador durante a sessão');
+    await switched.switchTo('es');
+    await switched.switchTo('pt-PT');
+    await switched.switchTo('en');
+    await switched.switchTo('pt-BR');
     await check('pt-PT', 'Painel', 'Instalar', 'Fila (12)', 'Instalar firefox?',
                 'Lembrar a senha de administrador durante a sessão');
     await check('es', 'Panel', 'Instalar', 'Cola (12)', '¿Instalar firefox?',
@@ -243,7 +318,7 @@ async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, at
 })().catch(error => { console.error(error); process.exitCode = 1; });
 '''
         run('node', '-e', webview_smoke, str(atlas / 'view/webview/dinx-locale.js'),
-            json.dumps(audit_labels, ensure_ascii=False))
+            json.dumps(audit_labels, ensure_ascii=False), str(atlas / 'view/webview/main.js'))
         main_js = (atlas / 'view/webview/main.js').read_text()
         assert 'new Date(act.timestamp).toLocaleString(document.documentElement.lang)' in main_js
         assert 'new Date().toLocaleDateString(document.documentElement.lang)' in main_js

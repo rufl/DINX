@@ -405,6 +405,7 @@ trap finish EXIT
               build_package formportal
               build_package pragtical
               build_package craft-launcher
+              build_package faderframe
               build_package beemodel
               build_package arandu
               build_package rapidraw
@@ -451,7 +452,7 @@ trap finish EXIT
                       libxml2 libx11 libxi libxrandr llvm ninja manifold ncurses openal \
                       opencolorio openexr openimageio openjpeg2 openpgl \
                       patch pkgconf potrace pugixml python python-numpy rubberband \
-                      sdl2 speexdsp tbb wayland wayland-protocols xxd zlib zstd
+                      sdl2 speexdsp tbb vulkan-headers wayland wayland-protocols xxd zlib zstd
                     build_package blender
                     blender_package=$(basename -- "$(find "$package_repo" -maxdepth 1 -type f -name 'blender-*.pkg.tar.zst' -print -quit)")
                     blender_full_package=
@@ -721,6 +722,9 @@ trap finish EXIT
               repository_checks_started=$SECONDS
               scripts/check_dinx_package_repository.sh "$package_repo"
               scripts/smoke_dinx_update.sh "$package_repo"
+              if [[ "$package_signing_mode" == persistent ]]; then
+                scripts/smoke_dinx_package_clients.sh "$package_repo"
+              fi
               printf 'dinx-build-timing phase=package-repository-validation elapsed_seconds=%s exit_status=0\n' \
                 "$((SECONDS - repository_checks_started))"
               printf 'dinx-build-timing phase=package-repository-finalize elapsed_seconds=%s exit_status=0\n' \

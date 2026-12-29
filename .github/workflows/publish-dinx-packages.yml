@@ -25,6 +25,7 @@ on:
       - "scripts/prepare_first_party_apps.sh"
       - "scripts/refresh_package_sources.py"
       - "scripts/smoke_dinx_update.sh"
+      - "scripts/smoke_dinx_package_clients.sh"
       - "scripts/test_refresh_package_sources.py"
 
 permissions:

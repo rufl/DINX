@@ -1,0 +1,41 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -24 +24 @@
+-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Concurrent Multimedia)
++find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Concurrent Multimedia LinguistTools)
+@@ -64 +64,8 @@
+ qt_add_resources(OpenAudioEditor "icon" PREFIX "/" BASE resources FILES resources/icon-512.png)
++qt_add_translations(OpenAudioEditor
++    TS_FILES
++        translations/open-audio-editor_pt_BR.ts
++        translations/open-audio-editor_pt_PT.ts
++        translations/open-audio-editor_es.ts
++    RESOURCE_PREFIX "/i18n"
++)
+@@ -138,2 +145,10 @@
+     add_test(NAME core_tests COMMAND core_tests)
++    qt_add_executable(translation_tests tests/tst_translation.cpp)
++    target_link_libraries(translation_tests PRIVATE Qt6::Core)
++    qt_add_translations(translation_tests
++        TS_FILES translations/open-audio-editor_pt_BR.ts translations/open-audio-editor_pt_PT.ts
++                translations/open-audio-editor_es.ts
++        RESOURCE_PREFIX "/i18n"
++    )
++    add_test(NAME translation_tests COMMAND translation_tests)
+     set_tests_properties(core_tests PROPERTIES TIMEOUT 600)
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -3,3 +3,4 @@
+ #include "core/FFmpeg.h"
+ #include "ui/MainWindow.h"
++#include "ui/Translation.h"
+ #include "ui/Theme.h"
+@@ -63,2 +64,8 @@
+     QApplication app(argc, argv);
++    QTranslator translator;
++    QStringList languages;
++    const QString firstRunLanguage = qEnvironmentVariable("DINX_FIRST_RUN_LANGUAGE");
++    if (!firstRunLanguage.isEmpty()) languages.append(firstRunLanguage);
++    languages.append(QLocale::system().uiLanguages());
++    AppTranslation::install(app, translator, languages);
+     QApplication::setOrganizationName(QStringLiteral("Tiny Moosh Games"));

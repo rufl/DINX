@@ -1,4 +1,5 @@
 //! Embedded shared FaderFrame UI catalogs with English source fallback.
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
@@ -23,14 +24,24 @@ static LANGUAGE: LazyLock<Language> = LazyLock::new(|| {
 
 static CATALOGS: LazyLock<HashMap<Language, HashMap<String, String>>> = LazyLock::new(|| {
     [
-        (Language::PortugueseBrazil, include_str!("../locales/pt_BR.json")),
-        (Language::PortuguesePortugal, include_str!("../locales/pt_PT.json")),
+        (
+            Language::PortugueseBrazil,
+            include_str!("../locales/pt_BR.json"),
+        ),
+        (
+            Language::PortuguesePortugal,
+            include_str!("../locales/pt_PT.json"),
+        ),
         (Language::Spanish, include_str!("../locales/es.json")),
     ]
     .into_iter()
     .filter_map(|(language, contents)| {
-        let entries = serde_json::from_str(contents).ok()?;
-        Some((language, entries))
+        let entries: HashMap<String, String> = serde_json::from_str(contents).ok()?;
+        let normalized = entries
+            .into_iter()
+            .map(|(key, value)| (canonical_key(&key).into_owned(), value))
+            .collect();
+        Some((language, normalized))
     })
     .collect()
 });
@@ -54,10 +65,29 @@ pub fn parse_language(value: &str) -> Language {
     }
 }
 
+fn canonical_key(message: &str) -> Cow<'_, str> {
+    const CONTINUATION: &str = "\\\n";
+    let mut parts = message.split(CONTINUATION);
+    let Some(first) = parts.next() else {
+        return Cow::Borrowed(message);
+    };
+    let Some(second) = parts.next() else {
+        return Cow::Borrowed(message);
+    };
+    let mut normalized = String::with_capacity(message.len());
+    normalized.push_str(first);
+    normalized.push_str(second.trim_start());
+    for part in parts {
+        normalized.push_str(part.trim_start());
+    }
+    Cow::Owned(normalized)
+}
+
 pub fn tr(message: &str) -> &str {
+    let key = canonical_key(message);
     CATALOGS
         .get(&language())
-        .and_then(|catalog| catalog.get(message))
+        .and_then(|catalog| catalog.get(key.as_ref()))
         .map(String::as_str)
         .unwrap_or(message)
 }
@@ -66,7 +96,7 @@ pub use crate::tr_format;
 
 #[cfg(test)]
 mod tests {
-    use super::{Language, parse_language};
+    use super::{parse_language, Language};
 
     #[test]
     fn locale_selection_normalizes_tags() {
@@ -82,5 +112,4 @@ mod tests {
         assert!(rendered.contains("two"));
         assert!(!rendered.contains("{}"));
     }
-
 }

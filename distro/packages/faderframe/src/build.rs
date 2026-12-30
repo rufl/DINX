@@ -17,7 +17,10 @@ fn main() {
     ];
     let mut catalogs = Vec::new();
     for (filename, language) in specs {
-        println!("cargo:rerun-if-changed={}", locales.join(filename).display());
+        println!(
+            "cargo:rerun-if-changed={}",
+            locales.join(filename).display()
+        );
         let source = fs::read_to_string(locales.join(filename)).expect("localization catalog");
         let catalog: BTreeMap<String, String> =
             serde_json::from_str(&source).expect("valid localization catalog");
@@ -25,8 +28,15 @@ fn main() {
     }
 
     let mut generated = String::from("#[macro_export]\nmacro_rules! tr_format {\n");
-    for (source, _) in catalogs[0].1.iter().filter(|(source, _)| source.contains('{')) {
-        generated.push_str(&format!("    ({} $($args:tt)*) => {{{{\n", rust_string(source)));
+    for (source, _) in catalogs[0]
+        .1
+        .iter()
+        .filter(|(source, _)| source.contains('{'))
+    {
+        generated.push_str(&format!(
+            "    ({} $($args:tt)*) => {{{{\n",
+            rust_string(source)
+        ));
         generated.push_str("        match $crate::i18n::language() {\n");
         for (language, catalog) in &catalogs {
             if let Some(target) = catalog.get(source) {
@@ -42,7 +52,8 @@ fn main() {
             rust_string(source)
         ));
     }
-    generated.push_str("    ($template:literal $($args:tt)*) => { format!($template $($args)*) };\n}\n");
+    generated
+        .push_str("    ($template:literal $($args:tt)*) => { format!($template $($args)*) };\n}\n");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo OUT_DIR"));
     fs::write(out.join("tr_format.rs"), generated).expect("write generated format macro");
 }

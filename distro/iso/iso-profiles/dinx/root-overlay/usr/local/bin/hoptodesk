@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+if [ -r /usr/local/libexec/dinx-app-env ]; then
+  . /usr/local/libexec/dinx-app-env
+fi
+export GTK_THEME=Adwaita:dark
+export GTK_APPLICATION_PREFER_DARK_THEME=1
+exec /usr/bin/hoptodesk "$@"

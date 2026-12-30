@@ -89,6 +89,11 @@ grep -Fq "options=('!strip' '!debug' '!lto')" "$faderframe_recipe" \
   || fail 'FaderFrame package must disable makepkg GCC LTO for its native shim archives'
 grep -Fq 'cargo build --package faderframe-app --bin faderframe --release --locked' "$faderframe_recipe" \
   || fail 'FaderFrame package does not compile its localized source binary'
+grep -Fq 'extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/faderframe/${recipe_sha256%% *}"' \
+  "$root/scripts/build-iso-container.sh" \
+  || fail 'FaderFrame Cargo cache does not invalidate when its native build options change'
+grep -Fq '${CARGO_TARGET_DIR:-$srcdir/faderframe-${pkgver}/target}/release/faderframe' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not install its Cargo target output'
 grep -Fq 'cp -a "$tree/lib/." "$app/lib/"' "$faderframe_recipe" \
   || fail 'FaderFrame package omits the private GTK/GStreamer runtime'
 grep -Fq '"$tree/share/icons/hicolor/scalable/apps/$desktop_id.svg"' "$faderframe_recipe" \

@@ -94,7 +94,7 @@ package() {
   # Keep the upstream launcher beside its private GTK/GStreamer runtime. It
   # resolves its location, loader cache and schema directory from this path.
   install -Dm755 "$tree/faderframe" "$app/faderframe"
-  install -Dm755 "$srcdir/faderframe-${pkgver}/target/release/faderframe" \
+  install -Dm755 "${CARGO_TARGET_DIR:-$srcdir/faderframe-${pkgver}/target}/release/faderframe" \
     "$app/bin/faderframe"
   install -dm755 "$app/lib" "$app/libexec" "$app/share/glib-2.0/schemas"
   cp -a "$tree/lib/." "$app/lib/"

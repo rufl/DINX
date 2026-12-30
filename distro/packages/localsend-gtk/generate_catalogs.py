@@ -236,6 +236,21 @@ def patch_locale_support(source):
         text = text.replace(before, after, 1)
     path.write_text(text)
 
+    # The app records current_exe() in its autostart entry. In the packaged
+    # layout that bypasses the locale wrapper, so a resident instance ignores
+    # the first-run language even when launched from the desktop entry later.
+    desktop = source / "src/desktop.rs"
+    text = desktop.read_text()
+    before = "        Some(std::env::current_exe()?)"
+    after = """        Some(if Path::new("/usr/bin/localsend-gtk").is_file() {
+            PathBuf::from("/usr/bin/localsend-gtk")
+        } else {
+            std::env::current_exe()?
+        })"""
+    if text.count(before) != 1:
+        raise ValueError(f"autostart patch anchor count was {text.count(before)}")
+    desktop.write_text(text.replace(before, after, 1))
+
 
 def generate(source):
     patch_locale_support(source)

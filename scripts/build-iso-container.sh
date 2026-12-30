@@ -243,9 +243,13 @@ trap finish EXIT
                     ;;
                 esac
                 force_source_build=${DINX_FORCE_REBUILD:-false}
-                if [[ "$package_name" == dinx-live-autologin ]]; then
-                  force_source_build=true
-                fi
+                case "$package_name" in
+                  dinx-live-autologin|localsend-gtk|open-audio-editor|faderframe)
+                    # These packages apply local source or locale patches. A same-version
+                    # archive in pacman's cache does not prove it contains those patches.
+                    force_source_build=true
+                    ;;
+                esac
                 if [[ "$package_name" == cyan-skillfish-governor-smu ]]; then
                   extra_env+=(CARGO_BUILD_JOBS=1)
                 fi

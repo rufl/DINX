@@ -17,6 +17,13 @@ UI_CALL = re.compile(
     r"|\.update_property|\.with_(?:label|title|subtitle)|\btr_format!|\btr)\s*\("
 )
 FORMAT = re.compile(r"\bformat!\s*\(")
+# The start screen's heading/choice helpers receive literals before passing
+# them to GTK; these are translated in the helpers, not at their call sites.
+START_HELPERS = re.compile(
+    rf'\bheading\(\s*({STRING})'
+    rf'|\bchoice\(\s*({STRING})\s*,\s*({STRING})',
+    re.DOTALL,
+)
 PLACEHOLDER = re.compile(r"\{(?:[A-Za-z_][A-Za-z0-9_]*|\d+)?(?:[^{}]*)\}|%(?:\d+\$)?[-+#0 '\\]*\d*(?:\.\d+)?[diuoxXfFeEgGcs]")
 
 
@@ -96,6 +103,11 @@ def discover(source: Path) -> set[str]:
             value = first_string_argument(text, match.end())
             if value and not value.startswith(("app.", "gtk-", "document-", "window-", "user-", "view-")):
                 keys.add(value)
+        if path.name == "start.rs":
+            for match in START_HELPERS.finditer(text):
+                for value in (match.group(2), match.group(4), match.group(6)):
+                    if value:
+                        keys.add(decode_rust_string(value))
         # Dynamic format templates are discovered at their source UI call
         # site when wrapped in tr(), which is covered by UI_CALL above.
     return keys

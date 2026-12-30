@@ -23,7 +23,14 @@ source=("open-audio-editor-${pkgver}.tar.gz::${OPEN_AUDIO_EDITOR_SOURCE_URL}"
         "open-audio-editor_pt_BR.ts"
         "open-audio-editor_pt_PT.ts"
         "open-audio-editor_es.ts")
-sha256sums=("${OPEN_AUDIO_EDITOR_SOURCE_SHA256}" 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=("${OPEN_AUDIO_EDITOR_SOURCE_SHA256}"
+            'cb39b265606ba4eb08e5b04727da3703de2a98757b18513d85839780e6144e02'
+            '9d548e7edb7bec4294d36932db854ec231128c679a2f604cb49a1e515c8f1168'
+            'fb128f23005bdd8ba0148c4484161896436c35401387dfb6864d157ba91b5927'
+            '0e280e23baa324a54f53608cbb3a17bd634382fb688d3b5c3643e3910d640cb5'
+            '2e6672a39190dea52730691968e6fccce77f17a35fedf6dbce009db57cdd40c9'
+            '9570d3370c50ea3eaf01ec8201a269a4493ae75e5af542a8cbf238639c797f73'
+            '3be811ce875324ac7973c3388b2db90f51ddb13ede43dbe80f36db4a6eb8bfc1')
 
 prepare() {
   cd "$srcdir/open-audio-editor-${pkgver}"

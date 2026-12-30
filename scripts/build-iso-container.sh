@@ -234,8 +234,9 @@ trap finish EXIT
                   extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/faderframe/${recipe_sha256%% *}"
                 fi
                 case "$package_name" in
-                  dinitui|dinxpanel|dinx-dock|dinx-first-run)
-                    # These packages build directly from checked-in source trees.
+                  dinitui|dinxpanel|dinx-dock|dinx-first-run|faderframe)
+                    # These packages keep tracked sources or templates under src/;
+                    # makepkg --clean would delete them from the checked-out tree.
                     ;;
                   *)
                     makepkg_options+=(--clean)

@@ -33,6 +33,18 @@ if grep -Fqx '    - godot' "$profile"; then
 fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
+hoptodesk_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/hoptodesk"
+hoptodesk_recipe="$root/distro/packages/hoptodesk/PKGBUILD"
+[[ -x "$hoptodesk_wrapper" ]] || fail 'HopToDesk dark-mode launcher is missing or not executable'
+sh -n "$hoptodesk_wrapper" || fail 'HopToDesk launcher has invalid shell syntax'
+grep -Fq 'export GTK_THEME=Adwaita:dark' "$hoptodesk_wrapper" \
+  || fail 'HopToDesk launcher does not force the DINX dark GTK theme'
+grep -Fq 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$hoptodesk_wrapper" \
+  || fail 'HopToDesk launcher does not prefer dark GTK styling'
+grep -Fq 'exec /usr/bin/hoptodesk "$@"' "$hoptodesk_wrapper" \
+  || fail 'HopToDesk launcher does not preserve arguments to the packaged binary'
+grep -Fq 'Exec=/usr/local/bin/hoptodesk %u' "$hoptodesk_recipe" \
+  || fail 'HopToDesk desktop entry does not resolve through the dark-mode launcher'
 
 for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal pragtical craft-launcher splay faderframe hoptodesk fastfetch pig kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"

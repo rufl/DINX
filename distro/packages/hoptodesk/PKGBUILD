@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${HOPTODESK_SOURCE_URL:?missing HOPTODESK_SOURCE_URL}"
 : "${HOPTODESK_SOURCE_SHA256:?missing HOPTODESK_SOURCE_SHA256}"
 pkgver="$HOPTODESK_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='Free remote desktop access and support client'
 arch=('x86_64')
 url='https://www.hoptodesk.com'
@@ -74,6 +74,7 @@ package() {
   sed -i \
     -e '/^Version=/d' \
     -e 's#^Icon=/usr/share/icons/hicolor/128x128/apps/hoptodesk.png$#Icon=hoptodesk#' \
+    -e 's#^Exec=hoptodesk %u$#Exec=/usr/local/bin/hoptodesk %u#' \
     -e '/^Name=HopToDesk$/a Name[pt_BR]=HopToDesk\nName[pt_PT]=HopToDesk\nName[es]=HopToDesk' \
     -e '/^GenericName=/a GenericName[pt_BR]=Software de área de trabalho remota\nGenericName[pt_PT]=Software de ambiente de trabalho remoto\nGenericName[es]=Software de escritorio remoto' \
     -e '/^Comment=/a Comment[pt_BR]=Acesso e suporte remoto\nComment[pt_PT]=Acesso e suporte remoto\nComment[es]=Acceso y asistencia remotos' \

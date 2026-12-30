@@ -226,12 +226,12 @@ trap finish EXIT
                 )
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
-                if [[ "$package_name" == faderframe ]]; then
-                  # Cargo can reuse vendored Lua objects after makepkg's native LTO options change.
-                  # Scope its target cache to the recipe so a flag change rebuilds every native shim.
+                if [[ "$package_name" == faderframe || "$package_name" == localsend-gtk ]]; then
+                  # Cargo can reuse native objects after makepkg's LTO options change.
+                  # Scope the target cache to the recipe to rebuild Lua/ring shims.
                   local recipe_sha256
                   recipe_sha256=$(sha256sum "$package_dir/PKGBUILD")
-                  extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/faderframe/${recipe_sha256%% *}"
+                  extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/$package_name/${recipe_sha256%% *}"
                 fi
                 case "$package_name" in
                   dinitui|dinxpanel|dinx-dock|dinx-first-run|faderframe)

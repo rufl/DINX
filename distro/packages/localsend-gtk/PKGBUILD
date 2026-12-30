@@ -8,14 +8,15 @@ source_env="$startdir/source.env"
 : "${LOCALSEND_SOURCE_URL:?missing LOCALSEND_SOURCE_URL}"
 : "${LOCALSEND_SOURCE_SHA256:?missing LOCALSEND_SOURCE_SHA256}"
 pkgver="${LOCALSEND_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc='Native GTK4/Libadwaita client for LocalSend'
 arch=('x86_64')
 url='https://github.com/SamSeven777/localsend-gtk'
 license=('MIT')
 depends=('glibc' 'gcc-libs' 'gtk4' 'libadwaita' 'hicolor-icon-theme')
 makedepends=('cargo' 'pkgconf')
-options=('!strip' '!debug')
+# ring builds native C/assembly objects that GCC LTO bytecode makes invisible to lld.
+options=('!strip' '!debug' '!lto')
 source=("localsend-gtk-${pkgver}.tar.gz::${LOCALSEND_SOURCE_URL}"
         "localsend-gtk.desktop"
         "localsend-gtk-wrapper"

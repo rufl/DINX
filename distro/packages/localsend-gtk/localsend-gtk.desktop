@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=LocalSend GTK
+Name[pt_BR]=LocalSend GTK
+Name[pt_PT]=LocalSend GTK
+Name[es]=LocalSend GTK
+Comment=Share files with devices on your local network
+Comment[pt_BR]=Compartilhe arquivos com dispositivos na sua rede local
+Comment[pt_PT]=Partilhe ficheiros com dispositivos na sua rede local
+Comment[es]=Comparte archivos con dispositivos de tu red local
+Exec=localsend-gtk
+Icon=localsend-gtk
+Terminal=false
+Categories=Network;FileTransfer;GTK;
+StartupNotify=true

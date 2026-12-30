@@ -8,18 +8,47 @@ source_env="$startdir/source.env"
 : "${OPEN_AUDIO_EDITOR_SOURCE_URL:?missing OPEN_AUDIO_EDITOR_SOURCE_URL}"
 : "${OPEN_AUDIO_EDITOR_SOURCE_SHA256:?missing OPEN_AUDIO_EDITOR_SOURCE_SHA256}"
 pkgver="$OPEN_AUDIO_EDITOR_VERSION"
-pkgrel=2
+pkgrel=3
 pkgdesc='Qt audio editor for recording, restoring and mastering audio'
 arch=('x86_64')
 url='https://github.com/glenwrhodes/open-audio-editor'
 license=('MIT')
 depends=('ffmpeg' 'gcc-libs' 'glibc' 'hicolor-icon-theme' 'qt6-base' 'qt6-multimedia')
-makedepends=('cmake' 'ninja')
-source=("open-audio-editor-${pkgver}.tar.gz::${OPEN_AUDIO_EDITOR_SOURCE_URL}")
-sha256sums=("${OPEN_AUDIO_EDITOR_SOURCE_SHA256}")
+makedepends=('cmake' 'ninja' 'python' 'qt6-tools')
+source=("open-audio-editor-${pkgver}.tar.gz::${OPEN_AUDIO_EDITOR_SOURCE_URL}"
+        "localization.patch"
+        "check_translations.py"
+        "Translation.h"
+        "tst_translation.cpp"
+        "open-audio-editor_pt_BR.ts"
+        "open-audio-editor_pt_PT.ts"
+        "open-audio-editor_es.ts")
+sha256sums=("${OPEN_AUDIO_EDITOR_SOURCE_SHA256}"
+            'cb39b265606ba4eb08e5b04727da3703de2a98757b18513d85839780e6144e02'
+            '9d548e7edb7bec4294d36932db854ec231128c679a2f604cb49a1e515c8f1168'
+            'fb128f23005bdd8ba0148c4484161896436c35401387dfb6864d157ba91b5927'
+            '0e280e23baa324a54f53608cbb3a17bd634382fb688d3b5c3643e3910d640cb5'
+            '2e6672a39190dea52730691968e6fccce77f17a35fedf6dbce009db57cdd40c9'
+            '9570d3370c50ea3eaf01ec8201a269a4493ae75e5af542a8cbf238639c797f73'
+            '3be811ce875324ac7973c3388b2db90f51ddb13ede43dbe80f36db4a6eb8bfc1')
+
+prepare() {
+  cd "$srcdir/open-audio-editor-${pkgver}"
+  patch -Np1 -i "$srcdir/localization.patch"
+  install -d translations
+  install -m644 "$srcdir"/open-audio-editor_*.ts translations/
+  install -m644 "$srcdir/Translation.h" src/ui/Translation.h
+  install -m644 "$srcdir/tst_translation.cpp" tests/tst_translation.cpp
+}
+
 
 build() {
-  cmake -S "$srcdir/open-audio-editor-${pkgver}" -B "$srcdir/build" -G Ninja \
+  local source="$srcdir/open-audio-editor-${pkgver}"
+  lupdate "$source/src" -ts "$srcdir/open-audio-editor-reference.ts"
+  python "$srcdir/check_translations.py" "$srcdir/open-audio-editor-reference.ts" \
+    "$srcdir/open-audio-editor_pt_BR.ts" "$srcdir/open-audio-editor_pt_PT.ts" \
+    "$srcdir/open-audio-editor_es.ts"
+  cmake -S "$source" -B "$srcdir/build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DOAE_BUILD_TESTS=OFF \
@@ -29,18 +58,28 @@ build() {
 
 package() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/build"
-  sed -i 's|^Exec=OpenAudioEditor %F$|Exec=/usr/bin/OpenAudioEditor %F|' \
+  sed -i 's|^Exec=OpenAudioEditor %F$|Exec=/usr/bin/open-audio-editor %F|' \
     "$pkgdir/usr/share/applications/open-audio-editor.desktop"
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/open-audio-editor" <<'EOF'
+#!/bin/bash
+if [[ -r /usr/local/libexec/dinx-app-env ]]; then
+  . /usr/local/libexec/dinx-app-env
+fi
+exec /usr/bin/OpenAudioEditor "$@"
+EOF
   cat >> "$pkgdir/usr/share/applications/open-audio-editor.desktop" <<'EOF'
 Name[pt_BR]=Editor de Áudio Aberto
 Name[pt_PT]=Editor de Áudio Aberto
-Name[es]=Editor de Audio Abierto
+Name[es]=Editor de audio abierto
 GenericName[pt_BR]=Editor de áudio
 GenericName[pt_PT]=Editor de áudio
 GenericName[es]=Editor de audio
-Comment[pt_BR]=Grave, edite, restaure e finalize áudio
-Comment[pt_PT]=Grave, edite, restaure e finalize áudio
-Comment[es]=Graba, edita, restaura y masteriza audio
+Comment[pt_BR]=Grave, edite, restaure e masterize áudio
+Comment[pt_PT]=Grave, edite, restaure e masterize áudio
+Comment[es]=Graba, edita, restaura y domina audio
+Keywords[pt_BR]=áudio;gravação;edição;onda;
+Keywords[pt_PT]=áudio;gravação;edição;onda;
+Keywords[es]=audio;grabación;edición;onda;
 EOF
   install -Dm644 "$srcdir/open-audio-editor-${pkgver}/LICENSE" \
     "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

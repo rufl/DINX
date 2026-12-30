@@ -7,8 +7,10 @@ source_env="$startdir/source.env"
 : "${FADERFRAME_VERSION:?missing FADERFRAME_VERSION}"
 : "${FADERFRAME_SOURCE_URL:?missing FADERFRAME_SOURCE_URL}"
 : "${FADERFRAME_SOURCE_SHA256:?missing FADERFRAME_SOURCE_SHA256}"
+: "${FADERFRAME_UPSTREAM_SOURCE_URL:?missing FADERFRAME_UPSTREAM_SOURCE_URL}"
+: "${FADERFRAME_UPSTREAM_SOURCE_SHA256:?missing FADERFRAME_UPSTREAM_SOURCE_SHA256}"
 pkgver="${FADERFRAME_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc='FaderFrame multitrack audio and MIDI workstation'
 arch=('x86_64')
 url='https://github.com/BurningTreeC/faderframe'
@@ -44,8 +46,43 @@ depends=(
   'zstd'
 )
 options=('!strip' '!debug')
-source=("faderframe-${pkgver}-linux-x86_64.tar.xz::${FADERFRAME_SOURCE_URL}")
-sha256sums=("${FADERFRAME_SOURCE_SHA256}")
+makedepends=(
+  'alsa-lib'
+  'cargo'
+  'clang'
+  'gstreamer'
+  'gtk4'
+  'jack'
+  'pipewire'
+  'pkgconf'
+  'python'
+)
+source=(
+  "faderframe-${pkgver}-linux-x86_64.tar.xz::${FADERFRAME_SOURCE_URL}"
+  "faderframe-${pkgver}-source.tar.gz::${FADERFRAME_UPSTREAM_SOURCE_URL}"
+)
+sha256sums=(
+  "${FADERFRAME_SOURCE_SHA256}"
+  "${FADERFRAME_UPSTREAM_SOURCE_SHA256}"
+)
+
+prepare() {
+  local source_tree="$srcdir/faderframe-${pkgver}"
+  local locale_dir="$source_tree/crates/faderframe-ui/locales"
+  python "$startdir/localize_source.py" "$source_tree"
+  python "$startdir/check_translations.py" "$source_tree/crates/faderframe-ui/src" \
+    "$startdir/catalogs/pt_BR.json" "$startdir/catalogs/pt_PT.json" "$startdir/catalogs/es.json"
+  install -dm755 "$locale_dir"
+  install -m644 "$startdir/catalogs/pt_BR.json" "$locale_dir/pt_BR.json"
+  install -m644 "$startdir/catalogs/pt_PT.json" "$locale_dir/pt_PT.json"
+  install -m644 "$startdir/catalogs/es.json" "$locale_dir/es.json"
+}
+
+build() {
+  local source_tree="$srcdir/faderframe-${pkgver}"
+  cd "$source_tree"
+  cargo build --package faderframe-app --bin faderframe --release --locked
+}
 
 package() {
   local tree="$srcdir/faderframe-${pkgver}-linux-x86_64"
@@ -55,22 +92,47 @@ package() {
   # Keep the upstream launcher beside its private GTK/GStreamer runtime. It
   # resolves its location, loader cache and schema directory from this path.
   install -Dm755 "$tree/faderframe" "$app/faderframe"
-  install -Dm755 "$tree/bin/faderframe" "$app/bin/faderframe"
+  install -Dm755 "$srcdir/faderframe-${pkgver}/target/release/faderframe" \
+    "$app/bin/faderframe"
   install -dm755 "$app/lib" "$app/libexec" "$app/share/glib-2.0/schemas"
   cp -a "$tree/lib/." "$app/lib/"
   cp -a "$tree/libexec/." "$app/libexec/"
   cp -a "$tree/share/glib-2.0/schemas/." "$app/share/glib-2.0/schemas/"
-  install -dm755 "$pkgdir/usr/bin"
-  ln -s ../lib/faderframe/faderframe "$pkgdir/usr/bin/faderframe"
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/faderframe" <<'EOF'
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+if [ -r /usr/local/libexec/dinx-app-env ]; then
+  . /usr/local/libexec/dinx-app-env
+fi
+exec /usr/lib/faderframe/faderframe "$@"
+EOF
 
   install -Dm644 "$tree/share/applications/$desktop_id.desktop" \
     "$pkgdir/usr/share/applications/$desktop_id.desktop"
+  cat >> "$pkgdir/usr/share/applications/$desktop_id.desktop" <<'EOF'
+Name[pt_BR]=FaderFrame
+GenericName[pt_BR]=Estação de trabalho de áudio digital
+Comment[pt_BR]=Grave, edite, mixe e masterize áudio multifaixa e MIDI
+Name[pt_PT]=FaderFrame
+GenericName[pt_PT]=Estação de trabalho de áudio digital
+Comment[pt_PT]=Grave, edite, misture e masterize áudio multifaixa e MIDI
+Name[es]=FaderFrame
+GenericName[es]=Estación de trabajo de audio digital
+Comment[es]=Graba, edita, mezcla y masteriza audio multipista y MIDI
+EOF
   install -Dm644 "$tree/share/metainfo/$desktop_id.metainfo.xml" \
     "$pkgdir/usr/share/metainfo/$desktop_id.metainfo.xml"
   install -Dm644 "$tree/share/mime/packages/$desktop_id.xml" \
     "$pkgdir/usr/share/mime/packages/$desktop_id.xml"
   install -Dm644 "$tree/share/icons/hicolor/scalable/apps/$desktop_id.svg" \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/$desktop_id.svg"
+  install -Dm644 "$startdir/catalogs/pt_BR.json" \
+    "$pkgdir/usr/share/faderframe/locales/pt_BR.json"
+  install -Dm644 "$startdir/catalogs/pt_PT.json" \
+    "$pkgdir/usr/share/faderframe/locales/pt_PT.json"
+  install -Dm644 "$startdir/catalogs/es.json" \
+    "$pkgdir/usr/share/faderframe/locales/es.json"
 
   # The release bundles an entire Adwaita icon theme; use the system package
   # rather than duplicating its 13 MB in the installed rootfs.

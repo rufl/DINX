@@ -389,6 +389,8 @@ trap finish EXIT
               build_package amberol
               build_package video-trimmer
               build_package cine
+              # Open Audio Editor generates its locale catalogs with Qt LinguistTools.
+              pacman_sync_install qt6-tools
               build_package open-audio-editor
               pacman_sync_install gst-plugins-base gst-plugins-good
               build_package tinycorder
@@ -418,7 +420,7 @@ trap finish EXIT
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
               # explicitly because makepkg runs --nodeps.
               pacman_sync_install \
-                cmake ninja qt6-tools qt6-5compat qt6-multimedia qt6-svg \
+                cmake ninja qt6-5compat qt6-multimedia qt6-svg \
                 qtermwidget pacman-contrib
               build_package octopi
               pacman_install_local "$package_repo"/octopi-*.pkg.tar.zst

@@ -782,7 +782,7 @@
       "checksum_key": "LOCALSEND_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
-      "url_template": "https://github.com/SamSeven777/localsend-gtk/releases/download/{tag}/localsend-gtk-{tag}-linux-x86_64.tar.gz",
+      "url_template": "https://github.com/SamSeven777/localsend-gtk/archive/refs/tags/{tag}.tar.gz",
       "bump_pkgrel_path": "distro/packages/localsend-gtk/PKGBUILD"
     },
     {

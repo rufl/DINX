@@ -89,9 +89,9 @@ grep -Fq "options=('!strip' '!debug' '!lto')" "$faderframe_recipe" \
   || fail 'FaderFrame package must disable makepkg GCC LTO for its native shim archives'
 grep -Fq 'cargo build --package faderframe-app --bin faderframe --release --locked' "$faderframe_recipe" \
   || fail 'FaderFrame package does not compile its localized source binary'
-grep -Fq 'extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/faderframe/${recipe_sha256%% *}"' \
+grep -Fq 'extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/$package_name/${recipe_sha256%% *}"' \
   "$root/scripts/build-iso-container.sh" \
-  || fail 'FaderFrame Cargo cache does not invalidate when its native build options change'
+  || fail 'Cargo cache does not invalidate when native build options change'
 grep -Fq 'dinitui|dinxpanel|dinx-dock|dinx-first-run|faderframe)' \
   "$root/scripts/build-iso-container.sh" \
   || fail 'makepkg --clean would delete FaderFrame tracked localization templates'

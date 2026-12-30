@@ -17,6 +17,15 @@ def insert_after(path, anchor, text):
     path.write_text(value.replace(anchor, anchor + text, 1))
 
 
+def replace_once(path, original, localized):
+    source = path.read_text()
+    if localized in source:
+        return
+    if source.count(original) != 1:
+        raise SystemExit(f"expected exactly one source anchor in {path}: {original}")
+    path.write_text(source.replace(original, localized, 1))
+
+
 def call_end(text, opening):
     depth = 0
     quote = None
@@ -173,6 +182,33 @@ def wrap_calls(text, marker, optional=False):
     return text, changed
 
 
+def localize_start_helpers(path):
+    # The start window routes most of its visible text through these helpers,
+    # rather than passing literals directly to GTK constructors.
+    for original, localized in (
+        ("gtk::Label::new(Some(text));", "gtk::Label::new(Some(crate::i18n::tr(text)));"),
+        ("gtk::Label::new(Some(title));", "gtk::Label::new(Some(crate::i18n::tr(title)));"),
+        ("gtk::Label::new(Some(detail));", "gtk::Label::new(Some(crate::i18n::tr(detail)));"),
+        (
+            '"New Project starts here".to_string()',
+            'crate::i18n::tr("New Project starts here").to_string()',
+        ),
+        (
+            '"Tracks, routing and devices".to_string()',
+            'crate::i18n::tr("Tracks, routing and devices").to_string()',
+        ),
+        (
+            'format!("New Project starts here · saved {ago}")',
+            'crate::i18n::tr_format!("New Project starts here · saved {ago}", ago = ago)',
+        ),
+        (
+            'format!("Saved {ago}")',
+            'crate::i18n::tr_format!("Saved {ago}", ago = ago)',
+        ),
+    ):
+        replace_once(path, original, localized)
+
+
 def main():
     root = Path(sys.argv[1])
     ui_manifest = root / "crates/faderframe-ui/Cargo.toml"
@@ -210,6 +246,7 @@ def main():
         formatted += source.count("crate::i18n::tr_format!(")
         if source != original:
             path.write_text(source)
+    localize_start_helpers(root / "crates/faderframe-ui/src/start.rs")
     print(f"FaderFrame localization patch: localized {total} GTK text expressions; {formatted} formatted messages present")
 if __name__ == "__main__":
     main()

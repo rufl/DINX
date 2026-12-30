@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${FADERFRAME_UPSTREAM_SOURCE_URL:?missing FADERFRAME_UPSTREAM_SOURCE_URL}"
 : "${FADERFRAME_UPSTREAM_SOURCE_SHA256:?missing FADERFRAME_UPSTREAM_SOURCE_SHA256}"
 pkgver="${FADERFRAME_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc='FaderFrame multitrack audio and MIDI workstation'
 arch=('x86_64')
 url='https://github.com/BurningTreeC/faderframe'

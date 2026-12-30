@@ -2,6 +2,13 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="es">
 <context>
+  <name>OpenAudioEditor</name>
+  <message>
+    <source>Audio files to open</source>
+    <translation>Archivos de audio para abrir</translation>
+  </message>
+</context>
+<context>
   <name>AudioEngine</name>
   <message>
     <location filename="oaesrc2/open-audio-editor-0.1.0/src/core/AudioEngine.cpp" line="172"/>

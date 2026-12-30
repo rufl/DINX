@@ -25,6 +25,12 @@ def decode_rust_string(value: str) -> str:
     return re.sub(r"\\([nrt0\\\"])", lambda match: escapes[match.group(1)], value)
 
 
+def canonical_key(value: str) -> str:
+    # Rust's escaped line continuations carry source indentation that is not
+    # part of the compiled message or stable across source formatting.
+    return re.sub(r"\\\n[ \t]*", "", value)
+
+
 def first_string_argument(text: str, start: int) -> str | None:
     """Return a literal in the first argument, skipping strings/comments safely."""
     depth = 1
@@ -117,11 +123,16 @@ def main() -> int:
             print(f"{path}: catalog must be a JSON string-to-string object", file=sys.stderr)
             failed = True
             continue
-        missing = sorted(keys - data.keys())
-        extra = sorted(data.keys() - keys)
-        empty = sorted(k for k, v in data.items() if not v.strip())
-        mismatch = sorted(k for k in keys & data.keys() if placeholders(k) != placeholders(data[k]))
-        print(f"{path}: discovered={len(keys)} catalog={len(data)} missing={len(missing)} extra={len(extra)} empty={len(empty)} placeholder_mismatch={len(mismatch)}")
+        source_keys = {canonical_key(key) for key in keys}
+        catalog = {canonical_key(key): value for key, value in data.items()}
+        missing = sorted(source_keys - catalog.keys())
+        extra = sorted(catalog.keys() - source_keys)
+        empty = sorted(k for k, v in catalog.items() if not v.strip())
+        mismatch = sorted(
+            key for key in source_keys & catalog.keys()
+            if placeholders(key) != placeholders(catalog[key])
+        )
+        print(f"{path}: discovered={len(source_keys)} catalog={len(catalog)} missing={len(missing)} extra={len(extra)} empty={len(empty)} placeholder_mismatch={len(mismatch)}")
         for label, values in (("missing", missing), ("extra", extra), ("empty", empty), ("placeholder mismatch", mismatch)):
             for key in values:
                 print(f"  {label}: {key!r}")

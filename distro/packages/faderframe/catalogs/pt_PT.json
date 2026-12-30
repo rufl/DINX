@@ -467,8 +467,6 @@
   "Added {} — {}": "Adicionado {} — {}",
   "Analysed {a:.1}–{b:.1} s (the edit range, else where the clips overlap)": "Analisado {a:.1}–{b:.1} s (o intervalo de edição ou, caso contrário, onde os clips se sobrepõem)",
   "Analysing…": "A analisar…",
-  "Announcements are off: streams are added by their description.": "Os avisos estão desativados: os streams são adicionados pela respetiva descrição.",
-  "Calibrated: your notes from {:.0} to {:.0} dB.": "Calibrado: as suas notas vão de {:.0} a {:.0} dB.",
   "Cancelled": "Cancelado",
   "Cannot create {}: {e}": "Não é possível criar {}: {e}",
   "Checking {} of {total}{}": "A verificar {} de {total}{}",
@@ -493,9 +491,7 @@
   "{:.0} %": "{:.0} %",
   "{heading} — Details": "{heading} — Detalhes",
   "{p:+.1} % · {semitones:+.2} semitones": "{p:+.1} % · {semitones:+.2} semitons",
-  "{} (beside the first file)": "{} (junto do primeiro ficheiro)",
   "{} channels{} — panned by VBAP ({}).": "{} canais{} — panoramizados por VBAP ({}).",
   "{} — Batch Step {}": "{} — etapa {} do lote",
-  "{} — the server's own (set it in the server)": "{} — o próprio do servidor (defina-o no servidor)",
   "{} — {}": "{} — {}"
 }

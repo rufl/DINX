@@ -85,8 +85,8 @@ grep -Fq '"${FADERFRAME_SOURCE_SHA256}"' "$faderframe_recipe" \
   || fail 'FaderFrame package does not verify its release archive checksum'
 grep -Fq '"${FADERFRAME_UPSTREAM_SOURCE_SHA256}"' "$faderframe_recipe" \
   || fail 'FaderFrame package does not verify its source archive checksum'
-grep -Fq 'cargo build --package faderframe-app --bin faderframe --release --locked' "$faderframe_recipe" \
-  || fail 'FaderFrame package does not compile its localized source binary'
+grep -Fq 'CARGO_PROFILE_RELEASE_LTO=off cargo build --package faderframe-app --bin faderframe --release --locked' "$faderframe_recipe" \
+  || fail 'FaderFrame package must compile its localized binary without cross-crate LTO dropping native shims'
 grep -Fq 'cp -a "$tree/lib/." "$app/lib/"' "$faderframe_recipe" \
   || fail 'FaderFrame package omits the private GTK/GStreamer runtime'
 grep -Fq '"$tree/share/icons/hicolor/scalable/apps/$desktop_id.svg"' "$faderframe_recipe" \

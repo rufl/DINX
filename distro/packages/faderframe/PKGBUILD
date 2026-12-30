@@ -45,7 +45,9 @@ depends=(
   'zlib'
   'zstd'
 )
-options=('!strip' '!debug')
+# makepkg's GCC LTOFLAGS produce native shim archives that lld cannot link.
+# Keep upstream Rust ThinLTO; disable only makepkg's C/C++ LTO flags.
+options=('!strip' '!debug' '!lto')
 makedepends=(
   'alsa-lib'
   'cargo'
@@ -81,9 +83,7 @@ prepare() {
 build() {
   local source_tree="$srcdir/faderframe-${pkgver}"
   cd "$source_tree"
-  # ThinLTO loses bundled C/C++ objects from native dependency rlibs with
-  # this Rust toolchain (PipeWire, LV2, Lua and Signalsmith Stretch).
-  CARGO_PROFILE_RELEASE_LTO=off cargo build --package faderframe-app --bin faderframe --release --locked
+  cargo build --package faderframe-app --bin faderframe --release --locked
 }
 
 package() {

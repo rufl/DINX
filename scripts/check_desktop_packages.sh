@@ -92,6 +92,9 @@ grep -Fq 'cargo build --package faderframe-app --bin faderframe --release --lock
 grep -Fq 'extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/faderframe/${recipe_sha256%% *}"' \
   "$root/scripts/build-iso-container.sh" \
   || fail 'FaderFrame Cargo cache does not invalidate when its native build options change'
+grep -Fq 'dinitui|dinxpanel|dinx-dock|dinx-first-run|faderframe)' \
+  "$root/scripts/build-iso-container.sh" \
+  || fail 'makepkg --clean would delete FaderFrame tracked localization templates'
 grep -Fq '${CARGO_TARGET_DIR:-$srcdir/faderframe-${pkgver}/target}/release/faderframe' "$faderframe_recipe" \
   || fail 'FaderFrame package does not install its Cargo target output'
 grep -Fq 'cp -a "$tree/lib/." "$app/lib/"' "$faderframe_recipe" \

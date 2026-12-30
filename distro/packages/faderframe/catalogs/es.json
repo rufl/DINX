@@ -471,8 +471,6 @@
   "Added {} — {}": "Añadido {} — {}",
   "Analysed {a:.1}–{b:.1} s (the edit range, else where the clips overlap)": "Analizado de {a:.1} a {b:.1} s (el intervalo editado o, si no, donde se solapan los clips)",
   "Analysing…": "Analizando…",
-  "Announcements are off: streams are added by their description.": "Los anuncios están desactivados: las transmisiones se añaden mediante su descripción.",
-  "Calibrated: your notes from {:.0} to {:.0} dB.": "Calibrado: tus notas van de {:.0} a {:.0} dB.",
   "Cancelled": "Cancelado",
   "Cannot create {}: {e}": "No se puede crear {}: {e}",
   "Checking {} of {total}{}": "Comprobando {} de {total}{}",
@@ -495,7 +493,5 @@
   "Waiting: a destination is taken": "En espera: el destino está ocupado",
   "{:.0} %": "{:.0} %",
   "{p:+.1} % · {semitones:+.2} semitones": "{p:+.1} % · {semitones:+.2} semitonos",
-  "{} (beside the first file)": "{} (junto al primer archivo)",
-  "{} channels{} — panned by VBAP ({}).": "{} canales{} — panoramizados mediante VBAP ({}).",
-  "{} — the server's own (set it in the server)": "{} — el propio del servidor (se configura en el servidor)"
+  "{} channels{} — panned by VBAP ({}).": "{} canales{} — panoramizados mediante VBAP ({})"
 }

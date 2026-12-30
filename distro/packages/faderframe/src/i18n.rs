@@ -92,7 +92,7 @@ pub fn tr(message: &str) -> &str {
         .unwrap_or(message)
 }
 
-pub use crate::tr_format;
+include!(concat!(env!("OUT_DIR"), "/tr_format.rs"));
 
 #[cfg(test)]
 mod tests {
@@ -107,9 +107,16 @@ mod tests {
     }
     #[test]
     fn formatted_ui_template_keeps_dynamic_values() {
-        let rendered = crate::tr_format!("Added {} — {}", "one", "two");
+        let rendered = crate::i18n::tr_format!("Added {} — {}", "one", "two");
         assert!(rendered.contains("one"));
         assert!(rendered.contains("two"));
         assert!(!rendered.contains("{}"));
+
+        let from = "input";
+        let to = "output";
+        let named = crate::i18n::tr_format!("{from} → {to}", from = from, to = to);
+        assert!(named.contains(from));
+        assert!(named.contains(to));
+        assert!(!named.contains("{from}"));
     }
 }

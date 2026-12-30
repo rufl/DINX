@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Apply FaderFrame's locale API and wrap GTK text call arguments."""
 from pathlib import Path
+import re
 import shutil
 import sys
 
-ROOT = Path(sys.argv[1])
 PACKAGE = Path(__file__).resolve().parent
 
 
@@ -78,105 +78,112 @@ def call_end(text, opening):
     raise SystemExit(f"unclosed Rust call beginning at byte {opening}")
 
 
-def wrap_calls(text, marker, nested_some=False):
-    out = []
-    cursor = 0
-    changed = 0
-    while True:
-        start = text.find(marker, cursor)
-        if start < 0:
-            out.append(text[cursor:])
+STRING = r'(?:r(?P<hash>#+)"[\s\S]*?"(?P=hash)|r"[^"]*"|"(?:\\.|[^"\\])*")'
+LITERAL = re.compile(r'^' + STRING + r'$')
+BRANCH = re.compile(r'(?:=>|else\s*\{|\{)\s*(' + STRING + r')(?=\s*(?:[,.}]|\.into\(|\.to_string\())')
+NAME = re.compile(r'[a-zA-Z_][a-zA-Z_0-9]*')
+
+
+def format_names(template):
+    # Rust's implicit captures belong to the format! call site, not to the
+    # expansion of tr_format! in another module.
+    names = []
+    i = 0
+    while i < len(template):
+        if template[i:i + 2] in ("{{", "}}"):
+            i += 2
+            continue
+        if template[i] != "{":
+            i += 1
+            continue
+        end = template.find("}", i + 1)
+        if end < 0:
             break
-        open_pos = start + len(marker) - 1
-        end = call_end(text, open_pos)
-        if nested_some:
-            inner = text.find("Some(", open_pos + 1, end)
-            if inner < 0:
-                out.append(text[cursor : end + 1])
-                cursor = end + 1
-                continue
-            arg_open = inner + len("Some")
-            arg_end = call_end(text, arg_open)
-            arg_start = arg_open + 1
-            arg = text[arg_start:arg_end]
-            if "crate::i18n::tr(" not in arg and "crate::i18n::tr_format!(" not in arg:
-                out.append(text[cursor:arg_start])
-                out.append("crate::i18n::tr(&")
-                out.append(arg)
-                out.append(")")
-                changed += 1
-            else:
-                out.append(text[cursor:arg_end])
-            cursor = arg_end
+        field = template[i + 1:end]
+        match = NAME.match(field)
+        if match and (match.end() == len(field) or field[match.end()] == ":"):
+            names.append(match.group())
+        if ":" in field:
+            names.extend(re.findall(r'\b([a-zA-Z_][a-zA-Z_0-9]*)\$', field.split(":", 1)[1]))
+        i = end + 1
+    return dict.fromkeys(names)
+
+
+def rewrite_formats(argument):
+    # Transform from right to left so a format! nested in another format!'s
+    # argument is translated as well, without touching generated tr_format!.
+    matches = list(re.finditer(r'(?<![\w:])format!\(', argument))
+    count = 0
+    for match in reversed(matches):
+        opening = match.end() - 1
+        end = call_end(argument, opening)
+        args = argument[opening + 1:end]
+        leading = len(args) - len(args.lstrip())
+        literal = re.match(STRING, args[leading:])
+        if not literal:
+            continue
+        template = literal.group()
+        tail = args[leading + literal.end():]
+        explicit = set(re.findall(r'(?:^|,)\s*([a-zA-Z_][a-zA-Z_0-9]*)\s*=', tail))
+        extra = "".join(f", {name} = {name}" for name in format_names(template) if name not in explicit)
+        trailing_comma = re.search(r',\s*$', args)
+        if extra and trailing_comma:
+            args = args[:trailing_comma.start()] + extra + args[trailing_comma.start():]
         else:
-            arg_start = open_pos + 1
-            arg_end = end
-            arg = text[arg_start:arg_end]
-            if "crate::i18n::tr(" not in arg and "crate::i18n::tr_format!(" not in arg:
-                out.append(text[cursor:arg_start])
-                out.append("crate::i18n::tr(&")
-                out.append(arg)
-                out.append(")")
-                changed += 1
-            else:
-                out.append(text[cursor:arg_end])
-            cursor = arg_end
-    return "".join(out), changed
+            args += extra
+        argument = argument[:match.start()] + "crate::i18n::tr_format!(" + args + ")" + argument[end + 1:]
+        count += 1
+    return argument, count
 
 
-def rewrite_formatted_calls(text):
-    changed = 0
-    for prefix in ("crate::i18n::tr(&format!(", "crate::i18n::tr(&&format!("):
-        cursor = 0
-        while True:
-            start = text.find(prefix, cursor)
-            if start < 0:
-                break
-            outer_open = start + prefix.index("(")
-            outer_end = call_end(text, outer_open)
-            format_start = text.find("format!(", outer_open, outer_end)
-            if format_start < 0:
-                cursor = outer_end + 1
-                continue
-            format_open = format_start + len("format!")
-            format_end = call_end(text, format_open)
-            args = text[format_open + 1 : format_end]
-            replacement = "crate::i18n::tr_format!(" + args + ")"
-            text = text[:start] + replacement + text[outer_end + 1 :]
-            cursor = start + len(replacement)
-            changed += 1
-    return text, changed
+def localize_argument(argument, optional):
+    stripped = argument.strip()
+    if optional and stripped.startswith("Some(") and call_end(stripped, 4) == len(stripped) - 1:
+        inner, count = localize_argument(stripped[5:-1], False)
+        return argument.replace(stripped, f"Some({inner})", 1), count
+    if optional and stripped == "None":
+        return argument, 0
+    formatted, count = rewrite_formats(argument)
+    stripped = formatted.strip()
+    borrowed = stripped.startswith("&")
+    expression = stripped[1:].strip() if borrowed else stripped
+    if LITERAL.fullmatch(expression):
+        replacement = f"crate::i18n::tr({expression})"
+        return formatted.replace(stripped, replacement, 1), count + 1
+    if "match " in formatted or re.search(r'\bif\b', formatted):
+        formatted, branch_count = BRANCH.subn(
+            lambda m: m.group().replace(m.group(1), f"crate::i18n::tr({m.group(1)})", 1),
+            formatted,
+        )
+        count += branch_count
+    return formatted, count
 
-def wrap_formatted_set_text(text):
-    marker = ".set_text("
+
+def wrap_calls(text, marker, optional=False):
     cursor = 0
     changed = 0
-    while True:
-        start = text.find(marker, cursor)
-        if start < 0:
-            return text, changed
+    while (start := text.find(marker, cursor)) >= 0:
         opening = start + len(marker) - 1
         end = call_end(text, opening)
-        argument = text[opening + 1 : end]
-        if "format!(" in argument and "crate::i18n::tr(" not in argument and "crate::i18n::tr_format!(" not in argument:
-            text = text[: opening + 1] + "crate::i18n::tr(&" + argument + ")" + text[end:]
-            changed += 1
-            cursor = start + len(marker) + len(argument) + len("crate::i18n::tr(&)")
-        else:
-            cursor = end + 1
+        argument = text[opening + 1:end]
+        replacement, count = localize_argument(argument, optional)
+        text = text[:opening + 1] + replacement + text[end:]
+        changed += count
+        cursor = opening + 1 + len(replacement) + 1
+    return text, changed
 
 
 def main():
-    ui_manifest = ROOT / "crates/faderframe-ui/Cargo.toml"
+    root = Path(sys.argv[1])
+    ui_manifest = root / "crates/faderframe-ui/Cargo.toml"
     manifest_text = ui_manifest.read_text()
     if "[build-dependencies]" not in manifest_text:
         ui_manifest.write_text(manifest_text + "\n[build-dependencies]\nserde_json.workspace = true\n")
-    shutil.copyfile(PACKAGE / "src/i18n.rs", ROOT / "crates/faderframe-ui/src/i18n.rs")
-    shutil.copyfile(PACKAGE / "src/build.rs", ROOT / "crates/faderframe-ui/build.rs")
-    ui_lib = ROOT / "crates/faderframe-ui/src/lib.rs"
+    shutil.copyfile(PACKAGE / "src/i18n.rs", root / "crates/faderframe-ui/src/i18n.rs")
+    shutil.copyfile(PACKAGE / "src/build.rs", root / "crates/faderframe-ui/build.rs")
+    ui_lib = root / "crates/faderframe-ui/src/lib.rs"
     insert_after(ui_lib, "mod icons;\n", "pub mod i18n;\n")
-    insert_after(ui_lib, "pub mod i18n;\n", 'include!(concat!(env!("OUT_DIR"), "/tr_format.rs"));\n')
-    paths = list((ROOT / "crates/faderframe-ui/src").rglob("*.rs"))
+    paths = list((root / "crates/faderframe-ui/src").rglob("*.rs"))
     patterns = [
         ("gtk::Button::with_label(", False),
         ("gtk::CheckButton::with_label(", False),
@@ -184,7 +191,7 @@ def main():
         ("gtk::MenuButton::with_label(", False),
         ("gtk::Label::new(", True),
         (".title(", False),
-        (".set_title(", False),
+        (".set_title(", True),
         (".set_label(", False),
         (".set_accessible_name(", False),
         (".set_accessible_description(", False),
@@ -195,15 +202,14 @@ def main():
     total = 0
     formatted = 0
     for path in paths:
-        source = path.read_text()
-        for marker, nested in patterns:
-            source, changed = wrap_calls(source, marker, nested)
+        original = path.read_text()
+        source = original
+        for marker, optional in patterns:
+            source, changed = wrap_calls(source, marker, optional)
             total += changed
-        source, changed = wrap_formatted_set_text(source)
-        total += changed
-        source, changed = rewrite_formatted_calls(source)
-        formatted += changed
-        path.write_text(source)
-    print(f"FaderFrame localization patch: wrapped {total} GTK text arguments and {formatted} formatted messages")
+        formatted += source.count("crate::i18n::tr_format!(")
+        if source != original:
+            path.write_text(source)
+    print(f"FaderFrame localization patch: localized {total} GTK text expressions; {formatted} formatted messages present")
 if __name__ == "__main__":
     main()

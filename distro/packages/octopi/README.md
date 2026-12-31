@@ -52,20 +52,33 @@ and its `libalpm_octopi_utils.so` SONAME is shipped by `octopi` itself.
 
 ## Installed payload
 
-`/usr/bin/octopi`, `/usr/lib/octopi/octphelper`, `libalpm_octopi_utils.so`,
+`/usr/bin/octopi`, `/usr/bin/octopi-notifier`,
+`/usr/lib/octopi/octphelper`, `libalpm_octopi_utils.so`,
 `/usr/bin/octopi-cachecleaner`, `/usr/bin/octopi-repoeditor`, their desktop
 entries, icons, embedded translations and the upstream GPL-2.0-or-later
-license.
+license. Octopi Notifier's upstream application entry remains directly
+launchable from an application menu; it is not installed as an XDG autostart
+entry.
 
-`octopi-notifier` is built but deliberately **not** installed: it is a
-StatusNotifierItem tray daemon, and the DINX river session has no SNI host, so
-it would run invisibly with no way to interact with it. DINXPanel owns upgrade
-reporting on this desktop.
+The notifier requires `kstatusnotifieritem` at build time and runtime. The
+build fails if CMake cannot find its KF6 SNI backend rather than silently
+falling back to Qt's XEmbed tray, which cannot display in RediWM's native
+Wayland taskbar. On this desktop,
+`/usr/local/libexec/dinx-octopi-notifier` is invoked after RediWM's first
+frame and the user's first-run preferences. It returns immediately and waits
+for a D-Bus SNI watcher with `IsStatusNotifierHostRegistered=true` before
+starting the notifier. Its supervisor stops the notifier if the tray host or
+Wayland display disappears. Duplicate starts share a per-session runtime lock.
+Users can disable automatic startup by placing an
+`~/.config/autostart/octopi-notifier.desktop` override with `Hidden=true`
+(or `X-GNOME-Autostart-enabled=false`); a subsequent helper call or logout
+stops it. The override does not remove the application's menu entry.
+`dinx-octopi-notifier stop` also stops an active supervisor.
 
 ## Build requirements
 
 `cmake`, `ninja`, `qt6-tools` (for `lrelease6` and the Qt Linguist CMake
 components), `qt6-5compat`, `vala` (the helper library is written in Vala),
-plus the Qt6 runtime libraries, `qtermwidget`, `pacman`, `pacman-contrib`
-(`checkupdates`) and `polkit` (`pkexec`). AUR support is optional and provided
-by `paru`.
+plus the Qt6 runtime libraries, `qtermwidget`, `kstatusnotifieritem`, `pacman`,
+`pacman-contrib` (`checkupdates`) and `polkit` (`pkexec`). AUR support is
+optional and provided by `paru`.

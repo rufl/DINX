@@ -1,0 +1,148 @@
+--- a/src/tray.zig
++++ b/src/tray.zig
+@@ -62,7 +62,14 @@
+     }
+ };
+ 
+-const Request = struct { tray: *Tray, id: u64, epoch: u64 = 0 };
++const Request = struct {
++    tray: *Tray,
++    id: u64,
++    epoch: u64 = 0,
++    output: ?*Output = null,
++    x: i32 = 0,
++    y: i32 = 0,
++};
+ const Row = struct {
+     id: i32,
+     label: []const u8,
+@@ -249,21 +256,45 @@
+         const item = self.visibleItem(index) orelse return;
+         if (button == 0x111 or (button == 0x110 and item.is_menu)) {
+             if (item.menu.len > 0 and !std.mem.eql(u8, item.menu, "/")) {
+-                self.closeMenu();
+-                self.menu_item = item.id;
+-                self.menu_scale = bar.wlr_output.scale;
+-                self.menu_output = Output.fromWlr(bar.wlr_output);
+-                self.menu_bounds = if (self.menu_output) |out| out.taskbarPopupBounds() else bar.box;
+-                self.menu_anchor_y = y;
+-                self.menu_box.x = x;
+-                self.menu_box.y = bar.box.y;
+-                self.showLevel(0);
++                self.openMenu(item, bar, x, y);
+                 return;
+             }
+             self.invoke(item, "ContextMenu", x, y);
+         } else if (button == 0x112) {
+             self.invoke(item, "SecondaryActivate", x, y);
+-        } else if (button == 0x110) self.invoke(item, "Activate", x, y);
++        } else if (button == 0x110) self.activate(item, bar, x, y);
++    }
++
++    fn openMenu(self: *Tray, item: *Item, bar: *Taskbar, x: i32, y: i32) void {
++        self.closeMenu();
++        self.menu_item = item.id;
++        self.menu_scale = bar.wlr_output.scale;
++        self.menu_output = Output.fromWlr(bar.wlr_output);
++        self.menu_bounds = if (self.menu_output) |out| out.taskbarPopupBounds() else bar.box;
++        self.menu_anchor_y = y;
++        self.menu_box.x = x;
++        self.menu_box.y = bar.box.y;
++        self.showLevel(0);
++    }
++
++    fn activate(self: *Tray, item: *Item, bar: *Taskbar, x: i32, y: i32) void {
++        // Some AppIndicator bridges publish Activate but return UnknownMethod.
++        // Only those items with an exported DBusMenu need the reply.
++        if (item.menu.len == 0 or std.mem.eql(u8, item.menu, "/")) {
++            self.invoke(item, "Activate", x, y);
++            return;
++        }
++        var body: wire.Writer = .{ .allocator = gpa };
++        defer body.deinit();
++        body.int(i32, x) catch return;
++        body.int(i32, y) catch return;
++        const req = self.request(item.id) catch return;
++        req.output = Output.fromWlr(bar.wlr_output);
++        req.x = x;
++        req.y = y;
++        _ = self.conn.call(item.owner, item.path, item.interface, "Activate", "ii", &body, req, activated, 3000) catch {
++            gpa.destroy(req);
++        };
+     }
+ 
+     fn invoke(self: *Tray, item: *Item, member: []const u8, x: i32, y: i32) void {
+@@ -272,6 +303,25 @@
+         body.int(i32, x) catch return;
+         body.int(i32, y) catch return;
+         _ = self.conn.call(item.owner, item.path, item.interface, member, "ii", &body, null, null, 3000) catch {};
++    }
++
++    fn activated(owner: ?*anyopaque, _: *dbus.Connection, result: dbus.Connection.Failure!wire.Message) void {
++        const req = asRequest(owner);
++        defer gpa.destroy(req);
++        const self = req.tray;
++        if (self.closing or req.epoch != self.menu_epoch or self.menu_item != 0) return;
++        const msg = result catch return;
++        if (!std.mem.eql(u8, msg.headers.error_name orelse "", "org.freedesktop.DBus.Error.UnknownMethod")) return;
++        const item = self.find(req.id) orelse return;
++        if (item.menu.len == 0 or std.mem.eql(u8, item.menu, "/")) return;
++        // Compare pointer identities before dereferencing: the output may have
++        // been removed while the asynchronous Activate request was in flight.
++        var outputs = self.server.outputs.iterator(.forward);
++        while (outputs.next()) |output| {
++            if (output != req.output) continue;
++            if (output.taskbar) |bar| self.openMenu(item, bar, req.x, req.y);
++            return;
++        }
+     }
+ 
+     pub fn scroll(self: *Tray, index: usize, delta: i32, horizontal: bool) void {
+--- a/tests/tray.py
++++ b/tests/tray.py
+@@ -20,7 +20,7 @@
+     import gi
+     from gi.repository import Gio, GLib
+     conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+-    state = {'status': 'Active', 'red': True, 'menu': False, 'label': '_Open', 'delay': False}
++    state = {'status': 'Active', 'red': True, 'menu': False, 'label': '_Open', 'delay': False, 'activate_error': None}
+     events = open(event_path, 'a', buffering=1)
+     xml = f'''<node><interface name="{IFACE}">
+       <property name="Status" type="s" access="read"/>
+@@ -64,6 +64,9 @@
+             elif change == 'menu': state['menu'] = True
+             elif change == 'fallback': state['fallback'] = True
+             elif change == 'delay': state['delay'] = True
++            elif change == 'activate-unknown': state['activate_error'] = 'org.freedesktop.DBus.Error.UnknownMethod'
++            elif change == 'activate-denied': state['activate_error'] = 'org.freedesktop.DBus.Error.AccessDenied'
++            elif change == 'activate-ok': state['activate_error'] = None
+             elif change == 'exported': state['fallback'] = False
+             elif change == 'rename': state['label'] = '_Renamed'
+             if change == 'rename':
+@@ -79,6 +82,9 @@
+             if state['delay']:
+                 GLib.timeout_add(300, lambda: (inv.return_value(result), False)[1])
+             else: inv.return_value(result)
++            return
++        elif member == 'Activate' and state['activate_error']:
++            inv.return_dbus_error(state['activate_error'], 'Activate unavailable')
+             return
+         elif member == 'AboutToShow':
+             events.write(f'AboutToShow {args[0]}\n')
+@@ -140,6 +146,16 @@
+                 assert b['x'] + b['width'] <= min(i['box']['x'] for i in bar()['right_items'] if i['box'])
+                 click_icon()
+                 wait(lambda: has_event('Activate '), 'left click activates app')
++                change('activate-unknown')
++                click_icon()
++                wait(menu, 'UnknownMethod on Activate opens exported DBusMenu')
++                ipc.key_press('Escape')
++                wait(lambda: menu() is None, 'fallback menu dismissed')
++                change('activate-denied')
++                click_icon()
++                time.sleep(.15)
++                assert menu() is None, 'other Activate errors must not open the menu'
++                change('activate-ok')
+                 click_icon(0x112)
+                 wait(lambda: has_event('SecondaryActivate '), 'middle click activates secondary action')
+                 ipc.move_cursor(b['x'] + 10, b['y'] + 10)

@@ -425,6 +425,8 @@ required_paths=(
   usr/lib/hoptodesk/dinx-theme-default
   usr/bin/dinx-dock
   usr/bin/dinx-dockctl
+  usr/bin/octopi-notifier
+  usr/local/libexec/dinx-octopi-notifier
   usr/bin/formportal
   usr/share/applications/FormPortal.desktop
   usr/bin/pragtical

@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${ATLAS_PM_SOURCE_URL:?missing ATLAS_PM_SOURCE_URL}"
 : "${ATLAS_PM_SOURCE_SHA256:?missing ATLAS_PM_SOURCE_SHA256}"
 pkgver="$ATLAS_PM_VERSION"
-pkgrel=8
+pkgrel=9
 pkgdesc='Arch-focused graphical package manager for Arch, AUR, Flatpak and AppImage'
 arch=('any')
 url='https://github.com/Vatteck/Atlas'
@@ -17,9 +17,11 @@ license=('Zlib')
 depends=(
   git
   gtk3
+  libayatana-appindicator
   pacman
   polkit
   python
+  python-cairo
   python-colorama
   python-dateutil
   python-gobject

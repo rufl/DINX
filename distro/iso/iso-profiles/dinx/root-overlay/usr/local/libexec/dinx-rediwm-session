@@ -319,6 +319,15 @@ else
   done
 fi
 
+# This direct desktop launcher has a session bus but not the metadata supplied
+# by RediWM's own login supervisor. Without this flag RediWM skips its D-Bus
+# connection, including the native StatusNotifier tray host. Never claim the
+# host bus from a nested or headless compositor.
+case "${WLR_BACKENDS:-drm}" in
+  *wayland*|*headless*) ;;
+  *) REDIWM_FORCE_DBUS=${REDIWM_FORCE_DBUS:-1}; export REDIWM_FORCE_DBUS ;;
+esac
+
 # RediWM launches this command after its first frame, with its own display
 # environment. Scanning the runtime directory can pick a stale or unrelated socket.
 exec /usr/local/bin/rediwm "exec /usr/local/libexec/dinx-rediwm-session-ready '$is_vm'"

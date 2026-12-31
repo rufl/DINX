@@ -430,10 +430,11 @@ trap finish EXIT
               build_package oxybrush
               build_package vengi-voxedit
               # Octopi and TuxManager use the Qt6 toolchain, which is fetched
-              # explicitly because makepkg runs --nodeps.
+              # explicitly because makepkg runs --nodeps. Octopi Notifier
+              # requires KDE's native StatusNotifierItem backend on Wayland.
               pacman_sync_install \
                 cmake ninja qt6-5compat qt6-multimedia qt6-svg \
-                qtermwidget pacman-contrib
+                qtermwidget kstatusnotifieritem pacman-contrib
               build_package octopi
               pacman_install_local "$package_repo"/octopi-*.pkg.tar.zst
               build_package tuxmanager

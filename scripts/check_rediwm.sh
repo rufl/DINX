@@ -8,6 +8,7 @@ pkgbuild="$package_dir/PKGBUILD"
 patch="$package_dir/low-performance-defaults.patch"
 i18n_patch="$package_dir/i18n-raw-label.patch"
 date_patch="$package_dir/lock-date-locale.patch"
+tray_patch="$package_dir/tray-activate-menu-fallback.patch"
 config="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml"
 session="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
 first_run="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-desktop-first-run"
@@ -18,7 +19,7 @@ builder="$repo_root/scripts/build-iso-container.sh"
 profile="$repo_root/distro/iso/iso-profiles/dinx/profile.yaml"
 fail() { printf 'check_rediwm: %s\n' "$*" >&2; exit 1; }
 
-[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$i18n_patch" && -r "$date_patch" && -r "$config" && -r "$session" && -r "$first_run" && -r "$session_ready" && -r "$greeter" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
+[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$i18n_patch" && -r "$date_patch" && -r "$tray_patch" && -r "$config" && -r "$session" && -r "$first_run" && -r "$session_ready" && -r "$greeter" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
   || fail 'RediWM package, patch, profile, workflow or session helper is missing'
 for locale in pt_BR pt_PT es; do
   catalog="$package_dir/locales/$locale.po"
@@ -38,11 +39,11 @@ for locale in pt_BR pt_PT es; do
     || fail "PKGBUILD does not install the $locale RediWM catalog"
 done
 source "$source_env"
-[[ "$REDIWM_VERSION" == 0.4.4 ]] || fail "RediWM source is not pinned to 0.4.4: $REDIWM_VERSION"
-[[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.4.tar.gz ]] \
-  || fail 'RediWM source URL is not the v0.4.4 archive'
-[[ "$REDIWM_SOURCE_SHA256" == 81f9dff635bb26a8037864d421a4b6a0808d80aee0cc118ac035e3fec97eb8a1 ]] \
-  || fail 'RediWM v0.4.4 archive checksum is incorrect'
+[[ "$REDIWM_VERSION" == 0.4.5 ]] || fail "RediWM source is not pinned to 0.4.5: $REDIWM_VERSION"
+[[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.5.tar.gz ]] \
+  || fail 'RediWM source URL is not the v0.4.5 archive'
+[[ "$REDIWM_SOURCE_SHA256" == 4a97b2684c2b2d807fb25d72f16bfc12b5a881244725fc1653aceb1e03dd2dec ]] \
+  || fail 'RediWM v0.4.5 archive checksum is incorrect'
 
 sha256=$(sha256sum "$patch" | cut -d' ' -f1)
 grep -Fq "  '$sha256'" "$pkgbuild" \
@@ -53,6 +54,11 @@ grep -Fq "  '$i18n_sha256'" "$pkgbuild" \
 date_sha256=$(sha256sum "$date_patch" | cut -d' ' -f1)
 grep -Fq "  '$date_sha256'" "$pkgbuild" \
   || fail 'PKGBUILD checksum does not match lock-date-locale.patch'
+tray_sha256=$(sha256sum "$tray_patch" | cut -d' ' -f1)
+grep -Fq "  '$tray_sha256'" "$pkgbuild" \
+  || fail 'PKGBUILD checksum does not match tray-activate-menu-fallback.patch'
+grep -Fq 'patch -d "rediwm-${pkgver}" -p1 < "$srcdir/tray-activate-menu-fallback.patch"' "$pkgbuild" \
+  || fail 'PKGBUILD does not apply the tray Activate fallback patch'
 grep -Fq 'zig build test-dinx-config test-dinx-video-thumbnails test-clock-locales test-lock-locales' "$pkgbuild" \
   || fail 'RediWM build does not qualify lock and greeter dates'
 config_tests="$package_dir/dinx-config-tests.zig"
@@ -164,12 +170,18 @@ done
 grep -Fq 'apply_rediwm_region' "$first_run" || fail 'First-run helper does not persist the chosen locale for RediWM'
 grep -Fq 'LANG LANGUAGE LC_ALL TZ XKB_DEFAULT_LAYOUT' "$session_ready" \
   || fail 'RediWM readiness helper does not propagate the chosen locale'
+grep -Fq '/usr/local/libexec/dinx-octopi-notifier' "$first_run" \
+  || fail 'RediWM first-login glue does not start Octopi after the tray host'
 grep -Fq 'default_file_manager = "rediwm-files.desktop"' "$session" \
   || fail 'RediWM session does not use RediWM Files desktop entry ID'
 grep -Fq 'default_terminal = "rediwm-terminal.desktop"' "$session" \
   || fail 'RediWM session does not use RediTerm desktop entry ID'
 grep -Fq 'migrate_default_app_ids' "$session" \
   || fail 'RediWM session does not migrate stale default application IDs'
+grep -Fq 'REDIWM_FORCE_DBUS=${REDIWM_FORCE_DBUS:-1}' "$session" \
+  || fail 'RediWM direct session does not enable its native StatusNotifier tray host'
+grep -Fq '*wayland*|*headless*)' "$session" \
+  || fail 'nested RediWM sessions could claim the host status notifier bus'
 grep -Fq 'workspace_window_chrome = false$/workspace_window_chrome = true' "$session" \
   || fail 'RediWM session does not restore window chrome for existing configs'
 printf 'rediwm_contract version=%s source_sha256=%s low_effect_defaults=true projections=false borders=false transparency=false natural_scroll=false clock_bold=true terminal=rediwm-terminal.desktop file_manager=rediwm-files.desktop icon_theme=MoreWaita\n' \

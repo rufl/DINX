@@ -365,6 +365,10 @@ grep -Fqx '  git' "$atlas_recipe" \
   || fail 'Atlas treats its required AUR git backend as optional'
 grep -Fqx '  polkit' "$atlas_recipe" \
   || fail 'Atlas does not declare its DINX PolicyKit runtime dependency'
+grep -Fqx '  libayatana-appindicator' "$atlas_recipe" \
+  || fail 'Atlas does not install its Ayatana tray backend'
+grep -Fqx '  python-cairo' "$atlas_recipe" \
+  || fail 'Atlas cannot render its update-count tray badge'
 for python_app in atlas-pm cine; do
   grep -Fqx "    - $python_app" "$profile" || fail "profile is missing Python application $python_app"
   jq -e --arg package "$python_app" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \

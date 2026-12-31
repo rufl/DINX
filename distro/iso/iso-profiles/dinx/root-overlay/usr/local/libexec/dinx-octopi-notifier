@@ -1,0 +1,107 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# This entry point is called from RediWM's post-first-frame session hook. The
+# bounded wait and lifetime monitoring run in the background, not in that hook.
+[ -n "${XDG_RUNTIME_DIR:-}" ] || exit 0
+state_dir=$XDG_RUNTIME_DIR/dinx-octopi-notifier
+pid_file=$state_dir/pid
+
+session_active() {
+  [ "${XDG_CURRENT_DESKTOP:-}" = rediwm ] \
+    && [ "${XDG_SESSION_TYPE:-}" = wayland ] \
+    && [ -n "${WAYLAND_DISPLAY:-}" ] || return 1
+  case $WAYLAND_DISPLAY in
+    /*) display_socket=$WAYLAND_DISPLAY ;;
+    *) display_socket=$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ;;
+  esac
+  [ -S "$display_socket" ]
+}
+
+user_disabled() {
+  config_home=${XDG_CONFIG_HOME:-${HOME:-}/.config}
+  [ -f "$config_home/autostart/octopi-notifier.desktop" ] || return 1
+  grep -Eiq '^[[:space:]]*(Hidden[[:space:]]*=[[:space:]]*true|X-GNOME-Autostart-enabled[[:space:]]*=[[:space:]]*false)[[:space:]]*$' \
+    "$config_home/autostart/octopi-notifier.desktop"
+}
+
+host_ready() {
+  # Name ownership alone is insufficient: a watcher without a registered tray
+  # host accepts items which then remain invisible. Check the SNI property.
+  dbus-send --session --type=method_call --print-reply --reply-timeout=500 \
+    --dest=org.kde.StatusNotifierWatcher /StatusNotifierWatcher \
+    org.freedesktop.DBus.Properties.Get \
+    string:org.kde.StatusNotifierWatcher string:IsStatusNotifierHostRegistered \
+    2>/dev/null | grep -q 'boolean true'
+}
+
+stop_supervisor() {
+  [ -r "$pid_file" ] || return 0
+  IFS= read -r supervisor_pid < "$pid_file" || return 0
+  case $supervisor_pid in ''|*[!0-9]*) return 0 ;; esac
+  # A stale PID file must never signal an unrelated process after PID reuse.
+  if [ -r "/proc/$supervisor_pid/cmdline" ] \
+    && tr '\000' '\n' < "/proc/$supervisor_pid/cmdline" | grep -Fxq "$0"; then
+    kill "$supervisor_pid" 2>/dev/null || true
+  fi
+}
+
+case ${1:-start} in
+  start)
+    if user_disabled; then
+      stop_supervisor
+      exit 0
+    fi
+    session_active || exit 0
+    command -v octopi-notifier >/dev/null 2>&1 || exit 0
+    command -v dbus-send >/dev/null 2>&1 || exit 0
+    mkdir -m 700 -p -- "$state_dir"
+    "$0" supervise </dev/null >/dev/null 2>&1 &
+    ;;
+  stop)
+    stop_supervisor
+    ;;
+  supervise)
+    session_active || exit 0
+    mkdir -m 700 -p -- "$state_dir"
+    exec 9>"$state_dir/lock"
+    flock -n 9 || exit 0
+    printf '%s\n' "$$" > "$pid_file"
+    notifier_pid=
+    cleanup() {
+      trap - EXIT
+      if [ -n "$notifier_pid" ]; then
+        kill "$notifier_pid" 2>/dev/null || true
+        wait "$notifier_pid" 2>/dev/null || true
+      fi
+      rm -f -- "$pid_file"
+    }
+    trap cleanup EXIT
+    trap 'exit 0' HUP INT TERM
+
+    # RediWM advertises the host shortly after claiming the watcher name.
+    # Never leave a daemon running without a usable tray.
+    attempts=0
+    until host_ready; do
+      session_active || exit 0
+      user_disabled && exit 0
+      attempts=$((attempts + 1))
+      [ "$attempts" -lt 10 ] || exit 0
+      sleep 1
+    done
+    session_active || exit 0
+    user_disabled && exit 0
+    octopi-notifier &
+    notifier_pid=$!
+    while kill -0 "$notifier_pid" 2>/dev/null; do
+      sleep 2
+      session_active && host_ready && ! user_disabled || exit 0
+    done
+    ;;
+  *)
+    printf '%s\n' 'usage: dinx-octopi-notifier [start|stop]' >&2
+    exit 2
+    ;;
+esac

@@ -4,8 +4,11 @@
 
 `dinx-first-run` é o assistente de configuração inicial do DINX, em
 GTK4/libadwaita. A janela central apresenta a marca DINX, progresso, navegação
-Voltar/Continuar/Ignorar e três páginas: idioma e formatos, país e fuso
-horário, e posição da barra com prévias superior/inferior. Não há seletor de
+Voltar/Continuar/Ignorar e quatro páginas: idioma e formatos, país e fuso
+horário, posição da barra com prévias superior/inferior e configuração do dock.
+O dock pode ser desativado ou colocado em cima, embaixo, à esquerda ou à
+direita, com opções independentes de ocultação automática e reserva de espaço.
+Não há seletor de
 família de tema, variante ou cantos: a janela usa o estilo escuro padrão do
 libadwaita, sem carregar CSS de prévia.
 
@@ -18,18 +21,22 @@ vez por conta, publica a localização na sessão e executa
 - `${XDG_STATE_HOME:-$HOME/.local/state}/dinx/desktop-first-run-complete`
   marca a conclusão. Se já existe, o programa encerra com código 0 sem alterar arquivos.
 - `$DINX_FIRST_RUN_PRESET` aceita um caminho absoluto para JSON com idioma,
-  locale, fuso horário e barra. Os campos antigos de tema são ignorados.
+  locale, fuso horário, barra, dock, `dock_auto_hide` e `dock_reserve_space`.
+  Os campos antigos de tema são ignorados.
   Presets ausentes, relativos, ilegíveis ou corrompidos abrem a interface.
 - Fechar antes de **Aplicar**, ou executar sem display, grava os padrões somente
   se não há `appearance.json`, cria o marcador e encerra com código 0.
   A sessão nunca é bloqueada nem há nova cobrança de configuração.
 - **Aplicar** ou usar um preset atualiza os campos de idioma, locale, fuso,
-  teclado e barra. Em um `appearance.json` válido já existente, os campos de
+  teclado, barra e dock. Em um `appearance.json` válido já existente, os campos de
   aparência personalizados e os campos desconhecidos são preservados.
   Se os valores não mudaram, o arquivo permanece intacto. A escolha também
   atualiza `[compositor] taskbar_position` em `rediwm/config.toml` sem alterar
   as demais opções e executa `rediwm-msg reload` quando há mudança. Se a
   sessão RediWM ainda não está ativa, a posição salva vale no próximo login.
+  A configuração do dock também é aplicada à sessão ativa quando disponível.
+  Se o dock estiver desligado, seu valor é `"dock":"none"`; o padrão inicial
+  mantém o dock desligado até o usuário ativá-lo.
 - **Voltar** mantém as seleções já feitas; **Ignorar** não muda uma configuração
   de barra existente.
 - As preferências de instalação existentes nunca são substituídas. Ao fechar
@@ -40,8 +47,8 @@ vez por conta, publica a localização na sessão e executa
 
 Os arquivos usam escrita atômica, permissão `600` e diretórios novos com `700`:
 
-- `$XDG_CONFIG_HOME/dinx/appearance.json`: entradas de localização e posição
-  da barra. Novos registros mantêm compatibilidade com a versão 1 do esquema,
+- `$XDG_CONFIG_HOME/dinx/appearance.json`: entradas de localização, posição
+  da barra e preferências do dock. Novos registros mantêm compatibilidade com a versão 1 do esquema,
   com `"theme":"adw-gtk3"`, `"variant":"dark"` e `"corners":"rounded"` fixos.
   Esses campos não oferecem configuração de tema pelo assistente.
 - `$XDG_CONFIG_HOME/dinx/installer-preferences.json`: idioma, locale,
@@ -50,7 +57,7 @@ Os arquivos usam escrita atômica, permissão `600` e diretórios novos com `700
 - `$XDG_CONFIG_HOME/rediwm/config.toml`: posição da barra nativa do RediWM
   (`top` ou `bottom`), atualizada somente após Aplicar ou preset.
 
-O assistente não escreve CSS de shell nem altera dconf, dock ou tema GTK
+O assistente não escreve CSS de shell nem altera dconf ou tema GTK
 personalizado. A sincronização dos toolkits pertence ao helper da sessão.
 
 ## CLI
@@ -115,8 +122,9 @@ separadamente e use `DISPLAY=:99` no lugar de `xvfb-run` para compartilhar o
 display com a ferramenta de inspeção. A variável `DINX_FIRST_RUN_REDUCED_MOTION=1`
 desativa animações e facilita capturas; não altera as páginas.
 
-Verifique a navegação **Idioma → Localização → Barra → Aplicar**, o botão
-**Voltar**, **Ignorar**, as prévias de barra superior/inferior, a ausência dos
+Verifique a navegação **Idioma → Localização → Barra → Dock → Aplicar**, o botão
+**Voltar**, **Ignorar**, as quatro posições do dock, suas opções de ocultação e
+reserva de espaço, as prévias de barra superior/inferior, a ausência dos
 controles de tema, o arquivo de preferências do instalador e o marcador.
 Também verifique o fechamento antecipado, a preservação de aparência
 personalizada e uma segunda execução com o marcador presente. Execute

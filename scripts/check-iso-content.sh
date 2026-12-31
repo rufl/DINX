@@ -422,6 +422,9 @@ required_paths=(
   usr/share/applications/localsend-gtk.desktop
   usr/bin/hoptodesk
   usr/share/applications/hoptodesk.desktop
+  usr/lib/hoptodesk/dinx-theme-default
+  usr/bin/dinx-dock
+  usr/bin/dinx-dockctl
   usr/bin/formportal
   usr/share/applications/FormPortal.desktop
   usr/bin/pragtical
@@ -708,7 +711,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal pragtical craft-launcher splay faderframe hoptodesk fastfetch pig kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal pragtical craft-launcher splay faderframe hoptodesk fastfetch pig kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run dinx-dock video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done

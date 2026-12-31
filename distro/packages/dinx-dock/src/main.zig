@@ -1,10 +1,16 @@
 const std = @import("std");
 const qt6 = @import("libqt6zig");
-const KwmIpc = @import("kwm_ipc.zig");
+
+// DINXPanel signals dock clients after changing application shortcuts.
+extern "c" fn signal(c_int, *const fn (c_int) callconv(.c) void) ?*const fn (c_int) callconv(.c) void;
+
+var refresh_requested: std.atomic.Value(bool) = .init(false);
+fn onRefreshSignal(_: c_int) callconv(.c) void {
+    refresh_requested.store(true, .monotonic);
+}
 
 const QApplication = qt6.QApplication;
 const QWidget = qt6.QWidget;
-const QHBoxLayout = qt6.QHBoxLayout;
 const QPushButton = qt6.QPushButton;
 const QIcon = qt6.QIcon;
 const QProcess = qt6.QProcess;
@@ -15,279 +21,247 @@ const LayerWindow = qt6.LayerShellQt__Window;
 const layer_enums = qt6.window_enums;
 
 const desktop_ids = [_][]const u8{
-    "qterminal.desktop",
-    "pcmanfm-qt.desktop",
+    "rediwm-terminal.desktop",
+    "rediwm-files.desktop",
     "librewolf.desktop",
-    "zenkai.desktop",
 };
-const max_window_buttons = 64;
+const labels = [_][:0]const u8{ "Terminal", "Files", "Browser" };
 const custom_context_menu: i32 = 3;
+const dock_thickness: c_int = 62;
 
-var process_allocator: std.mem.Allocator = undefined;
-var desktop_paths: [desktop_ids.len]?[]const u8 = .{ null, null, null, null };
-var desktop_icons: [desktop_ids.len]?[]const u8 = .{ null, null, null, null };
-var kwm_socket_path: ?[:0]const u8 = null;
-var window_buttons: [max_window_buttons]?QPushButton = std.mem.zeroes([max_window_buttons]?QPushButton);
-var window_ids: [max_window_buttons]u64 = undefined;
-var window_count: usize = 0;
-var session_id: u64 = 0;
-var context_window_index: usize = 0;
-var launcher_buttons: [4]?QPushButton = std.mem.zeroes([4]?QPushButton);
+const Edge = enum { top, bottom, left, right };
+var allocator: std.mem.Allocator = undefined;
+var process_init: std.process.Init = undefined;
+var edge: Edge = .bottom;
+var auto_hide: bool = true;
+var reserve_space: bool = false;
+var expanded: bool = true;
+var desktop_paths: [desktop_ids.len]?[]const u8 = std.mem.zeroes([desktop_ids.len]?[]const u8);
+var buttons: [desktop_ids.len]?QPushButton = std.mem.zeroes([desktop_ids.len]?QPushButton);
 var dock_window: ?QWidget = null;
 var dock_layer: ?LayerWindow = null;
 var hide_timer: ?QTimer = null;
-var poll_timer: ?QTimer = null;
-var dock_expanded: bool = true;
-var auto_hide: bool = true;
-var dock_top: bool = false;
-var icon_size_px: c_int = 32;
+var context_index: usize = 0;
 
 pub fn main(init: std.process.Init) !void {
-    process_allocator = init.arena.allocator();
+    allocator = init.arena.allocator();
+    process_init = init;
+    const env = init.environ_map;
+    const configured_edge = env.get("DINX_DOCK_EDGE") orelse "bottom";
+    edge = std.meta.stringToEnum(Edge, configured_edge) orelse .bottom;
+    auto_hide = std.mem.eql(u8, env.get("DINX_DOCK_AUTO_HIDE") orelse "true", "true");
+    reserve_space = std.mem.eql(u8, env.get("DINX_DOCK_RESERVE_SPACE") orelse "false", "true");
     resolveDesktopEntries(init);
-    resolveKwmSocket(init);
+    _ = signal(1, onRefreshSignal);
     LayerShell.useLayerShell();
 
     const argv = try qt6.init(init.gpa, init.minimal.args);
     defer qt6.deinit(init.gpa, argv);
     var argc: i32 = @intCast(argv.len);
-    const qapp: QApplication = .new(init.arena.allocator(), &argc, argv);
-    defer qapp.delete();
-
+    const app: QApplication = .new(init.arena.allocator(), &argc, argv);
+    defer app.delete();
     const window = QWidget.new2();
     defer window.delete();
-
     dock_window = window;
     window.onEnterEvent(onDockEnter);
     window.onLeaveEvent(onDockLeave);
     window.setContextMenuPolicy(custom_context_menu);
     window.onCustomContextMenuRequested(onDockContextMenu);
-
-    const layout = QHBoxLayout.new(window);
-    layout.setSpacing(6);
-    window.setLayout(layout);
-    window.setFixedHeight(62);
     window.setStyleSheet(
         "QWidget { background: rgba(20, 34, 40, 228); border: 1px solid rgba(105, 207, 193, 70); border-radius: 16px; }" ++
         "QPushButton { color: #f1f7f5; background: rgba(35, 53, 59, 180); border: 1px solid rgba(58, 83, 87, 160); border-radius: 12px; padding: 6px; min-width: 46px; min-height: 46px; qproperty-iconSize: 32px 32px; }" ++
         "QPushButton:hover { background: rgba(49, 94, 96, 220); border: 1px solid #69cfc1; }" ++
         "QPushButton:pressed { background: #176964; }",
     );
-    addLauncherButtons(window, layout);
-    const separator = QWidget.new(window);
-    separator.setFixedSize2(2, 32);
-    separator.setStyleSheet("background: rgba(105, 207, 193, 90); border-radius: 1px;");
-    layout.addWidget(separator);
-    addWindowButtons(window, layout);
+    switch (edge) {
+        .top, .bottom => {
+            const layout = qt6.QHBoxLayout.new(window);
+            layout.setSpacing(6);
+            window.setLayout(layout);
+            addLaunchers(init, window, layout);
+            window.setFixedHeight(dock_thickness);
+        },
+        .left, .right => {
+            const layout = qt6.QVBoxLayout.new(window);
+            layout.setSpacing(6);
+            window.setLayout(layout);
+            addLaunchers(init, window, layout);
+            window.setFixedWidth(dock_thickness);
+        },
+    }
 
-    const poll_timer_val = QTimer.new2(window);
-    poll_timer = poll_timer_val;
-    poll_timer_val.onTimeout(onKwmPoll);
-    poll_timer_val.start(2000);
-
-    const collapse_timer = QTimer.new2(window);
-    collapse_timer.setSingleShot(true);
-    collapse_timer.onTimeout(onHideTimer);
-    hide_timer = collapse_timer;
+    const timer = QTimer.new2(window);
+    timer.setSingleShot(true);
+    timer.onTimeout(onHideTimer);
+    hide_timer = timer;
+    const refresh_timer = QTimer.new2(window);
+    refresh_timer.onTimeout(onRefreshTimer);
+    refresh_timer.start(1000);
 
     window.show();
-    const layer_window = LayerWindow.get(window.windowHandle());
-    dock_layer = layer_window;
-    layer_window.setAnchors(layer_enums.Anchor.AnchorBottom);
-    layer_window.setLayer(layer_enums.Layer.LayerTop);
-    layer_window.setExclusiveZone(70);
-    layer_window.setScope("dinx-dock");
-    layer_window.setKeyboardInteractivity(layer_enums.KeyboardInteractivity.KeyboardInteractivityOnDemand);
-
+    const layer = LayerWindow.get(window.windowHandle());
+    dock_layer = layer;
+    layer.setAnchors(switch (edge) {
+        .top => layer_enums.Anchor.AnchorTop,
+        .bottom => layer_enums.Anchor.AnchorBottom,
+        .left => layer_enums.Anchor.AnchorLeft,
+        .right => layer_enums.Anchor.AnchorRight,
+    });
+    layer.setLayer(layer_enums.Layer.LayerTop);
+    layer.setScope("dinx-dock");
+    layer.setKeyboardInteractivity(layer_enums.KeyboardInteractivity.KeyboardInteractivityOnDemand);
+    updateExclusiveZone();
+    if (auto_hide) timer.start(1400);
     _ = QApplication.exec();
 }
 
-fn addLauncherButtons(window: QWidget, layout: QHBoxLayout) void {
-    const labels = [_][:0]const u8{ "Terminal", "Files", "Browser", "Apps" };
-    const terminal = QPushButton.new5("", window);
-    const files = QPushButton.new5("", window);
-    const browser = QPushButton.new5("", window);
-    const apps = QPushButton.new5("", window);
-    const buttons = [_]QPushButton{ terminal, files, browser, apps };
-
-    for (buttons, 0..) |button, index| {
-        launcher_buttons[index] = button;
-        button.setToolTip(labels[index]);
-        button.setContextMenuPolicy(custom_context_menu);
-        button.onCustomContextMenuRequested(onLauncherContextMenu);
-        if (index < desktop_icons.len) {
-            if (desktop_icons[index]) |icon_name| {
+fn addLaunchers(init: std.process.Init, window: QWidget, layout: anytype) void {
+    for (labels, 0..) |label, index| {
+        const button = QPushButton.new5("", window);
+        buttons[index] = button;
+        button.setToolTip(label);
+        if (desktop_paths[index]) |path| {
+            if (readDesktopIcon(init, path)) |icon_name| {
                 button.setIcon(QIcon.fromTheme(icon_name));
             } else {
-                button.setText(labels[index]);
+                button.setText(label);
             }
+        } else {
+            button.setText(label);
+        }
+        button.onClicked(onLauncherClicked);
+        button.setContextMenuPolicy(custom_context_menu);
+        button.onCustomContextMenuRequested(onLauncherContextMenu);
+        layout.addWidget(button);
+    }
+}
+
+fn onRefreshTimer(_: QTimer) callconv(.c) void {
+    if (!refresh_requested.swap(false, .acq_rel)) return;
+    resolveDesktopEntries(process_init);
+    for (buttons, 0..) |maybe_button, index| {
+        const button = maybe_button orelse continue;
+        const path = desktop_paths[index] orelse {
+            button.setText(labels[index]);
+            continue;
+        };
+        if (readDesktopIcon(process_init, path)) |icon_name| {
+            button.setText("");
+            button.setIcon(QIcon.fromTheme(icon_name));
         } else {
             button.setText(labels[index]);
         }
     }
-    terminal.onClicked(onTerminalClicked);
-    files.onClicked(onFilesClicked);
-    browser.onClicked(onBrowserClicked);
-    apps.onClicked(onAppsClicked);
+}
 
-    layout.addWidget(terminal);
-    layout.addWidget(files);
-    layout.addWidget(browser);
-    layout.addWidget(apps);
+fn updateExclusiveZone() void {
+    if (dock_layer) |layer| layer.setExclusiveZone(if (reserve_space) dock_thickness + 8 else 0);
 }
 
 fn onDockEnter(_: QWidget, _: qt6.QEnterEvent) callconv(.c) void {
-    dock_expanded = true;
     if (hide_timer) |timer| timer.stop();
-    if (poll_timer) |timer| timer.start(2000);
-    onKwmPoll(undefined);
-    if (dock_window) |window| window.setFixedHeight(62);
-    if (dock_layer) |layer| layer.setExclusiveZone(70);
-    for (launcher_buttons) |maybe_button| {
-        if (maybe_button) |button| {
-            button.setVisible(true);
-        }
+    if (expanded) return;
+    expanded = true;
+    if (dock_window) |window| switch (edge) {
+        .top, .bottom => window.setFixedHeight(dock_thickness),
+        .left, .right => window.setFixedWidth(dock_thickness),
+    };
+    for (buttons) |maybe_button| {
+        if (maybe_button) |button| button.setVisible(true);
     }
-    for (0..window_count) |index| {
-        if (window_buttons[index]) |button| {
-            button.setVisible(true);
-        }
-    }
+    updateExclusiveZone();
 }
 
 fn onDockLeave(_: QWidget, _: qt6.QEvent) callconv(.c) void {
-    if (!auto_hide) return;
-    if (hide_timer) |timer| timer.start(500);
-}
-
-var context_launcher_index: usize = 0;
-
-fn onLauncherContextMenu(button: QPushButton, position: qt6.QPoint) callconv(.c) void {
-    for (launcher_buttons, 0..) |maybe_btn, index| {
-        const candidate = maybe_btn orelse continue;
-        if (candidate.ptr != button.ptr) continue;
-        context_launcher_index = index;
-        const menu = QMenu.new(button);
-        const launch_action = menu.addAction2("Launch");
-        launch_action.onTriggered(onLaunchContextAction);
-        const hide_label: [:0]const u8 = if (auto_hide) "Disable auto-hide" else "Enable auto-hide";
-        const toggle_action = menu.addAction2(hide_label);
-        toggle_action.onTriggered(onToggleAutoHide);
-        menu.popup(button.mapToGlobal2(position));
-        return;
-    }
-}
-
-fn onLaunchContextAction(_: qt6.QAction) callconv(.c) void {
-    const labels = [_][]const u8{ "Terminal", "Files", "Browser", "Apps" };
-    if (context_launcher_index < labels.len) {
-        launch(labels[context_launcher_index], context_launcher_index);
-    }
-}
-
-fn onDockContextMenu(window: QWidget, position: qt6.QPoint) callconv(.c) void {
-    const menu = QMenu.new(window);
-    const label: [:0]const u8 = if (auto_hide) "Disable auto-hide" else "Enable auto-hide";
-    const toggle_action = menu.addAction2(label);
-    toggle_action.onTriggered(onToggleAutoHide);
-    const pos_label: [:0]const u8 = if (dock_top) "Move to bottom" else "Move to top";
-    const pos_action = menu.addAction2(pos_label);
-    pos_action.onTriggered(onTogglePosition);
-    const size_action = menu.addAction2("Cycle icon size (24 / 32 / 40px)");
-    size_action.onTriggered(onCycleIconSize);
-    if (window_count > 0) {
-        const close_all_action = menu.addAction2("Close all windows");
-        close_all_action.onTriggered(onCloseAllWindows);
-    }
-    const quit_action = menu.addAction2("Quit dock");
-    quit_action.onTriggered(onQuitDock);
-    menu.popup(window.mapToGlobal2(position));
-}
-
-fn onCloseAllWindows(_: qt6.QAction) callconv(.c) void {
-    const path = kwm_socket_path orelse return;
-    for (0..window_count) |index| {
-        KwmIpc.closeWindow(path, session_id, window_ids[index]) catch {};
-    }
-}
-
-fn onQuitDock(_: qt6.QAction) callconv(.c) void {
-    std.process.exit(0);
-}
-
-fn onCycleIconSize(_: qt6.QAction) callconv(.c) void {
-    icon_size_px = if (icon_size_px == 32) 40 else if (icon_size_px == 40) 24 else 32;
-    const dock_h: c_int = icon_size_px + 30;
-    if (dock_expanded) {
-        if (dock_window) |window| window.setFixedHeight(dock_h);
-        if (dock_layer) |layer| layer.setExclusiveZone(dock_h + 8);
-    }
-}
-
-fn onTogglePosition(_: qt6.QAction) callconv(.c) void {
-    dock_top = !dock_top;
-    if (dock_layer) |layer| {
-        if (dock_top) {
-            layer.setAnchors(layer_enums.Anchor.AnchorTop);
-        } else {
-            layer.setAnchors(layer_enums.Anchor.AnchorBottom);
-        }
-    }
-}
-
-fn onToggleAutoHide(_: qt6.QAction) callconv(.c) void {
-    auto_hide = !auto_hide;
-    if (!auto_hide) {
-        if (hide_timer) |timer| timer.stop();
-    if (poll_timer) |timer| timer.start(2000);
-    onKwmPoll(undefined);
-        onDockEnter(dock_window.?, undefined);
-    } else if (hide_timer) |timer| {
-        timer.start(500);
+    if (auto_hide) {
+        if (hide_timer) |timer| timer.start(500);
     }
 }
 
 fn onHideTimer(_: QTimer) callconv(.c) void {
-    dock_expanded = false;
-    if (poll_timer) |timer| timer.stop();
-    for (launcher_buttons) |maybe_button| {
+    if (!auto_hide) return;
+    expanded = false;
+    for (buttons) |maybe_button| {
         if (maybe_button) |button| button.setVisible(false);
     }
-    for (window_buttons) |maybe_button| {
-        if (maybe_button) |button| button.setVisible(false);
-    }
-    if (dock_window) |window| window.setFixedHeight(4);
-    if (dock_layer) |layer| layer.setExclusiveZone(4);
+    if (dock_window) |window| switch (edge) {
+        .top, .bottom => window.setFixedHeight(4),
+        .left, .right => window.setFixedWidth(4),
+    };
+    // Reserving space is independent of auto-hide, even while collapsed.
+    updateExclusiveZone();
 }
-fn addWindowButtons(window: QWidget, layout: QHBoxLayout) void {
-    for (0..max_window_buttons) |index| {
-        const button = QPushButton.new5("", window);
-        button.setMinimumSize2(72, 38);
-        button.setVisible(false);
-        button.onClicked(onWindowClicked);
-        button.setContextMenuPolicy(custom_context_menu);
-        button.onCustomContextMenuRequested(onWindowContextMenu);
-        layout.addWidget(button);
-        window_buttons[index] = button;
+
+fn onLauncherClicked(button: QPushButton) callconv(.c) void {
+    for (buttons, 0..) |candidate, index| {
+        if (candidate) |existing| {
+            if (existing.ptr == button.ptr) {
+                launch(index);
+                return;
+            }
+        }
     }
 }
 
-fn resolveKwmSocket(init: std.process.Init) void {
-    const runtime_dir = init.environ_map.get("XDG_RUNTIME_DIR") orelse return;
-    kwm_socket_path = std.fmt.allocPrintSentinel(process_allocator, "{s}/dinx-kwm.sock", .{runtime_dir}, 0) catch null;
+fn onLauncherContextMenu(button: QPushButton, position: qt6.QPoint) callconv(.c) void {
+    for (buttons, 0..) |candidate, index| {
+        if (candidate) |existing| {
+            if (existing.ptr == button.ptr) {
+                context_index = index;
+                const menu = QMenu.new(button);
+                const launch_action = menu.addAction2("Launch");
+                launch_action.onTriggered(onLaunchContextAction);
+                menu.popup(button.mapToGlobal2(position));
+                return;
+            }
+        }
+    }
+}
+
+fn onLaunchContextAction(_: qt6.QAction) callconv(.c) void {
+    launch(context_index);
+}
+
+fn onDockContextMenu(window: QWidget, position: qt6.QPoint) callconv(.c) void {
+    const menu = QMenu.new(window);
+    const toggle = menu.addAction2(if (auto_hide) "Disable auto-hide" else "Enable auto-hide");
+    toggle.onTriggered(onToggleAutoHide);
+    const quit = menu.addAction2("Disable dock");
+    quit.onTriggered(onDisableDock);
+    menu.popup(window.mapToGlobal2(position));
+}
+
+fn onToggleAutoHide(_: qt6.QAction) callconv(.c) void {
+    const args: []const []const u8 = &.{ "set-auto-hide", if (auto_hide) "false" else "true" };
+    _ = QProcess.startDetached22(allocator, "dinx-dockctl", args);
+}
+
+fn onDisableDock(_: qt6.QAction) callconv(.c) void {
+    const args: []const []const u8 = &.{ "set-edge", "none" };
+    _ = QProcess.startDetached22(allocator, "dinx-dockctl", args);
+}
+
+fn launch(index: usize) void {
+    const path = desktop_paths[index] orelse return;
+    const args: []const []const u8 = &.{ "launch", path };
+    _ = QProcess.startDetached22(allocator, "gio", args);
 }
 
 fn resolveDesktopEntries(init: std.process.Init) void {
     const home = init.environ_map.get("HOME") orelse return;
     const data_home = init.environ_map.get("XDG_DATA_HOME") orelse "";
-    const user_data = if (data_home.len != 0) data_home else std.fmt.allocPrint(process_allocator, "{s}/.local/share", .{home}) catch return;
+    const user_data = if (data_home.len != 0) data_home else std.fmt.allocPrint(allocator, "{s}/.local/share", .{home}) catch return;
     const bases = [_][]const u8{ user_data, "/usr/local/share", "/usr/share" };
     for (desktop_ids, 0..) |desktop_id, index| {
+        if (desktop_paths[index]) |previous| {
+            if (std.Io.Dir.access(.cwd(), init.io, previous, .{})) |_| continue else |_| {
+                desktop_paths[index] = null;
+            }
+        }
         for (bases) |base| {
-            const path = std.fmt.allocPrint(process_allocator, "{s}/applications/{s}", .{ base, desktop_id }) catch continue;
+            const path = std.fmt.allocPrint(allocator, "{s}/applications/{s}", .{ base, desktop_id }) catch continue;
             if (std.Io.Dir.access(.cwd(), init.io, path, .{})) |_| {
                 desktop_paths[index] = path;
-                desktop_icons[index] = readDesktopIcon(init, path);
                 break;
             } else |_| {}
         }
@@ -295,131 +269,11 @@ fn resolveDesktopEntries(init: std.process.Init) void {
 }
 
 fn readDesktopIcon(init: std.process.Init, path: []const u8) ?[]const u8 {
-    const contents = std.Io.Dir.cwd().readFileAlloc(init.io, path, process_allocator, .limited(16 * 1024)) catch return null;
-    var lines = std.mem.splitScalar(u8, contents, '\n');
+    const file = std.Io.Dir.cwd().readFileAlloc(init.io, path, init.gpa, .limited(16 * 1024)) catch return null;
+    defer init.gpa.free(file);
+    var lines = std.mem.splitScalar(u8, file, '\n');
     while (lines.next()) |line| {
-        if (std.mem.startsWith(u8, line, "Icon=") and line.len > 5) {
-            return process_allocator.dupe(u8, line[5..]) catch null;
-        }
+        if (std.mem.startsWith(u8, line, "Icon=") and line.len > 5) return allocator.dupe(u8, line[5..]) catch null;
     }
     return null;
-}
-
-fn onKwmPoll(_: QTimer) callconv(.c) void {
-    const path = kwm_socket_path orelse return;
-    const snapshot = KwmIpc.query(path) catch return;
-    session_id = snapshot.session_id;
-    window_count = @min(snapshot.count, max_window_buttons);
-    // Update running indicator on pinned launchers (Terminal, Files, Browser) only on state change.
-    const S = struct {
-        var last_state: [3]u8 = .{ 255, 255, 255 };
-    };
-    const launcher_app_ids = [_][]const u8{ "qterminal", "pcmanfm-qt", "librewolf" };
-    for (launcher_app_ids, 0..) |target_id, l_idx| {
-        const l_btn = launcher_buttons[l_idx] orelse continue;
-        var running = false;
-        var focused = false;
-        for (0..window_count) |w_idx| {
-            const app_id = snapshot.windows[w_idx].appId();
-            if (std.ascii.eqlIgnoreCase(app_id, target_id)) {
-                running = true;
-                if (snapshot.windows[w_idx].focused) focused = true;
-            }
-        }
-        const state: u8 = if (focused) 2 else if (running) 1 else 0;
-        if (S.last_state[l_idx] == state) continue;
-        S.last_state[l_idx] = state;
-        l_btn.setStyleSheet(if (focused)
-            "QPushButton { border-bottom: 3px solid #69cfc1; background: rgba(23, 105, 100, 200); }"
-        else if (running)
-            "QPushButton { border-bottom: 3px solid #69cfc1; }"
-        else
-            "");
-    }
-
-    for (0..max_window_buttons) |index| {
-        const button = window_buttons[index] orelse continue;
-        if (index >= window_count) {
-            button.setVisible(false);
-            continue;
-        }
-        const item = snapshot.windows[index];
-        window_ids[index] = item.id;
-        var label: [512]u8 = undefined;
-        const text = std.fmt.bufPrint(&label, "{s}{s}", .{
-            if (item.focused) "● " else "",
-            if (item.titleText().len != 0) item.titleText() else if (item.appId().len != 0) item.appId() else "Window",
-        }) catch "Window";
-        button.setToolTip(text);
-        if (item.appId().len != 0) {
-            button.setText("");
-            button.setIcon(QIcon.fromTheme(item.appId()));
-        } else {
-            button.setText(text);
-        }
-        button.setStyleSheet(if (item.focused)
-            "QPushButton { border: 2px solid #69cfc1; background: rgba(23, 105, 100, 210); }"
-        else
-            "");
-        button.setVisible(dock_expanded);
-    }
-}
-
-fn onWindowClicked(button: QPushButton) callconv(.c) void {
-    const path = kwm_socket_path orelse return;
-    for (0..window_count) |index| {
-        const candidate = window_buttons[index] orelse continue;
-        if (candidate.ptr == button.ptr) {
-            KwmIpc.focus(path, session_id, window_ids[index]) catch {};
-            return;
-        }
-    }
-}
-
-fn onWindowContextMenu(button: QPushButton, position: qt6.QPoint) callconv(.c) void {
-    for (0..window_count) |index| {
-        const candidate = window_buttons[index] orelse continue;
-        if (candidate.ptr != button.ptr) continue;
-        context_window_index = index;
-        const menu = QMenu.new(button);
-        const focus_action = menu.addAction2("Focus window");
-        focus_action.onTriggered(onFocusWindowAction);
-        const close_action = menu.addAction2("Close window");
-        close_action.onTriggered(onCloseWindowAction);
-        menu.popup(button.mapToGlobal2(position));
-        return;
-    }
-}
-
-fn onFocusWindowAction(_: qt6.QAction) callconv(.c) void {
-    const path = kwm_socket_path orelse return;
-    if (context_window_index < window_count) {
-        KwmIpc.focus(path, session_id, window_ids[context_window_index]) catch {};
-    }
-}
-
-fn onCloseWindowAction(_: qt6.QAction) callconv(.c) void {
-    const path = kwm_socket_path orelse return;
-    if (context_window_index < window_count) {
-        KwmIpc.closeWindow(path, session_id, window_ids[context_window_index]) catch {};
-    }
-}
-
-fn launch(label: []const u8, index: usize) void {
-    const path = desktop_paths[index] orelse {
-        std.debug.print("desktop entry missing for {s}\n", .{label});
-        return;
-    };
-    const args: []const []const u8 = &.{ "launch", path };
-    if (QProcess.startDetached22(process_allocator, "gio", args)) std.debug.print("launched {s}\n", .{label}) else std.debug.print("failed to launch {s}\n", .{label});
-}
-
-fn onTerminalClicked(_: QPushButton) callconv(.c) void { launch("Terminal", 0); }
-fn onFilesClicked(_: QPushButton) callconv(.c) void { launch("Files", 1); }
-fn onBrowserClicked(_: QPushButton) callconv(.c) void { launch("Browser", 2); }
-fn onAppsClicked(_: QPushButton) callconv(.c) void {
-    const args: []const []const u8 = &.{};
-    if (!QProcess.startDetached22(process_allocator, "/usr/bin/zenkai", args)) {
-        launch("Apps", 3);
-    }
 }

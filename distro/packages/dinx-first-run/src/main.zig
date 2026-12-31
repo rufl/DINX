@@ -278,12 +278,16 @@ fn zoneAt(code: [2]u8, position: usize) ?[:0]const u8 {
     return null;
 }
 const Bar = enum { top, bottom };
+const Dock = enum { none, top, bottom, left, right };
 
 const Selections = struct {
     language: Language = .pt_br,
     tz: []const u8 = "America/Sao_Paulo",
     locale_override: ?[]const u8 = null,
     bar: Bar = .bottom,
+    dock: Dock = .none,
+    dock_auto_hide: bool = true,
+    dock_reserve_space: bool = false,
 
     fn languageCode(self: Selections) []const u8 {
         return switch (self.language) {
@@ -358,15 +362,22 @@ const Selections = struct {
     }
 
 
+    fn dockName(self: Selections) []const u8 {
+        return @tagName(self.dock);
+    }
+
     fn appearanceJson(self: Selections) ![]u8 {
         return std.fmt.allocPrint(allocator,
-            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"adw-gtk3","variant":"dark","corners":"rounded","bar":"{s}"}}
+            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"adw-gtk3","variant":"dark","corners":"rounded","bar":"{s}","dock":"{s}","dock_auto_hide":{},"dock_reserve_space":{}}}
         , .{
             self.languageCode(),
             self.locale(),
             self.timezone(),
             self.keyboard(),
             self.barName(),
+            self.dockName(),
+            self.dock_auto_hide,
+            self.dock_reserve_space,
         });
     }
 
@@ -405,6 +416,20 @@ fn parseBar(value: []const u8) ?Bar {
 }
 
 
+fn parseDock(value: []const u8) ?Dock {
+    inline for ([_]Dock{ .none, .top, .bottom, .left, .right }) |edge| {
+        if (std.mem.eql(u8, value, @tagName(edge))) return edge;
+    }
+    return null;
+}
+
+fn presetBool(root: std.json.Value, key: []const u8) ?bool {
+    if (root != .object) return null;
+    const value = root.object.get(key) orelse return null;
+    if (value != .bool) return null;
+    return value.bool;
+}
+
 fn presetString(root: std.json.Value, key: []const u8) ?[]const u8 {
     if (root != .object) return null;
     const item = root.object.get(key) orelse return null;
@@ -425,6 +450,11 @@ fn applyPreset(root: std.json.Value, selections: *Selections) void {
     if (presetString(root, "bar")) |value| {
         if (parseBar(value)) |parsed| selections.bar = parsed;
     }
+    if (presetString(root, "dock")) |value| {
+        if (parseDock(value)) |parsed| selections.dock = parsed;
+    }
+    if (presetBool(root, "dock_auto_hide")) |value| selections.dock_auto_hide = value;
+    if (presetBool(root, "dock_reserve_space")) |value| selections.dock_reserve_space = value;
 }
 
 const Paths = struct {
@@ -526,9 +556,8 @@ fn writePrivateFileAtomic(io: std.Io, absolute_path: []const u8, data: []const u
     };
 }
 
-/// Only the wizard-owned locale and bar inputs may change in an existing
-/// appearance record. Preserve custom themes and unknown keys, and leave an
-/// unchanged record byte-for-byte intact.
+/// Only wizard-owned inputs may change in an existing appearance record.
+/// Preserve custom themes and unknown keys; leave unchanged records intact.
 fn writeAppearance(io: std.Io, path: []const u8, selections: Selections) void {
     if (std.Io.Dir.readFileAlloc(.cwd(), io, path, allocator, .limited(64 * 1024))) |existing| {
         defer allocator.free(existing);
@@ -542,12 +571,24 @@ fn writeAppearance(io: std.Io, path: []const u8, selections: Selections) void {
                     .{ "timezone", selections.timezone() },
                     .{ "keyboard", selections.keyboard() },
                     .{ "bar", selections.barName() },
+                    .{ "dock", selections.dockName() },
                 };
                 var changed = false;
                 inline for (fields) |field| {
                     const previous = presetString(parsed.value, field[0]);
                     if (previous == null or !std.mem.eql(u8, previous.?, field[1])) {
                         parsed.value.object.put(parsed.arena.allocator(), field[0], .{ .string = field[1] }) catch return;
+                        changed = true;
+                    }
+                }
+                const booleans = .{
+                    .{ "dock_auto_hide", selections.dock_auto_hide },
+                    .{ "dock_reserve_space", selections.dock_reserve_space },
+                };
+                inline for (booleans) |field| {
+                    const previous = presetBool(parsed.value, field[0]);
+                    if (previous == null or previous.? != field[1]) {
+                        parsed.value.object.put(parsed.arena.allocator(), field[0], .{ .bool = field[1] }) catch return;
                         changed = true;
                     }
                 }
@@ -567,13 +608,17 @@ fn writeAppearance(io: std.Io, path: []const u8, selections: Selections) void {
     writePrivateFileAtomic(io, path, json);
 }
 
-fn appearanceBarMatches(io: std.Io, path: []const u8, bar: Bar) bool {
+fn appearanceSelectionsMatch(io: std.Io, path: []const u8, selections: Selections) bool {
     const data = std.Io.Dir.readFileAlloc(.cwd(), io, path, allocator, .limited(64 * 1024)) catch return false;
     defer allocator.free(data);
     var parsed = std.json.parseFromSlice(std.json.Value, allocator, data, .{}) catch return false;
     defer parsed.deinit();
-    const stored = presetString(parsed.value, "bar") orelse return false;
-    return std.mem.eql(u8, stored, if (bar == .top) "top" else "bottom");
+    const bar = presetString(parsed.value, "bar") orelse return false;
+    const dock = presetString(parsed.value, "dock") orelse return false;
+    return std.mem.eql(u8, bar, selections.barName()) and
+        std.mem.eql(u8, dock, selections.dockName()) and
+        (presetBool(parsed.value, "dock_auto_hide") orelse return false) == selections.dock_auto_hide and
+        (presetBool(parsed.value, "dock_reserve_space") orelse return false) == selections.dock_reserve_space;
 }
 
 fn applyRediwmBar(bar: Bar) void {
@@ -591,6 +636,23 @@ fn applyRediwmBar(bar: Bar) void {
         c.g_spawn_check_wait_status(status, &err) == 0)
     {
         std.log.warn("RediWM taskbar position was saved, but the live config could not be updated", .{});
+    }
+}
+
+fn applyDock() void {
+    const override = c.g_getenv("DINX_FIRST_RUN_DOCK_HELPER");
+    const helper: [*:0]const u8 = if (override != null and override[0] == '/')
+        @ptrCast(override)
+    else
+        "/usr/bin/dinx-dockctl";
+    var args = [_:null]?[*:0]u8{ @constCast(helper), @constCast("apply"), null };
+    var status: c.gint = 0;
+    var err: ?*c.GError = null;
+    defer if (err) |failure| c.g_error_free(failure);
+    if (c.g_spawn_sync(null, @ptrCast(&args), null, c.G_SPAWN_DEFAULT, null, null, null, null, &status, &err) == 0 or
+        c.g_spawn_check_wait_status(status, &err) == 0)
+    {
+        std.log.warn("Dock settings were saved, but the live dock could not be updated", .{});
     }
 }
 
@@ -642,6 +704,10 @@ const App = struct {
     tz_touched: bool = false,
     bar_top_button: ?*c.GtkCheckButton = null,
     bar_bottom_button: ?*c.GtkCheckButton = null,
+    dock_enabled_button: ?*c.GtkCheckButton = null,
+    dock_edge_dropdown: ?*c.GtkDropDown = null,
+    dock_auto_hide_button: ?*c.GtkCheckButton = null,
+    dock_reserve_button: ?*c.GtkCheckButton = null,
     page_index: usize = 0,
     progress_label: ?*c.GtkLabel = null,
     progress_bar: ?*c.GtkProgressBar = null,
@@ -674,6 +740,20 @@ const App = struct {
         if (self.bar_top_button) |button| {
             self.selections.bar = if (c.gtk_check_button_get_active(button) != 0) .top else .bottom;
         }
+        if (self.dock_enabled_button) |button| {
+            if (c.gtk_check_button_get_active(button) == 0) {
+                self.selections.dock = .none;
+            } else if (self.dock_edge_dropdown) |dropdown| {
+                self.selections.dock = switch (c.gtk_drop_down_get_selected(dropdown)) {
+                    0 => .top,
+                    1 => .bottom,
+                    2 => .left,
+                    else => .right,
+                };
+            }
+        }
+        if (self.dock_auto_hide_button) |button| self.selections.dock_auto_hide = c.gtk_check_button_get_active(button) != 0;
+        if (self.dock_reserve_button) |button| self.selections.dock_reserve_space = c.gtk_check_button_get_active(button) != 0;
     }
 
     /// Persists session and installer inputs, then leaves the completion marker
@@ -686,8 +766,9 @@ const App = struct {
         }
         // Only an explicit Apply (or preset) changes RediWM's own taskbar.
         // Closing or skipping must leave an existing compositor choice alone.
-        if (update_existing and appearanceBarMatches(self.io, self.paths.appearance, selections.bar)) {
+        if (update_existing and appearanceSelectionsMatch(self.io, self.paths.appearance, selections)) {
             applyRediwmBar(selections.bar);
+            applyDock();
         }
         if (!pathExists(self.io, self.paths.installer_preferences)) {
             const installer_selections = if (update_existing)
@@ -705,18 +786,19 @@ const App = struct {
     fn gotoPage(self: *App, name: [*:0]const u8) void {
         if (self.stack) |stack| c.gtk_stack_set_visible_child_name(stack, name);
         const page = std.mem.span(name);
-        self.page_index = if (std.mem.eql(u8, page, "language")) 0 else if (std.mem.eql(u8, page, "location")) 1 else 2;
+        self.page_index = if (std.mem.eql(u8, page, "language")) 0 else if (std.mem.eql(u8, page, "location")) 1 else if (std.mem.eql(u8, page, "bar")) 2 else 3;
         if (self.progress_label) |label| {
             const step: [*:0]const u8 = switch (self.page_index) {
-                0 => "01 / 03  ·  IDIOMA / LANGUAGE",
-                1 => "02 / 03  ·  LOCALIZAÇÃO / LOCATION",
-                else => "03 / 03  ·  ÁREA DE TRABALHO / DESKTOP",
+                0 => "01 / 04  ·  IDIOMA / LANGUAGE",
+                1 => "02 / 04  ·  LOCALIZAÇÃO / LOCATION",
+                2 => "03 / 04  ·  BARRA / TASKBAR",
+                else => "04 / 04  ·  DOCK",
             };
             c.gtk_label_set_text(label, step);
         }
-        if (self.progress_bar) |bar| c.gtk_progress_bar_set_fraction(bar, @as(f64, @floatFromInt(self.page_index + 1)) / 3.0);
+        if (self.progress_bar) |bar| c.gtk_progress_bar_set_fraction(bar, @as(f64, @floatFromInt(self.page_index + 1)) / 4.0);
         if (self.back_button) |button| c.gtk_widget_set_sensitive(button, if (self.page_index == 0) 0 else 1);
-        if (self.next_button) |button| c.gtk_button_set_label(button, if (self.page_index == 2) "Aplicar / Apply" else "Continuar / Continue");
+        if (self.next_button) |button| c.gtk_button_set_label(button, if (self.page_index == 3) "Aplicar / Apply" else "Continuar / Continue");
     }
 
     fn makePage(self: *App, name: [*:0]const u8, heading: [*:0]const u8, subtitle: [*:0]const u8) ?*c.GtkWidget {
@@ -903,7 +985,7 @@ const App = struct {
         c.gtk_widget_set_margin_start(visual_title, 16);
         c.gtk_widget_set_margin_end(visual_title, 16);
         c.gtk_box_append(@ptrCast(visual), visual_title);
-        const visual_detail = c.gtk_label_new("Idioma  ·  Região  ·  Barra\nLanguage  ·  Region  ·  Taskbar") orelse return;
+        const visual_detail = c.gtk_label_new("Idioma  ·  Região  ·  Barra  ·  Dock\nLanguage  ·  Region  ·  Taskbar  ·  Dock") orelse return;
         c.gtk_label_set_wrap(@ptrCast(visual_detail), 1);
         c.gtk_label_set_justify(@ptrCast(visual_detail), c.GTK_JUSTIFY_CENTER);
         c.gtk_widget_add_css_class(visual_detail, "dim-label");
@@ -976,6 +1058,32 @@ const App = struct {
         self.bar_top_button = self.addCheck(bar_page, "Barra superior / Top bar", null, self.selections.bar == .top, true);
         self.bar_bottom_button = self.addCheck(bar_page, "Barra inferior / Bottom bar", self.bar_top_button, self.selections.bar == .bottom, false);
 
+        const dock_page = self.makePage("dock", "Seu dock / Your dock", "Ative o dock e escolha onde ele aparece.\nEnable the dock and choose where it appears.") orelse return;
+        const enabled = c.gtk_check_button_new_with_label("Ativar dock / Enable dock") orelse return;
+        self.dock_enabled_button = @ptrCast(enabled);
+        c.gtk_check_button_set_active(@ptrCast(enabled), if (self.selections.dock == .none) 0 else 1);
+        c.gtk_box_append(@ptrCast(dock_page), enabled);
+        self.addLabel(dock_page, "Posição / Position");
+        self.dock_edge_dropdown = self.addDropdown(dock_page, &dock_edge_strings);
+        if (self.dock_edge_dropdown) |dropdown| {
+            c.gtk_drop_down_set_selected(dropdown, switch (self.selections.dock) {
+                .top, .none => 0,
+                .bottom => 1,
+                .left => 2,
+                .right => 3,
+            });
+            c.gtk_widget_set_sensitive(@ptrCast(@alignCast(dropdown)), if (self.selections.dock == .none) 0 else 1);
+        }
+        const auto_hide = c.gtk_check_button_new_with_label("Ocultar automaticamente / Auto-hide") orelse return;
+        self.dock_auto_hide_button = @ptrCast(auto_hide);
+        c.gtk_check_button_set_active(@ptrCast(auto_hide), if (self.selections.dock_auto_hide) 1 else 0);
+        c.gtk_box_append(@ptrCast(dock_page), auto_hide);
+        const reserve = c.gtk_check_button_new_with_label("Reservar espaço na tela / Reserve screen space") orelse return;
+        self.dock_reserve_button = @ptrCast(reserve);
+        c.gtk_check_button_set_active(@ptrCast(reserve), if (self.selections.dock_reserve_space) 1 else 0);
+        c.gtk_box_append(@ptrCast(dock_page), reserve);
+        connect(enabled, "toggled", &onDockEnabledChanged, self);
+
         const footer = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 12) orelse return;
         c.gtk_widget_set_margin_start(footer, 28);
         c.gtk_widget_set_margin_end(footer, 28);
@@ -1031,6 +1139,14 @@ const empty_strings = [_:null]?[*:0]const u8{
     null,
 };
 
+const dock_edge_strings = [_:null]?[*:0]const u8{
+    "Superior / Top",
+    "Inferior / Bottom",
+    "Esquerda / Left",
+    "Direita / Right",
+    null,
+};
+
 fn connect(instance: anytype, signal: [*:0]const u8, callback: anytype, app: *App) void {
     _ = c.g_signal_connect_data(@ptrCast(instance), signal, @ptrCast(callback), @ptrCast(app), null, 0);
 }
@@ -1066,9 +1182,22 @@ fn onZoneChanged(_: *c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.
     if (!app.programmatic) app.tz_touched = true;
 }
 
+fn onDockEnabledChanged(_: *c.GtkCheckButton, data: ?*anyopaque) callconv(.c) void {
+    const app = asApp(data);
+    if (app.dock_enabled_button) |button| {
+        if (app.dock_edge_dropdown) |dropdown| {
+            c.gtk_widget_set_sensitive(@ptrCast(@alignCast(dropdown)), c.gtk_check_button_get_active(button));
+        }
+    }
+}
+
 fn onBackClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     const app = asApp(data);
-    app.gotoPage(if (app.page_index == 2) "location" else "language");
+    app.gotoPage(switch (app.page_index) {
+        3 => "bar",
+        2 => "location",
+        else => "language",
+    });
 }
 
 fn onSkipClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
@@ -1086,6 +1215,7 @@ fn onNextClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
             app.gotoPage("location");
         },
         1 => app.gotoPage("bar"),
+        2 => app.gotoPage("dock"),
         else => {
             app.collect();
             app.commit(app.selections, true);
@@ -1144,6 +1274,7 @@ pub fn main(init: std.process.Init) !void {
         .application = undefined,
         .io = io,
         .paths = paths,
+        .selections = readSelections(io, paths.appearance) orelse .{},
     };
 
     // A preset means unattended setup: apply it and leave without a display.

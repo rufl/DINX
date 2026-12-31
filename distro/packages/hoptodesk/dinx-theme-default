@@ -1,0 +1,65 @@
+#!/usr/bin/python3
+# SPDX-FileCopyrightText: 2026 DINX Contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Set HopToDesk's native Flutter theme only when the user has not chosen one."""
+
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import tempfile
+import tomllib
+
+
+xdg_config_home = Path(os.environ.get("XDG_CONFIG_HOME", ""))
+config_home = xdg_config_home if xdg_config_home.is_absolute() else Path.home() / ".config"
+config_dir = config_home / "hoptodesk"
+config_file = config_dir / "HopToDesk_local.toml"
+
+try:
+    config_dir.mkdir(parents=True, exist_ok=True)
+    if not config_file.exists():
+        # Creation is exclusive: a second launch must not replace the first one's settings.
+        try:
+            fd = os.open(config_file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            with os.fdopen(fd, "w", encoding="utf-8") as output:
+                output.write('[options]\ntheme = "dark"\n')
+            sys.exit(0)
+
+    # Never follow a user-managed symlink or rewrite malformed TOML. Both are
+    # user data; an explicit theme (even "system") is always authoritative.
+    if config_file.is_symlink():
+        sys.exit(0)
+    original = config_file.read_text(encoding="utf-8")
+    settings = tomllib.loads(original)
+    if "theme" in settings.get("options", {}):
+        sys.exit(0)
+
+    section = re.search(r"(?m)^\[options\][ \t]*(?:\#[^\r\n]*)?\r?$", original)
+    if section:
+        updated = original[:section.end()] + '\ntheme = "dark"' + original[section.end():]
+    elif "options" not in settings:
+        updated = original.rstrip("\r\n") + '\n\n[options]\ntheme = "dark"\n'
+    else:
+        # Unusual inline/dotted options tables cannot safely be extended by
+        # inserting a section. Preserve the existing config unchanged.
+        sys.exit(0)
+
+    mode = stat.S_IMODE(config_file.stat().st_mode)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=config_dir, delete=False) as output:
+            temporary = output.name
+            os.fchmod(output.fileno(), mode)
+            output.write(updated)
+        os.replace(temporary, config_file)
+    finally:
+        if temporary and os.path.exists(temporary):
+            os.unlink(temporary)
+except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
+    print(f"HopToDesk: could not set dark default: {error}", file=sys.stderr)
+    sys.exit(1)

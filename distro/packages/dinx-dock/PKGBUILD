@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 pkgname=dinx-dock
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=1
-pkgdesc='DINX Qt6 KWM dock for River and Redbean'
+pkgdesc='DINX Qt6 LayerShell dock for RediWM'
 arch=(x86_64)
 url='https://github.com/rufl/DINX'
 license=(Apache-2.0)
-depends=(qt6-base qt6-wayland layer-shell-qt hicolor-icon-theme glib2 jq)
+depends=(qt6-base qt6-wayland layer-shell-qt hicolor-icon-theme glib2 jq procps-ng util-linux)
 makedepends=('zig>=0.17')
 source=()
 sha256sums=()
@@ -15,11 +15,6 @@ build() {
   cd "$startdir"
   rm -rf "$srcdir/stage"
   zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
-}
-
-check() {
-  cd "$startdir"
-  zig test src/kwm_ipc.zig
 }
 
 package() {

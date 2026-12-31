@@ -6,14 +6,17 @@ set -eu
 config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
 config_dir=$config_home/dinx
 config=$config_dir/appearance.json
-defaults='["rediwm-terminal.desktop","rediwm-files.desktop","librewolf.desktop","org.gnome.Evince.desktop","dinxpanel.desktop"]'
+defaults='["rediwm-terminal.desktop","rediwm-files.desktop","librewolf.desktop"]'
 
 usage() {
     printf '%s\n' \
         'Usage: dinx-dockctl list' \
         '       dinx-dockctl add APP.desktop' \
         '       dinx-dockctl remove APP.desktop' \
-        '       dinx-dockctl set-edge left|right|bottom|none' >&2
+        '       dinx-dockctl set-edge top|bottom|left|right|none' \
+        '       dinx-dockctl set-auto-hide true|false' \
+        '       dinx-dockctl set-reserve-space true|false' \
+        '       dinx-dockctl apply' >&2
     exit 2
 }
 
@@ -27,22 +30,58 @@ ensure_config() {
     mkdir -p "$config_dir"
     chmod 700 "$config_dir"
     if [ ! -e "$config" ]; then
-        printf '%s\n' '{"version":1,"dock":"left"}' > "$config"
+        printf '%s\n' '{"version":1,"dock":"none","dock_auto_hide":true,"dock_reserve_space":false}' > "$config"
         chmod 600 "$config"
     fi
 }
 
-reload() {
-    if pkill -HUP -x dinx-dock 2>/dev/null; then
-        return
+apply() {
+    # Invalid or absent preferences never opt a user into an extra surface.
+    settings=$(jq -er '
+        if type != "object" then error("invalid appearance") else
+            [(.dock | if . == "top" or . == "bottom" or . == "left" or . == "right" then . else "none" end),
+             (if (.dock_auto_hide | type) == "boolean" then .dock_auto_hide else true end),
+             (if (.dock_reserve_space | type) == "boolean" then .dock_reserve_space else false end)]
+            | @tsv
+        end' "$config" 2>/dev/null) || settings='none	true	false'
+    IFS="$(printf '\t')" read -r edge auto_hide reserve_space <<EOF
+$settings
+EOF
+    if [ "$edge" != none ] && { [ -z "${WAYLAND_DISPLAY:-}" ] || [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "$XDG_RUNTIME_DIR" ]; }; then
+        # A settings edit outside the compositor may save preferences but
+        # must not spawn a Wayland client on the greeter or an X11 desktop.
+        return 0
     fi
-    edge=$(jq -r '.dock // "left"' "$config" 2>/dev/null) || edge=left
-    case $edge in
-        left|right|bottom) ;;
-        none) return ;;
-        *) edge=left ;;
-    esac
-    dinx-dock </dev/null >/dev/null 2>&1 &
+    if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ]; then
+        # Serialize concurrent wizard, panel and manual changes in this login.
+        exec 9>"$XDG_RUNTIME_DIR/dinx-dockctl.lock"
+        flock 9
+    fi
+    state=${XDG_RUNTIME_DIR:-/nonexistent}/dinx-dockctl.state
+    if command -v pgrep >/dev/null 2>&1 && pgrep -u "$(id -u)" -x dinx-dock >/dev/null 2>&1; then
+        if [ "$edge" != none ] && [ -r "$state" ] && [ "$(cat "$state")" = "$settings" ]; then
+            return 0
+        fi
+        pkill -TERM -u "$(id -u)" -x dinx-dock
+        # Do not race a dying old LayerShell surface with its replacement.
+        attempts=0
+        while pgrep -u "$(id -u)" -x dinx-dock >/dev/null 2>&1 && [ "$attempts" -lt 50 ]; do
+            attempts=$((attempts + 1))
+            sleep 0.02
+        done
+        if pgrep -u "$(id -u)" -x dinx-dock >/dev/null 2>&1; then
+            printf '%s\n' 'dinx-dockctl: old dock did not exit' >&2
+            return 1
+        fi
+    fi
+    if [ "$edge" = none ]; then
+        rm -f -- "$state"
+        return 0
+    fi
+    DINX_DOCK_EDGE=$edge DINX_DOCK_AUTO_HIDE=$auto_hide \
+        DINX_DOCK_RESERVE_SPACE=$reserve_space \
+        dinx-dock </dev/null >/dev/null 2>&1 9>&- &
+    printf '%s\n' "$settings" >"$state"
 }
 
 write_config() {
@@ -81,15 +120,31 @@ EOF
             write_config --argjson defaults "$defaults" --arg id "$id" \
                 '(.favorites // $defaults) as $current | .favorites = [$current[] | select(. != $id)]'
         fi
-        reload
+        apply
         ;;
     set-edge)
         edge=${2:-}
-        case $edge in left|right|bottom|none) ;; *) usage ;; esac
+        case $edge in top|bottom|left|right|none) ;; *) usage ;; esac
         [ "$#" -eq 2 ] || usage
         ensure_config
         write_config --arg edge "$edge" '.dock = $edge'
-        reload
+        apply
+        ;;
+    set-auto-hide|set-reserve-space)
+        value=${2:-}
+        case $value in true|false) ;; *) usage ;; esac
+        [ "$#" -eq 2 ] || usage
+        ensure_config
+        if [ "$command" = set-auto-hide ]; then
+            write_config --argjson value "$value" '.dock_auto_hide = $value'
+        else
+            write_config --argjson value "$value" '.dock_reserve_space = $value'
+        fi
+        apply
+        ;;
+    apply)
+        [ "$#" -eq 1 ] || usage
+        apply
         ;;
     *)
         usage

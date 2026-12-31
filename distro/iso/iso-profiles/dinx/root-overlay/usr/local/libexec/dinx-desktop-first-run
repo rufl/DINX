@@ -13,6 +13,7 @@ installer_preferences=$config_home/dinx/installer-preferences.json
 marker=$state_home/dinx/desktop-first-run-complete
 wizard=${DINX_FIRST_RUN_COMMAND:-/usr/bin/dinx-first-run}
 theme_sync=${DINX_THEME_SYNC_HELPER:-/usr/local/libexec/dinx-sync-session-theme}
+dock_helper=${DINX_FIRST_RUN_DOCK_HELPER:-/usr/bin/dinx-dockctl}
 session_env=$runtime_dir/dinx-session.env
 
 run_wizard() {
@@ -174,6 +175,11 @@ seed_installer_preferences() {
 }
 
 run_wizard
+# The compositor has already published WAYLAND_DISPLAY. Apply the saved dock
+# after the wizard, including on later logins when the marker skips the wizard.
+if [ -x "$dock_helper" ]; then
+    "$dock_helper" apply >/dev/null 2>&1 || true
+fi
 apply_locale
 apply_rediwm_region
 seed_installer_preferences

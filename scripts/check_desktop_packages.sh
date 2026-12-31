@@ -35,16 +35,54 @@ fi
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 hoptodesk_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/hoptodesk"
 hoptodesk_recipe="$root/distro/packages/hoptodesk/PKGBUILD"
-[[ -x "$hoptodesk_wrapper" ]] || fail 'HopToDesk dark-mode launcher is missing or not executable'
+hoptodesk_theme="$root/distro/packages/hoptodesk/dinx-theme-default"
+[[ -x "$hoptodesk_wrapper" ]] || fail 'HopToDesk launcher is missing or not executable'
 sh -n "$hoptodesk_wrapper" || fail 'HopToDesk launcher has invalid shell syntax'
-grep -Fq 'export GTK_THEME=Adwaita:dark' "$hoptodesk_wrapper" \
-  || fail 'HopToDesk launcher does not force the DINX dark GTK theme'
-grep -Fq 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$hoptodesk_wrapper" \
-  || fail 'HopToDesk launcher does not prefer dark GTK styling'
+[[ -x "$hoptodesk_theme" ]] || fail 'HopToDesk native theme helper is missing or not executable'
+python3 - "$hoptodesk_theme" <<'PY' || fail 'HopToDesk theme helper has invalid Python syntax'
+import ast
+import pathlib
+import sys
+ast.parse(pathlib.Path(sys.argv[1]).read_text())
+PY
+grep -Fq 'HopToDesk_local.toml' "$hoptodesk_theme" \
+  || fail 'HopToDesk theme helper does not target the native local settings'
+grep -Fq 'if "theme" in settings.get("options", {})' "$hoptodesk_theme" \
+  || fail 'HopToDesk theme helper does not preserve an existing user preference'
+grep -Fq '/usr/lib/hoptodesk/dinx-theme-default' "$hoptodesk_wrapper" \
+  || fail 'HopToDesk launcher does not initialize its native theme'
 grep -Fq 'exec /usr/bin/hoptodesk "$@"' "$hoptodesk_wrapper" \
   || fail 'HopToDesk launcher does not preserve arguments to the packaged binary'
+grep -Fq 'install -Dm755 "$srcdir/dinx-theme-default"' "$hoptodesk_recipe" \
+  || fail 'HopToDesk package does not install its native theme helper'
 grep -Fq 'Exec=/usr/local/bin/hoptodesk %u' "$hoptodesk_recipe" \
-  || fail 'HopToDesk desktop entry does not resolve through the dark-mode launcher'
+  || fail 'HopToDesk desktop entry does not resolve through the native-theme launcher'
+theme_test_dir=$(mktemp -d)
+trap 'rm -rf "$theme_test_dir"' EXIT
+XDG_CONFIG_HOME="$theme_test_dir/new" "$hoptodesk_theme" \
+  || fail 'HopToDesk could not initialize a fresh dark theme'
+mkdir -p "$theme_test_dir/existing/hoptodesk" "$theme_test_dir/light/hoptodesk"
+printf '[options]\nlang = "es"\n' >"$theme_test_dir/existing/hoptodesk/HopToDesk_local.toml"
+printf '[options]\ntheme = "light"\nlang = "es"\n' >"$theme_test_dir/light/hoptodesk/HopToDesk_local.toml"
+XDG_CONFIG_HOME="$theme_test_dir/existing" "$hoptodesk_theme" \
+  || fail 'HopToDesk could not default an existing user without a theme preference'
+XDG_CONFIG_HOME="$theme_test_dir/light" "$hoptodesk_theme" \
+  || fail 'HopToDesk could not preserve an existing light theme'
+python3 - "$theme_test_dir" <<'PY' || fail 'HopToDesk native theme defaults or existing user preferences are incorrect'
+import pathlib
+import sys
+import tomllib
+
+root = pathlib.Path(sys.argv[1])
+for user, expected_theme in (("new", "dark"), ("existing", "dark"), ("light", "light")):
+    with (root / user / "hoptodesk" / "HopToDesk_local.toml").open("rb") as config:
+        options = tomllib.load(config)["options"]
+    assert options["theme"] == expected_theme, user
+    if user != "new":
+        assert options["lang"] == "es", user
+PY
+rm -rf "$theme_test_dir"
+trap - EXIT
 
 for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal pragtical craft-launcher splay faderframe hoptodesk fastfetch pig kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"

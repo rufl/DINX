@@ -480,8 +480,9 @@ trap finish EXIT
                   exit 1
                   ;;
               esac
-              # The first-run wizard is built from checked-in sources.
+              # Desktop surfaces are built from checked-in sources.
               build_package dinx-first-run
+              build_package dinx-dock
               build_package dinxpanel
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori

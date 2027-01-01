@@ -849,42 +849,6 @@
       "bump_pkgrel_path": "distro/packages/formportal/PKGBUILD"
     },
     {
-      "name": "pragtical",
-      "provider": "github",
-      "repository": "pragtical/pragtical",
-      "source_file": "distro/packages/pragtical/source.env",
-      "version_key": "PRAGTICAL_VERSION",
-      "package_version_key": "PRAGTICAL_VERSION",
-      "source_url_key": "PRAGTICAL_SOURCE_URL",
-      "checksum_key": "PRAGTICAL_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/pragtical/pragtical/releases/download/{tag}/pragtical-{tag}-linux-x86_64-portable.tar.gz",
-      "bump_pkgrel_path": "distro/packages/pragtical/PKGBUILD",
-      "additional_sources": [
-        {
-          "source_url_key": "PRAGTICAL_LICENSE_URL",
-          "checksum_key": "PRAGTICAL_LICENSE_SHA256",
-          "url_template": "https://raw.githubusercontent.com/pragtical/pragtical/{tag}/LICENSE"
-        },
-        {
-          "source_url_key": "PRAGTICAL_ICON_URL",
-          "checksum_key": "PRAGTICAL_ICON_SHA256",
-          "url_template": "https://raw.githubusercontent.com/pragtical/pragtical/{tag}/resources/icons/logo.svg"
-        },
-        {
-          "source_url_key": "PRAGTICAL_DESKTOP_URL",
-          "checksum_key": "PRAGTICAL_DESKTOP_SHA256",
-          "url_template": "https://raw.githubusercontent.com/pragtical/pragtical/{tag}/resources/linux/dev.pragtical.Pragtical.desktop"
-        },
-        {
-          "source_url_key": "PRAGTICAL_APPDATA_URL",
-          "checksum_key": "PRAGTICAL_APPDATA_SHA256",
-          "url_template": "https://raw.githubusercontent.com/pragtical/pragtical/{tag}/resources/linux/dev.pragtical.Pragtical.appdata.xml"
-        }
-      ]
-    },
-    {
       "name": "craft-launcher",
       "provider": "github",
       "repository": "storytold/craft-launcher",
@@ -897,20 +861,6 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/storytold/craft-launcher/releases/download/{tag}/artcraft-launcher-{version}-linux-x86_64.tar.gz",
       "bump_pkgrel_path": "distro/packages/craft-launcher/PKGBUILD"
-    },
-    {
-      "name": "faderframe",
-      "provider": "github",
-      "repository": "BurningTreeC/faderframe",
-      "source_file": "distro/packages/faderframe/source.env",
-      "version_key": "FADERFRAME_VERSION",
-      "package_version_key": "FADERFRAME_VERSION",
-      "source_url_key": "FADERFRAME_SOURCE_URL",
-      "checksum_key": "FADERFRAME_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/BurningTreeC/faderframe/releases/download/{tag}/faderframe-{version}-linux-x86_64.tar.xz",
-      "bump_pkgrel_path": "distro/packages/faderframe/PKGBUILD"
     }
   ]
 }

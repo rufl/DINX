@@ -435,28 +435,8 @@ required_paths=(
   usr/share/applications/hoptodesk.desktop
   usr/bin/formportal
   usr/share/applications/FormPortal.desktop
-  usr/bin/pragtical
-  opt/pragtical/pragtical
-  opt/pragtical/data/core/start.lua
-  usr/share/applications/dev.pragtical.Pragtical.desktop
-  usr/share/icons/hicolor/scalable/apps/pragtical.svg
-  usr/share/metainfo/dev.pragtical.Pragtical.appdata.xml
-  usr/share/licenses/pragtical/LICENSE
   usr/bin/artcraft-launcher
   usr/share/applications/ai.storyteller.artcraft-launcher.desktop
-  usr/bin/faderframe
-  usr/lib/faderframe/faderframe
-  usr/lib/faderframe/bin/faderframe
-  usr/lib/faderframe/lib/libgtk-4.so.1
-  usr/lib/faderframe/lib/gstreamer/libgstreamer-1.0.so.0
-  usr/lib/faderframe/lib/gstreamer-1.0/libgstcoreelements.so
-  usr/lib/faderframe/share/glib-2.0/schemas/gschemas.compiled
-  usr/share/applications/io.github.BurningTreeC.FaderFrame.desktop
-  usr/share/icons/hicolor/scalable/apps/io.github.BurningTreeC.FaderFrame.svg
-  usr/share/metainfo/io.github.BurningTreeC.FaderFrame.metainfo.xml
-  usr/share/mime/packages/io.github.BurningTreeC.FaderFrame.xml
-  usr/share/licenses/faderframe/LICENSE
-  usr/share/licenses/faderframe/THIRD_PARTY_LICENSES.md
   usr/local/bin/rediwm-files
   usr/local/share/applications/rediwm-files.desktop
   usr/local/bin/rediwm-clock
@@ -491,9 +471,6 @@ required_paths=(
   etc/dinit.d/user/dbus
   etc/skel/.config/fastfetch/config.jsonc
   usr/bin/fastfetch
-  usr/bin/pig
-  usr/local/bin/pig
-  usr/share/licenses/pig/NOTICE
   etc/skel/.config/PaintDali/PaintDali.conf
   opt/ibis-office/usr/bin/ibisOffice
   usr/local/bin/ibis-office
@@ -714,7 +691,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal pragtical craft-launcher hoptodesk fastfetch kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal craft-launcher hoptodesk fastfetch kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -738,9 +715,7 @@ assert_current_iso_package atrium ATRIUM_VERSION
 assert_current_iso_package greycard GREYCARD_VERSION
 assert_current_iso_package hoptodesk HOPTODESK_VERSION
 assert_current_iso_package formportal FORMPORTAL_VERSION
-assert_current_iso_package pragtical PRAGTICAL_VERSION
 assert_current_iso_package craft-launcher CRAFT_LAUNCHER_VERSION
-assert_current_iso_package pig PIG_VERSION
 assert_current_iso_package open-audio-editor OPEN_AUDIO_EDITOR_VERSION
 
 for package in mydia rufin; do

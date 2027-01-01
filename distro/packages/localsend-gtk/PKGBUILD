@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${LOCALSEND_SOURCE_URL:?missing LOCALSEND_SOURCE_URL}"
 : "${LOCALSEND_SOURCE_SHA256:?missing LOCALSEND_SOURCE_SHA256}"
 pkgver="${LOCALSEND_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc='Native GTK4/Libadwaita client for LocalSend'
 arch=('x86_64')
 url='https://github.com/SamSeven777/localsend-gtk'

@@ -73,6 +73,15 @@ import pathlib
 import sys
 import tomllib
 
+test_dir = pathlib.Path(sys.argv[1])
+for name, expected in (("new", "dark"), ("existing", "dark"), ("light", "light")):
+    cfg = test_dir / name / "hoptodesk" / "HopToDesk_local.toml"
+    data = tomllib.loads(cfg.read_text())
+    got = data.get("options", {}).get("theme")
+    if got != expected:
+        print(f"{name}: expected theme={expected}, got {got}", file=sys.stderr)
+        sys.exit(1)
+PY
 for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done

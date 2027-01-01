@@ -27,7 +27,7 @@ fn main() {
         catalogs.push((language, catalog));
     }
 
-    let mut generated = String::from("#[macro_export]\nmacro_rules! tr_format {\n");
+    let mut generated = String::from("macro_rules! tr_format {\n");
     for (source, _) in catalogs[0]
         .1
         .iter()

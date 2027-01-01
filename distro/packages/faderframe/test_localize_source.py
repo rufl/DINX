@@ -39,25 +39,25 @@ class LocalizeSourceTests(unittest.TestCase):
     def test_formats_translate_before_interpolation_and_capture_names(self):
         source = 'label.set_text(&format!("{from} → {to}")); label.set_tooltip_text(Some(&format!("{item:.width$} {{literal}} {item}", width = 3))); dialog.title(format!("{} — {heading}", name));'
         result = self.transform(source)
-        self.assertIn('crate::i18n::tr_format!("{from} → {to}", from = from, to = to)', result)
-        self.assertIn('Some(&crate::i18n::tr_format!("{item:.width$} {{literal}} {item}", width = 3, item = item))', result)
-        self.assertIn('dialog.title(crate::i18n::tr_format!("{} — {heading}", name, heading = heading))', result)
+        self.assertIn('tr_format!("{from} → {to}", from = from, to = to)', result)
+        self.assertIn('Some(&tr_format!("{item:.width$} {{literal}} {item}", width = 3, item = item))', result)
+        self.assertIn('dialog.title(tr_format!("{} — {heading}", name, heading = heading))', result)
         self.assertNotIn('crate::i18n::tr(&format!', result)
         self.assertEqual(self.transform(result), result)
 
     def test_trailing_comma_and_explicit_capture(self):
         source = 'label.set_text(&format!("{count} / {total}", count = visible.len(),));'
         result = self.transform(source)
-        self.assertIn('crate::i18n::tr_format!("{count} / {total}", count = visible.len(), total = total,)', result)
+        self.assertIn('tr_format!("{count} / {total}", count = visible.len(), total = total,)', result)
         self.assertEqual(self.transform(result), result)
 
     def test_nested_format_and_static_match_branches(self):
         source = 'label.set_text(&match status { Some(e) => format!("Error: {e}"), None => "Ready".into(), }); dialog.title(if apply { "Apply" } else { "New" }); label.set_text(&format!("Outer {}", format!("inner {value}")));'
         result = self.transform(source)
-        self.assertIn('Some(e) => crate::i18n::tr_format!("Error: {e}", e = e)', result)
+        self.assertIn('Some(e) => tr_format!("Error: {e}", e = e)', result)
         self.assertIn('None => crate::i18n::tr("Ready").into()', result)
         self.assertIn('if apply { crate::i18n::tr("Apply") } else { crate::i18n::tr("New") }', result)
-        self.assertIn('crate::i18n::tr_format!("Outer {}", crate::i18n::tr_format!("inner {value}", value = value))', result)
+        self.assertIn('tr_format!("Outer {}", tr_format!("inner {value}", value = value))', result)
         self.assertEqual(self.transform(result), result)
 
     def test_start_window_translates_text_passed_through_helpers(self):
@@ -82,7 +82,7 @@ let detail = match item {
             self.assertIn('gtk::Label::new(Some(crate::i18n::tr(text)))', patched)
             self.assertIn('gtk::Label::new(Some(crate::i18n::tr(title)))', patched)
             self.assertIn('gtk::Label::new(Some(crate::i18n::tr(detail)))', patched)
-            self.assertIn('crate::i18n::tr_format!("Saved {ago}", ago = ago)', patched)
+            self.assertIn('tr_format!("Saved {ago}", ago = ago)', patched)
             localize.localize_start_helpers(path)
             self.assertEqual(path.read_text(), patched)
 
@@ -108,7 +108,7 @@ class RuntimeLocaleTests(unittest.TestCase):
                 '    let ago = "yesterday";\n'
                 '    println!("{}|{}|{}|{}", i18n::tr("Empty Project"),\n'
                 '        i18n::tr("Projects you open or save are listed here."),\n'
-                '        i18n::tr_format!("Saved {ago}", ago = ago),\n'
+                '        tr_format!("Saved {ago}", ago = ago),\n'
                 '        i18n::tr("Uncatalogued text"));\n'
                 '}\n'
             )

@@ -140,7 +140,7 @@ def rewrite_formats(argument):
             args = args[:trailing_comma.start()] + extra + args[trailing_comma.start():]
         else:
             args += extra
-        argument = argument[:match.start()] + "crate::i18n::tr_format!(" + args + ")" + argument[end + 1:]
+        argument = argument[:match.start()] + "tr_format!(" + args + ")" + argument[end + 1:]
         count += 1
     return argument, count
 
@@ -199,11 +199,11 @@ def localize_start_helpers(path):
         ),
         (
             'format!("New Project starts here · saved {ago}")',
-            'crate::i18n::tr_format!("New Project starts here · saved {ago}", ago = ago)',
+            'tr_format!("New Project starts here · saved {ago}", ago = ago)',
         ),
         (
             'format!("Saved {ago}")',
-            'crate::i18n::tr_format!("Saved {ago}", ago = ago)',
+            'tr_format!("Saved {ago}", ago = ago)',
         ),
     ):
         replace_once(path, original, localized)
@@ -219,6 +219,10 @@ def main():
     shutil.copyfile(PACKAGE / "src/build.rs", root / "crates/faderframe-ui/build.rs")
     ui_lib = root / "crates/faderframe-ui/src/lib.rs"
     insert_after(ui_lib, "mod icons;\n", "pub mod i18n;\n")
+    ui_lib_text = ui_lib.read_text()
+    generated_include = 'include!(concat!(env!("OUT_DIR"), "/tr_format.rs"));'
+    if generated_include not in ui_lib_text:
+        ui_lib.write_text(generated_include + "\n" + ui_lib_text)
     paths = list((root / "crates/faderframe-ui/src").rglob("*.rs"))
     patterns = [
         ("gtk::Button::with_label(", False),
@@ -243,7 +247,7 @@ def main():
         for marker, optional in patterns:
             source, changed = wrap_calls(source, marker, optional)
             total += changed
-        formatted += source.count("crate::i18n::tr_format!(")
+        formatted += source.count("tr_format!(")
         if source != original:
             path.write_text(source)
     localize_start_helpers(root / "crates/faderframe-ui/src/start.rs")

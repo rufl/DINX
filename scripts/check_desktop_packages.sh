@@ -254,8 +254,8 @@ for wrapper in 7zipl cine sessions por-ai pi amberol video-trimmer calamares par
     || fail "locale wrapper does not preserve the packaged executable: $wrapper"
 done
 sevenzip_gui_desktop="$root/distro/packages/7zip-gui/PKGBUILD"
-grep -Fq 'export GTK_THEME=Adwaita:dark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/7zipl" \
-  || fail '7zipl wrapper does not force the GTK4 dark theme'
+grep -Fq 'case ${DINX_COLOR_SCHEME:-dark} in' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/7zipl" \
+  || fail '7zipl wrapper does not follow the selected color scheme'
 grep -Fq 'Exec=/usr/local/bin/7zipl %f' "$sevenzip_gui_desktop" \
   || fail '7zipl desktop entry does not resolve through the DINX locale/theme wrapper'
 grep -Fq 'dinx-app-env' "$root/distro/packages/pixelorama/pixelorama" \
@@ -371,6 +371,10 @@ grep -Fqx '  git' "$atlas_recipe" \
   || fail 'Atlas treats its required AUR git backend as optional'
 grep -Fqx '  polkit' "$atlas_recipe" \
   || fail 'Atlas does not declare its DINX PolicyKit runtime dependency'
+grep -Fqx '  libayatana-appindicator' "$atlas_recipe" \
+  || fail 'Atlas does not install its Ayatana tray backend'
+grep -Fqx '  python-cairo' "$atlas_recipe" \
+  || fail 'Atlas cannot render its update-count tray badge'
 for python_app in atlas-pm cine; do
   grep -Fqx "    - $python_app" "$profile" || fail "profile is missing Python application $python_app"
   jq -e --arg package "$python_app" '.groups.desktop.packages | index($package) != null' "$feature_groups" >/dev/null \
@@ -457,7 +461,7 @@ grep -Fq '${HARUNA_SOURCE_URL}' "$haruna_recipe" || fail 'Haruna source URL is n
 grep -Fq '"$HARUNA_SOURCE_SHA256"' "$haruna_recipe" || fail 'Haruna checksum is not wired to source.env'
 
 # Wrapped apps force the first-run language (via dinx-app-env) and the
-# DINX dark toolkit stack. Absolute-Exec package desktops need a
+# chosen DINX toolkit appearance. Absolute-Exec package desktops need a
 # /usr/local/share override pointing at the wrapper; bare-Exec ones
 # resolve the wrapper through the session PATH (/usr/local/bin first).
 app_env_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-app-env"

@@ -44,7 +44,7 @@ if [ -f "$appearance" ]; then
     jq --arg variant "$variant" '.variant = $variant' "$appearance" >"$tmp"
     mode=$(stat -c '%a' -- "$appearance" 2>/dev/null || printf '600')
 else
-    printf '{"version":1,"theme":"Orchis","variant":"%s","corners":"rounded"}\n' "$variant" >"$tmp"
+    printf '{"version":1,"theme":"DINX","variant":"%s","corners":"square","desktop_mode":"classic"}\n' "$variant" >"$tmp"
     mode=600
 fi
 
@@ -52,4 +52,4 @@ chmod "$mode" "$tmp"
 mv -f -- "$tmp" "$appearance"
 trap - EXIT HUP INT TERM
 
-exec /usr/local/libexec/dinx-sync-session-theme
+exec "${DINX_FIRST_RUN_APPEARANCE_HELPER:-/usr/libexec/dinx-first-run/apply-rediwm-appearance}"

@@ -1,0 +1,30 @@
+--- a/src/desktop/watcher.zig
++++ b/src/desktop/watcher.zig
+@@ -347,7 +347,8 @@
+         defer _ = c.pthread_mutex_unlock(&self.mutex);
+         if (self.pending_child_env) |*old| old.deinit();
+         self.pending_child_env = env;
+-        signal(self.wake_worker);
++        // Region changes also invalidate localized desktop entry names.
++        self.requestRefresh();
+     }
+ 
+     /// Asks the worker to rescan from the Wayland thread.
+@@ -638,7 +639,7 @@
+             const target_name = if (resolved != null) std.mem.span(resolved) else entry.name;
+             var icon_name: []const u8 = if (folder) theme.folderName(mem, self.io, self.environ, path) else mimeIcon(target_name);
+             if (!folder and std.mem.endsWith(u8, target_name, ".desktop")) {
+-                const locale = applications.catalogLocale(i18n.resolve("", self.environ));
++                const locale = applications.catalogLocale(i18n.resolve(self.child_env.get("LC_MESSAGES") orelse "", self.environ));
+                 const parsed = (applications.readLauncher(mem, self.io, path, locale) catch continue) orelse continue;
+                 if (parsed.hidden or parsed.no_display) continue;
+                 if (self.trustedLauncher(mem, path, entry.name, parsed)) {
+@@ -689,7 +690,7 @@
+         if (stat.st_uid == 0 or c.access(path, c.X_OK) == 0) return true;
+         for (app_dirs) |dir| {
+             const installed_path = std.fmt.allocPrint(mem, "{s}/{s}", .{ dir, file_name }) catch continue;
+-            const locale = applications.catalogLocale(i18n.resolve("", self.environ));
++            const locale = applications.catalogLocale(i18n.resolve(self.child_env.get("LC_MESSAGES") orelse "", self.environ));
+             const installed = (applications.readLauncher(mem, self.io, installed_path, locale) catch continue) orelse return false;
+             // The first match is the entry the menus use.
+             return sameText(installed.exec, parsed.exec) and sameText(installed.path, parsed.path) and installed.terminal == parsed.terminal;

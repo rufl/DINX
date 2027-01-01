@@ -16,15 +16,17 @@
 # wizard's BCP47 code (pt-BR): a dashed value matches no catalog and
 # overrides the correct LC_ALL, leaving gettext/KF apps in English.
 #
-# Theme: use the DINX dark toolkit defaults (qt6ct DINX palette for Qt,
-# stock adw-gtk3-dark for GTK), honoring explicit GTK_THEME and user settings.
+# Theme: follow the first-run light/dark choice (dark before setup), honoring
+# explicit GTK_THEME and toolkit settings.
 
 dinx_app_env_config=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
 dinx_app_env_appearance=$dinx_app_env_config/dinx/appearance.json
 dinx_app_env_language=
 dinx_app_env_locale=
 dinx_app_env_default_locale=
+dinx_app_env_variant=dark
 if command -v jq >/dev/null 2>&1 && [ -r "$dinx_app_env_appearance" ]; then
+  dinx_app_env_variant=$(jq -er '.variant | select(. == "light" or . == "dark")' "$dinx_app_env_appearance" 2>/dev/null) || dinx_app_env_variant=dark
   dinx_app_env_language=$(jq -er '.language | select(. == "en-US" or . == "pt-BR" or . == "fr" or . == "de" or . == "nl" or . == "da" or . == "pt-PT" or . == "es" or . == "it" or . == "en-GB" or . == "uk" or . == "ja" or . == "zh-CN" or . == "zh-TW")' "$dinx_app_env_appearance" 2>/dev/null) || dinx_app_env_language=
   dinx_app_env_locale=$(jq -er '.locale | select(test("^[A-Za-z]{2,3}_[A-Z]{2}(@[A-Za-z0-9]+)?\\.UTF-8$"))' "$dinx_app_env_appearance" 2>/dev/null) || dinx_app_env_locale=
 fi
@@ -92,13 +94,22 @@ export DINX_APP_LANGUAGE DINX_APP_LOCALE DINX_FIRST_RUN_LANGUAGE
 
 export QT_QPA_PLATFORMTHEME=qt6ct
 export QT_QUICK_CONTROLS_STYLE=${QT_QUICK_CONTROLS_STYLE:-Fusion}
-export DINX_COLOR_SCHEME=dark
-export GTK_APPLICATION_PREFER_DARK_THEME=1
-export ADW_COLOR_SCHEME_FORCE_DARK=1
+export DINX_COLOR_SCHEME=$dinx_app_env_variant
+case $dinx_app_env_variant in
+  light)
+    export GTK_APPLICATION_PREFER_DARK_THEME=0
+    dinx_app_env_theme_default=adw-gtk3
+    ;;
+  dark)
+    export GTK_APPLICATION_PREFER_DARK_THEME=1
+    dinx_app_env_theme_default=adw-gtk3-dark
+    ;;
+esac
+unset ADW_COLOR_SCHEME_FORCE_DARK
 dinx_app_env_gtk_theme=$(sed -n 's/^gtk-theme-name=//p' "$dinx_app_env_config/gtk-4.0/settings.ini" 2>/dev/null | head -n 1)
-export GTK_THEME=${GTK_THEME:-${dinx_app_env_gtk_theme:-adw-gtk3-dark}}
+export GTK_THEME=${GTK_THEME:-${dinx_app_env_gtk_theme:-$dinx_app_env_theme_default}}
 
 unset dinx_app_env_config dinx_app_env_appearance dinx_app_env_language \
   dinx_app_env_locale dinx_app_env_default_locale dinx_app_env_gettext_language \
-  dinx_app_env_gtk_theme dinx_app_env_charmap
+  dinx_app_env_gtk_theme dinx_app_env_variant dinx_app_env_theme_default
 unset -f dinx_app_env_locale_available

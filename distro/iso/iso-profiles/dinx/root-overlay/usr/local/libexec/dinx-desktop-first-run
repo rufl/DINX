@@ -189,4 +189,6 @@ if [ -x "$theme_sync" ]; then
     "$theme_sync" >/dev/null 2>&1 || true
 fi
 
+# Octopi Notifier is opt-in; do not start it with the desktop session.
+
 exit 0

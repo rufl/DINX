@@ -4,6 +4,9 @@
 if [ -r /usr/local/libexec/dinx-app-env ]; then
   . /usr/local/libexec/dinx-app-env
 fi
-# 7zipl is plain GTK4; adw-gtk3-dark is a GTK3 theme and is ignored by GTK4.
-export GTK_THEME=Adwaita:dark
+# 7zipl is plain GTK4; use the built-in Adwaita variant for the chosen mode.
+case ${DINX_COLOR_SCHEME:-dark} in
+  light) export GTK_THEME=Adwaita ;;
+  *) export GTK_THEME=Adwaita:dark ;;
+esac
 exec /usr/bin/7zipl "$@"

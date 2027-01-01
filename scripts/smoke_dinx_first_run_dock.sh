@@ -25,6 +25,7 @@ for edge in none top bottom left right; do
       env HOME="$case_dir" XDG_CONFIG_HOME="$case_dir/config" XDG_STATE_HOME="$case_dir/state" \
         DINX_FIRST_RUN_PRESET="$case_dir/preset.json" DINX_FIRST_RUN_BAR_HELPER="$root/bar-helper" \
         DINX_FIRST_RUN_DOCK_HELPER="$root/dock-helper" DINX_TEST_DOCK_LOG="$case_dir/dock.log" \
+        DINX_FIRST_RUN_APPEARANCE_HELPER="$root/bar-helper" \
         "$binary"
       jq -e --arg edge "$edge" --argjson hide "$hide" --argjson reserve "$reserve" \
         '.dock == $edge and .dock_auto_hide == $hide and .dock_reserve_space == $reserve and .theme == "custom" and .custom_key == "retained"' \

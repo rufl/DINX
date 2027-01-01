@@ -247,10 +247,9 @@ if grep -Eiq 'pearl|matugen' "$gtk_themes_pkgbuild"; then
   fail 'GTK theme package recipe still depends on the retired shell theme stack'
 fi
 
-# --- fixed dark session defaults ----------------------------------------------
-grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$profile_shell" || fail 'DINX color scheme environment contract is missing'
+# --- dark defaults without overriding explicit first-run choices --------------
+grep -Fqx 'export DINX_COLOR_SCHEME="${DINX_COLOR_SCHEME:-dark}"' "$profile_shell" || fail 'login shell overrides the chosen color scheme'
 grep -Fqx 'export EDITOR="${EDITOR:-nano}"' "$profile_shell" || fail 'DINX editor default is not nano'
-grep -Fqx 'export DINX_COLOR_SCHEME=dark' "$session_wrapper" || fail 'RediWM session does not export the DINX dark scheme'
 if grep -Eq 'ADW_COLOR_SCHEME_FORCE_DARK|GTK_THEME=' "$session_wrapper" "$profile_shell"; then
   fail 'session defaults override the selected GTK theme or libadwaita color scheme'
 fi
@@ -334,14 +333,14 @@ grep -Fq '[org/gnome/desktop/interface]' "$dconf_dark" || fail 'system dconf dar
 [[ -x "$theme_sync" ]] || fail 'GTK/Qt theme synchronizer is not executable'
 sh -n "$theme_sync" || fail 'GTK/Qt theme synchronizer has invalid shell syntax'
 grep -Fq 'gtk_theme=adw-gtk3-dark' "$theme_sync" || fail 'Theme sync has no stock dark GTK default'
-if grep -Eq 'appearance\.json|DINX_THEME_VARIANT|Orchis|Skeuos|Fluent|Jasper' "$theme_sync"; then
-  fail 'Theme sync still selects optional GTK families or variants'
+if grep -Eq 'Orchis|Skeuos|Fluent|Jasper' "$theme_sync"; then
+  fail 'Theme sync still selects retired GTK families'
 fi
 grep -Fq 'set_ini_default' "$theme_sync" || fail 'Theme sync does not preserve existing toolkit settings'
-grep -Fq 'gtk-application-prefer-dark-theme 1' "$theme_sync" || fail 'GTK dark preference is not seeded'
+grep -Fq 'gtk-application-prefer-dark-theme' "$theme_sync" || fail 'GTK color preference is not applied'
 grep -Fq 'dconf read' "$theme_sync" || fail 'Theme sync does not preserve existing dconf settings'
 grep -Fq 'dconf write' "$theme_sync" || fail 'GTK/libadwaita color-scheme is not seeded'
-grep -Fq "'prefer-dark'" "$theme_sync" || fail 'Theme sync does not seed the dark dconf color-scheme'
+grep -Fq "'prefer-\$variant'" "$theme_sync" || fail 'Theme sync does not seed the selected dconf color-scheme'
 grep -Fq 'custom_palette true' "$theme_sync" || fail 'Theme sync does not seed the DINX Qt palette'
 grep -Fq 'colors/DINX.conf' "$theme_sync" || fail 'Theme sync does not consume the DINX Qt palette'
 grep -Fq 'preserving user-managed symlink' "$theme_sync" || fail 'Theme sync does not preserve user-managed symlinks'

@@ -19,6 +19,15 @@ state_home=${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}
 mkdir -p "$state_home/rediwm"
 exec >>"$state_home/rediwm/session.log" 2>&1
 
+# RediWM 0.4.5 window_sizes.resolveStateDir checks nonempty XDG_STATE_HOME,
+# then HOME/.local/state. Seed its actual welcome marker before the compositor
+# starts, for live, installed and pre-existing accounts alike. DINX first-run
+# uses a separate marker and must still run.
+if [ -n "${XDG_STATE_HOME:-}${HOME:-}" ] && [ ! -e "$state_home/rediwm/welcome-shown" ]; then
+  (umask 077; set -C; : >"$state_home/rediwm/welcome-shown") || \
+    printf '%s\n' 'dinx-rediwm-session: could not suppress the native RediWM welcome' >&2
+fi
+
 export PATH="/usr/local/bin:$PATH"
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
@@ -75,8 +84,8 @@ export QT_QPA_PLATFORMTHEME=qt6ct
 # Qt Quick inherits the widget style override and resolves it case-sensitively.
 export QT_STYLE_OVERRIDE=Fusion
 export QT_QUICK_CONTROLS_STYLE=Fusion
-export DINX_COLOR_SCHEME=dark
-export ADW_DEBUG_COLOR_SCHEME="${ADW_DEBUG_COLOR_SCHEME:-prefer-dark}"
+# Color preferences live in the user settings and RediWM portal. Do not pin
+# toolkit environment overrides here: a later explicit Apply must work live.
 export NO_AT_BRIDGE=1
 export XCURSOR_THEME="${XCURSOR_THEME:-Adwaita}"
 export REDIWM_ICON_THEME="${REDIWM_ICON_THEME:-MoreWaita}"
@@ -224,22 +233,6 @@ if [ "$graphics_profile" = legacy-gl ] && [ -n "${HOME:-}" ] \
     'glass = "rgba(15,19,38,1)"' \
     >>"$config_home/rediwm/config.toml"
 fi
-if [ "${DINX_LIVE_SESSION:-}" = "1" ] && [ -n "${HOME:-}" ] \
-  && [ -w "$config_home/rediwm/config.toml" ] \
-  && ! grep -q 'DINX live-session single pane' "$config_home/rediwm/config.toml" 2>/dev/null \
-  && ! grep -q '^canvas_columns' "$config_home/rediwm/config.toml" 2>/dev/null; then
-  # The live ISO boots on one screen: a 3x3 canvas would open on a
-  # nine-pane desktop the installer user neither needs nor expects.
-  # Delete this block from config.toml (or set canvas_columns/canvas_rows)
-  # to restore the installed 3x3 default.
-  printf '%s\n' \
-    '' \
-    '# DINX live-session single pane. Delete this block to restore.' \
-    '[compositor]' \
-    'canvas_columns = 1' \
-    'canvas_rows = 1' \
-    >>"$config_home/rediwm/config.toml"
-fi
 if [ -n "${HOME:-}" ] && [ -w "$config_home/rediwm/config.toml" ] \
   && ! grep -q 'DINX ipc automation' "$config_home/rediwm/config.toml" 2>/dev/null \
   && ! grep -q '^\[ipc\]' "$config_home/rediwm/config.toml" 2>/dev/null; then
@@ -317,6 +310,15 @@ else
     fi
   done
 fi
+
+# This direct desktop launcher has a session bus but not the metadata supplied
+# by RediWM's own login supervisor. Without this flag RediWM skips its D-Bus
+# connection, including the native StatusNotifier tray host. Never claim the
+# host bus from a nested or headless compositor.
+case "${WLR_BACKENDS:-drm}" in
+  *wayland*|*headless*) ;;
+  *) REDIWM_FORCE_DBUS=${REDIWM_FORCE_DBUS:-1}; export REDIWM_FORCE_DBUS ;;
+esac
 
 # RediWM launches this command after its first frame, with its own display
 # environment. Scanning the runtime directory can pick a stale or unrelated socket.

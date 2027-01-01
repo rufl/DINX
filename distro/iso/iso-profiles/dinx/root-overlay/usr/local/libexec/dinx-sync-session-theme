@@ -6,11 +6,31 @@ if [ -z "${XDG_CONFIG_HOME:-}" ] && [ -z "${HOME:-}" ]; then
   exit 0
 fi
 
+apply=0
+variant=dark
+case $# in
+  0) ;;
+  2)
+    if [ "$1" != --apply ]; then
+      printf 'usage: %s [--apply dark|light]\n' "$0" >&2
+      exit 2
+    fi
+    case $2 in dark|light) variant=$2 ;; *) exit 2 ;; esac
+    apply=1
+    ;;
+  *) printf 'usage: %s [--apply dark|light]\n' "$0" >&2; exit 2 ;;
+esac
 config_home=${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}
 gtk_theme=adw-gtk3-dark
+prefer_dark=1
 qt_palette=$config_home/qt6ct/colors/DINX.conf
+if [ "$variant" = light ]; then
+  gtk_theme=adw-gtk3
+  prefer_dark=0
+fi
 
-# Seed missing defaults only; existing toolkit choices belong to the user.
+# Login seeds missing defaults only. Only --apply replaces color preferences.
+# The optional fifth argument requests replacement of this specific key.
 set_ini_default() {
   ini_file=$1
   ini_section=$2
@@ -25,7 +45,7 @@ set_ini_default() {
     printf 'dinx-sync-session-theme: not a regular settings file: %s\n' "$ini_file" >&2
     return 0
   fi
-  if [ -f "$ini_file" ] && awk -v section="$ini_section" -v key="$ini_key" '
+  if [ "${5:-0}" -eq 0 ] && [ -f "$ini_file" ] && awk -v section="$ini_section" -v key="$ini_key" '
     /^\[[^]]+\][[:space:]]*$/ {
       name = $0
       sub(/^\[/, "", name)
@@ -42,7 +62,7 @@ set_ini_default() {
     printf 'dinx-sync-session-theme: cannot create settings directory: %s\n' "$ini_dir" >&2
     return 1
   fi
-  ini_tmp=$ini_file.tmp.$$
+  ini_tmp=$(mktemp "$ini_file.tmp.XXXXXXXXXX")
   ini_mode=600
   if [ -f "$ini_file" ]; then
     ini_mode=$(stat -c '%a' -- "$ini_file" 2>/dev/null || printf '600')
@@ -62,6 +82,10 @@ set_ini_default() {
         in_section = (name_of($0) == section)
         if (in_section) found_section = 1
         print
+        next
+      }
+      in_section && $0 ~ "^[[:space:]]*" key "[[:space:]]*=" {
+        if (!written) write_setting()
         next
       }
       { print }
@@ -85,6 +109,10 @@ set_ini_default() {
       return 1
     fi
   fi
+  if [ -f "$ini_file" ] && cmp -s -- "$ini_file" "$ini_tmp"; then
+    rm -f -- "$ini_tmp"
+    return 0
+  fi
   if ! chmod "$ini_mode" "$ini_tmp" || ! mv -f -- "$ini_tmp" "$ini_file"; then
     rm -f -- "$ini_tmp"
     printf 'dinx-sync-session-theme: cannot install settings: %s\n' "$ini_file" >&2
@@ -95,13 +123,18 @@ set_ini_default() {
 set_dconf_default() {
   dconf_key=$1
   dconf_value=$2
-  [ -z "$(dconf read "$dconf_key" 2>/dev/null)" ] || return 0
+  current=$(dconf read "$dconf_key" 2>/dev/null || true)
+  [ "$current" != "$dconf_value" ] || return 0
+  [ "${3:-0}" -eq 1 ] || [ -z "$current" ] || return 0
   dconf write "$dconf_key" "$dconf_value" >/dev/null 2>&1 || \
     printf 'dinx-sync-session-theme: could not seed dconf %s=%s\n' "$dconf_key" "$dconf_value" >&2
 }
 
 if command -v dconf >/dev/null 2>&1; then
-  set_dconf_default /org/gnome/desktop/interface/color-scheme "'prefer-dark'"
+  set_dconf_default /org/gnome/desktop/interface/color-scheme "'prefer-$variant'" "$apply"
+  if [ "$apply" -eq 1 ]; then
+    set_dconf_default /org/gnome/desktop/interface/gtk-theme "'$gtk_theme'" 1
+  fi
   set_dconf_default /org/gnome/desktop/wm/preferences/button-layout "'menu:minimize,maximize,close'"
 else
   printf '%s\n' 'dinx-sync-session-theme: dconf is unavailable; GTK color preference was not synchronized' >&2
@@ -109,13 +142,28 @@ fi
 
 for gtk_version in 3.0 4.0; do
   gtk_settings=$config_home/gtk-$gtk_version/settings.ini
-  set_ini_default "$gtk_settings" Settings gtk-theme-name "$gtk_theme" || true
-  set_ini_default "$gtk_settings" Settings gtk-application-prefer-dark-theme 1 || true
-  set_ini_default "$gtk_settings" Settings gtk-decoration-layout "menu:minimize,maximize,close" || true
+  set_ini_default "$gtk_settings" Settings gtk-theme-name "$gtk_theme" "$apply"
+  set_ini_default "$gtk_settings" Settings gtk-application-prefer-dark-theme "$prefer_dark" "$apply"
+  set_ini_default "$gtk_settings" Settings gtk-decoration-layout "menu:minimize,maximize,close"
 done
 
+# Named palettes avoid overwriting a user-edited DINX.conf. Qt6ct reads explicit
+# colors for both variants; selecting light must not leave the dark palette active.
+if [ "$apply" -eq 1 ]; then
+  qt_palette=$config_home/qt6ct/colors/DINX-$variant.conf
+  if [ "$variant" = light ]; then
+    colors='#ff1f2430, #fff1f4f7, #ffffffff, #fff6f8fa, #ff98a4b2, #ffb4bec9, #ff1f2430, #ff1f2430, #ff1f2430, #ffffffff, #fff4f6f8, #ff5e6773, #ff0ea5a0, #fff7fffe, #ff168579, #ff7c63e8, #fff6f8fa, #fff7f9fc, #ff1f2430, #ff1f2430, #ff66707c'
+    disabled='#ff8d97a3, #fff1f4f7, #ffffffff, #fff6f8fa, #ff98a4b2, #ffb4bec9, #ff8d97a3, #ff8d97a3, #ff8d97a3, #fff4f6f8, #fff4f6f8, #ff5e6773, #ffd5dce4, #ff66707c, #ff8d97a3, #ff8d97a3, #fff6f8fa, #fff7f9fc, #ff8d97a3, #ff8d97a3, #ff8d97a3'
+  else
+    colors='#ffd7dde8, #ff11151d, #ff263249, #ff222a38, #ff05070b, #ff0b0d12, #ffd7dde8, #fff7768e, #ffd7dde8, #ff0b0d12, #ff0b0d12, #ff05070b, #ff263249, #ffd7dde8, #ff8fb8ff, #ffbb9af7, #ff11151d, #ff0b0d12, #ff11151d, #ffd7dde8, #ff7f8a9c'
+    disabled='#ff7f8a9c, #ff11151d, #ff222a38, #ff11151d, #ff05070b, #ff0b0d12, #ff7f8a9c, #ff7f8a9c, #ff7f8a9c, #ff11151d, #ff11151d, #ff05070b, #ff263249, #ff7f8a9c, #ff7f8a9c, #ff7f8a9c, #ff11151d, #ff11151d, #ff11151d, #ff7f8a9c, #ff7f8a9c'
+  fi
+  set_ini_default "$qt_palette" ColorScheme active_colors "$colors" 1
+  set_ini_default "$qt_palette" ColorScheme inactive_colors "$colors" 1
+  set_ini_default "$qt_palette" ColorScheme disabled_colors "$disabled" 1
+fi
 qt_config=$config_home/qt6ct/qt6ct.conf
-set_ini_default "$qt_config" Appearance color_scheme_path "$qt_palette" || true
-set_ini_default "$qt_config" Appearance custom_palette true || true
+set_ini_default "$qt_config" Appearance color_scheme_path "$qt_palette" "$apply"
+set_ini_default "$qt_config" Appearance custom_palette true "$apply"
 
-printf 'dinx-sync-session-theme: defaults gtk_theme=%s prefer_dark=1 qt6ct=DINX existing_settings=preserved\n' "$gtk_theme"
+printf 'dinx-sync-session-theme: apply=%s gtk_theme=%s prefer_dark=%s qt6ct=%s\n' "$apply" "$gtk_theme" "$prefer_dark" "$qt_palette"

@@ -627,50 +627,18 @@ for retired_roster_package in aqueous pearl dinx-pearl-themes matugen river kwm 
     fail "retired Aqueous/Pearl package remains in the ISO profile roster: $retired_roster_package"
   fi
 done
-for excluded_roster_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl pi nodejs; do
+for excluded_roster_package in ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
   if grep -Eq "^[[:space:]]+- ${excluded_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
     fail "excluded application or dependency remains in the ISO profile roster: $excluded_roster_package"
   fi
 done
 for image_manifest in "$manifest" "$livefs_manifest"; do
-  for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl pi nodejs; do
+  for excluded_package in ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
     if iso_manifest_contains_package "$excluded_package" <<<"$image_manifest"; then
       fail "excluded application or dependency remains in the ISO: $excluded_package"
     fi
   done
   for excluded_path in \
-    usr/bin/audacity \
-    opt/audacity \
-    usr/share/applications/audacity.desktop \
-    usr/bin/tauridium \
-    usr/local/bin/tauridium \
-    usr/lib/tauridium \
-    usr/share/applications/Tauridium.desktop \
-    opt/localsend \
-    usr/bin/localsend \
-    usr/share/applications/localsend.desktop \
-    usr/bin/glass \
-    usr/share/glass \
-    usr/share/applications/glass.desktop \
-    usr/bin/tenacity \
-    usr/share/applications/org.tenacityaudio.Tenacity.desktop \
-    usr/bin/waveedit \
-    usr/local/bin/waveedit \
-    opt/waveedit \
-    usr/share/applications/waveedit.desktop \
-    usr/bin/obs \
-    usr/local/bin/obs \
-    usr/share/applications/com.obsproject.Studio.desktop \
-    usr/bin/tailremote \
-    usr/local/bin/tailremote \
-    usr/share/tailremote \
-    usr/bin/pi \
-    usr/local/bin/pi \
-    opt/pi \
-    usr/bin/node \
-    usr/bin/npm \
-    usr/share/applications/tailremote.desktop \
-    usr/share/applications/7zip.desktop \
     usr/bin/ducksdrive \
     usr/local/bin/ducksdrive \
     usr/bin/rclone \

@@ -207,19 +207,11 @@ prune_excluded_packages() {
     nemo
     gvfs
     ashyterm
-    audacity
-    tauridium
-    localsend
-    glass
-    tenacity
-    waveedit
-    obs-studio
     ducksdrive
     rclone
     trayscale
     tailscale
     tailscale-dinit
-    tailremote
     ktailctl
     dinx-gtk-themes
     dinx-breeze-runtime

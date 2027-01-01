@@ -23,8 +23,6 @@ MANIFEST = ROOT / ".github/package-updates.json"
 # intentionally excluded from the ISO roster and upstream refresh manifest.
 # DeskVNCViewer pins two upstream license hashes in its PKGBUILD alongside the
 # source archive, so bump its release and all three hashes together.
-# HopToDesk currently offers only a moving Linux Debian download URL; the
-# checked content hash and package version must be reviewed together.
 MANUAL_SOURCE_PINS = {
     "7zip",
     "arandu",

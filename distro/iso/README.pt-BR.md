@@ -241,7 +241,7 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | LibreWolf | Web Browser | Navegador Web |
 | Amberol | Amberol | Amberol |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
-| LocalSend GTK | File Sharing | Compartilhamento de arquivos |
+| LocalSend | File Sharing | Compartilhamento de arquivos |
 | Godot | Game Engine | Motor de jogos |
 | Pixelorama | Pixel Art & Animation | Arte de pixel e animação |
 | BeeModel | 3D Model Viewer | Visualizador 3D |

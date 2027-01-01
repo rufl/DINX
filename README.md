@@ -58,9 +58,9 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 - **RediTerm** como terminal, com **btop**, **htop**, **top**, **nvtop**, **glances** e **fastfetch**;
 - **TuxManager**, **Octopi**, **Atlas** e **Paru** para serviços dinit, hardware, drivers, kernels e gerenciamento de pacotes;
 - **Calamares** para a instalação experimental, **GParted** para particionamento separado, **Pori** para discos e montagens persistentes via dinit e **7-Zip (CLI) e 7zipl (GUI)** para arquivos compactados;
-- **LibreWolf**, **Ladybird** (navegador alternativo), **Ibis Office** (modo escuro), **Atrium** e **Por-AI** para web, escritório, mensagens e IA;
+- **LibreWolf**, **Ladybird** (navegador alternativo), **Ibis Office** (modo escuro), **Tauridium** e **Por-AI** para web, escritório e IA;
 - **Godot**, **Vengi VoxEdit**, **BeeModel**, **OxyBrush**, **Paint.software**, **Pixelorama**, **Greycard**, **Venturi**, **Altered Audio Editor**, **Qtractor**, **Mydia**, **Rufin**, **Dintor** (editor de texto padrão), **Amberol**, **Cine**, **Kdenlive**, **Video Trimmer** e **Patchy** para criação 2D/3D/voxel/áudio/vídeo, edição e mídia;
-- Tailscale e suas interfaces de acesso remoto não vêm pré-instalados;
+- **TailRemote** para desktop remoto; Tailscale e sua interface não vêm pré-instalados;
 - o módulo de kernel **ntfs3** para leitura e escrita NTFS na ISO live e no sistema instalado;
 - **Mesa/RADV e gráficos:** qualificação no QEMU mais smoke manual inicial de boot live em Intel N4000, AMD E-350/HP dm1 e Intel Arc 140/Lenovo; a detecção automática cobre VMs sem GPU dedicada, enquanto o boot direto no VirtualBox ainda precisa de qualificação formal. Veja o [guia de instalação](docs/pt-BR/install.md);
 - **DINX Gaming** mantém o launcher manual oculto; o conjunto gaming (Gamescope, Steam, GameMode, MangoHud, 32 bits) é opcional após a instalação.
@@ -69,9 +69,9 @@ DINX é uma distribuição Artix para uma sessão gráfica pequena, legível e c
 A ISO live/instalada atual da `main` inclui:
 
 - **Desktop e terminal:** shell integrado do RediWM, RediWM Files, RediTerm, btop, htop, nvtop, ícones MoreWaita com fallback Adwaita;
-- **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Atlas, Firewalld, 7-Zip (CLI) e 7zipl (GUI);
-- **Web e conectividade:** LibreWolf, qBittorrent, LocalSend GTK, HopToDesk, Atrium;
-- **Criação e mídia:** Godot, Craft Launcher, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Open Audio Editor, Tinycorder, Greycard, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, Pi, Por-AI, FormPortal;
+- **Sistema e armazenamento:** Calamares, GParted, Pori, Octopi, Atlas, firewall-config, pavucontrol-qt, 7-Zip (CLI) e 7zipl (GUI);
+- **Web e conectividade:** LibreWolf, Free Download Manager, TailRemote, DeskVNCViewer, qBittorrent, LocalSend;
+- **Criação e mídia:** Godot, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Tenacity, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, Tauridium, Pi, Por-AI;
 - **Pacotes normais:** Amberol, Cine, Kdenlive, Sessions e Video Trimmer.
 
 QTerminal, Qhostty, Deetty, Ghostty, calculadoras alternativas, lxqt-archiver, Swayimg, WIZP/WIZP-lite e CEF não fazem parte do roster genérico da ISO.

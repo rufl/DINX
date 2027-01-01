@@ -147,8 +147,8 @@ rootfs:
     - pavucontrol-qt
     - rsync
     - por-ai
-    - atrium
-    - pig
+    - tauridium
+    - pi
     - upower
     - usbutils
     - wl-clipboard

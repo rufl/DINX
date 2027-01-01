@@ -229,7 +229,7 @@ for locale_file in es.json pt-PT.json; do
 done
 grep -Fq "'translation-locales.patch'" "$paint_recipe" \
   || fail 'Paint.software does not add the requested locale resources'
-for wrapper in atlas-pm pori atrium 7zipl notepad-studio librewolf cine sessions por-ai pig amberol video-trimmer calamares paru ibis-office; do
+for wrapper in atlas-pm pori 7zipl notepad-studio librewolf cine sessions por-ai pi amberol video-trimmer calamares paru tailremote ibis-office; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   [[ -x "$wrapper_path" ]] || fail "missing locale wrapper: $wrapper"
   grep -Fq 'dinx-app-env' "$wrapper_path" || fail "locale wrapper does not load dinx-app-env: $wrapper"
@@ -247,7 +247,7 @@ grep -Fq 'Exec=/usr/local/bin/pori' "$pori_recipe" \
   || fail 'Pori desktop entry does not resolve through the locale wrapper'
 grep -Fq 'Exec=notepad-studio %F' "$root/distro/packages/notepad-studio/PKGBUILD" \
   || fail 'Notepad Studio desktop entry does not resolve through the locale wrapper'
-for wrapper in 7zipl cine sessions por-ai pig amberol video-trimmer calamares paru; do
+for wrapper in 7zipl cine sessions por-ai pi amberol video-trimmer calamares paru tailremote; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   sh -n "$wrapper_path" || fail "locale wrapper has invalid shell syntax: $wrapper"
   grep -Fq "exec /usr/bin/$wrapper" "$wrapper_path" \

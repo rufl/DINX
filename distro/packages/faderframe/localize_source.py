@@ -219,6 +219,10 @@ def main():
     shutil.copyfile(PACKAGE / "src/build.rs", root / "crates/faderframe-ui/build.rs")
     ui_lib = root / "crates/faderframe-ui/src/lib.rs"
     insert_after(ui_lib, "mod icons;\n", "pub mod i18n;\n")
+    ui_lib_text = ui_lib.read_text()
+    generated_include = 'include!(concat!(env!("OUT_DIR"), "/tr_format.rs"));'
+    if generated_include not in ui_lib_text:
+        ui_lib.write_text(ui_lib_text + "\n" + generated_include + "\n")
     paths = list((root / "crates/faderframe-ui/src").rglob("*.rs"))
     patterns = [
         ("gtk::Button::with_label(", False),

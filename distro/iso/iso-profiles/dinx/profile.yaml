@@ -35,6 +35,7 @@ rootfs:
     - flatpak
     - fuse2
     - amberol
+    - atrium
     - cine
     - ibis-office
     - formportal
@@ -127,6 +128,7 @@ rootfs:
     - git
     - firewalld
     - firewall-config
+    - fwupd
     - 7zip
     - inxi
     - fastfetch

@@ -12,9 +12,9 @@ OVERLAY = ROOT / "distro/iso/iso-profiles/dinx/root-overlay"
 HELPER = OVERLAY / "usr/local/libexec/dinx-app-env"
 GLUE = OVERLAY / "usr/local/libexec/dinx-desktop-first-run"
 PROFILE = OVERLAY / "etc/profile.d/dinx.sh"
-CASES = (("pt-BR", "pt_BR.UTF-8", "pt_BR", "Abrir brasileiro"),
-         ("pt-PT", "pt_PT.UTF-8", "pt", "Abrir português"),
-         ("es", "es_ES.UTF-8", "es", "Abrir español"))
+CASES = (("pt-BR", "pt_BR.UTF-8", "pt_BR", "pt_BR:pt:pt_PT:en", "Abrir brasileiro"),
+         ("pt-PT", "pt_PT.UTF-8", "pt", "pt_PT:pt:pt_BR:en", "Abrir português"),
+         ("es", "es_ES.UTF-8", "es", "es:en", "Abrir español"))
 
 
 def run(command, env):
@@ -48,7 +48,7 @@ print(lib.dgettext(b"dinx-test", b"Open").decode())
             catalogs = work / "locale"
             locale_path = work / "compiled"
             locale_path.mkdir()
-            for language, name, catalog, translated in CASES:
+            for language, name, catalog, gettext_language, translated in CASES:
                 with self.subTest(language=language):
                     subprocess.run(["localedef", "--no-archive", "-i", name.split(".")[0],
                                     "-f", "UTF-8", str(locale_path / name)], check=True,
@@ -71,7 +71,7 @@ print(lib.dgettext(b"dinx-test", b"Open").decode())
                     run(["sh", str(GLUE)], env)
                     activated = dict(line.split("=", 1) for line in (work / "activation").read_text().splitlines() if "=" in line)
                     self.assertEqual(activated["LANG"], name)
-                    self.assertEqual(activated["LANGUAGE"], language.replace("-", "_") + ":en")
+                    self.assertEqual(activated["LANGUAGE"], gettext_language)
                     self.assertEqual(activated["DINX_APP_LANGUAGE"], language)
                     self.assertEqual(activated["LC_ALL"], name)
                     command = '. "$1"; . "$2"; python3 "$3"'
@@ -80,7 +80,7 @@ print(lib.dgettext(b"dinx-test", b"Open").decode())
                     # Session environment must survive login-shell initialization too.
                     output = run(["sh", "-c", '. "$1"; . "$2"; printf "%s|%s" "$LANG" "$LANGUAGE"',
                                   "sh", str(runtime / "dinx-session.env"), str(PROFILE)], env)
-                    self.assertEqual(output, name + "|" + language.replace("-", "_") + ":en")
+                    self.assertEqual(output, name + "|" + gettext_language)
 
 
 if __name__ == "__main__":

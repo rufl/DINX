@@ -47,9 +47,10 @@ fn main() {
                 ));
             }
         }
-        generated.push_str("            _ => format!(");
-        generated.push_str(&rust_string(source));
-        generated.push_str(" $($args)*),\n        }\n    }};\n");
+        generated.push_str(&format!(
+            "            _ => format!({} $($args)*),\n        }\n    }},\n",
+            rust_string(source)
+        ));
     }
     generated
         .push_str("    ($template:literal $($args:tt)*) => { format!($template $($args)*) };\n}\n");

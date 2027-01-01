@@ -78,6 +78,7 @@ package() {
   sed -i \
     -e '/^Version=/d' \
     -e 's#^Icon=/usr/share/icons/hicolor/128x128/apps/hoptodesk.png$#Icon=hoptodesk#' \
+    -e 's#^Exec=.*#Exec=/usr/local/bin/hoptodesk %u#' \
     -e '/^Name=HopToDesk$/a Name[pt_BR]=Suporte Remoto\nName[pt_PT]=Suporte remoto\nName[es]=Soporte remoto' \
     -e '/^GenericName=/a GenericName[pt_BR]=Software de área de trabalho remota\nGenericName[pt_PT]=Software de ambiente de trabalho remoto\nGenericName[es]=Software de escritorio remoto' \
     -e '/^Comment=/a Comment[pt_BR]=Acesso e suporte remoto\nComment[pt_PT]=Acesso e suporte remoto\nComment[es]=Acceso y asistencia remotos' \

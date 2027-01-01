@@ -445,6 +445,7 @@ required_paths=(
   usr/share/applications/ai.storyteller.artcraft-launcher.desktop
   usr/local/bin/rediwm-files
   usr/local/share/applications/rediwm-files.desktop
+  usr/local/bin/rediwm-clock
   usr/local/bin/rediwm-video-thumbnail
   usr/local/bin/rediwm-terminal
   usr/local/share/applications/rediwm-terminal.desktop
@@ -1253,6 +1254,17 @@ grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in
 grep -Fq 'atlas-pm.desktop' <<<"$manifest" || fail 'Atlas desktop entry is not in the ISO payload'
 grep -Fq 'squashfs-root/usr/bin/atlas' <<<"$manifest" || fail 'Atlas wheel entry point is not in the ISO payload'
 grep -Fq 'squashfs-root/usr/local/bin/atlas-pm' <<<"$manifest" || fail 'Atlas locale wrapper is not in the ISO payload'
+for component in view appimage arch flatpak snap web debian; do
+  for locale in pt_br pt_pt es; do
+    if [[ "$component" == view ]]; then
+      catalog="/atlas/view/resources/locale/$locale"
+    else
+      catalog="/atlas/gems/$component/resources/locale/$locale"
+    fi
+    grep -Fq "$catalog" <<<"$manifest" \
+      || fail "Atlas $component/$locale translation is missing from the ISO payload"
+  done
+done
 atlas_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/atlas-pm.desktop)
 grep -Fqx 'Exec=/usr/local/bin/atlas-pm' <<<"$atlas_desktop" || fail 'Atlas desktop entry bypasses its locale wrapper'
 ! grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary must not be present in the ISO payload'

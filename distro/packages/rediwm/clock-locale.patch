@@ -1,0 +1,210 @@
+--- a/build/tests.zig
++++ b/build/tests.zig
+@@ -493,6 +493,12 @@
+     clock_tests.root_module.addImport("wayland", wayland);
+     inline for (.{ "wayland-client", "xkbcommon" }) |lib| clock_tests.root_module.linkSystemLibrary(lib, .{});
+     const run_clock_tests = b.addRunArtifact(clock_tests);
++    // The downstream low-performance default disables field focus tracing,
++    // so the upstream animation tests cannot run with the packaged defaults.
++    // Keep the new locale regression as a separate, focused packaging gate.
++    const locale_tests = b.addTest(.{ .root_module = clock_tests.root_module, .filters = &.{"shipped catalogs and regional clock render translated labels and dates"} });
++    const run_locale_tests = b.addRunArtifact(locale_tests);
++    b.step("test-clock-locales", "Test translated Clock labels and regional dates").dependOn(&run_locale_tests.step);
+     test_step.dependOn(&run_clock_tests.step);
+     b.step("test-clock", "Test world clocks, alarms, timer and stopwatch").dependOn(&run_clock_tests.step);
+     const editor_tests = b.addTest(.{ .root_module = b.createModule(.{ .root_source_file = b.path("src/editor_tests.zig"), .target = target, .optimize = optimize, .link_libc = true }) });
+--- a/src/taskbar/clock.zig
++++ b/src/taskbar/clock.zig
+@@ -86,7 +86,11 @@
+     var next_time: [16]u8 = undefined;
+     var next_date: [128]u8 = @splat(0);
+     const prefs = bar.server.config.region;
+-    if (c_time.strftime(&next_time, next_time.len, prefs.taskbarTimeFormat(), local) == 0) return false;
++    const time_len = if (bar.clock_locale) |locale|
++        c_time.strftime_l(&next_time, next_time.len, prefs.taskbarTimeFormat(), local, locale)
++    else
++        c_time.strftime(&next_time, next_time.len, prefs.taskbarTimeFormat(), local);
++    if (time_len == 0) return false;
+     if (prefs.clock_show_day) {
+         const len = if (bar.clock_locale) |locale|
+             c_time.strftime_l(&next_date, next_date.len, "%x", local, locale)
+--- a/src/clock/world.zig
++++ b/src/clock/world.zig
+@@ -218,11 +218,14 @@
+             const zone = if (local) self.local else self.handles[i] orelse continue;
+             var civil = zone.civil(unix_seconds) orelse continue;
+             const storage = &self.strings[i];
+-            const time_len = c.strftime(&storage.time, storage.time.len, ui.value_format.time_format, &civil);
++            const time_len = if (self.locale) |locale|
++                c.strftime_l(&storage.time, storage.time.len, ui.value_format.time_format, &civil, locale)
++            else
++                c.strftime(&storage.time, storage.time.len, ui.value_format.time_format, &civil);
+             const date_len = if (self.locale) |locale|
+-                c.strftime_l(&storage.date, storage.date.len, "%a, %b %d", &civil, locale)
++                c.strftime_l(&storage.date, storage.date.len, "%a, %x", &civil, locale)
+             else
+-                c.strftime(&storage.date, storage.date.len, "%a, %b %d", &civil);
++                c.strftime(&storage.date, storage.date.len, "%a, %x", &civil);
+             if (date_len == 0 or time_len == 0) continue;
+             const offset = zone.offset(unix_seconds);
+             const minutes = @abs(offset) / 60;
+--- a/src/clock/dialog.zig
++++ b/src/clock/dialog.zig
+@@ -102,22 +102,34 @@
+     panel.finish();
+ }
+ 
+-pub fn nextLabel(buf: []u8, epoch_s: i64) []const u8 {
++pub fn nextLabel(buf: []u8, epoch_s: i64, locale: c.locale_t) []const u8 {
+     if (epoch_s == 0) return tr("Off");
+     const time = alerts.localTime(epoch_s);
++    var civil = std.mem.zeroes(c.struct_tm);
++    civil.tm_year = time.year - 1900;
++    civil.tm_mon = @as(c_int, time.month) - 1;
++    civil.tm_mday = time.day;
+     var date: [64]u8 = undefined;
++    const date_len = if (locale) |regional|
++        c.strftime_l(&date, date.len, "%x", &civil, regional)
++    else
++        c.strftime(&date, date.len, "%x", &civil);
++    if (date_len == 0) return "";
+     var digits: [48]u8 = undefined;
+     return i18n.fmt(buf, tr("Next · {date} at {time}"), .{
+-        .date = std.fmt.bufPrint(&date, "{d}-{d:0>2}-{d:0>2}", .{ time.year, time.month, time.day }) catch return "",
+-        .time = timeLabel(&digits, time.hour, time.minute),
++        .date = date[0..date_len],
++        .time = timeLabel(&digits, time.hour, time.minute, locale),
+     }) catch "";
+ }
+ 
+-pub fn timeLabel(buf: []u8, hour: u8, minute: u8) []const u8 {
++pub fn timeLabel(buf: []u8, hour: u8, minute: u8, locale: c.locale_t) []const u8 {
+     var time = std.mem.zeroes(c.struct_tm);
+     time.tm_hour = hour;
+     time.tm_min = minute;
+-    const len = c.strftime(buf.ptr, buf.len, ui.value_format.time_format, &time);
++    const len = if (locale) |regional|
++        c.strftime_l(buf.ptr, buf.len, ui.value_format.time_format, &time, regional)
++    else
++        c.strftime(buf.ptr, buf.len, ui.value_format.time_format, &time);
+     return std.mem.trimStart(u8, buf[0..len], " ");
+ }
+ 
+@@ -144,7 +156,7 @@
+         paint.label(cr, if (self.draft.days == 0) tr("Once · Select days to repeat") else tr("Repeat on"), box(left, top + 185, w, 24), cairo.textSize(), false, .left);
+         var buf: [200]u8 = undefined;
+         const next = self.draft.next_s;
+-        paint.label(cr, nextLabel(&buf, next), box(left, top + 263, w, 32), cairo.textSize(), true, .left);
++        paint.label(cr, nextLabel(&buf, next, self.places.locale), box(left, top + 263, w, 32), cairo.textSize(), true, .left);
+     } else {
+         paint.label(cr, tr("Stop the stopwatch?"), box(left, top + 18, w, 36), cairo.headingSize() * 1.6, true, .left);
+         paint.label(cr, tr("Closing Clock will discard the elapsed time and laps."), box(left, top + 58, w, 36), cairo.textSize(), false, .left);
+--- a/src/clock/paint.zig
++++ b/src/clock/paint.zig
+@@ -180,7 +180,7 @@
+     const width = item.children[0].computed_x - x - 6;
+     var digits: [48]u8 = undefined;
+     var next: [160]u8 = undefined;
+-    const time = dialog.timeLabel(&digits, alarm.hour, alarm.minute);
++    const time = dialog.timeLabel(&digits, alarm.hour, alarm.minute, self.places.locale);
+     const caption = if (alarm.label().len > 0) alarm.label() else tr("Alarm");
+     const narrow = width < 300;
+     const offset: f32 = if (narrow) 0 else 158;
+@@ -199,7 +199,7 @@
+         days = writer.buffered();
+     }
+     label(cr, days, box(text_x, y + 20, text_w, 22), cairo.textSize(), false, .left);
+-    const status = if (alarm.ringing) tr("Ringing") else dialog.nextLabel(&next, alarm.next_s);
++    const status = if (alarm.ringing) tr("Ringing") else dialog.nextLabel(&next, alarm.next_s, self.places.locale);
+     label(cr, status, box(text_x, y + 40, text_w, 22), cairo.statusSize(), false, .left);
+ }
+ 
+--- a/src/control_center/sections/region.zig
++++ b/src/control_center/sections/region.zig
+@@ -264,8 +264,8 @@
+     var number: [128]u8 = @splat(0);
+     var currency: [128]u8 = @splat(0);
+     _ = c.strftime_l(&date, date.len, "%x", &local, locale);
+-    // Match the shell's clock, which currently uses English AM/PM labels.
+-    _ = c.strftime(&time, time.len, prefs.taskbarTimeFormat(), &local);
++    // Match the shell's regional time and day-period labels.
++    _ = c.strftime_l(&time, time.len, prefs.taskbarTimeFormat(), &local, locale);
+     // Only this thread, and only for the numeric conversion. Never setlocale:
+     // the compositor has workers and they must retain their own locale state.
+     const previous = c.uselocale(locale);
+--- a/src/clock/world_tests.zig
++++ b/src/clock/world_tests.zig
+@@ -3,7 +3,73 @@
+ const world = @import("world.zig");
+ const Zone = @import("timezone.zig").Zone;
+ const format = @import("ui").value_format;
++const dialog = @import("dialog.zig");
++const c = @import("c_gfx");
++const i18n = @import("i18n");
+ 
++test "the shipped catalogs and regional clock render translated labels and dates" {
++    defer _ = i18n.setLanguage("en");
++    const cases = [_]struct {
++        tag: []const u8,
++        locale: [:0]const u8,
++        keep: []const u8,
++        delete: []const u8,
++        clock_error: []const u8,
++        subtitle: []const u8,
++        weekday: []const u8,
++        next: []const u8,
++    }{
++        .{ .tag = "pt_BR", .locale = "pt_BR.UTF-8", .keep = "Continuar em execução", .delete = "Excluir", .clock_error = "Não foi possível salvar os relógios", .subtitle = "Legendas", .weekday = "sex", .next = "Próximo" },
++        .{ .tag = "pt_PT", .locale = "pt_PT.UTF-8", .keep = "Continuar em execução", .delete = "Eliminar", .clock_error = "Não foi possível guardar os relógios", .subtitle = "Legendas", .weekday = "sex", .next = "Próximo" },
++        .{ .tag = "es", .locale = "es_ES.UTF-8", .keep = "Seguir ejecutando", .delete = "Eliminar", .clock_error = "No se pudieron guardar los relojes", .subtitle = "Subtítulos", .weekday = "vie", .next = "Próxima" },
++    };
++    var directory = testing.tmpDir(.{});
++    defer directory.cleanup();
++    const root = try directory.dir.realPathFileAlloc(testing.io, ".", testing.allocator);
++    defer testing.allocator.free(root);
++    const entry = try std.fmt.allocPrintSentinel(testing.allocator, "XDG_STATE_HOME={s}", .{root}, 0);
++    defer testing.allocator.free(entry);
++    const entries = [_:null]?[*:0]const u8{entry.ptr};
++    const env = std.process.Environ{ .block = .{ .slice = &entries } };
++    var places = try world.World.init(testing.io, env);
++    defer places.deinit();
++    places.local.deinit();
++    places.local = Zone.init("UTC").?;
++    const previous_format = format.time_format;
++    defer format.time_format = previous_format;
++    format.time_format = "%H:%M";
++    var tested_locales: usize = 0;
++    for (cases) |item| {
++        _ = i18n.setLanguage(item.tag);
++        try testing.expectEqualStrings(item.keep, i18n.tr("Keep running"));
++        try testing.expectEqualStrings(item.delete, i18n.tr("Delete"));
++        try testing.expectEqualStrings(item.clock_error, i18n.tr("Could not save clocks"));
++        try testing.expectEqualStrings(item.subtitle, i18n.tr("Subtitles"));
++        try testing.expect(!std.mem.eql(u8, "Showing and hiding windows", i18n.tr("Showing and hiding windows")));
++        try testing.expect(!std.mem.eql(u8, "World Clock", i18n.tr("World Clock")));
++        const locale = c.newlocale(c.LC_TIME_MASK, item.locale.ptr, null) orelse continue;
++        tested_locales += 1;
++        if (places.locale) |old| c.freelocale(old);
++        places.locale = locale;
++        places.updateAt(1_765_551_000); // 12 Dec 2025 14:50 UTC, Friday
++        const row = places.rows()[0];
++        try testing.expect(std.mem.startsWith(u8, row.date, item.weekday));
++        try testing.expect(std.mem.indexOf(u8, row.date, "12/12") != null);
++        try testing.expectEqualStrings("14:50", row.time);
++        var label: [160]u8 = undefined;
++        const next = dialog.nextLabel(&label, 1_765_551_000, locale);
++        try testing.expect(std.mem.startsWith(u8, next, item.next));
++        try testing.expect(std.mem.indexOf(u8, next, "12/12") != null);
++        format.time_format = "%l:%M %p";
++        var digits: [48]u8 = undefined;
++        const time = dialog.timeLabel(&digits, 14, 50, locale);
++        try testing.expect(std.mem.startsWith(u8, time, "2:50"));
++        if (std.mem.eql(u8, item.tag, "es")) try testing.expect(std.mem.indexOf(u8, time, "PM") == null);
++        format.time_format = "%H:%M";
++    }
++    if (tested_locales == 0) return error.SkipZigTest;
++}
++
+ test "the reference clocks share one instant and change day relative to the local zone" {
+     var directory = testing.tmpDir(.{});
+     defer directory.cleanup();

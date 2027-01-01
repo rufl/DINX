@@ -215,6 +215,10 @@ jobs:
         run: ./scripts/check_firefox.sh
       - name: Verify EuroOffice lean office payload
         run: ./scripts/check_eurooffice.sh
+      - name: Install gettext for RediWM catalog validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes gettext
       - name: Verify desktop payload and session OCR contracts
         run: |
           ./scripts/check_desktop_packages.sh

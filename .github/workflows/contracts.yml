@@ -43,7 +43,7 @@ jobs:
       - name: Install contract tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes curl jq python3-venv zstd dbus-daemon dconf-cli dconf-service gettext locales
+          sudo apt-get install --yes curl gettext jq python3-venv zstd dbus-daemon dconf-cli dconf-service
       - name: Verify REUSE metadata
         run: |
           python3 -m venv "$RUNNER_TEMP/reuse"

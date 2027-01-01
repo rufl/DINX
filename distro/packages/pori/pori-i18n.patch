@@ -1,3 +1,68 @@
+--- a/Pori.Ui/src/actions.zig
++++ b/Pori.Ui/src/actions.zig
+@@ -60,7 +60,7 @@
+
+     dialogs.showConfirm(parent, .{
+         .title = "Remove mount unit",
+-        .body = ui.zFmt(
++        .body = ui.zFmtTr(
+             "{s} will be stopped and deleted from /etc/dinit.d/.\n\n" ++
+                 "The drive itself is not modified and can be mounted again at any time.",
+             .{unit_name},
+@@ -250,12 +250,12 @@
+         .{
+             .ok = false,
+             .cancelled = false,
+-            .message = ui.zFmt("{s} failed: {s}", .{ verb(op.req), firstLine(res.err) }),
++            .message = ui.zFmtTr("{s} failed: {s}", .{ ui.tr(verb(op.req)), firstLine(res.err) }),
+         }
+     else switch (op.req) {
+-        .create => |c| .{ .ok = true, .cancelled = false, .message = ui.zFmt("Mounted {s} at {s}", .{ c.device_name, c.mount_point }) },
+-        .edit => |e| .{ .ok = true, .cancelled = false, .message = ui.zFmt("Saved {s}", .{e.mount_point}) },
+-        .remove => |r| .{ .ok = true, .cancelled = false, .message = ui.zFmt("Removed {s}", .{r.unit}) },
++        .create => |c| .{ .ok = true, .cancelled = false, .message = ui.zFmtTr("Mounted {s} at {s}", .{ c.device_name, c.mount_point }) },
++        .edit => |e| .{ .ok = true, .cancelled = false, .message = ui.zFmtTr("Saved {s}", .{e.mount_point}) },
++        .remove => |r| .{ .ok = true, .cancelled = false, .message = ui.zFmtTr("Removed {s}", .{r.unit}) },
+     };
+
+     op.reporter.setBusy(op.reporter.ud, false);
+@@ -437,7 +437,7 @@
+
+     dialogs.showConfirm(parent, .{
+         .title = "Delete partition",
+-        .body = ui.zFmt(
++        .body = ui.zFmtTr(
+             "The {s} partition will be removed from the partition table.\n\n" ++
+                 "Its contents become unreachable, and the space is left unallocated " ++
+                 "until you create a new partition there.",
+@@ -662,7 +662,7 @@
+     else if (authCancelled(res.message))
+         .{ .ok = false, .cancelled = true, .message = "Authentication cancelled" }
+     else
+-        .{ .ok = false, .cancelled = false, .message = ui.zFmt("{s} failed: {s}", .{ blockVerb(op.req), res.message }) };
++        .{ .ok = false, .cancelled = false, .message = ui.zFmtTr("{s} failed: {s}", .{ ui.tr(blockVerb(op.req)), ui.tr(res.message) }) };
+
+     op.reporter.setBusy(op.reporter.ud, false);
+     op.reporter.report(op.reporter.ud, outcome);
+@@ -690,13 +690,13 @@
+
+ fn blockSuccess(req: BlockRequest) []const u8 {
+     return switch (req) {
+-        .format => |f| ui.zFmt("Formatted {s} as {s}", .{ f.name, f.fs_type }),
+-        .create_table => |t| ui.zFmt("Created a {s} table on {s}", .{ tableWord(t.table_type), t.name }),
+-        .create_partition => |p| ui.zFmt("Created a partition on {s} as {s}", .{ p.disk_name, p.fs_type }),
+-        .delete_partition => |d| ui.zFmt("Deleted partition {s}", .{d.name}),
++        .format => |f| ui.zFmtTr("Formatted {s} as {s}", .{ f.name, f.fs_type }),
++        .create_table => |t| ui.zFmtTr("Created a {s} table on {s}", .{ tableWord(t.table_type), t.name }),
++        .create_partition => |p| ui.zFmtTr("Created a partition on {s} as {s}", .{ p.disk_name, p.fs_type }),
++        .delete_partition => |d| ui.zFmtTr("Deleted partition {s}", .{d.name}),
+         .resize => |r| blk: {
+             var buf: [16]u8 = undefined;
+-            break :blk ui.zFmt("Resized {s} to {s}", .{ r.name, format.humanSize(&buf, r.size) });
++            break :blk ui.zFmtTr("Resized {s} to {s}", .{ r.name, format.humanSize(&buf, r.size) });
+         },
+     };
+ }
 --- a/Pori.Ui/src/dialogs.zig
 +++ b/Pori.Ui/src/dialogs.zig
 @@ -18,7 +18,7 @@
@@ -12,13 +77,13 @@
 @@ -55,12 +55,12 @@
      b_w.setMarginStart(20);
      b_w.setMarginEnd(20);
- 
+
 -    const heading = gtk.Label.new(ui.z(spec.title));
 +    const heading = gtk.Label.new(ui.zTr(spec.title));
      ui.widget(heading).addCssClass(ui.z("title-4"));
      heading.setXalign(0);
      gtk.Box.append(box, ui.widget(heading));
- 
+
 -    const message = gtk.Label.new(ui.z(spec.body));
 +    const message = gtk.Label.new(ui.zTr(spec.body));
      message.setWrap(1);
@@ -27,7 +92,7 @@
 @@ -72,9 +72,9 @@
      ui.widget(button_box).setHalign(.end);
      ui.widget(button_box).setMarginTop(8);
- 
+
 -    const cancel = gtk.Button.newWithLabel(ui.z("Cancel"));
 +    const cancel = gtk.Button.newWithLabel(ui.zTr("Cancel"));
      _ = gtk.Button.signals.clicked.connect(cancel, *ConfirmCtx, &onConfirmCancel, ctx, .{});
@@ -35,7 +100,25 @@
 +    const proceed = gtk.Button.newWithLabel(ui.zTr(spec.confirm_label));
      if (spec.danger) ui.widget(proceed).addCssClass(ui.z("destructive-action"));
      _ = gtk.Button.signals.clicked.connect(proceed, *ConfirmCtx, &onConfirmProceed, ctx, .{});
- 
+
+@@ -183,7 +183,7 @@
+
+     if (mode == .create) {
+         const d = device orelse unreachable;
+-        const heading = gtk.Label.new(ui.zFmt("Mount {s}", .{d.name}));
++        const heading = gtk.Label.new(ui.zFmtTr("Mount {s}", .{d.name}));
+         ui.widget(heading).addCssClass(ui.z("title-4"));
+         heading.setXalign(0);
+         gtk.Box.append(content, ui.widget(heading));
+@@ -195,7 +195,7 @@
+         gtk.Box.append(content, ui.widget(info));
+     } else {
+         const e = edit orelse unreachable;
+-        const heading = gtk.Label.new(ui.zFmt("Edit {s}", .{e.unit_name}));
++        const heading = gtk.Label.new(ui.zFmtTr("Edit {s}", .{e.unit_name}));
+         ui.widget(heading).addCssClass(ui.z("title-4"));
+         heading.setXalign(0);
+         gtk.Box.append(content, ui.widget(heading));
 @@ -218,7 +218,7 @@
      appendFieldLabel(content, "Description (optional)");
      const desc_entry = gtk.Entry.new();
@@ -45,6 +128,15 @@
      if (mode == .edit) {
          const e = edit orelse unreachable;
          gtk.Editable.setText(ui.editable(desc_entry), ui.z(e.description));
+@@ -235,7 +235,7 @@
+         for (recommended) |opt| {
+             const resolved = options.resolveOption(arena.allocator(), opt.option) catch opt.option;
+             const check = gtk.CheckButton.new();
+-            const label = gtk.Label.new(ui.zFmt("<b>{s}</b>: {s}", .{ opt.option, opt.description }));
++            const label = gtk.Label.new(ui.zFmt("<b>{s}</b>: {s}", .{ opt.option, ui.tr(opt.description) }));
+             label.setUseMarkup(1);
+             label.setWrap(1);
+             label.setXalign(0);
 @@ -256,7 +256,7 @@
      appendFieldLabel(content, "Additional options (optional)");
      const extra_entry = gtk.Entry.new();
@@ -57,7 +149,7 @@
 @@ -296,9 +296,9 @@
      ui.widget(button_box).setMarginStart(20);
      ui.widget(button_box).setMarginEnd(20);
- 
+
 -    const cancel = gtk.Button.newWithLabel(ui.z("Cancel"));
 +    const cancel = gtk.Button.newWithLabel(ui.zTr("Cancel"));
      _ = gtk.Button.signals.clicked.connect(cancel, *OptionsCtx, &onOptionsCancel, ctx, .{});
@@ -65,10 +157,10 @@
 +    const confirm = gtk.Button.newWithLabel(ui.zTr(if (mode == .create) "Mount" else "Save"));
      ui.widget(confirm).addCssClass(ui.z("suggested-action"));
      _ = gtk.Button.signals.clicked.connect(confirm, *OptionsCtx, &onOptionsConfirm, ctx, .{});
- 
+
 @@ -325,7 +325,7 @@
  }
- 
+
  fn appendFieldLabel(box: *gtk.Box, text: []const u8) void {
 -    const label = gtk.Label.new(ui.z(text));
 +    const label = gtk.Label.new(ui.zTr(text));
@@ -78,23 +170,31 @@
 @@ -421,13 +421,13 @@
      c_w.setMarginStart(20);
      c_w.setMarginEnd(20);
- 
+
 -    const h = gtk.Label.new(ui.z(heading));
 +    const h = gtk.Label.new(ui.zTr(heading));
      ui.widget(h).addCssClass(ui.z("title-4"));
      h.setXalign(0);
      h.setWrap(1);
      gtk.Box.append(content, ui.widget(h));
- 
+
 -    const w = gtk.Label.new(ui.z(warning));
 +    const w = gtk.Label.new(ui.zTr(warning));
      ui.widget(w).addCssClass(ui.z("warning-text"));
      w.setWrap(1);
      w.setXalign(0);
-@@ -472,7 +472,7 @@
+@@ -465,14 +465,14 @@
+
+ fn appendConfirmByName(box: *gtk.Box, expected: []const u8) ConfirmByName {
+     gtk.Box.append(box, ui.widget(gtk.Separator.new(.horizontal)));
+-    appendFieldLabel(box, ui.zFmt("Type {s} to confirm", .{expected}));
++    appendFieldLabel(box, ui.zFmtTr("Type {s} to confirm", .{expected}));
+
+     const entry = gtk.Entry.new();
+     ui.widget(entry).setHexpand(1);
      entry.setPlaceholderText(ui.z(expected));
      gtk.Box.append(box, ui.widget(entry));
- 
+
 -    const error_label = gtk.Label.new(ui.z(""));
 +    const error_label = gtk.Label.new(ui.zTr(""));
      ui.widget(error_label).addCssClass(ui.z("error-label"));
@@ -102,22 +202,42 @@
      error_label.setWrap(1);
 @@ -482,7 +482,7 @@
  }
- 
+
  fn appendError(box: *gtk.Box) *gtk.Label {
 -    const error_label = gtk.Label.new(ui.z(""));
 +    const error_label = gtk.Label.new(ui.zTr(""));
      ui.widget(error_label).addCssClass(ui.z("error-label"));
      error_label.setXalign(0);
      error_label.setWrap(1);
-@@ -491,7 +491,7 @@
+@@ -491,13 +491,13 @@
  }
- 
+
  fn showError(label: *gtk.Label, text: []const u8) void {
 -    label.setLabel(ui.z(text));
 +    label.setLabel(ui.zTr(text));
      ui.widget(label).setVisible(1);
  }
- 
+
+ fn extraWarningSuffix(extra: []const u8) []const u8 {
+     if (extra.len == 0) return "";
+-    return ui.zFmt("\n\n{s}", .{extra});
++    return ui.zFmt("\n\n{s}", .{ui.tr(extra)});
+ }
+
+ fn fsDropdown(filesystems: []const []const u8, current: []const u8) *gtk.DropDown {
+@@ -630,9 +630,9 @@
+ ) void {
+     const shell = destructiveShell(
+         parent,
+-        ui.zFmt("Format {s}", .{info.name}),
+-        ui.zFmt("Format {s}", .{info.name}),
+-        ui.zFmt(
++        ui.zFmtTr("Format {s}", .{info.name}),
++        ui.zFmtTr("Format {s}", .{info.name}),
++        ui.zFmtTr(
+             "Everything on {s} ({s}) will be permanently destroyed.\n\n" ++
+                 "This cannot be undone and the data cannot be recovered.{s}",
+             .{ info.dev, info.size_text, extraWarningSuffix(info.extra_warning) },
 @@ -656,14 +656,14 @@
      appendFieldLabel(shell.content, "Label (optional)");
      const label_entry = gtk.Entry.new();
@@ -125,7 +245,7 @@
 -    label_entry.setPlaceholderText(ui.z("e.g. Games, Backup"));
 +    label_entry.setPlaceholderText(ui.zTr("e.g. Games, Backup"));
      gtk.Box.append(shell.content, ui.widget(label_entry));
- 
+
      var erase_check: ?*gtk.CheckButton = null;
      if (info.whole_disk) {
 -        const check = gtk.CheckButton.newWithLabel(ui.z("Overwrite the whole disk first"));
@@ -139,7 +259,7 @@
 @@ -683,9 +683,9 @@
          .ud = ud,
      };
- 
+
 -    const cancel = gtk.Button.newWithLabel(ui.z("Cancel"));
 +    const cancel = gtk.Button.newWithLabel(ui.zTr("Cancel"));
      _ = gtk.Button.signals.clicked.connect(cancel, *FormatCtx, &onFormatCancel, ctx, .{});
@@ -148,10 +268,30 @@
      ui.widget(proceed).addCssClass(ui.z("destructive-action"));
      _ = gtk.Button.signals.clicked.connect(proceed, *FormatCtx, &onFormatConfirm, ctx, .{});
      gtk.Box.append(shell.buttons, ui.widget(cancel));
+@@ -712,7 +712,7 @@
+ fn onFormatConfirm(btn: *gtk.Button, ctx: *FormatCtx) callconv(.c) void {
+     _ = btn;
+     if (!blockops.confirmMatches(entryText(ctx.confirm.entry), ctx.expected)) {
+-        showError(ctx.confirm.error_label, ui.zFmt("Type {s} exactly. Nothing happens until you do.", .{ctx.expected}));
++        showError(ctx.confirm.error_label, ui.zFmtTr("Type {s} exactly. Nothing happens until you do.", .{ctx.expected}));
+         return;
+     }
+
+@@ -778,8 +778,8 @@
+ ) void {
+     const shell = destructiveShell(
+         parent,
+-        ui.zFmt("New partition on {s}", .{info.disk_name}),
+-        ui.zFmt("New partition on {s}", .{info.disk_title}),
++        ui.zFmtTr("New partition on {s}", .{info.disk_name}),
++        ui.zFmtTr("New partition on {s}", .{info.disk_title}),
+         "The new partition goes into whichever gap you pick below. " ++
+             "The partitions already on the disk are left alone.",
+         520,
 @@ -821,7 +821,7 @@
      gtk.Box.append(shell.content, ui.widget(size_entry));
      gtk.Box.append(shell.content, ui.widget(scale));
- 
+
 -    const help = gtk.Label.new(ui.z("Drag to the size you want, or type one, e.g. 500M, 20G, 50%"));
 +    const help = gtk.Label.new(ui.zTr("Drag to the size you want, or type one, e.g. 500M, 20G, 50%"));
      ui.widget(help).addCssClass(ui.z("dim-label"));
@@ -160,7 +300,7 @@
 @@ -857,9 +857,9 @@
          .ud = ud,
      };
- 
+
 -    const cancel = gtk.Button.newWithLabel(ui.z("Cancel"));
 +    const cancel = gtk.Button.newWithLabel(ui.zTr("Cancel"));
      _ = gtk.Button.signals.clicked.connect(cancel, *PartitionCtx, &onPartitionCancel, ctx, .{});
@@ -169,7 +309,42 @@
      ui.widget(proceed).addCssClass(ui.z("suggested-action"));
      _ = gtk.Button.signals.clicked.connect(proceed, *PartitionCtx, &onPartitionConfirm, ctx, .{});
      gtk.Box.append(shell.buttons, ui.widget(cancel));
-@@ -995,7 +995,7 @@
+@@ -898,7 +898,7 @@
+     const region = ctx.chosen.*;
+
+     const size = blockops.parseSize(entryText(ctx.size_entry), region.size) orelse {
+-        showError(ctx.error_label, ui.zFmt(
++        showError(ctx.error_label, ui.zFmtTr(
+             "Enter a size like 500M, 20G or 50%, up to {s}",
+             .{region.size_text},
+         ));
+@@ -962,8 +962,8 @@
+ ) void {
+     const shell = destructiveShell(
+         parent,
+-        ui.zFmt("Resize {s}", .{info.name}),
+-        ui.zFmt("Resize {s}", .{info.name}),
++        ui.zFmtTr("Resize {s}", .{info.name}),
++        ui.zFmtTr("Resize {s}", .{info.name}),
+         "Resizing rewrites the partition table and the filesystem inside it. " ++
+             "Shrinking only goes as far as the filesystem has room to give up, " ++
+             "and a resize interrupted part-way can leave the partition unusable.",
+@@ -975,7 +975,7 @@
+     const fields = gtk.Box.new(.vertical, 4);
+     ui.cardField(fields, "Device", info.dev, true);
+     ui.cardField(fields, "Size now", info.current_text, false);
+-    ui.cardField(fields, "Can grow to", if (grow) info.max_text else "no room after it", false);
++    ui.cardField(fields, "Can grow to", if (grow) info.max_text else ui.tr("no room after it"), false);
+     gtk.Box.append(shell.content, ui.widget(fields));
+
+     gtk.Box.append(shell.content, ui.widget(gtk.Separator.new(.horizontal)));
+@@ -990,12 +990,12 @@
+     setSpan(scale, size_entry, mibOf(info.window.max_size), mibOf(info.window.size), grow);
+
+     const help = gtk.Label.new(if (grow)
+-        ui.zFmt(
++        ui.zFmtTr(
+             "Up to {s}. The partition grows or shrinks at its end; it cannot be moved.",
              .{info.max_text},
          )
      else
@@ -181,7 +356,7 @@
 @@ -1016,9 +1016,9 @@
          .ud = ud,
      };
- 
+
 -    const cancel = gtk.Button.newWithLabel(ui.z("Cancel"));
 +    const cancel = gtk.Button.newWithLabel(ui.zTr("Cancel"));
      _ = gtk.Button.signals.clicked.connect(cancel, *ResizeCtx, &onResizeCancel, ctx, .{});
@@ -190,16 +365,53 @@
      ui.widget(proceed).addCssClass(ui.z("destructive-action"));
      _ = gtk.Button.signals.clicked.connect(proceed, *ResizeCtx, &onResizeConfirm, ctx, .{});
      gtk.Box.append(shell.buttons, ui.widget(cancel));
-@@ -1122,12 +1122,12 @@
+@@ -1045,13 +1045,13 @@
+ fn onResizeConfirm(btn: *gtk.Button, ctx: *ResizeCtx) callconv(.c) void {
+     _ = btn;
+     if (!blockops.confirmMatches(entryText(ctx.confirm.entry), ctx.expected)) {
+-        showError(ctx.confirm.error_label, ui.zFmt("Type {s} exactly. Nothing happens until you do.", .{ctx.expected}));
++        showError(ctx.confirm.error_label, ui.zFmtTr("Type {s} exactly. Nothing happens until you do.", .{ctx.expected}));
+         return;
+     }
+
+     const max = ctx.info.window.max_size;
+     const size = blockops.parseSize(entryText(ctx.size_entry), max) orelse {
+-        showError(ctx.confirm.error_label, ui.zFmt("Enter a size like 500M or 20G, up to {s}", .{ctx.info.max_text}));
++        showError(ctx.confirm.error_label, ui.zFmtTr("Enter a size like 500M or 20G, up to {s}", .{ctx.info.max_text}));
+         return;
+     };
+     const aligned = blockops.alignDown(size, blockops.mib);
+@@ -1101,9 +1101,9 @@
+ ) void {
+     const shell = destructiveShell(
+         parent,
+-        ui.zFmt("Partition table on {s}", .{info.disk_name}),
+-        ui.zFmt("Create a partition table on {s}", .{info.disk_name}),
+-        ui.zFmt(
++        ui.zFmtTr("Partition table on {s}", .{info.disk_name}),
++        ui.zFmtTr("Create a partition table on {s}", .{info.disk_name}),
++        ui.zFmtTr(
+             "The disk's current layout ({s}) will be discarded and everything on {s} " ++
+                 "becomes unreachable.\n\nThis cannot be undone.",
+             .{ info.contents, info.size_text },
+@@ -1115,19 +1115,19 @@
+     ui.cardField(fields, "Disk", info.disk_name, true);
+     ui.cardField(fields, "Size", info.size_text, false);
+     if (info.partition_count > 0) {
+-        ui.cardField(fields, "Partitions", ui.zFmt("{d} will be deleted", .{info.partition_count}), false);
++        ui.cardField(fields, "Partitions", ui.zFmtTr("{d} will be deleted", .{info.partition_count}), false);
+     }
+     gtk.Box.append(shell.content, ui.widget(fields));
+
      gtk.Box.append(shell.content, ui.widget(gtk.Separator.new(.horizontal)));
      appendFieldLabel(shell.content, "Table type");
- 
+
 -    const gpt = gtk.CheckButton.newWithLabel(ui.z("GPT: modern, no size or count limits"));
 +    const gpt = gtk.CheckButton.newWithLabel(ui.zTr("GPT: modern, no size or count limits"));
      gpt.setActive(1);
      ui.widget(gpt).setHalign(.start);
      gtk.Box.append(shell.content, ui.widget(gpt));
- 
+
 -    const mbr = gtk.CheckButton.newWithLabel(ui.z("MBR: for very old hardware and 32-bit systems"));
 +    const mbr = gtk.CheckButton.newWithLabel(ui.zTr("MBR: for very old hardware and 32-bit systems"));
      mbr.setGroup(gpt);
@@ -208,7 +420,7 @@
 @@ -1144,9 +1144,9 @@
          .ud = ud,
      };
- 
+
 -    const cancel = gtk.Button.newWithLabel(ui.z("Cancel"));
 +    const cancel = gtk.Button.newWithLabel(ui.zTr("Cancel"));
      _ = gtk.Button.signals.clicked.connect(cancel, *TableCtx, &onTableCancel, ctx, .{});
@@ -217,6 +429,15 @@
      ui.widget(proceed).addCssClass(ui.z("destructive-action"));
      _ = gtk.Button.signals.clicked.connect(proceed, *TableCtx, &onTableConfirm, ctx, .{});
      gtk.Box.append(shell.buttons, ui.widget(cancel));
+@@ -1173,7 +1173,7 @@
+ fn onTableConfirm(btn: *gtk.Button, ctx: *TableCtx) callconv(.c) void {
+     _ = btn;
+     if (!blockops.confirmMatches(entryText(ctx.confirm.entry), ctx.expected)) {
+-        showError(ctx.confirm.error_label, ui.zFmt("Type {s} exactly. Nothing happens until you do.", .{ctx.expected}));
++        showError(ctx.confirm.error_label, ui.zFmtTr("Type {s} exactly. Nothing happens until you do.", .{ctx.expected}));
+         return;
+     }
+
 --- a/Pori.Ui/src/helpers/ui.zig
 +++ b/Pori.Ui/src/helpers/ui.zig
 @@ -1,4 +1,6 @@
@@ -226,24 +447,34 @@
  const sysutil = @import("sysutil.zig");
  const Pori = @import("Pori");
  const gtk = Pori.gtk;
-@@ -26,6 +28,14 @@
-         scratch_arena = a;
-     }
+@@ -28,10 +30,24 @@
      return scratch_arena.?.allocator();
-+}
-+
+ }
+
 +pub fn tr(text: []const u8) []const u8 {
 +    return i18n.tr(i18n.selected(env.get), text);
 +}
 +
 +pub fn zTr(text: []const u8) [:0]const u8 {
 +    return z(tr(text));
- }
- 
++}
++
  pub fn z(s: []const u8) [:0]const u8 {
-@@ -64,9 +74,17 @@
+     return sysutil.dupeZ(scratchAlloc(), s) catch "";
  }
- 
+
++pub fn zFmtTr(comptime fmt_str: []const u8, args: anytype) [:0]const u8 {
++    const alloc = scratchAlloc();
++    const s = i18n.format(alloc, i18n.selected(env.get), fmt_str, args) catch "";
++    return sysutil.dupeZ(alloc, s) catch "";
++}
++
+ pub fn zFmt(comptime fmt_str: []const u8, args: anytype) [:0]const u8 {
+     const alloc = scratchAlloc();
+     const s = std.fmt.allocPrint(alloc, fmt_str, args) catch "";
+@@ -64,9 +80,17 @@
+ }
+
  pub fn cardField(box: *gtk.Box, name: []const u8, value: []const u8, bold: bool) void {
 +    cardFieldNamed(box, name, value, bold, true);
 +}
@@ -254,42 +485,42 @@
 +
 +fn cardFieldNamed(box: *gtk.Box, name: []const u8, value: []const u8, bold: bool, translate: bool) void {
      const row = gtk.Box.new(.horizontal, 4);
- 
+
 -    const name_label = gtk.Label.new(z(name));
 +    const name_label = gtk.Label.new(if (translate) zTr(name) else z(name));
      name_label.setXalign(0);
      widget(name_label).addCssClass(z("dim-label"));
      name_label.as(gtk.Widget).setSizeRequest(84, -1);
-@@ -91,7 +109,7 @@
+@@ -91,7 +115,7 @@
      w.setMarginTop(8);
      w.setMarginBottom(4);
- 
+
 -    const title_label = gtk.Label.new(z(title));
 +    const title_label = gtk.Label.new(zTr(title));
      title_label.setXalign(0);
      title_label.as(gtk.Widget).setHexpand(1);
      widget(title_label).addCssClass(z("heading"));
-@@ -107,7 +125,7 @@
- 
+@@ -107,7 +131,7 @@
+
  pub fn refreshButton() *gtk.Button {
      const btn = gtk.Button.newFromIconName(z("view-refresh-symbolic"));
 -    btn.as(gtk.Widget).setTooltipText(z("Refresh"));
 +    btn.as(gtk.Widget).setTooltipText(zTr("Refresh"));
      return btn;
  }
- 
-@@ -141,7 +159,7 @@
+
+@@ -141,7 +165,7 @@
  }
- 
+
  pub fn button(label: []const u8, css_class: ?[]const u8) *gtk.Button {
 -    const btn = gtk.Button.newWithLabel(z(label));
 +    const btn = gtk.Button.newWithLabel(zTr(label));
      if (css_class) |c| widget(btn).addCssClass(z(c));
      return btn;
  }
-@@ -154,7 +172,7 @@
+@@ -154,7 +178,7 @@
  }
- 
+
  pub fn sectionLabel(text: []const u8) *gtk.Label {
 -    const label = gtk.Label.new(z(text));
 +    const label = gtk.Label.new(zTr(text));
@@ -298,26 +529,58 @@
      return label;
 --- a/Pori.Ui/src/pages/drives.zig
 +++ b/Pori.Ui/src/pages/drives.zig
-@@ -23,8 +23,8 @@
+@@ -22,9 +22,9 @@
+
      pub fn badgeText(self: State, d: devices.Device) []const u8 {
          return switch (self) {
-             .mounted => ui.zFmt("Mounted at {s}", .{d.mount_points[0]}),
+-            .mounted => ui.zFmt("Mounted at {s}", .{d.mount_points[0]}),
 -            .managed => ui.z("Not mounted (a Pori mount unit exists)"),
 -            .unmanaged => ui.z("Not mounted"),
++            .mounted => ui.zFmtTr("Mounted at {s}", .{d.mount_points[0]}),
 +            .managed => ui.zTr("Not mounted (a Pori mount unit exists)"),
 +            .unmanaged => ui.zTr("Not mounted"),
          };
      }
- 
+
 @@ -89,7 +89,7 @@
          list_w.setHexpand(0);
          list_w.setSizeRequest(260, -1);
- 
+
 -        const placeholder = gtk.Label.new(ui.z("No drives found"));
 +        const placeholder = gtk.Label.new(ui.zTr("No drives found"));
          ui.widget(placeholder).addCssClass(ui.z("dim-label"));
          placeholder.setWrap(1);
          list_box.setPlaceholder(ui.widget(placeholder));
+@@ -157,7 +157,7 @@
+         ui.widget(self.refresh_btn).setSensitive(0);
+         self.spinner.start();
+         ui.widget(self.spinner).setVisible(1);
+-        ui.setStatus(self.status, ui.z("dim-label"), ui.z("Refreshing drives…"));
++        ui.setStatus(self.status, ui.z("dim-label"), ui.zTr("Refreshing drives…"));
+         const result = std.heap.page_allocator.create(RefreshResult) catch {
+             self.finishRefreshError("Unable to allocate drive refresh");
+             return;
+@@ -210,7 +210,7 @@
+         ui.widget(self.refresh_btn).setSensitive(1);
+         self.spinner.stop();
+         ui.widget(self.spinner).setVisible(0);
+-        ui.setStatus(self.status, ui.z("error-label"), ui.zFmt("Drive refresh failed: {s}", .{message}));
++        ui.setStatus(self.status, ui.z("error-label"), ui.zFmtTr("Drive refresh failed: {s}", .{ui.tr(message)}));
+         if (self.refresh_pending) {
+             self.refresh_pending = false;
+             self.refresh();
+@@ -294,9 +294,9 @@
+         }
+
+         const status_text = if (orphans == 0)
+-            ui.zFmt("{d} disk(s) · {d} filesystem(s)", .{ self.disks.len, self.list.len })
++            ui.zFmtTr("{d} disk(s) · {d} filesystem(s)", .{ self.disks.len, self.list.len })
+         else
+-            ui.zFmt("{d} disk(s) · {d} filesystem(s) · {d} not connected", .{ self.disks.len, self.list.len, orphans });
++            ui.zFmtTr("{d} disk(s) · {d} filesystem(s) · {d} not connected", .{ self.disks.len, self.list.len, orphans });
+         ui.setStatus(self.status, ui.z("dim-label"), status_text);
+     }
+
 @@ -427,7 +427,7 @@
          } else if (self.selectedUnit()) |u| {
              self.renderUnit(pane, u);
@@ -327,6 +590,24 @@
              ui.widget(hint).addCssClass(ui.z("dim-label"));
              hint.setWrap(1);
              p_w.setHalign(.center);
+@@ -449,7 +449,7 @@
+         gtk.Box.append(pane, ui.widget(title));
+
+         const sub = gtk.Label.new(ui.zFmt("{s} · {s} · {s}", .{
+-            if (d.isPartition()) ui.zFmt("partition {d}", .{d.partition_number}) else "whole disk",
++            if (d.isPartition()) ui.zFmtTr("partition {d}", .{d.partition_number}) else ui.tr("whole disk"),
+             d.name,
+             d.dev,
+         }));
+@@ -469,7 +469,7 @@
+         if (d.label.len > 0) ui.cardField(fields, "Label", d.label, false);
+         ui.cardField(fields, "UUID", d.uuid, false);
+         if (d.isPartition()) {
+-            ui.cardField(fields, "Drive", ui.zFmt("{s} · {s} · partition {d}", .{ d.parent, tableWord(d.table_type), d.partition_number }), false);
++            ui.cardField(fields, "Drive", ui.zFmt("{s} · {s} · {s}", .{ d.parent, tableWord(d.table_type), ui.zFmtTr("partition {d}", .{d.partition_number}) }), false);
+         }
+
+         var size_buf: [16]u8 = undefined;
 @@ -493,7 +493,7 @@
                  gtk.Box.append(fields, ui.widget(bar));
              }
@@ -334,16 +615,28 @@
 -        if (d.read_only) ui.cardField(fields, "Access", "Read-only", false);
 +        if (d.read_only) ui.cardField(fields, "Access", ui.tr("Read-only"), false);
          gtk.Box.append(pane, ui.widget(fields));
- 
+
          if (unit) |u| {
-@@ -535,7 +535,7 @@
+@@ -514,7 +514,7 @@
+         title.setEllipsize(.end);
+         gtk.Box.append(pane, ui.widget(title));
+
+-        const sub = gtk.Label.new(ui.zFmt("disk · {s} · {s}", .{ disk.name, disk.dev }));
++        const sub = gtk.Label.new(ui.zFmtTr("disk · {s} · {s}", .{ disk.name, disk.dev }));
+         ui.widget(sub).addCssClass(ui.z("dim-label"));
+         sub.setXalign(0);
+         sub.setEllipsize(.end);
+@@ -533,9 +533,9 @@
+
+         var size_buf: [16]u8 = undefined;
          ui.cardField(fields, "Size", format.humanSize(&size_buf, disk.size), false);
-         ui.cardField(fields, "Table", if (disk.hasTable()) tableWord(disk.table_type) else "none", false);
+-        ui.cardField(fields, "Table", if (disk.hasTable()) tableWord(disk.table_type) else "none", false);
++        ui.cardField(fields, "Table", if (disk.hasTable()) tableWord(disk.table_type) else ui.tr("none"), false);
          if (disk.fs_type.len > 0) ui.cardField(fields, "Contents", fsText(disk.fs_type, disk.label), false);
 -        if (disk.read_only) ui.cardField(fields, "Access", "Read-only", false);
 +        if (disk.read_only) ui.cardField(fields, "Access", ui.tr("Read-only"), false);
          gtk.Box.append(pane, ui.widget(fields));
- 
+
          const regions = self.diskRegions(disk.*);
 @@ -547,7 +547,7 @@
              for (disk.partitions) |p| {
@@ -351,27 +644,27 @@
                  const size_text = format.humanSize(&part_buf, p.size);
 -                ui.cardField(layout, p.name, ui.zFmt("{s} · {s}", .{ size_text, fsText(p.fs_type, p.label) }), false);
 +                ui.cardFieldDataName(layout, p.name, ui.zFmt("{s} · {s}", .{ size_text, fsText(p.fs_type, p.label) }), false);
- 
+
                  if (p.fs_type.len == 0 and !p.mounted() and !disk.read_only) {
                      const act = self.arena.allocator().create(LayoutAction) catch continue;
 @@ -558,12 +558,12 @@
                      ui.widget(row).setMarginBottom(2);
- 
+
                      const fmt_btn = ui.button("Format", null);
 -                    ui.widget(fmt_btn).setTooltipText(ui.z("Put a filesystem on this empty partition"));
 +                    ui.widget(fmt_btn).setTooltipText(ui.zTr("Put a filesystem on this empty partition"));
                      _ = gtk.Button.signals.clicked.connect(fmt_btn, *LayoutAction, &onLayoutFormat, act, .{});
                      gtk.Box.append(row, ui.widget(fmt_btn));
- 
+
                      const del_btn = ui.button("Delete", "destructive-action");
 -                    ui.widget(del_btn).setTooltipText(ui.z("Remove this empty partition and leave its space unallocated"));
 +                    ui.widget(del_btn).setTooltipText(ui.zTr("Remove this empty partition and leave its space unallocated"));
                      _ = gtk.Button.signals.clicked.connect(del_btn, *LayoutAction, &onLayoutDelete, act, .{});
                      gtk.Box.append(row, ui.widget(del_btn));
- 
+
 @@ -613,7 +613,7 @@
          b_w.setMarginTop(4);
- 
+
          if (state == .mounted and !has_unit) {
 -            const note = gtk.Label.new(ui.z("Mounted by fstab, not managed by Pori"));
 +            const note = gtk.Label.new(ui.zTr("Mounted by fstab, not managed by Pori"));
@@ -379,7 +672,7 @@
              note.setXalign(0);
              gtk.Box.append(bar, ui.widget(note));
 @@ -621,7 +621,7 @@
- 
+
          if (state == .unmanaged) {
              const mount_button = ui.button("Mount", "suggested-action");
 -            ui.widget(mount_button).setTooltipText(ui.z("Create a dinit mount service for this drive"));
@@ -388,7 +681,7 @@
              gtk.Box.append(bar, ui.widget(mount_button));
              self.trackAction(mount_button);
 @@ -655,13 +655,13 @@
- 
+
          if (!disk.hasTable()) {
              const table_button = ui.button("Create partition table", "suggested-action");
 -            ui.widget(table_button).setTooltipText(ui.z("Write a GPT or MBR table so the disk can hold partitions"));
@@ -396,13 +689,22 @@
              _ = gtk.Button.signals.clicked.connect(table_button, *DrivesPage, &onTableClicked, self, .{});
              gtk.Box.append(bar, ui.widget(table_button));
              self.trackAction(table_button);
- 
+
              const format_button = ui.button("Format whole disk", "destructive-action");
 -            ui.widget(format_button).setTooltipText(ui.z("Put a filesystem directly on the disk, with no partition table"));
 +            ui.widget(format_button).setTooltipText(ui.zTr("Put a filesystem directly on the disk, with no partition table"));
              _ = gtk.Button.signals.clicked.connect(format_button, *DrivesPage, &onFormatDiskClicked, self, .{});
              gtk.Box.append(bar, ui.widget(format_button));
              self.trackAction(format_button);
+@@ -677,7 +677,7 @@
+         var free_buf: [16]u8 = undefined;
+         const biggest = blockops.largestRegion(regions).?;
+         const new_button = ui.button("New partition", "suggested-action");
+-        ui.widget(new_button).setTooltipText(ui.zFmt(
++        ui.widget(new_button).setTooltipText(ui.zFmtTr(
+             "Create a partition in one of {d} gap(s); the largest is {s}",
+             .{ regions.len, format.humanSize(&free_buf, biggest.size) },
+         ));
 @@ -723,7 +723,7 @@
              ui.widget(format_button).setSensitive(0);
              ui.widget(format_button).setTooltipText(ui.z(why));
@@ -437,9 +739,27 @@
              _ = gtk.Button.signals.clicked.connect(delete_button, *DrivesPage, &onDeletePartitionClicked, self, .{});
              self.trackAction(delete_button);
          }
+@@ -842,7 +842,7 @@
+             ui.z("dim-label")
+         else
+             ui.z("error-label");
+-        ui.setStatus(self.status, class, outcome.message);
++        ui.setStatus(self.status, class, ui.tr(outcome.message));
+     }
+
+     fn onMountClicked(btn: *gtk.Button, self: *DrivesPage) callconv(.c) void {
+@@ -1030,7 +1030,7 @@
+     if (u.where.len > 0) ui.cardField(fields, "Mount point", u.where, false);
+     if (u.fs_type.len > 0) ui.cardField(fields, "Type", u.fs_type, false);
+     if (u.options.len > 0) ui.cardField(fields, "Options", u.options, false);
+-    ui.cardField(fields, "State", ui.zFmt("{s} ({s})", .{ u.active_state, u.sub_state }), false);
++    ui.cardField(fields, "State", ui.zFmt("{s} ({s})", .{ ui.tr(u.active_state), ui.tr(u.sub_state) }), false);
+     return ui.widget(fields);
+ }
+
 @@ -1041,7 +1041,7 @@
  }
- 
+
  fn disabledNote(text: []const u8) *gtk.Label {
 -    const note = gtk.Label.new(ui.z(text));
 +    const note = gtk.Label.new(ui.zTr(text));
@@ -449,31 +769,145 @@
 @@ -1059,7 +1059,7 @@
      b_w.setMarginStart(8);
      b_w.setMarginEnd(8);
- 
+
 -    const label = gtk.Label.new(ui.z(text));
 +    const label = gtk.Label.new(ui.zTr(text));
      ui.widget(label).addCssClass(ui.z("pori-group"));
      label.setXalign(0);
      gtk.Box.append(box, ui.widget(label));
-@@ -1148,10 +1148,10 @@
+@@ -1069,18 +1069,18 @@
+ }
+
+ fn tableWord(table_type: []const u8) []const u8 {
+-    if (std.mem.eql(u8, table_type, "gpt")) return "GPT table";
+-    if (std.mem.eql(u8, table_type, "dos")) return "MBR table";
+-    if (table_type.len == 0) return "no table";
+-    return ui.zFmt("{s} table", .{table_type});
++    if (std.mem.eql(u8, table_type, "gpt")) return ui.tr("GPT table");
++    if (std.mem.eql(u8, table_type, "dos")) return ui.tr("MBR table");
++    if (table_type.len == 0) return ui.tr("no table");
++    return ui.zFmtTr("{s} table", .{table_type});
+ }
+
+ fn tableSummary(disk: devices.Disk) []const u8 {
+     if (disk.hasTable()) {
+-        return ui.zFmt("{s} · {d} partition(s)", .{ tableWord(disk.table_type), disk.partitions.len });
++        return ui.zFmtTr("{s} · {d} partition(s)", .{ tableWord(disk.table_type), disk.partitions.len });
+     }
+-    if (disk.fs_type.len > 0) return ui.zFmt("{s} filesystem, no partition table", .{disk.fs_type});
+-    return "No partition table, nothing allocated";
++    if (disk.fs_type.len > 0) return ui.zFmtTr("{s} filesystem, no partition table", .{disk.fs_type});
++    return ui.tr("No partition table, nothing allocated");
+ }
+
+ fn diskMounted(disk: devices.Disk) bool {
+@@ -1093,19 +1093,19 @@
+
+ fn diskContents(disk: devices.Disk) []const u8 {
+     if (disk.fs_type.len > 0) return fsText(disk.fs_type, disk.label);
+-    if (!disk.hasTable()) return "no filesystem";
+-    return ui.zFmt("{s} · {d} partition(s)", .{ tableWord(disk.table_type), disk.partitions.len });
++    if (!disk.hasTable()) return ui.tr("no filesystem");
++    return ui.zFmtTr("{s} · {d} partition(s)", .{ tableWord(disk.table_type), disk.partitions.len });
+ }
+
+ fn regionLabel(r: blockops.Region, size_text: []const u8) []const u8 {
+-    if (r.before.len == 0 and r.after.len == 0) return ui.zFmt("{s} of free space", .{size_text});
+-    if (r.before.len == 0) return ui.zFmt("{s} before {s}", .{ size_text, r.after });
+-    if (r.after.len == 0) return ui.zFmt("{s} after {s}", .{ size_text, r.before });
+-    return ui.zFmt("{s} between {s} and {s}", .{ size_text, r.before, r.after });
++    if (r.before.len == 0 and r.after.len == 0) return ui.zFmtTr("{s} of free space", .{size_text});
++    if (r.before.len == 0) return ui.zFmtTr("{s} before {s}", .{ size_text, r.after });
++    if (r.after.len == 0) return ui.zFmtTr("{s} after {s}", .{ size_text, r.before });
++    return ui.zFmtTr("{s} between {s} and {s}", .{ size_text, r.before, r.after });
+ }
+
+ fn fsText(fs_type: []const u8, label: []const u8) []const u8 {
+-    if (fs_type.len == 0) return "unformatted";
++    if (fs_type.len == 0) return ui.tr("unformatted");
+     if (label.len == 0) return fs_type;
+     return ui.zFmt("{s} · {s}", .{ fs_type, label });
+ }
+@@ -1113,13 +1113,13 @@
+ fn diskRowSubtitle(alloc: std.mem.Allocator, disk: devices.Disk) []const u8 {
+     var size_buf: [16]u8 = undefined;
+     const size = format.humanSize(&size_buf, disk.size);
+-    const base = ui.zFmt("disk · {s} · {s} · {s}", .{ disk.name, size, tableSummary(disk) });
++    const base = ui.zFmtTr("disk · {s} · {s} · {s}", .{ disk.name, size, tableSummary(disk) });
+     if (!disk.hasTable()) return base;
+     const regions = blockops.freeRegions(alloc, disk) catch return base;
+     const free = blockops.totalFree(regions);
+     if (free == 0) return base;
+     var free_buf: [16]u8 = undefined;
+-    return ui.zFmt("{s} · {s} free", .{ base, format.humanSize(&free_buf, free) });
++    return ui.zFmtTr("{s} · {s} free", .{ base, format.humanSize(&free_buf, free) });
+ }
+
+ fn rowTitle(d: devices.Device) []const u8 {
+@@ -1131,9 +1131,9 @@
+     var size_buf: [16]u8 = undefined;
+     const size = format.humanSize(&size_buf, d.size);
+     const kind: []const u8 = if (d.isPartition())
+-        ui.zFmt("partition {d}", .{d.partition_number})
++        ui.zFmtTr("partition {d}", .{d.partition_number})
+     else
+-        "whole disk";
++        ui.tr("whole disk");
+     if (d.mounted()) {
+         return ui.zFmt("{s} · {s} · {s} · {s}", .{ kind, d.name, d.fs_type, d.mount_points[0] });
+     }
+@@ -1141,17 +1141,17 @@
+ }
+
+ fn unitRowSubtitle(u: units.MountUnit) []const u8 {
+-    if (u.where.len == 0) return ui.zFmt("mount unit · {s}", .{u.active_state});
+-    return ui.zFmt("mount unit · {s} · {s}", .{ u.where, u.active_state });
++    if (u.where.len == 0) return ui.zFmtTr("mount unit · {s}", .{ui.tr(u.active_state)});
++    return ui.zFmtTr("mount unit · {s} · {s}", .{ u.where, ui.tr(u.active_state) });
+ }
+
  fn unitBadgeText(u: units.MountUnit, connected: bool) []const u8 {
      if (u.isActive()) {
-         if (u.where.len > 0) return ui.zFmt("Active, mounted at {s}", .{u.where});
+-        if (u.where.len > 0) return ui.zFmt("Active, mounted at {s}", .{u.where});
 -        return ui.z("Active");
--    }
++        if (u.where.len > 0) return ui.zFmtTr("Active, mounted at {s}", .{u.where});
++        return ui.zTr("Active");
+     }
 -    if (!connected) return ui.z("Inactive, drive not connected");
 -    return ui.z("Inactive");
-+        return ui.zTr("Active");
-+    }
 +    if (!connected) return ui.zTr("Inactive, drive not connected");
 +    return ui.zTr("Inactive");
  }
- 
+
  fn unitBadgeClass(u: units.MountUnit, connected: bool) [:0]const u8 {
+--- a/Pori.Ui/src/services/blockops.zig
++++ b/Pori.Ui/src/services/blockops.zig
+@@ -1,4 +1,6 @@
+ const std = @import("std");
++const env = @import("../helpers/env.zig");
++const i18n = @import("../helpers/i18n.zig");
+ const Pori = @import("Pori");
+ const glib = Pori.glib;
+ const dbus = @import("../helpers/dbus.zig");
+@@ -110,10 +112,12 @@
+
+     const formatted = format(arena, new_path, fs_type, label, false, false);
+     if (!formatted.ok) {
+-        return failed(std.fmt.allocPrint(
++        const locale = i18n.selected(env.get);
++        return failed(i18n.format(
+             arena,
++            locale,
+             "Partition created, but formatting it failed: {s}",
+-            .{formatted.message},
++            .{i18n.tr(locale, formatted.message)},
+         ) catch "Partition created, but formatting it failed");
+     }
+     return .{ .ok = true, .message = "" };
 --- a/Pori.Ui/src/window.zig
 +++ b/Pori.Ui/src/window.zig
 @@ -13,7 +13,7 @@
- 
+
          const window = gtk.ApplicationWindow.new(app);
          const win = ui.as(gtk.Window, window);
 -        win.setTitle(ui.z("Pori"));

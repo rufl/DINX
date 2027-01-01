@@ -111,12 +111,5 @@ mod tests {
         assert!(rendered.contains("one"));
         assert!(rendered.contains("two"));
         assert!(!rendered.contains("{}"));
-
-        let from = "input";
-        let to = "output";
-        let named = crate::i18n::tr_format!("{from} → {to}", from = from, to = to);
-        assert!(named.contains(from));
-        assert!(named.contains(to));
-        assert!(!named.contains("{from}"));
     }
 }

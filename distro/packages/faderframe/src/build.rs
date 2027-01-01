@@ -27,15 +27,16 @@ fn main() {
         catalogs.push((language, catalog));
     }
 
-    let mut generated = String::from("macro_rules! tr_format {\n");
+    let mut generated = String::from("#[macro_export]\nmacro_rules! tr_format {\n");
     for (source, _) in catalogs[0]
         .1
         .iter()
         .filter(|(source, _)| source.contains('{'))
     {
-        generated.push_str("    (");
-        generated.push_str(&rust_string(source));
-        generated.push_str(" $($args:tt)*) => {{\n");
+        generated.push_str(&format!(
+            "    ({} $($args:tt)*) => {{{{\n",
+            rust_string(source)
+        ));
         generated.push_str("        match $crate::i18n::language() {\n");
         for (language, catalog) in &catalogs {
             if let Some(target) = catalog.get(source) {
@@ -50,9 +51,8 @@ fn main() {
         generated.push_str(&rust_string(source));
         generated.push_str(" $($args)*),\n        }\n    }};\n");
     }
-    generated.push_str(
-        "    ($template:literal $($args:tt)*) => { format!($template $($args)*) };\n}\npub(crate) use tr_format;\n",
-    );
+    generated
+        .push_str("    ($template:literal $($args:tt)*) => { format!($template $($args)*) };\n}\n");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo OUT_DIR"));
     fs::write(out.join("tr_format.rs"), generated).expect("write generated format macro");
 }

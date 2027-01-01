@@ -4,13 +4,16 @@
 
 `dinx-first-run` é o assistente de configuração inicial do DINX, em
 GTK4/libadwaita. A janela central apresenta a marca DINX, progresso, navegação
-Voltar/Continuar/Ignorar e quatro páginas: idioma e formatos, país e fuso
-horário, posição da barra com prévias superior/inferior e configuração do dock.
+Voltar/Continuar/Ignorar e seis páginas: idioma e formatos, país e fuso
+horário, posição da barra, dock, aparência e modo da área de trabalho.
 O dock pode ser desativado ou colocado em cima, embaixo, à esquerda ou à
 direita, com opções independentes de ocultação automática e reserva de espaço.
-Não há seletor de
-família de tema, variante ou cantos: a janela usa o estilo escuro padrão do
-libadwaita, sem carregar CSS de prévia.
+A aparência permite escolher claro/escuro e cantos arredondados/quadrados,
+com prévia imediata no assistente, sem mudar a sessão antes de **Aplicar**.
+A área de trabalho oferece **Clássico** (janelas flutuantes), **Ampliado / Canvas**
+(área ampliada para distribuir e navegar entre janelas) e **Lado a lado / Tiled**
+(janelas organizadas sem sobreposição). Não há seletor de família de tema;
+temas personalizados existentes são preservados.
 
 O helper `/usr/local/libexec/dinx-desktop-first-run` inicia o assistente uma
 vez por conta, publica a localização na sessão e executa
@@ -21,24 +24,32 @@ vez por conta, publica a localização na sessão e executa
 - `${XDG_STATE_HOME:-$HOME/.local/state}/dinx/desktop-first-run-complete`
   marca a conclusão. Se já existe, o programa encerra com código 0 sem alterar arquivos.
 - `$DINX_FIRST_RUN_PRESET` aceita um caminho absoluto para JSON com idioma,
-  locale, fuso horário, barra, dock, `dock_auto_hide` e `dock_reserve_space`.
-  Os campos antigos de tema são ignorados.
+  locale, fuso horário, barra, dock, `dock_auto_hide`, `dock_reserve_space`,
+  `variant` (`light`/`dark`), `corners` (`rounded`/`square`) e `desktop_mode`
+  (`classic`/`canvas`/`tiling`). Campos ausentes ou valores desconhecidos usam
+  os padrões. A família `theme` não é selecionada pelo preset.
   Presets ausentes, relativos, ilegíveis ou corrompidos abrem a interface.
 - Fechar antes de **Aplicar**, ou executar sem display, grava os padrões somente
   se não há `appearance.json`, cria o marcador e encerra com código 0.
   A sessão nunca é bloqueada nem há nova cobrança de configuração.
 - **Aplicar** ou usar um preset atualiza os campos de idioma, locale, fuso,
-  teclado, barra e dock. Em um `appearance.json` válido já existente, os campos de
-  aparência personalizados e os campos desconhecidos são preservados.
+  teclado, barra, dock, variante, cantos e modo da área de trabalho. Em um
+  `appearance.json` válido já existente, a família de tema personalizada
+  e os campos desconhecidos são preservados.
   Se os valores não mudaram, o arquivo permanece intacto. A escolha também
   atualiza `[compositor] taskbar_position` em `rediwm/config.toml` sem alterar
   as demais opções e executa `rediwm-msg reload` quando há mudança. Se a
   sessão RediWM ainda não está ativa, a posição salva vale no próximo login.
   A configuração do dock também é aplicada à sessão ativa quando disponível.
+  Após validar as preferências salvas, o assistente executa
+  `/usr/libexec/dinx-first-run/apply-rediwm-appearance`, sem argumentos,
+  para atualizar RediWM e sincronizar GTK/Qt. Para testes isolados, substitua
+  esse caminho com `DINX_FIRST_RUN_APPEARANCE_HELPER` (caminho absoluto).
   Se o dock estiver desligado, seu valor é `"dock":"none"`; o padrão inicial
   mantém o dock desligado até o usuário ativá-lo.
-- **Voltar** mantém as seleções já feitas; **Ignorar** não muda uma configuração
-  de barra existente.
+- **Voltar** mantém as seleções já feitas; **Ignorar** e fechar a janela não
+  mudam uma configuração existente nem executam os helpers de aplicação.
+  Ao reabrir sem marcador, o assistente recupera as preferências salvas.
 - As preferências de instalação existentes nunca são substituídas. Ao fechar
   sem aplicar, um novo arquivo de preferências usa a localização já salva em
   `appearance.json`, quando válida, em vez de trocar o idioma pelos padrões.
@@ -47,24 +58,25 @@ vez por conta, publica a localização na sessão e executa
 
 Os arquivos usam escrita atômica, permissão `600` e diretórios novos com `700`:
 
-- `$XDG_CONFIG_HOME/dinx/appearance.json`: entradas de localização, posição
-  da barra e preferências do dock. Novos registros mantêm compatibilidade com a versão 1 do esquema,
-  com `"theme":"adw-gtk3"`, `"variant":"dark"` e `"corners":"rounded"` fixos.
-  Esses campos não oferecem configuração de tema pelo assistente.
+- `$XDG_CONFIG_HOME/dinx/appearance.json`: localização, barra, dock e aparência.
+  Novos registros mantêm a versão 1 do esquema, com padrões
+  `"theme":"adw-gtk3"`, `"variant":"dark"`, `"corners":"square"`,
+  `"desktop_mode":"classic"` e `"dock":"none"`.
 - `$XDG_CONFIG_HOME/dinx/installer-preferences.json`: idioma, locale,
   fuso horário e teclado para o instalador, criado apenas quando ausente.
 - `$XDG_STATE_HOME/dinx/desktop-first-run-complete`: marcador de conclusão.
-- `$XDG_CONFIG_HOME/rediwm/config.toml`: posição da barra nativa do RediWM
-  (`top` ou `bottom`), atualizada somente após Aplicar ou preset.
+- `$XDG_CONFIG_HOME/rediwm/config.toml`: posição da barra, variante, cantos
+  e modo da área de trabalho, atualizados somente após Aplicar ou preset.
 
-O assistente não escreve CSS de shell nem altera dconf ou tema GTK
-personalizado. A sincronização dos toolkits pertence ao helper da sessão.
+A prévia usa o estilo nativo libadwaita e um contorno local; não grava CSS
+na conta. A aplicação à sessão pertence aos helpers empacotados e à
+sincronização dos toolkits.
 
 ## CLI
 
 ```text
 dinx-first-run --dry-run   # imprime o JSON do preset ou dos padrões, sem gravar arquivos
-dinx-first-run --version   # imprime 0.1.0
+dinx-first-run --version   # imprime 0.2.0
 ```
 
 Idiomas aceitos e valores padrão:
@@ -122,11 +134,24 @@ separadamente e use `DISPLAY=:99` no lugar de `xvfb-run` para compartilhar o
 display com a ferramenta de inspeção. A variável `DINX_FIRST_RUN_REDUCED_MOTION=1`
 desativa animações e facilita capturas; não altera as páginas.
 
-Verifique a navegação **Idioma → Localização → Barra → Dock → Aplicar**, o botão
-**Voltar**, **Ignorar**, as quatro posições do dock, suas opções de ocultação e
-reserva de espaço, as prévias de barra superior/inferior, a ausência dos
-controles de tema, o arquivo de preferências do instalador e o marcador.
-Também verifique o fechamento antecipado, a preservação de aparência
-personalizada e uma segunda execução com o marcador presente. Execute
-`scripts/test_dinx_first_run_bar.sh` para verificar as duas posições e o
-reload contra arquivos e IPC descartáveis, sem tocar na sessão real.
+Verifique a navegação **Idioma → Localização → Barra → Dock → Aparência →
+Área de trabalho → Aplicar** e o progresso de seis etapas. Escolha claro e
+cantos arredondados, avance, volte e confira que a prévia mantém a seleção.
+Repita para os três modos da área de trabalho, as posições do dock e as
+prévias da barra. Verifique **Ignorar** e o fechamento após mudar seleções:
+um `appearance.json` existente deve permanecer idêntico. Remova apenas o
+marcador no sandbox para conferir a recuperação dos valores salvos ao reabrir.
+
+Execute a partir da raiz do repositório, com o binário recém-compilado:
+
+```sh
+bash scripts/check_dinx_first_run.sh
+bash scripts/smoke_dinx_first_run_dock.sh distro/packages/dinx-first-run/stage/bin/dinx-first-run
+bash scripts/smoke_dinx_first_run_appearance.sh distro/packages/dinx-first-run/stage/bin/dinx-first-run
+bash scripts/test_dinx_first_run_bar.sh
+```
+
+O smoke de aparência verifica as 12 combinações, recuperação de valores,
+preservação de temas e campos desconhecidos, marcador, saída sem display
+e aplicação somente após persistência válida. Os helpers são substituídos
+por processos descartáveis; os testes não alteram a sessão real.

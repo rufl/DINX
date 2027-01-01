@@ -38,6 +38,21 @@ if grep -Fqx '    - redbean' "$profile"; then
   fail 'retired Redbean shell package remains in the ISO profile roster'
 fi
 grep -Fqx '    - rediwm' "$profile" || fail 'RediWM package is missing from the ISO profile roster'
+live_services=$(awk '/^  services:/{active=1; next} active && /^  user-services:/{exit} active{print}' "$profile")
+live_user_services=$(awk '/^  user-services:/{active=1; next} active && /^rootfs:/{exit} active{print}' "$profile")
+grep -Fqx '    - polkit' <<<"$live_services" || fail 'live session must retain the Polkit daemon'
+if grep -Fqx '    - polkit-gnome' <<<"$live_services"; then
+  fail 'live session starts a redundant Polkit agent alongside RediWM'
+fi
+grep -Fqx '    - dbus' <<<"$live_user_services" || fail 'live session must start the user D-Bus service'
+if grep -Eq '^[[:space:]]+- (pipewire|pipewire-pulse|wireplumber)$' <<<"$live_user_services"; then
+  fail 'live session eagerly starts audio instead of its socket listeners'
+fi
+installed_user_services="$overlay/etc/calamares/modules/postcfg.conf"
+grep -Fqx '  - name: dbus' "$installed_user_services" || fail 'installed session must start the user D-Bus service'
+if grep -Eq 'name: (pipewire|pipewire-pulse|wireplumber)$' "$installed_user_services"; then
+  fail 'installed session eagerly starts audio instead of its socket listeners'
+fi
 rediwm_session="$overlay/usr/local/libexec/dinx-rediwm-session"
 rediwm_ready="$overlay/usr/local/libexec/dinx-rediwm-session-ready"
 session_bus="$overlay/usr/local/libexec/dinx-session-bus"
@@ -56,7 +71,13 @@ grep -Fqx 'inode/directory=rediwm-files.desktop;' "$directory_defaults" || fail 
 grep -Fq 'DINX legacy-GL performance' "$rediwm_session" || fail 'RediWM session does not seed legacy-GL performance defaults'
 grep -Fq 'desktop_mode = "classic"' "$rediwm_session" || fail 'legacy-GL seed does not select the classic desktop mode'
 grep -Fq 'dinx-rediwm-session-ready' "$rediwm_session" || fail 'RediWM session does not launch the readiness helper'
+grep -Fq 'welcome-shown' "$rediwm_session" || fail 'RediWM native welcome is not suppressed before compositor startup'
+grep -Fq 'apply-rediwm-appearance' "$overlay/usr/local/libexec/dinx-set-theme" || fail 'Theme CLI does not apply the selected desktop appearance'
 [[ -x "$rediwm_ready" ]] || fail 'RediWM session readiness helper is not executable'
+grep -Fq 'dinitctl --user start pipewire' "$rediwm_session" \
+  || fail 'RediWM session no longer starts the PipeWire socket listener'
+grep -Fq 'dinitctl --user start pipewire-pulse' "$rediwm_session" \
+  || fail 'RediWM session no longer starts the Pulse socket listener'
 if grep -Fq 'wayland-*' "$rediwm_session"; then fail 'RediWM session still scans the runtime dir for a Wayland socket'; fi
 # Exercise the real migration without starting a compositor or touching HOME.
 migration_tmp=$(mktemp -d)

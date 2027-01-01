@@ -63,17 +63,15 @@ entry.
 The notifier requires `kstatusnotifieritem` at build time and runtime. The
 build fails if CMake cannot find its KF6 SNI backend rather than silently
 falling back to Qt's XEmbed tray, which cannot display in RediWM's native
-Wayland taskbar. On this desktop,
-`/usr/local/libexec/dinx-octopi-notifier` is invoked after RediWM's first
-frame and the user's first-run preferences. It returns immediately and waits
-for a D-Bus SNI watcher with `IsStatusNotifierHostRegistered=true` before
-starting the notifier. Its supervisor stops the notifier if the tray host or
-Wayland display disappears. Duplicate starts share a per-session runtime lock.
-Users can disable automatic startup by placing an
+Wayland taskbar. Octopi Notifier is not started automatically with the DINX desktop session.
+Users can opt in by running `/usr/local/libexec/dinx-octopi-notifier`. The
+helper waits for a D-Bus SNI watcher with `IsStatusNotifierHostRegistered=true`
+before starting the notifier and stops it if the tray host or Wayland display
+disappears. Duplicate starts share a per-session runtime lock. A user
 `~/.config/autostart/octopi-notifier.desktop` override with `Hidden=true`
-(or `X-GNOME-Autostart-enabled=false`); a subsequent helper call or logout
-stops it. The override does not remove the application's menu entry.
-`dinx-octopi-notifier stop` also stops an active supervisor.
+(or `X-GNOME-Autostart-enabled=false`) is still respected; it does not remove
+the application's menu entry. `dinx-octopi-notifier stop` stops an active
+supervisor.
 
 ## Build requirements
 

@@ -188,10 +188,6 @@ if [ -x "$theme_sync" ]; then
     "$theme_sync" >/dev/null 2>&1 || true
 fi
 
-# Start after first-run so the notifier inherits the chosen locale and the
-# compositor has already published its StatusNotifier host on this bus.
-if [ -x /usr/local/libexec/dinx-octopi-notifier ]; then
-    /usr/local/libexec/dinx-octopi-notifier >/dev/null 2>&1 || true
-fi
+# Octopi Notifier is opt-in; do not start it with the desktop session.
 
 exit 0

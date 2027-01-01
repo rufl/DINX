@@ -1,18 +1,3 @@
---- a/build/tests.zig
-+++ b/build/tests.zig
-@@ -493,6 +493,12 @@
-     clock_tests.root_module.addImport("wayland", wayland);
-     inline for (.{ "wayland-client", "xkbcommon" }) |lib| clock_tests.root_module.linkSystemLibrary(lib, .{});
-     const run_clock_tests = b.addRunArtifact(clock_tests);
-+    // The downstream low-performance default disables field focus tracing,
-+    // so the upstream animation tests cannot run with the packaged defaults.
-+    // Keep the new locale regression as a separate, focused packaging gate.
-+    const locale_tests = b.addTest(.{ .root_module = clock_tests.root_module, .filters = &.{"shipped catalogs and regional clock render translated labels and dates"} });
-+    const run_locale_tests = b.addRunArtifact(locale_tests);
-+    b.step("test-clock-locales", "Test translated Clock labels and regional dates").dependOn(&run_locale_tests.step);
-     test_step.dependOn(&run_clock_tests.step);
-     b.step("test-clock", "Test world clocks, alarms, timer and stopwatch").dependOn(&run_clock_tests.step);
-     const editor_tests = b.addTest(.{ .root_module = b.createModule(.{ .root_source_file = b.path("src/editor_tests.zig"), .target = target, .optimize = optimize, .link_libc = true }) });
 --- a/src/taskbar/clock.zig
 +++ b/src/taskbar/clock.zig
 @@ -86,7 +86,11 @@

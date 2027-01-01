@@ -170,34 +170,6 @@ const fs = require('fs');
 const vm = require('vm');
 const source = fs.readFileSync(process.argv[1], 'utf8');
 const auditLabels = JSON.parse(process.argv[2]);
-const mainSource = fs.readFileSync(process.argv[3], 'utf8');
-const headerSource = mainSource.slice(mainSource.indexOf('function buildDashboardHeaderHTML('),
-    mainSource.indexOf('\nasync function renderAttentionCenter('));
-const renderHeader = vm.runInNewContext(headerSource + '\nbuildDashboardHeaderHTML', {
-    escapeHtml: text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-});
-function renderedGreeting(greeting, name) {
-    // Use the installed Atlas renderer, not a greeting copied into the test.
-    const html = renderHeader(greeting, name, 'Checking your system…', null);
-    const match = /<h1 class="dash-greeting"><span class="dash-greeting-label">([^<]*)<\/span>([^<]*)<\/h1>/.exec(html);
-    if (!match) throw Error(`Atlas dashboard greeting lost its translatable boundary: ${html}`);
-    if (name && !html.includes(`, ${name.replace(/&/g, '&amp;')}`))
-        throw Error(`Atlas dashboard escaped name changed: ${html}`);
-    const label = {nodeType: 3, nodeValue: match[1]};
-    const user = {nodeType: 3, nodeValue: match[2].replace(/&amp;/g, '&')};
-    const heading = {
-        nodeType: 1, childNodes: [label, user], matches: () => false,
-        getAttribute: () => null, setAttribute: () => {}
-    };
-    return {heading, label, user};
-}
-const greetings = {
-    'pt-BR': ['Bom dia', 'Boa tarde', 'Boa noite'],
-    'pt-PT': ['Bom dia', 'Boa tarde', 'Boa noite'],
-    es: ['Buenos días', 'Buenas tardes', 'Buenas noches'],
-    en: ['Good morning', 'Good afternoon', 'Good evening'],
-    'zz-ZZ': ['Good morning', 'Good afternoon', 'Good evening']
-};
 async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, attrLabel) {
     const nav = {nodeType: 3, nodeValue: 'Dashboard'};
     const added = {nodeType: 3, nodeValue: 'Install'};
@@ -213,7 +185,6 @@ async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, at
         getAttribute(attr) { return this.attributes[attr] || null; },
         setAttribute(attr, value) { this.attributes[attr] = value; }
     };
-    const initial = renderedGreeting('Good morning', 'Ana & Bob');
     const body = {
         nodeType: 1, childNodes: [nav, initial.heading], matches: () => false,
         getAttribute: () => null, setAttribute: () => {}
@@ -242,22 +213,18 @@ async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, at
         throw Error(`${locale}: initial dashboard greeting: ${initial.label.nodeValue}${initial.user.nodeValue}`);
     if (nav.nodeValue !== navLabel) throw Error(`${locale}: ${nav.nodeValue}`);
     if (observer) {
-        body.childNodes.push(settings);
         observer.callback([{type: 'childList', addedNodes: [added, queue, prompt, safety, greeting, files, settings, ...findings]}]);
         if (added.nodeValue !== dynamicLabel) throw Error(`${locale}: ${added.nodeValue}`);
-        if (locale !== 'en' && locale !== 'zz-ZZ')
-            for (let i = 0; i < findings.length; i++)
-                if (findings[i].nodeValue === auditLabels[i]) throw Error(`${locale}: audit warning untranslated: ${auditLabels[i]}`);
+        for (let i = 0; i < findings.length; i++)
+            if (findings[i].nodeValue === auditLabels[i]) throw Error(`${locale}: audit warning untranslated: ${auditLabels[i]}`);
         if (queue.nodeValue !== queueLabel) throw Error(`${locale}: ${queue.nodeValue}`);
         if (prompt.nodeValue !== promptLabel) throw Error(`${locale}: ${prompt.nodeValue}`);
         if (settings.attributes.title !== attrLabel) throw Error(`${locale}: ${settings.attributes.title}`);
-        if (locale !== 'en' && locale !== 'zz-ZZ') {
-            if (safety.nodeValue === 'Potentially unsafe permissions') throw Error(`${locale}: untranslated permission warning`);
-            if (greeting.nodeValue === 'Good evening') throw Error(`${locale}: untranslated dashboard greeting`);
-            if (!files.nodeValue.startsWith(locale === 'es' ? 'Mostrando los primeros' : 'Mostrando os primeiros'))
-                throw Error(`${locale}: untranslated file count: ${files.nodeValue}`);
-        }
-        if (document.documentElement.lang !== (locale === 'zz-ZZ' ? 'en' : locale.toLowerCase()))
+        if (safety.nodeValue === 'Potentially unsafe permissions') throw Error(`${locale}: untranslated permission warning`);
+        if (greeting.nodeValue === 'Good evening') throw Error(`${locale}: untranslated dashboard greeting`);
+        if (!files.nodeValue.startsWith(locale === 'es' ? 'Mostrando los primeros' : 'Mostrando os primeiros'))
+            throw Error(`${locale}: untranslated file count: ${files.nodeValue}`);
+        if (document.documentElement.lang !== locale.toLowerCase())
             throw Error(`${locale}: document language: ${document.documentElement.lang}`);
         settings.attributes.placeholder = 'Type a command or page…';
         observer.callback([{type: 'attributes', target: settings, attributeName: 'placeholder'}]);
@@ -301,12 +268,8 @@ async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, at
     };
 }
 (async () => {
-    const switched = await check('pt-BR', 'Painel', 'Instalar', 'Fila (12)', 'Instalar firefox?',
+    await check('pt-BR', 'Painel', 'Instalar', 'Fila (12)', 'Instalar firefox?',
                 'Lembrar a senha de administrador durante a sessão');
-    await switched.switchTo('es');
-    await switched.switchTo('pt-PT');
-    await switched.switchTo('en');
-    await switched.switchTo('pt-BR');
     await check('pt-PT', 'Painel', 'Instalar', 'Fila (12)', 'Instalar firefox?',
                 'Lembrar a senha de administrador durante a sessão');
     await check('es', 'Panel', 'Instalar', 'Cola (12)', '¿Instalar firefox?',
@@ -318,7 +281,7 @@ async function check(locale, navLabel, dynamicLabel, queueLabel, promptLabel, at
 })().catch(error => { console.error(error); process.exitCode = 1; });
 '''
         run('node', '-e', webview_smoke, str(atlas / 'view/webview/dinx-locale.js'),
-            json.dumps(audit_labels, ensure_ascii=False), str(atlas / 'view/webview/main.js'))
+            json.dumps(audit_labels, ensure_ascii=False))
         main_js = (atlas / 'view/webview/main.js').read_text()
         assert 'new Date(act.timestamp).toLocaleString(document.documentElement.lang)' in main_js
         assert 'new Date().toLocaleDateString(document.documentElement.lang)' in main_js

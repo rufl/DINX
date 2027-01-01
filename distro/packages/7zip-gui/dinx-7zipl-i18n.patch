@@ -1,6 +1,8 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 03e17fa..b356bbf 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -52,12 +52,14 @@
+@@ -52,12 +52,14 @@ add_executable(7zipl
    gtk/src/engine_ops.cpp
    gtk/src/app.cpp
    gtk/src/gtkutil.cpp
@@ -15,6 +17,8 @@
    gtk/src/commands.cpp
    gtk/src/compressdialog.cpp
    gtk/src/extractdialog.cpp
+diff --git a/gtk/src/gtkutil.cpp b/gtk/src/gtkutil.cpp
+index 4ec4421..b24f7cc 100644
 --- a/gtk/src/gtkutil.cpp
 +++ b/gtk/src/gtkutil.cpp
 @@ -1,5 +1,6 @@
@@ -24,7 +28,7 @@
  
  namespace szl {
  
-@@ -32,7 +33,7 @@
+@@ -32,7 +33,7 @@ GtkWidget *hbox(int spacing) { return gtk_box_new(GTK_ORIENTATION_HORIZONTAL, sp
  
  GtkWidget *label(const std::string &text, float xalign)
  {
@@ -33,7 +37,7 @@
      gtk_label_set_xalign(GTK_LABEL(l), xalign);
      return l;
  }
-@@ -46,7 +47,7 @@
+@@ -46,7 +47,7 @@ GtkWidget *bold_label(const std::string &text)
  
  GtkWidget *frame(const std::string &title, GtkWidget *child)
  {
@@ -42,7 +46,7 @@
      set_margins(child, 6);
      gtk_frame_set_child(GTK_FRAME(f), child);
      return f;
-@@ -102,7 +103,7 @@
+@@ -102,7 +103,7 @@ bool dropdown_select(GtkWidget *dd, const std::string &text)
  GtkWidget *dialog_window(GtkWindow *parent, const std::string &title, int width, int height)
  {
      GtkWidget *w = gtk_window_new();
@@ -51,7 +55,7 @@
      if (parent) {
          gtk_window_set_transient_for(GTK_WINDOW(w), parent);
          gtk_window_set_modal(GTK_WINDOW(w), TRUE);
-@@ -129,7 +130,7 @@
+@@ -129,7 +130,7 @@ std::vector<GtkWidget *> button_row(GtkWidget *box, const std::vector<std::strin
      gtk_widget_set_margin_top(row, 6);
      std::vector<GtkWidget *> out;
      for (size_t i = 0; i < labels.size(); i++) {
@@ -60,6 +64,8 @@
          gtk_widget_set_size_request(b, 90, -1);
          if ((int)i == default_index) gtk_widget_add_css_class(b, "suggested-action");
          gtk_box_append(GTK_BOX(row), b);
+diff --git a/gtk/src/mainwindow.cpp b/gtk/src/mainwindow.cpp
+index 7eb493e..e492bc1 100644
 --- a/gtk/src/mainwindow.cpp
 +++ b/gtk/src/mainwindow.cpp
 @@ -1,5 +1,6 @@
@@ -69,7 +75,7 @@
  
  #include "dialogs.hpp"
  #include "engine.hpp"
-@@ -14,7 +15,7 @@
+@@ -14,7 +15,7 @@ namespace {
  // A menu item that shows its keyboard shortcut (also shortcuts that only work in the file list).
  void item(GMenu *m, const char *label, const char *action, const char *accel = nullptr)
  {
@@ -78,7 +84,7 @@
      if (accel) g_menu_item_set_attribute(i, "accel", "s", accel);
      g_menu_append_item(m, i);
      g_object_unref(i);
-@@ -27,7 +28,7 @@
+@@ -27,7 +28,7 @@ void item(GMenu *m, const char *label, const char *action, const char *accel = n
  MainWindow::MainWindow(GtkApplication *app)
  {
      win_ = gtk_application_window_new(app);
@@ -87,46 +93,16 @@
      gtk_window_set_icon_name(GTK_WINDOW(win_), SZL_APP_ID);
      gtk_window_set_default_size(GTK_WINDOW(win_), settings().width, settings().height);
      g_object_set_data(G_OBJECT(win_), "szl-main", this);
-@@ -97,7 +98,7 @@
-     GtkWidget *addr = hbox(4);
-     gtk_widget_add_css_class(addr, "szl-address");
-     s.up = gtk_button_new_from_icon_name("go-up-symbolic");
--    gtk_widget_set_tooltip_text(s.up, "Up One Level (Backspace)");
-+    gtk_widget_set_tooltip_text(s.up, tr("Up One Level (Backspace)").c_str());
-     gtk_widget_add_css_class(s.up, "flat");
-     g_object_set_data(G_OBJECT(s.up), "side", GINT_TO_POINTER(i));
-     g_signal_connect(s.up, "clicked", CB([](GtkWidget *b, MainWindow *w) {
-@@ -531,7 +532,7 @@
-     GMenu *s7 = menu();
-     item(s7, "E_xit", "win.close", "<Alt>F4");
-     g_menu_append_section(file, nullptr, G_MENU_MODEL(s7));
+@@ -534 +535 @@ GMenuModel *MainWindow::build_menu()
 -    g_menu_append_submenu(bar, "_File", G_MENU_MODEL(file));
 +    g_menu_append_submenu(bar, tr("_File").c_str(), G_MENU_MODEL(file));
- 
-     GMenu *edit = menu();
-     GMenu *e1 = menu();
-@@ -545,7 +546,7 @@
-     item(e2, "Select by Type", "win.select-type", "<Alt>KP_Add");
-     item(e2, "Deselect by Type", "win.deselect-type", "<Alt>KP_Subtract");
-     g_menu_append_section(edit, nullptr, G_MENU_MODEL(e2));
+@@ -548 +549 @@ GMenuModel *MainWindow::build_menu()
 -    g_menu_append_submenu(bar, "_Edit", G_MENU_MODEL(edit));
 +    g_menu_append_submenu(bar, tr("_Edit").c_str(), G_MENU_MODEL(edit));
- 
-     GMenu *view = menu();
-     GMenu *v0 = menu();
-@@ -570,7 +571,7 @@
-     item(tb, "Large Buttons", "win.large-buttons");
-     item(tb, "Show Buttons Text", "win.toolbar-text");
-     GMenu *v3 = menu();
+@@ -573 +574 @@ GMenuModel *MainWindow::build_menu()
 -    g_menu_append_submenu(v3, "Toolbars", G_MENU_MODEL(tb));
 +    g_menu_append_submenu(v3, tr("Toolbars").c_str(), G_MENU_MODEL(tb));
-     item(v3, "Status Bar", "win.show-statusbar");
-     item(v3, "Hidden Files", "win.show-hidden", "<Control>h");
-     g_menu_append_section(view, nullptr, G_MENU_MODEL(v3));
-@@ -581,11 +582,11 @@
-     item(v4, "_Refresh", "win.refresh", "<Control>r");
-     item(v4, "Auto Refresh", "win.auto-refresh");
-     g_menu_append_section(view, nullptr, G_MENU_MODEL(v4));
+@@ -584,8 +585,8 @@ GMenuModel *MainWindow::build_menu()
 -    g_menu_append_submenu(bar, "_View", G_MENU_MODEL(view));
 +    g_menu_append_submenu(bar, tr("_View").c_str(), G_MENU_MODEL(view));
  
@@ -137,34 +113,16 @@
      rebuild_favorites_menu();
  
      GMenu *tools = menu();
-@@ -598,12 +599,12 @@
-     GMenu *t3 = menu();
-     item(t3, "Delete Temporary Files...", "win.delete-temp");
-     g_menu_append_section(tools, nullptr, G_MENU_MODEL(t3));
+@@ -601 +602 @@ GMenuModel *MainWindow::build_menu()
 -    g_menu_append_submenu(bar, "_Tools", G_MENU_MODEL(tools));
 +    g_menu_append_submenu(bar, tr("_Tools").c_str(), G_MENU_MODEL(tools));
- 
-     GMenu *help = menu();
-     item(help, "_Contents...", "win.help", "F1");
-     item(help, "_About 7zipl...", "win.about");
+@@ -606 +607 @@ GMenuModel *MainWindow::build_menu()
 -    g_menu_append_submenu(bar, "_Help", G_MENU_MODEL(help));
 +    g_menu_append_submenu(bar, tr("_Help").c_str(), G_MENU_MODEL(help));
- 
-     for (GMenu *m : owned) g_object_unref(m);
-     return G_MENU_MODEL(bar);
-@@ -618,7 +619,7 @@
-         const std::string accel = "<Alt><Shift>" + std::to_string(i);
-         item(add, ("Bookmark " + std::to_string(i)).c_str(), a.c_str(), accel.c_str());
-     }
+@@ -621 +622 @@ void MainWindow::rebuild_favorites_menu()
 -    g_menu_append_submenu(favorites_menu_, "_Add folder to Favorites as", G_MENU_MODEL(add));
 +    g_menu_append_submenu(favorites_menu_, tr("_Add folder to Favorites as").c_str(), G_MENU_MODEL(add));
-     g_object_unref(add);
-     GMenu *list = g_menu_new();
-     for (int i = 0; i < 10; i++) {
-@@ -660,11 +661,11 @@
-         GtkWidget *img = gtk_image_new_from_icon_name(b.icon);
-         gtk_image_set_icon_size(GTK_IMAGE(img), GTK_ICON_SIZE_LARGE);
-         gtk_box_append(GTK_BOX(v), img);
+@@ -663,8 +664,8 @@ GtkWidget *MainWindow::build_toolbar()
 -        GtkWidget *l = gtk_label_new(b.label);
 +        GtkWidget *l = gtk_label_new(tr(b.label).c_str());
          gtk_widget_add_css_class(l, "tool-label");
@@ -175,6 +133,64 @@
          gtk_actionable_set_action_name(GTK_ACTIONABLE(btn), b.action);
          gtk_widget_set_focus_on_click(btn, FALSE);
          g_object_set_data(G_OBJECT(btn), "tool-label", l);
+diff --git a/gtk/src/panel.cpp b/gtk/src/panel.cpp
+--- a/gtk/src/panel.cpp
++++ b/gtk/src/panel.cpp
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: LGPL-2.1-or-later
+ #include "panel.hpp"
++#include "i18n.hpp"
+ 
+ #include "gtkutil.hpp"
+ #include "job.hpp"
+@@ -544,7 +545,7 @@ void Panel::build_columns()
+         GtkListItemFactory *f = gtk_signal_list_item_factory_new();
+         g_signal_connect(f, "setup", G_CALLBACK(setup_cell), GINT_TO_POINTER(c));
+         g_signal_connect(f, "bind", G_CALLBACK(bind_cell), GINT_TO_POINTER(c));
+-        GtkColumnViewColumn *col = gtk_column_view_column_new(kColTitles[c], f);
++        GtkColumnViewColumn *col = gtk_column_view_column_new(tr(kColTitles[c]).c_str(), f);
+         gtk_column_view_column_set_resizable(col, TRUE);
+         gtk_column_view_column_set_fixed_width(col, widths[c]);
+         if (c == C_NAME) gtk_column_view_column_set_expand(col, TRUE);
+@@ -1188,4 +1189,4 @@ std::string Panel::status_text() const
+-    std::string s = format_number(sel.size()) + " / " + format_number(total - (has_up ? 1 : 0)) + " object(s) selected";
++    std::string s = format_number(sel.size()) + " / " + format_number(total - (has_up ? 1 : 0)) + tr(" object(s) selected");
+     uint64_t size = 0, packed = 0;
+     bool any_packed = false;
+     for (const Row &r : sel) {
+@@ -1197,2 +1198,2 @@ std::string Panel::status_text() const
+-        s += "    " + format_number(size) + " bytes";
+-        if (any_packed) s += "    packed " + format_number(packed);
++        s += "    " + format_number(size) + tr(" bytes");
++        if (any_packed) s += tr("    packed ") + format_number(packed);
+diff --git a/gtk/src/optionsdialog.cpp b/gtk/src/optionsdialog.cpp
+--- a/gtk/src/optionsdialog.cpp
++++ b/gtk/src/optionsdialog.cpp
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: LGPL-2.1-or-later
+ #include "optionsdialog.hpp"
++#include "i18n.hpp"
+ 
+ #include "gtkutil.hpp"
+ #include "integration.hpp"
+@@ -399,10 +400,10 @@ void options_dialog(GtkWindow *parent, std::function<void()> applied, int page)
+     GtkWidget *nb = gtk_notebook_new();
+     gtk_widget_set_vexpand(nb, TRUE);
+-    gtk_notebook_append_page(GTK_NOTEBOOK(nb), system_page(d), gtk_label_new("System"));
++    gtk_notebook_append_page(GTK_NOTEBOOK(nb), system_page(d), gtk_label_new(tr("System").c_str()));
+     gtk_notebook_append_page(GTK_NOTEBOOK(nb), menu_page(d), gtk_label_new("7-Zip"));
+-    gtk_notebook_append_page(GTK_NOTEBOOK(nb), folders_page(d), gtk_label_new("Folders"));
+-    gtk_notebook_append_page(GTK_NOTEBOOK(nb), editor_page(d), gtk_label_new("Editor"));
+-    gtk_notebook_append_page(GTK_NOTEBOOK(nb), settings_page(d), gtk_label_new("Settings"));
++    gtk_notebook_append_page(GTK_NOTEBOOK(nb), folders_page(d), gtk_label_new(tr("Folders").c_str()));
++    gtk_notebook_append_page(GTK_NOTEBOOK(nb), editor_page(d), gtk_label_new(tr("Editor").c_str()));
++    gtk_notebook_append_page(GTK_NOTEBOOK(nb), settings_page(d), gtk_label_new(tr("Settings").c_str()));
+     gtk_notebook_set_current_page(GTK_NOTEBOOK(nb), page);
+     gtk_box_append(GTK_BOX(box), nb);
+     auto b = button_row(box, {"OK", "Cancel", "_Apply"});
+diff --git a/gtk/src/i18n.hpp b/gtk/src/i18n.hpp
+new file mode 100644
+index 0000000..f5ece97
 --- /dev/null
 +++ b/gtk/src/i18n.hpp
 @@ -0,0 +1,4 @@
@@ -182,13 +198,15 @@
 +#pragma once
 +#include <string>
 +namespace szl { std::string tr(const std::string &text); }
+diff --git a/gtk/src/i18n.cpp b/gtk/src/i18n.cpp
+new file mode 100644
+index 0000000..555d638
 --- /dev/null
 +++ b/gtk/src/i18n.cpp
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,152 @@
 +// SPDX-License-Identifier: LGPL-2.1-or-later
 +#include "i18n.hpp"
 +#include <cstdlib>
-+#include <cctype>
 +#include <string_view>
 +#include <unordered_map>
 +
@@ -196,26 +214,6 @@
 +namespace {
 +using Table = std::unordered_map<std::string_view, std::string_view>;
 +const Table pt = {
-+    {"_File", "_Arquivo"}, {"F_avorites", "F_avoritos"}, {"_Tools", "_Ferramentas"}, {"_Help", "A_juda"},
-+    {"Toolbars", "Barras de ferramentas"}, {"_Add folder to Favorites as", "_Adicionar pasta aos favoritos como"},
-+    {"Add", "Adicionar"}, {"Extract", "Extrair"}, {"Test", "Testar"}, {"Copy", "Copiar"}, {"Move", "Mover"}, {"Delete", "Excluir"}, {"Info", "Informações"},
-+    {"Name", "Nome"}, {"Type", "Tipo"}, {"Date", "Data"}, {"Size", "Tamanho"}, {"Unsorted", "Sem ordenação"},
-+    {"_Invert Selection", "_Inverter seleção"}, {"Select...", "Selecionar..."}, {"Deselect...", "Desmarcar..."},
-+    {"Select by Type", "Selecionar por tipo"}, {"Deselect by Type", "Desmarcar por tipo"},
-+    {"Lar_ge Icons", "Ícones _grandes"}, {"S_mall Icons", "Ícones _pequenos"}, {"_List", "_Lista"}, {"_Details", "_Detalhes"},
-+    {"Flat View", "Vista plana"}, {"_2 Panels", "_2 painéis"}, {"Toolbar", "Barra de ferramentas"}, {"Status Bar", "Barra de estado"},
-+    {"Hidden Files", "Arquivos ocultos"}, {"Open Root Folder", "Abrir pasta raiz"}, {"Up One Level", "Subir um nível"},
-+    {"Folders History...", "Histórico de pastas..."}, {"_Refresh", "_Atualizar"}, {"Auto Refresh", "Atualização automática"},
-+    {"_Options...", "_Opções..."}, {"_Benchmark", "_Teste de desempenho"}, {"Delete Temporary Files...", "Excluir arquivos temporários..."},
-+    {"_Contents...", "_Conteúdo..."}, {"_About 7zipl...", "_Sobre o 7zipl..."},
-+    {"Add files to archive", "Adicionar arquivos ao arquivo compactado"}, {"Extract files from archive", "Extrair arquivos do arquivo compactado"},
-+    {"Test archive", "Testar arquivo compactado"}, {"Copy To (F5)", "Copiar para (F5)"}, {"Move To (F6)", "Mover para (F6)"},
-+    {"Delete (Del)", "Excluir (Del)"}, {"Properties (Alt+Enter)", "Propriedades (Alt+Enter)"}, {"Up One Level (Backspace)", "Subir um nível (Backspace)"},
-+    {"_Archive:", "_Arquivo:"}, {"_Archive format:", "_Formato do arquivo:"}, {"_Compression level:", "Nível de _compressão:"},
-+    {"_Compression method:", "_Método de compressão:"}, {"_Word size:", "Tamanho da _palavra:"}, {"_Solid Block size:", "Tamanho do bloco _sólido:"},
-+    {"_Update mode:", "Modo de _atualização:"}, {"_Parameters:", "_Parâmetros:"}, {"Reenter password:", "Redigite a senha:"}, {"_Enter password:", "_Digite a senha:"},
-+    {"Yes to _All", "Sim para _todos"}, {"No to A_ll", "Não para t_odos"}, {"A_uto Rename", "Renomear a_utomaticamente"},
-+    {"_Copy", "_Copiar"}, {"_Restart", "_Reiniciar"}, {"_Stop", "_Parar"}, {"_Close", "_Fechar"},
 +    {"_Open", "_Abrir"}, {"Open _Inside", "Abrir _dentro"}, {"Open Inside *", "Abrir dentro *"}, {"Open Inside #", "Abrir dentro #"},
 +    {"Open O_utside", "Abrir _fora"}, {"_View", "_Visualizar"}, {"_Edit", "_Editar"}, {"Re_name", "_Renomear"},
 +    {"_Copy To...", "_Copiar para..."}, {"_Move To...", "_Mover para..."}, {"_Delete", "_Excluir"}, {"_Split file...", "_Dividir arquivo..."},
@@ -231,28 +229,61 @@
 +    {"_Passes:", "_Passagens:"}, {"Options", "Opções"}, {"Encryption", "Criptografia"}, {"Encryption method:", "Método de criptografia:"},
 +    {"Working folder", "Pasta de trabalho"}, {"Folders History", "Histórico de pastas"}, {"Benchmark", "Benchmark"}, {"Link type", "Tipo de link"},
 +    {"_Symbolic link", "Link _simbólico"}, {"_Relative symbolic link", "Link simbólico _relativo"}, {"_Hard link", "Link _rígido"},
++    {"_File", "_Arquivo"}, {"_Invert Selection", "_Inverter seleção"}, {"Select...", "Selecionar..."}, {"Deselect...", "Desmarcar..."},
++    {"Select by Type", "Selecionar por tipo"}, {"Deselect by Type", "Desmarcar por tipo"},
++    {"Lar_ge Icons", "Ícones _grandes"}, {"S_mall Icons", "Ícones _pequenos"}, {"_List", "_Lista"}, {"_Details", "_Detalhes"},
++    {"Name", "Nome"}, {"Type", "Tipo"}, {"Date", "Data"}, {"Size", "Tamanho"}, {"Unsorted", "Sem ordenação"},
++    {"Flat View", "Exibição plana"}, {"_2 Panels", "_2 painéis"}, {"Toolbar", "Barra de ferramentas"},
++    {"Toolbars", "Barras de ferramentas"}, {"Status Bar", "Barra de status"}, {"Hidden Files", "Arquivos ocultos"},
++    {"Open Root Folder", "Abrir pasta raiz"}, {"Up One Level", "Subir um nível"}, {"Folders History...", "Histórico de pastas..."},
++    {"_Refresh", "At_ualizar"}, {"Auto Refresh", "Atualização automática"}, {"F_avorites", "F_avoritos"},
++    {"_Add folder to Favorites as", "_Adicionar pasta aos favoritos como"}, {"_Options...", "_Opções..."},
++    {"_Benchmark", "_Teste de desempenho"}, {"Delete Temporary Files...", "Excluir arquivos temporários..."},
++    {"_Tools", "_Ferramentas"}, {"_Contents...", "_Conteúdo..."}, {"_About 7zipl...", "_Sobre o 7zipl..."},
++    {"Add", "Adicionar"}, {"Extract", "Extrair"}, {"Test", "Testar"}, {"Copy", "Copiar"}, {"Move", "Mover"},
++    {"Delete", "Excluir"}, {"Info", "Informações"}, {"Add files to archive", "Adicionar arquivos ao arquivo compactado"},
++    {"Extract files from archive", "Extrair arquivos do arquivo compactado"}, {"Test archive", "Testar arquivo compactado"},
++    {"Copy To (F5)", "Copiar para (F5)"}, {"Move To (F6)", "Mover para (F6)"}, {"Delete (Del)", "Excluir (Del)"},
++    {"Properties (Alt+Enter)", "Propriedades (Alt+Enter)"}, {"_Archive:", "_Arquivo compactado:"},
++    {"_Show Password", "_Mostrar senha"}, {"Show Password", "Mostrar senha"},
++    {"_Enter password:", "_Digite a senha:"}, {"Reenter password:", "Redigite a senha:"},
++    {"Add to Archive", "Adicionar ao arquivo compactado"}, {"Archive _format:", "_Formato do arquivo:"},
++    {"Compression _level:", "_Nível de compressão:"}, {"Compression _method:", "_Método de compressão:"},
++    {"_Word size:", "Tamanho da _palavra:"}, {"_Solid Block size:", "Tamanho do bloco _sólido:"},
++    {"Number of CPU _threads:", "Número de _threads da CPU:"}, {"_Parameters:", "_Parâmetros:"},
++    {"_Update mode:", "Modo de _atualização:"}, {"Path _mode:", "Modo do _caminho:"},
++    {"System", "Sistema"}, {"Folders", "Pastas"}, {"Editor", "Editor"}, {"Settings", "Configurações"},
++    {"Associate 7zipl with (current user):", "Associar o 7zipl a (usuário atual):"},
++    {"_Apply", "_Aplicar"}, {"Select archive types", "Selecionar tipos de arquivo compactado"},
++    {"Clear", "Limpar"}, {"Integrate 7zipl to the context menu of:", "Integrar o 7zipl ao menu de contexto de:"},
++    {"Context menu items:", "Itens do menu de contexto:"}, {"Remove the user entry", "Remover entrada do usuário"},
++    {"Install for the current user", "Instalar para o usuário atual"},
++    {"Packed Size", "Tamanho comprimido"}, {"Modified", "Modificado"}, {"Created", "Criado"}, {"Accessed", "Acessado"},
++    {"Attributes", "Atributos"}, {"Encrypted", "Criptografado"}, {"Method", "Método"}, {"Comment", "Comentário"},
++    {"Files", "Arquivos"}, {"User", "Usuário"}, {"Group", "Grupo"}, {"Link", "Link"},
++    {" object(s) selected", " objeto(s) selecionado(s)"}, {" bytes", " bytes"}, {"    packed ", "    comprimido "},
++};
++const Table pt_pt = {
++    {"_File", "_Ficheiro"}, {"Re_name", "Mudar _nome"}, {"_Copy To...", "_Copiar para..."},
++    {"_Delete", "_Eliminar"}, {"_Split file...", "_Dividir ficheiro..."}, {"Com_bine files...", "Com_binar ficheiros..."},
++    {"Create File", "Criar ficheiro"}, {"Hidden Files", "Ficheiros ocultos"}, {"Status Bar", "Barra de estado"},
++    {"Delete Temporary Files...", "Eliminar ficheiros temporários..."}, {"Delete", "Eliminar"},
++    {"Delete (Del)", "Eliminar (Del)"}, {"Add files to archive", "Adicionar ficheiros ao arquivo"},
++    {"Extract files from archive", "Extrair ficheiros do arquivo"}, {"Test archive", "Testar arquivo"},
++    {"_Archive:", "_Arquivo:"}, {"Password", "Palavra-passe"}, {"Enter _password:", "Introduza a _palavra-passe:"},
++    {"_Enter password:", "_Introduza a palavra-passe:"}, {"Reenter password:", "Repita a palavra-passe:"},
++    {"_Reenter password:", "_Repita a palavra-passe:"}, {"Passwords do not match", "As palavras-passe não coincidem"},
++    {"Confirm File Replace", "Confirmar substituição de ficheiro"},
++    {"Would you like to replace the existing file", "Pretende substituir o ficheiro existente"},
++    {"Add to Archive", "Adicionar ao arquivo"}, {"Archive _format:", "_Formato do arquivo:"},
++    {"Associate 7zipl with (current user):", "Associar o 7zipl a (utilizador atual):"},
++    {"Remove the user entry", "Remover entrada do utilizador"},
++    {"Install for the current user", "Instalar para o utilizador atual"},
++    {"Settings", "Definições"}, {"_Update mode:", "Modo de _atualização:"},
++    {"Files", "Ficheiros"}, {"User", "Utilizador"}, {"Accessed", "Acedido"},
++    {" object(s) selected", " objeto(s) selecionado(s)"}, {"    packed ", "    comprimido "},
 +};
 +const Table es = {
-+    {"_File", "_Archivo"}, {"F_avorites", "F_avoritos"}, {"_Tools", "_Herramientas"}, {"_Help", "A_yuda"},
-+    {"Toolbars", "Barras de herramientas"}, {"_Add folder to Favorites as", "_Añadir carpeta a favoritos como"},
-+    {"Add", "Añadir"}, {"Extract", "Extraer"}, {"Test", "Probar"}, {"Copy", "Copiar"}, {"Move", "Mover"}, {"Delete", "Eliminar"}, {"Info", "Información"},
-+    {"Name", "Nombre"}, {"Type", "Tipo"}, {"Date", "Fecha"}, {"Size", "Tamaño"}, {"Unsorted", "Sin ordenar"},
-+    {"_Invert Selection", "_Invertir selección"}, {"Select...", "Seleccionar..."}, {"Deselect...", "Deseleccionar..."},
-+    {"Select by Type", "Seleccionar por tipo"}, {"Deselect by Type", "Deseleccionar por tipo"},
-+    {"Lar_ge Icons", "Iconos _grandes"}, {"S_mall Icons", "Iconos _pequeños"}, {"_List", "_Lista"}, {"_Details", "_Detalles"},
-+    {"Flat View", "Vista plana"}, {"_2 Panels", "_2 paneles"}, {"Toolbar", "Barra de herramientas"}, {"Status Bar", "Barra de estado"},
-+    {"Hidden Files", "Archivos ocultos"}, {"Open Root Folder", "Abrir carpeta raíz"}, {"Up One Level", "Subir un nivel"},
-+    {"Folders History...", "Historial de carpetas..."}, {"_Refresh", "_Actualizar"}, {"Auto Refresh", "Actualización automática"},
-+    {"_Options...", "_Opciones..."}, {"_Benchmark", "_Prueba de rendimiento"}, {"Delete Temporary Files...", "Eliminar archivos temporales..."},
-+    {"_Contents...", "_Contenido..."}, {"_About 7zipl...", "_Acerca de 7zipl..."},
-+    {"Add files to archive", "Añadir archivos al archivo comprimido"}, {"Extract files from archive", "Extraer archivos del archivo comprimido"},
-+    {"Test archive", "Probar archivo comprimido"}, {"Copy To (F5)", "Copiar a (F5)"}, {"Move To (F6)", "Mover a (F6)"},
-+    {"Delete (Del)", "Eliminar (Del)"}, {"Properties (Alt+Enter)", "Propiedades (Alt+Enter)"}, {"Up One Level (Backspace)", "Subir un nivel (Backspace)"},
-+    {"_Archive:", "_Archivo:"}, {"_Archive format:", "_Formato del archivo:"}, {"_Compression level:", "Nivel de _compresión:"},
-+    {"_Compression method:", "_Método de compresión:"}, {"_Word size:", "Tamaño de _palabra:"}, {"_Solid Block size:", "Tamaño del bloque _sólido:"},
-+    {"_Update mode:", "Modo de _actualización:"}, {"_Parameters:", "_Parámetros:"}, {"Reenter password:", "Repita la contraseña:"}, {"_Enter password:", "_Introduzca la contraseña:"},
-+    {"Yes to _All", "Sí a _todo"}, {"No to A_ll", "No a t_odo"}, {"A_uto Rename", "Renombrar a_utomáticamente"},
-+    {"_Copy", "_Copiar"}, {"_Restart", "_Reiniciar"}, {"_Stop", "_Detener"}, {"_Close", "_Cerrar"},
 +    {"_Open", "_Abrir"}, {"Open _Inside", "Abrir _dentro"}, {"Open Inside *", "Abrir dentro *"}, {"Open Inside #", "Abrir dentro #"},
 +    {"Open O_utside", "Abrir _fuera"}, {"_View", "_Ver"}, {"_Edit", "_Editar"}, {"Re_name", "_Renombrar"},
 +    {"_Copy To...", "_Copiar a..."}, {"_Move To...", "_Mover a..."}, {"_Delete", "_Eliminar"}, {"_Split file...", "_Dividir archivo..."},
@@ -268,26 +299,60 @@
 +    {"_Passes:", "_Pasadas:"}, {"Options", "Opciones"}, {"Encryption", "Cifrado"}, {"Encryption method:", "Método de cifrado:"},
 +    {"Working folder", "Carpeta de trabajo"}, {"Folders History", "Historial de carpetas"}, {"Benchmark", "Prueba de rendimiento"}, {"Link type", "Tipo de enlace"},
 +    {"_Symbolic link", "Enlace _simbólico"}, {"_Relative symbolic link", "Enlace simbólico _relativo"}, {"_Hard link", "Enlace _duro"},
++    {"_File", "_Archivo"}, {"_Invert Selection", "_Invertir selección"}, {"Select...", "Seleccionar..."}, {"Deselect...", "Deseleccionar..."},
++    {"Select by Type", "Seleccionar por tipo"}, {"Deselect by Type", "Deseleccionar por tipo"},
++    {"Lar_ge Icons", "Iconos _grandes"}, {"S_mall Icons", "Iconos _pequeños"}, {"_List", "_Lista"}, {"_Details", "_Detalles"},
++    {"Name", "Nombre"}, {"Type", "Tipo"}, {"Date", "Fecha"}, {"Size", "Tamaño"}, {"Unsorted", "Sin ordenar"},
++    {"Flat View", "Vista plana"}, {"_2 Panels", "_2 paneles"}, {"Toolbar", "Barra de herramientas"},
++    {"Toolbars", "Barras de herramientas"}, {"Status Bar", "Barra de estado"}, {"Hidden Files", "Archivos ocultos"},
++    {"Open Root Folder", "Abrir carpeta raíz"}, {"Up One Level", "Subir un nivel"}, {"Folders History...", "Historial de carpetas..."},
++    {"_Refresh", "Act_ualizar"}, {"Auto Refresh", "Actualización automática"}, {"F_avorites", "F_avoritos"},
++    {"_Add folder to Favorites as", "_Añadir carpeta a Favoritos como"}, {"_Options...", "_Opciones..."},
++    {"_Benchmark", "_Prueba de rendimiento"}, {"Delete Temporary Files...", "Eliminar archivos temporales..."},
++    {"_Tools", "_Herramientas"}, {"_Contents...", "_Contenido..."}, {"_About 7zipl...", "_Acerca de 7zipl..."},
++    {"Add", "Añadir"}, {"Extract", "Extraer"}, {"Test", "Probar"}, {"Copy", "Copiar"}, {"Move", "Mover"},
++    {"Delete", "Eliminar"}, {"Info", "Información"}, {"Add files to archive", "Añadir archivos al archivo comprimido"},
++    {"Extract files from archive", "Extraer archivos del archivo comprimido"}, {"Test archive", "Probar archivo comprimido"},
++    {"Copy To (F5)", "Copiar a (F5)"}, {"Move To (F6)", "Mover a (F6)"}, {"Delete (Del)", "Eliminar (Supr)"},
++    {"Properties (Alt+Enter)", "Propiedades (Alt+Intro)"}, {"_Archive:", "_Archivo:"},
++    {"_Show Password", "_Mostrar contraseña"}, {"Show Password", "Mostrar contraseña"},
++    {"_Enter password:", "_Introduzca la contraseña:"}, {"Reenter password:", "Repita la contraseña:"},
++    {"Add to Archive", "Añadir al archivo comprimido"}, {"Archive _format:", "_Formato del archivo:"},
++    {"Compression _level:", "_Nivel de compresión:"}, {"Compression _method:", "_Método de compresión:"},
++    {"_Word size:", "Tamaño de _palabra:"}, {"_Solid Block size:", "Tamaño del bloque _sólido:"},
++    {"Number of CPU _threads:", "Número de _hilos de CPU:"}, {"_Parameters:", "_Parámetros:"},
++    {"_Update mode:", "Modo de _actualización:"}, {"Path _mode:", "Modo de _ruta:"},
++    {"System", "Sistema"}, {"Folders", "Carpetas"}, {"Editor", "Editor"}, {"Settings", "Configuración"},
++    {"Associate 7zipl with (current user):", "Asociar 7zipl con (usuario actual):"},
++    {"_Apply", "_Aplicar"}, {"Select archive types", "Seleccionar tipos de archivo comprimido"},
++    {"Clear", "Borrar"}, {"Integrate 7zipl to the context menu of:", "Integrar 7zipl en el menú contextual de:"},
++    {"Context menu items:", "Elementos del menú contextual:"}, {"Remove the user entry", "Eliminar entrada del usuario"},
++    {"Install for the current user", "Instalar para el usuario actual"},
++    {"Packed Size", "Tamaño comprimido"}, {"Modified", "Modificado"}, {"Created", "Creado"}, {"Accessed", "Accedido"},
++    {"Attributes", "Atributos"}, {"Encrypted", "Cifrado"}, {"Method", "Método"}, {"Comment", "Comentario"},
++    {"Files", "Archivos"}, {"User", "Usuario"}, {"Group", "Grupo"}, {"Link", "Enlace"},
++    {" object(s) selected", " objeto(s) seleccionado(s)"}, {" bytes", " bytes"}, {"    packed ", "    comprimido "},
 +};
-+std::string lang()
-+{
-+    for (const char *key : {"DINX_APP_LANGUAGE", "DINX_FIRST_RUN_LANGUAGE", "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"}) {
-+        const char *value = std::getenv(key);
-+        if (!value || !*value) continue;
-+        std::string tag(value);
-+        const auto end = tag.find_first_of(":._-@");
-+        if (end != std::string::npos) tag.resize(end);
-+        for (char &c : tag) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-+        return tag;
-+    }
-+    return {};
++std::string language() {
++    const char *v = std::getenv("DINX_FIRST_RUN_LANGUAGE");
++    if (!v || !*v) v = std::getenv("LANGUAGE");
++    if (!v || !*v) v = std::getenv("LC_ALL");
++    if (!v || !*v) v = std::getenv("LC_MESSAGES");
++    if (!v || !*v) v = std::getenv("LANG");
++    return v ? v : "";
 +}
 +}
 +std::string tr(const std::string &text) {
-+    const std::string l = lang();
-+    const Table *table = l == "pt" ? &pt : (l == "es" ? &es : nullptr);
++    static const std::string l = language();
++    const bool portuguese = l.rfind("pt", 0) == 0 && (l.size() == 2 || l[2] == '_' || l[2] == '-' || l[2] == '.');
++    const bool spanish = l.rfind("es", 0) == 0 && (l.size() == 2 || l[2] == '_' || l[2] == '-' || l[2] == '.');
++    if (portuguese && l.size() >= 5 && (l.substr(0, 5) == "pt_PT" || l.substr(0, 5) == "pt-PT")) {
++        auto it = pt_pt.find(text);
++        if (it != pt_pt.end()) return std::string(it->second);
++    }
++    const Table *table = portuguese ? &pt : (spanish ? &es : nullptr);
 +    if (!table) return text;
 +    auto it = table->find(text);
 +    return it == table->end() ? text : std::string(it->second);
 +}
-+}
++}  // namespace szl

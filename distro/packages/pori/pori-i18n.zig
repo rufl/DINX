@@ -1,224 +1,180 @@
 const std = @import("std");
-const env = @import("env.zig");
 
-const Language = enum { en, pt, es };
-const Entry = struct {
-    source: []const u8,
-    pt: []const u8,
-    es: []const u8,
-};
+pub const Language = enum { en, pt_br, pt_pt, es };
 
-const entries = [_]Entry{
-    .{ .source = "Drives", .pt = "Unidades", .es = "Unidades" },
-    .{ .source = "Refresh", .pt = "Atualizar", .es = "Actualizar" },
-    .{ .source = "Type", .pt = "Tipo", .es = "Tipo" },
-    .{ .source = "Label", .pt = "Rótulo", .es = "Etiqueta" },
-    .{ .source = "Drive", .pt = "Unidade", .es = "Unidad" },
-    .{ .source = "Device", .pt = "Dispositivo", .es = "Dispositivo" },
-    .{ .source = "Size", .pt = "Tamanho", .es = "Tamaño" },
-    .{ .source = "Available", .pt = "Disponível", .es = "Disponible" },
-    .{ .source = "Access", .pt = "Acesso", .es = "Acceso" },
-    .{ .source = "Read-only", .pt = "Só de leitura", .es = "Solo lectura" },
-    .{ .source = "Managed mount", .pt = "Montagem gerida", .es = "Montaje gestionado" },
-    .{ .source = "Model", .pt = "Modelo", .es = "Modelo" },
-    .{ .source = "Vendor", .pt = "Fabricante", .es = "Fabricante" },
-    .{ .source = "Serial", .pt = "Número de série", .es = "Número de serie" },
-    .{ .source = "Table", .pt = "Tabela", .es = "Tabla" },
-    .{ .source = "Contents", .pt = "Conteúdo", .es = "Contenido" },
-    .{ .source = "Layout", .pt = "Disposição", .es = "Distribución" },
-    .{ .source = "Free", .pt = "Livre", .es = "Libre" },
-    .{ .source = "Mount", .pt = "Montar", .es = "Montar" },
-    .{ .source = "Save", .pt = "Guardar", .es = "Guardar" },
-    .{ .source = "Delete", .pt = "Eliminar", .es = "Eliminar" },
-    .{ .source = "Edit mount", .pt = "Editar montagem", .es = "Editar montaje" },
-    .{ .source = "Remove mount", .pt = "Remover montagem", .es = "Eliminar montaje" },
-    .{ .source = "New partition", .pt = "Nova partição", .es = "Nueva partición" },
-    .{ .source = "Delete partition", .pt = "Eliminar partição", .es = "Eliminar partición" },
-    .{ .source = "Create partition table", .pt = "Criar tabela de partições", .es = "Crear tabla de particiones" },
-    .{ .source = "Format whole disk", .pt = "Formatar disco inteiro", .es = "Formatear disco completo" },
-    .{ .source = "Description", .pt = "Descrição", .es = "Descripción" },
-    .{ .source = "Description (optional)", .pt = "Descrição (opcional)", .es = "Descripción (opcional)" },
-    .{ .source = "Mount point", .pt = "Ponto de montagem", .es = "Punto de montaje" },
-    .{ .source = "Recommended mount options", .pt = "Opções de montagem recomendadas", .es = "Opciones de montaje recomendadas" },
-    .{ .source = "Additional options", .pt = "Opções adicionais", .es = "Opciones adicionales" },
-    .{ .source = "Options", .pt = "Opções", .es = "Opciones" },
-    .{ .source = "State", .pt = "Estado", .es = "Estado" },
-    .{ .source = "Not connected", .pt = "Não ligado", .es = "No conectado" },
-    .{ .source = "The disk is read-only", .pt = "O disco é só de leitura", .es = "El disco es de solo lectura" },
-    .{ .source = "The drive is read-only", .pt = "A unidade é só de leitura", .es = "La unidad es de solo lectura" },
-    .{ .source = "Unmount the drive first", .pt = "Desmonte primeiro a unidade", .es = "Desmonte primero la unidad" },
-    .{ .source = "No free space left on this disk", .pt = "Não há espaço livre neste disco", .es = "No queda espacio libre en este disco" },
-    .{ .source = "{d} disk(s) · {d} filesystem(s)", .pt = "{d} disco(s) · {d} sistema(s) de ficheiros", .es = "{d} disco(s) · {d} sistema(s) de archivos" },
-    .{ .source = "{d} disk(s) · {d} filesystem(s) · {d} not connected", .pt = "{d} disco(s) · {d} sistema(s) de ficheiros · {d} não ligado(s)", .es = "{d} disco(s) · {d} sistema(s) de archivos · {d} no conectado(s)" },
-    .{ .source = "Create a partition in one of {d} gap(s); the largest is {s}", .pt = "Criar uma partição num dos {d} espaços; o maior é {s}", .es = "Crear una partición en uno de {d} espacios; el mayor es {s}" },
-    .{ .source = "Active", .pt = "Ativo", .es = "Activo" },
-    .{ .source = "Active, mounted at {s}", .pt = "Ativo, montado em {s}", .es = "Activo, montado en {s}" },
-    .{ .source = "Cancel", .pt = "Cancelar", .es = "Cancelar" },
-    .{ .source = "Create a partition table on {s}", .pt = "Criar uma tabela de partições em {s}", .es = "Crear una tabla de particiones en {s}" },
-    .{ .source = "Create a systemd mount unit for this drive", .pt = "Criar uma unidade de montagem para esta unidade", .es = "Crear una unidad de montaje para esta unidad" },
-    .{ .source = "Create partition", .pt = "Criar partição", .es = "Crear partición" },
-    .{ .source = "Create table", .pt = "Criar tabela", .es = "Crear tabla" },
-    .{ .source = "Created a partition on {s} as {s}", .pt = "Partição criada em {s} como {s}", .es = "Partición creada en {s} como {s}" },
-    .{ .source = "Created a {s} table on {s}", .pt = "Tabela {s} criada em {s}", .es = "Tabla {s} creada en {s}" },
-    .{ .source = "Deleted partition {s}", .pt = "Partição {s} excluída", .es = "Partición {s} eliminada" },
-    .{ .source = "Drag to the size you want, or type one, e.g. 500M, 20G, 50%", .pt = "Arraste até ao tamanho desejado ou escreva um, por exemplo 500M, 20G, 50%", .es = "Arrastre hasta el tamaño deseado o escriba uno, por ejemplo 500M, 20G, 50%" },
-    .{ .source = "Edit {s}", .pt = "Editar {s}", .es = "Editar {s}" },
-    .{ .source = "Enter a size like 500M or 20G, up to {s}", .pt = "Introduza um tamanho como 500M ou 20G, até {s}", .es = "Introduzca un tamaño como 500M o 20G, hasta {s}" },
-    .{ .source = "Format", .pt = "Formatar", .es = "Formatear" },
-    .{ .source = "Format {s}", .pt = "Formatar {s}", .es = "Formatear {s}" },
-    .{ .source = "Formatted {s} as {s}", .pt = "{s} formatado como {s}", .es = "{s} formateado como {s}" },
-    .{ .source = "GPT: modern, no size or count limits", .pt = "GPT: moderno, sem limites de tamanho ou quantidade", .es = "GPT: moderno, sin límites de tamaño ni cantidad" },
-    .{ .source = "Grow or shrink this partition at its end, filesystem included", .pt = "Aumentar ou reduzir esta partição no fim, incluindo o sistema de ficheiros", .es = "Aumentar o reducir esta partición al final, incluido el sistema de archivos" },
-    .{ .source = "Inactive", .pt = "Inativo", .es = "Inactivo" },
-    .{ .source = "Inactive, drive not connected", .pt = "Inativo, unidade não ligada", .es = "Inactivo, unidad no conectada" },
-    .{ .source = "MBR: for very old hardware and 32-bit systems", .pt = "MBR: para hardware muito antigo e sistemas de 32 bits", .es = "MBR: para hardware muy antiguo y sistemas de 32 bits" },
-    .{ .source = "Mount {s}", .pt = "Montar {s}", .es = "Montar {s}" },
-    .{ .source = "Mounted at {s}", .pt = "Montado em {s}", .es = "Montado en {s}" },
-    .{ .source = "Mounted by fstab, not managed by Pori", .pt = "Montado pelo fstab, não gerido pelo Pori", .es = "Montado por fstab, no gestionado por Pori" },
-    .{ .source = "Mounted {s} at {s}", .pt = "{s} montado em {s}", .es = "{s} montado en {s}" },
-    .{ .source = "New partition on {s}", .pt = "Nova partição em {s}", .es = "Nueva partición en {s}" },
-    .{ .source = "No drives found", .pt = "Nenhuma unidade encontrada", .es = "No se encontraron unidades" },
-    .{ .source = "No room to grow or shrink into", .pt = "Não há espaço para aumentar ou reduzir", .es = "No hay espacio para aumentar o reducir" },
-    .{ .source = "Not mounted", .pt = "Não montado", .es = "No montado" },
-    .{ .source = "Not mounted (a Pori mount unit exists)", .pt = "Não montado (existe uma unidade de montagem Pori)", .es = "No montado (existe una unidad de montaje de Pori)" },
-    .{ .source = "Overwrite the whole disk first", .pt = "Substituir primeiro o disco inteiro", .es = "Sobrescribir primero todo el disco" },
-    .{ .source = "Partition table on {s}", .pt = "Tabela de partições em {s}", .es = "Tabla de particiones en {s}" },
-    .{ .source = "Pori cannot see this partition's disk layout", .pt = "O Pori não consegue ver o esquema de discos desta partição", .es = "Pori no puede ver el diseño de disco de esta partición" },
-    .{ .source = "Put a filesystem directly on the disk, with no partition table", .pt = "Colocar um sistema de ficheiros diretamente no disco, sem tabela de partições", .es = "Poner un sistema de archivos directamente en el disco, sin tabla de particiones" },
-    .{ .source = "Put a filesystem on this empty partition", .pt = "Colocar um sistema de ficheiros nesta partição vazia", .es = "Poner un sistema de archivos en esta partición vacía" },
-    .{ .source = "Remove this empty partition and leave its space unallocated", .pt = "Remover esta partição vazia e deixar o espaço não alocado", .es = "Eliminar esta partición vacía y dejar su espacio sin asignar" },
-    .{ .source = "Remove this partition from the table and leave its space unallocated", .pt = "Remover esta partição da tabela e deixar o espaço não alocado", .es = "Eliminar esta partición de la tabla y dejar su espacio sin asignar" },
-    .{ .source = "Removed {s}", .pt = "{s} removido", .es = "{s} eliminado" },
-    .{ .source = "Replace the filesystem on this drive. This destroys its contents.", .pt = "Substituir o sistema de ficheiros nesta unidade. Isto destrói o seu conteúdo.", .es = "Reemplazar el sistema de archivos de esta unidad. Esto destruye su contenido." },
-    .{ .source = "Resize", .pt = "Redimensionar", .es = "Redimensionar" },
-    .{ .source = "Resize {s}", .pt = "Redimensionar {s}", .es = "Redimensionar {s}" },
-    .{ .source = "Resized {s} to {s}", .pt = "{s} redimensionado para {s}", .es = "{s} redimensionado a {s}" },
-    .{ .source = "Saved {s}", .pt = "{s} guardado", .es = "{s} guardado" },
-    .{ .source = "Select a drive to see what Pori can do with it", .pt = "Selecione uma unidade para ver o que o Pori pode fazer com ela", .es = "Seleccione una unidad para ver qué puede hacer Pori con ella" },
-    .{ .source = "Slow: writes to every sector, and nothing is recoverable afterwards", .pt = "Lento: escreve em todos os sectores e nada poderá ser recuperado depois", .es = "Lento: escribe en todos los sectores y nada se podrá recuperar después" },
-    .{ .source = "There is no free space after this partition, so it can only be made smaller. ", .pt = "Não há espaço livre depois desta partição, por isso só pode ser reduzida. ", .es = "No hay espacio libre después de esta partición, por lo que solo puede hacerse más pequeña. " },
-    .{ .source = "Type {s} exactly. Nothing happens until you do.", .pt = "Escreva {s} exatamente. Nada acontece até o fazer.", .es = "Escriba {s} exactamente. No ocurrirá nada hasta hacerlo." },
-    .{ .source = "Type {s} to confirm", .pt = "Escreva {s} para confirmar", .es = "Escriba {s} para confirmar" },
-    .{ .source = "Write a GPT or MBR table so the disk can hold partitions", .pt = "Escrever uma tabela GPT ou MBR para que o disco possa conter partições", .es = "Escribir una tabla GPT o MBR para que el disco pueda contener particiones" },
-    .{ .source = "low", .pt = "baixo", .es = "bajo" },
-    .{ .source = "high", .pt = "alto", .es = "alto" },
-    .{ .source = "full", .pt = "cheio", .es = "lleno" },
-};
-
-fn language() Language {
-    const keys = [_][]const u8{ "DINX_APP_LANGUAGE", "DINX_FIRST_RUN_LANGUAGE", "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG" };
-    for (keys) |key| {
-        if (env.get(key)) |value| {
-            const end = std.mem.indexOfScalar(u8, value, ':') orelse value.len;
-            const tag = value[0..end];
-            if (tag.len == 0) continue;
-            const boundary = tag.len == 2 or (tag.len > 2 and (tag[2] == '-' or tag[2] == '_' or tag[2] == '.' or tag[2] == '@'));
-            if (boundary and std.ascii.eqlIgnoreCase(tag[0..2], "pt")) return .pt;
-            if (boundary and std.ascii.eqlIgnoreCase(tag[0..2], "es")) return .es;
-            return .en;
+// DINX's first-run choice takes priority over the system locale. The shared
+// launcher exports it as DINX_APP_LANGUAGE; LANGUAGE is a gettext fallback.
+pub fn selected(get: anytype) Language {
+    inline for (.{ "DINX_APP_LANGUAGE", "LANGUAGE", "LC_ALL", "LANG" }) |key| {
+        if (get(key)) |tag| {
+            if (tag.len > 0) return language(tag);
         }
     }
     return .en;
 }
 
-const Placeholder = struct {
-    open: usize,
-    close: usize,
+pub fn language(tag: []const u8) Language {
+    const first = tag[0 .. (std.mem.indexOfScalar(u8, tag, ':') orelse tag.len)];
+    if (matches(first, "pt_BR") or matches(first, "pt-BR")) return .pt_br;
+    if (matches(first, "pt_PT") or matches(first, "pt-PT")) return .pt_pt;
+    if (matches(first, "es")) return .es;
+    return .en;
+}
+
+fn matches(tag: []const u8, prefix: []const u8) bool {
+    return std.mem.eql(u8, tag, prefix) or
+        (std.mem.startsWith(u8, tag, prefix) and tag.len > prefix.len and
+            (tag[prefix.len] == '.' or tag[prefix.len] == '@' or tag[prefix.len] == '_' or tag[prefix.len] == '-'));
+}
+
+const Entry = struct {
+    en: []const u8,
+    pt_br: []const u8,
+    pt_pt: []const u8,
+    es: []const u8,
 };
 
-fn nextPlaceholder(text: []const u8, start: usize) ?Placeholder {
-    const open = std.mem.indexOfScalarPos(u8, text, start, '{') orelse return null;
-    const close = std.mem.indexOfScalarPos(u8, text, open + 1, '}') orelse return null;
-    return .{ .open = open, .close = close };
-}
+// Only UI messages belong in this catalog. Never pass filesystem paths, device
+// names, mount options, CSS classes, icon names or user-supplied values to tr.
+const catalog = [_]Entry{
+    .{ .en = "Pori", .pt_br = "Pori", .pt_pt = "Pori", .es = "Pori" },
+    .{ .en = "Drives", .pt_br = "Unidades", .pt_pt = "Unidades", .es = "Unidades" },
+    .{ .en = "Refresh", .pt_br = "Atualizar", .pt_pt = "Atualizar", .es = "Actualizar" },
+    .{ .en = "Cancel", .pt_br = "Cancelar", .pt_pt = "Cancelar", .es = "Cancelar" },
+    .{ .en = "Save", .pt_br = "Salvar", .pt_pt = "Guardar", .es = "Guardar" },
+    .{ .en = "Mount", .pt_br = "Montar", .pt_pt = "Montar", .es = "Montar" },
+    .{ .en = "Unmount", .pt_br = "Desmontar", .pt_pt = "Desmontar", .es = "Desmontar" },
+    .{ .en = "Edit mount", .pt_br = "Editar montagem", .pt_pt = "Editar montagem", .es = "Editar montaje" },
+    .{ .en = "Remove mount", .pt_br = "Remover montagem", .pt_pt = "Remover montagem", .es = "Eliminar montaje" },
+    .{ .en = "Format", .pt_br = "Formatar", .pt_pt = "Formatar", .es = "Formatear" },
+    .{ .en = "Delete", .pt_br = "Excluir", .pt_pt = "Eliminar", .es = "Eliminar" },
+    .{ .en = "Resize", .pt_br = "Redimensionar", .pt_pt = "Redimensionar", .es = "Redimensionar" },
+    .{ .en = "Create partition", .pt_br = "Criar partição", .pt_pt = "Criar partição", .es = "Crear partición" },
+    .{ .en = "Create partition table", .pt_br = "Criar tabela de partições", .pt_pt = "Criar tabela de partições", .es = "Crear tabla de particiones" },
+    .{ .en = "Create table", .pt_br = "Criar tabela", .pt_pt = "Criar tabela", .es = "Crear tabla" },
+    .{ .en = "Format whole disk", .pt_br = "Formatar disco inteiro", .pt_pt = "Formatar disco inteiro", .es = "Formatear disco completo" },
+    .{ .en = "New partition", .pt_br = "Nova partição", .pt_pt = "Nova partição", .es = "Nueva partición" },
+    .{ .en = "Delete partition", .pt_br = "Excluir partição", .pt_pt = "Eliminar partição", .es = "Eliminar partición" },
+    .{ .en = "Not mounted", .pt_br = "Não montado", .pt_pt = "Não montado", .es = "Sin montar" },
+    .{ .en = "Not mounted (a Pori mount unit exists)", .pt_br = "Não montado (existe um serviço de montagem do Pori)", .pt_pt = "Não montado (existe um serviço de montagem do Pori)", .es = "Sin montar (existe un servicio de montaje de Pori)" },
+    .{ .en = "No drives found", .pt_br = "Nenhuma unidade encontrada", .pt_pt = "Nenhuma unidade encontrada", .es = "No se encontraron unidades" },
+    .{ .en = "Not connected", .pt_br = "Não conectado", .pt_pt = "Não ligado", .es = "No conectado" },
+    .{ .en = "Select a drive to see what Pori can do with it", .pt_br = "Selecione uma unidade para ver o que o Pori pode fazer com ela", .pt_pt = "Selecione uma unidade para ver o que o Pori pode fazer com ela", .es = "Selecciona una unidad para ver qué puede hacer Pori con ella" },
+    .{ .en = "Mounted by fstab, not managed by Pori", .pt_br = "Montado pelo fstab; não gerenciado pelo Pori", .pt_pt = "Montado pelo fstab; não gerido pelo Pori", .es = "Montado mediante fstab; Pori no lo administra" },
+    .{ .en = "Managed mount", .pt_br = "Montagem gerenciada", .pt_pt = "Montagem gerida", .es = "Montaje administrado" },
+    .{ .en = "Layout", .pt_br = "Layout", .pt_pt = "Disposição", .es = "Distribución" },
+    .{ .en = "The disk is read-only", .pt_br = "O disco é somente leitura", .pt_pt = "O disco é só de leitura", .es = "El disco es de solo lectura" },
+    .{ .en = "No free space left on this disk", .pt_br = "Não há espaço livre neste disco", .pt_pt = "Não há espaço livre neste disco", .es = "No queda espacio libre en este disco" },
+    .{ .en = "Unmount the drive first", .pt_br = "Desmonte a unidade primeiro", .pt_pt = "Desmonte a unidade primeiro", .es = "Desmonta la unidad primero" },
+    .{ .en = "The drive is read-only", .pt_br = "A unidade é somente leitura", .pt_pt = "A unidade é só de leitura", .es = "La unidad es de solo lectura" },
+    .{ .en = "Active", .pt_br = "Ativo", .pt_pt = "Ativo", .es = "Activo" },
+    .{ .en = "Inactive", .pt_br = "Inativo", .pt_pt = "Inativo", .es = "Inactivo" },
+    .{ .en = "Inactive, drive not connected", .pt_br = "Inativo, unidade não conectada", .pt_pt = "Inativo, unidade não ligada", .es = "Inactivo, unidad no conectada" },
+    .{ .en = "Device", .pt_br = "Dispositivo", .pt_pt = "Dispositivo", .es = "Dispositivo" },
+    .{ .en = "Type", .pt_br = "Tipo", .pt_pt = "Tipo", .es = "Tipo" },
+    .{ .en = "Size", .pt_br = "Tamanho", .pt_pt = "Tamanho", .es = "Tamaño" },
+    .{ .en = "Contents", .pt_br = "Conteúdo", .pt_pt = "Conteúdo", .es = "Contenido" },
+    .{ .en = "Filesystem", .pt_br = "Sistema de arquivos", .pt_pt = "Sistema de ficheiros", .es = "Sistema de archivos" },
+    .{ .en = "Label", .pt_br = "Rótulo", .pt_pt = "Etiqueta", .es = "Etiqueta" },
+    .{ .en = "Drive", .pt_br = "Unidade", .pt_pt = "Unidade", .es = "Unidad" },
+    .{ .en = "Available", .pt_br = "Disponível", .pt_pt = "Disponível", .es = "Disponible" },
+    .{ .en = "Access", .pt_br = "Acesso", .pt_pt = "Acesso", .es = "Acceso" },
+    .{ .en = "Read-only", .pt_br = "Somente leitura", .pt_pt = "Só de leitura", .es = "Solo lectura" },
+    .{ .en = "Model", .pt_br = "Modelo", .pt_pt = "Modelo", .es = "Modelo" },
+    .{ .en = "Vendor", .pt_br = "Fabricante", .pt_pt = "Fabricante", .es = "Fabricante" },
+    .{ .en = "Serial", .pt_br = "Número de série", .pt_pt = "Número de série", .es = "Número de serie" },
+    .{ .en = "Table", .pt_br = "Tabela", .pt_pt = "Tabela", .es = "Tabla" },
+    .{ .en = "Free", .pt_br = "Livre", .pt_pt = "Livre", .es = "Libre" },
+    .{ .en = "Description", .pt_br = "Descrição", .pt_pt = "Descrição", .es = "Descripción" },
+    .{ .en = "Mount point", .pt_br = "Ponto de montagem", .pt_pt = "Ponto de montagem", .es = "Punto de montaje" },
+    .{ .en = "Options", .pt_br = "Opções", .pt_pt = "Opções", .es = "Opciones" },
+    .{ .en = "State", .pt_br = "Estado", .pt_pt = "Estado", .es = "Estado" },
+    .{ .en = "Mount Disk", .pt_br = "Montar disco", .pt_pt = "Montar disco", .es = "Montar disco" },
+    .{ .en = "Edit Mount", .pt_br = "Editar montagem", .pt_pt = "Editar montagem", .es = "Editar montaje" },
+    .{ .en = "Description (optional)", .pt_br = "Descrição (opcional)", .pt_pt = "Descrição (opcional)", .es = "Descripción (opcional)" },
+    .{ .en = "Recommended mount options", .pt_br = "Opções de montagem recomendadas", .pt_pt = "Opções de montagem recomendadas", .es = "Opciones de montaje recomendadas" },
+    .{ .en = "Additional options (optional)", .pt_br = "Opções adicionais (opcional)", .pt_pt = "Opções adicionais (opcional)", .es = "Opciones adicionales (opcional)" },
+    .{ .en = "e.g. Games drive, Backup disk", .pt_br = "Ex.: disco de jogos, disco de backup", .pt_pt = "Ex.: disco de jogos, disco de cópias de segurança", .es = "Ej.: disco de juegos, disco de respaldo" },
+    .{ .en = "e.g. nofail", .pt_br = "Ex.: nofail", .pt_pt = "Ex.: nofail", .es = "Ej.: nofail" },
+    .{ .en = "e.g. Games, Backup", .pt_br = "Ex.: Jogos, Backup", .pt_pt = "Ex.: Jogos, Cópia de segurança", .es = "Ej.: Juegos, Respaldo" },
+    .{ .en = "Proceed Anyway", .pt_br = "Continuar mesmo assim", .pt_pt = "Continuar na mesma", .es = "Continuar de todos modos" },
+    .{ .en = "Label (optional)", .pt_br = "Rótulo (opcional)", .pt_pt = "Etiqueta (opcional)", .es = "Etiqueta (opcional)" },
+    .{ .en = "Partition name (optional)", .pt_br = "Nome da partição (opcional)", .pt_pt = "Nome da partição (opcional)", .es = "Nombre de la partición (opcional)" },
+    .{ .en = "Overwrite the whole disk first", .pt_br = "Sobrescrever o disco inteiro primeiro", .pt_pt = "Sobrescrever o disco inteiro primeiro", .es = "Sobrescribir primero el disco completo" },
+    .{ .en = "Slow: writes to every sector, and nothing is recoverable afterwards", .pt_br = "Lento: grava em todos os setores; nada poderá ser recuperado depois", .pt_pt = "Lento: escreve em todos os setores; nada poderá ser recuperado depois", .es = "Lento: escribe en todos los sectores; después no se podrá recuperar nada" },
+    .{ .en = "Where", .pt_br = "Local", .pt_pt = "Local", .es = "Ubicación" },
+    .{ .en = "Drag to the size you want, or type one, e.g. 500M, 20G, 50%", .pt_br = "Arraste até o tamanho desejado ou digite um, ex.: 500M, 20G, 50%", .pt_pt = "Arraste até ao tamanho pretendido ou introduza um, ex.: 500M, 20G, 50%", .es = "Arrastra hasta el tamaño deseado o escribe uno, p. ej., 500M, 20G, 50%" },
+    .{ .en = "Size now", .pt_br = "Tamanho atual", .pt_pt = "Tamanho atual", .es = "Tamaño actual" },
+    .{ .en = "Can grow to", .pt_br = "Pode crescer até", .pt_pt = "Pode crescer até", .es = "Puede crecer hasta" },
+    .{ .en = "no room after it", .pt_br = "sem espaço depois", .pt_pt = "sem espaço depois", .es = "sin espacio después" },
+    .{ .en = "New size", .pt_br = "Novo tamanho", .pt_pt = "Novo tamanho", .es = "Nuevo tamaño" },
+    .{ .en = "Table type", .pt_br = "Tipo de tabela", .pt_pt = "Tipo de tabela", .es = "Tipo de tabla" },
+    .{ .en = "GPT: modern, no size or count limits", .pt_br = "GPT: moderno, sem limites de tamanho ou quantidade", .pt_pt = "GPT: moderno, sem limites de tamanho ou quantidade", .es = "GPT: moderno, sin límites de tamaño ni cantidad" },
+    .{ .en = "MBR: for very old hardware and 32-bit systems", .pt_br = "MBR: para hardware muito antigo e sistemas de 32 bits", .pt_pt = "MBR: para hardware muito antigo e sistemas de 32 bits", .es = "MBR: para equipos muy antiguos y sistemas de 32 bits" },
+    .{ .en = "Partitions", .pt_br = "Partições", .pt_pt = "Partições", .es = "Particiones" },
+    .{ .en = "Put a filesystem on this empty partition", .pt_br = "Criar um sistema de arquivos nesta partição vazia", .pt_pt = "Criar um sistema de ficheiros nesta partição vazia", .es = "Crear un sistema de archivos en esta partición vacía" },
+    .{ .en = "Remove this empty partition and leave its space unallocated", .pt_br = "Remover esta partição vazia e deixar o espaço não alocado", .pt_pt = "Remover esta partição vazia e deixar o espaço não atribuído", .es = "Eliminar esta partición vacía y dejar su espacio sin asignar" },
+    .{ .en = "Create a dinit mount service for this drive", .pt_br = "Criar um serviço de montagem dinit para esta unidade", .pt_pt = "Criar um serviço de montagem dinit para esta unidade", .es = "Crear un servicio de montaje dinit para esta unidad" },
+    .{ .en = "Write a GPT or MBR table so the disk can hold partitions", .pt_br = "Criar uma tabela GPT ou MBR para o disco conter partições", .pt_pt = "Criar uma tabela GPT ou MBR para o disco conter partições", .es = "Escribir una tabla GPT o MBR para que el disco admita particiones" },
+    .{ .en = "Put a filesystem directly on the disk, with no partition table", .pt_br = "Criar um sistema de arquivos diretamente no disco, sem tabela de partições", .pt_pt = "Criar um sistema de ficheiros diretamente no disco, sem tabela de partições", .es = "Crear un sistema de archivos directamente en el disco, sin tabla de particiones" },
+    .{ .en = "Replace the filesystem on this drive. This destroys its contents.", .pt_br = "Substituir o sistema de arquivos desta unidade. Isso destrói seu conteúdo.", .pt_pt = "Substituir o sistema de ficheiros desta unidade. Isto destrói o seu conteúdo.", .es = "Sustituir el sistema de archivos de esta unidad. Esto destruye su contenido." },
+    .{ .en = "Pori cannot see this partition's disk layout", .pt_br = "O Pori não consegue ver o layout do disco desta partição", .pt_pt = "O Pori não consegue ver a disposição do disco desta partição", .es = "Pori no puede ver la distribución del disco de esta partición" },
+    .{ .en = "No room to grow or shrink into", .pt_br = "Sem espaço para crescer ou diminuir", .pt_pt = "Sem espaço para aumentar ou diminuir", .es = "No hay espacio para ampliar o reducir" },
+    .{ .en = "Grow or shrink this partition at its end, filesystem included", .pt_br = "Aumentar ou diminuir esta partição no final, incluindo o sistema de arquivos", .pt_pt = "Aumentar ou diminuir esta partição no fim, incluindo o sistema de ficheiros", .es = "Ampliar o reducir esta partición por el final, incluido el sistema de archivos" },
+    .{ .en = "Remove this partition from the table and leave its space unallocated", .pt_br = "Remover esta partição da tabela e deixar seu espaço não alocado", .pt_pt = "Remover esta partição da tabela e deixar o seu espaço não atribuído", .es = "Eliminar esta partición de la tabla y dejar su espacio sin asignar" },
+};
 
-fn appendText(out: []u8, out_len: *usize, text: []const u8) bool {
-    if (text.len > out.len - out_len.*) return false;
-    std.mem.copyForwards(u8, out[out_len.* ..][0..text.len], text);
-    out_len.* += text.len;
-    return true;
-}
-
-pub fn translateFormatted(alloc: std.mem.Allocator, comptime source: []const u8, formatted: []const u8) ![]const u8 {
-    const lang = language();
-    if (lang == .en) return formatted;
-
-    var target: ?[]const u8 = null;
-    for (entries) |entry| {
-        if (std.mem.eql(u8, source, entry.source)) {
-            target = if (lang == .pt) entry.pt else entry.es;
-            break;
-        }
-    }
-    const translated = target orelse return formatted;
-    if (std.mem.eql(u8, source, translated)) return formatted;
-
-    const first = nextPlaceholder(source, 0) orelse return alloc.dupe(u8, translated);
-    const capacity = std.math.add(usize, formatted.len, translated.len) catch return error.OutOfMemory;
-    const out = try alloc.alloc(u8, capacity);
-    var out_len: usize = 0;
-    var source_pos: usize = 0;
-    var formatted_pos: usize = 0;
-    var target_pos: usize = 0;
-    var placeholder = first;
-
-    while (true) {
-        const source_static = source[source_pos..placeholder.open];
-        if (!std.mem.startsWith(u8, formatted[formatted_pos..], source_static)) {
-            alloc.free(out);
-            return formatted;
-        }
-        formatted_pos += source_static.len;
-
-        const next_source = nextPlaceholder(source, placeholder.close + 1);
-        const delimiter = if (next_source) |next| source[placeholder.close + 1 .. next.open] else source[placeholder.close + 1 ..];
-        const dynamic_end = if (delimiter.len == 0)
-            formatted.len
-        else
-            std.mem.indexOfPos(u8, formatted, formatted_pos, delimiter) orelse {
-                alloc.free(out);
-                return formatted;
-            };
-        const target_placeholder = nextPlaceholder(translated, target_pos) orelse {
-            alloc.free(out);
-            return formatted;
+pub fn tr(locale: Language, text: []const u8) []const u8 {
+    if (locale == .en) return text;
+    for (&catalog) |*entry| {
+        if (std.mem.eql(u8, text, entry.en)) return switch (locale) {
+            .pt_br => entry.pt_br,
+            .pt_pt => entry.pt_pt,
+            .es => entry.es,
+            .en => unreachable,
         };
-        if (!appendText(out, &out_len, translated[target_pos..target_placeholder.open]) or
-            !appendText(out, &out_len, formatted[formatted_pos..dynamic_end]))
-        {
-            alloc.free(out);
-            return formatted;
-        }
-        target_pos = target_placeholder.close + 1;
-        formatted_pos = dynamic_end;
-        source_pos = placeholder.close + 1;
-
-        if (next_source) |next| {
-            placeholder = next;
-        } else {
-            if (!std.mem.eql(u8, formatted[formatted_pos..], source[source_pos..])) {
-                alloc.free(out);
-                return formatted;
-            }
-            if (!appendText(out, &out_len, translated[target_pos..])) {
-                alloc.free(out);
-                return formatted;
-            }
-            return alloc.realloc(out, out_len) catch {
-                alloc.free(out);
-                return error.OutOfMemory;
-            };
-        }
     }
+    return text;
 }
 
-pub fn translate(source: []const u8) []const u8 {
-    const lang = language();
-    if (lang == .en) return source;
-    for (entries) |entry| {
-        if (std.mem.eql(u8, source, entry.source)) {
-            return if (lang == .pt) entry.pt else entry.es;
+test "launcher language overrides the system locale" {
+    const chosen = struct {
+        fn get(key: []const u8) ?[]const u8 {
+            if (std.mem.eql(u8, key, "DINX_APP_LANGUAGE")) return "pt-BR";
+            if (std.mem.eql(u8, key, "LANGUAGE")) return "es_ES:en";
+            return null;
         }
+    };
+    const inherited = struct {
+        fn get(key: []const u8) ?[]const u8 {
+            if (std.mem.eql(u8, key, "DINX_APP_LANGUAGE")) return "";
+            if (std.mem.eql(u8, key, "LANGUAGE")) return "pt_PT:pt:en";
+            return null;
+        }
+    };
+    const absent = struct {
+        fn get(_: []const u8) ?[]const u8 {
+            return null;
+        }
+    };
+    try std.testing.expectEqualStrings("Salvar", tr(selected(chosen.get), "Save"));
+    try std.testing.expectEqualStrings("Guardar", tr(selected(inherited.get), "Save"));
+    try std.testing.expectEqualStrings("Save", tr(selected(absent.get), "Save"));
+}
+
+test "selected language translates Pori UI, unknown text falls back unchanged" {
+    const cases = .{
+        .{ "pt-BR", "Drives", "Unidades", "Save", "Salvar" },
+        .{ "pt_PT:pt:en", "Filesystem", "Sistema de ficheiros", "Save", "Guardar" },
+        .{ "es_ES.UTF-8", "No drives found", "No se encontraron unidades", "Delete", "Eliminar" },
+        .{ "en-US", "Drives", "Drives", "Save", "Save" },
+        .{ "fr_FR.UTF-8", "Drives", "Drives", "Save", "Save" },
+    };
+    inline for (cases) |case| {
+        try std.testing.expectEqualStrings(case[2], tr(language(case[0]), case[1]));
+        try std.testing.expectEqualStrings(case[4], tr(language(case[0]), case[3]));
     }
-    return source;
+    inline for (.{ "nvme0n1", "/mnt/Save", "destructive-action", "view-refresh-symbolic" }) |value| {
+        try std.testing.expectEqualStrings(value, tr(.pt_br, value));
+    }
 }

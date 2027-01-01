@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${DESKVNCVIEWER_SOURCE_URL:?missing DESKVNCVIEWER_SOURCE_URL}"
 : "${DESKVNCVIEWER_SOURCE_SHA256:?missing DESKVNCVIEWER_SOURCE_SHA256}"
 pkgver="$DESKVNCVIEWER_VERSION"
-pkgrel=1
+pkgrel=2
 pkgdesc='VNC, RDP and SSH desktop client (Tauri) with the dvv agent CLI'
 arch=('x86_64')
 url='https://github.com/psmux/DeskVNC'
@@ -58,6 +58,10 @@ package() {
   # The bundled entry has an empty Categories line, so menus file it under
   # Other. Give it the freedesktop category for remote desktop clients.
   sed -i 's/^Categories=$/Categories=Network;RemoteAccess;/' \
+    "$pkgdir/usr/share/applications/DeskVNCViewer.desktop"
+  sed -i \
+    -e '/^Name=/a Name[pt_BR]=Visualizador DeskVNC\nName[pt_PT]=Visualizador DeskVNC\nName[es]=Visor DeskVNC' \
+    -e '/^Comment=/a Comment[pt_BR]=Cliente de desktop remoto VNC, RDP e SSH\nComment[pt_PT]=Cliente de ambiente de trabalho remoto VNC, RDP e SSH\nComment[es]=Cliente de escritorio remoto VNC, RDP y SSH' \
     "$pkgdir/usr/share/applications/DeskVNCViewer.desktop"
 
   install -Dm644 "$srcdir/LICENSE-MIT-${pkgver}" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"

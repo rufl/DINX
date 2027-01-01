@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ -r /usr/local/libexec/dinx-app-env ]]; then
+  # shellcheck disable=SC1091
+  . /usr/local/libexec/dinx-app-env
+fi
 if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
   exec /opt/pixelorama/Pixelorama.x86_64 --display-driver wayland "$@"
 fi

@@ -37,17 +37,34 @@ source=(
   "${ATLAS_PM_SOURCE_URL}"
   'dinx-pkexec.patch'
   'dinx-locale.patch'
+  'dinx-webview-locale.patch'
+  'dinx-locale.js'
 )
 sha256sums=(
   "$ATLAS_PM_SOURCE_SHA256"
   '1324e0891a4c46ff8983a7d7ef563e539f43fccecba638957511c7b45f899df1'
-  'ab191aea5d9bbd6af4ddd0e81d9fe272c2ea56aaca25229b61bda526519dbe33'
+  '16436173eab794ed12410b0c2003a6cabc6244262e50986113ce9e3031d80698'
+  'd240be27e937c9174d1fc64c5f86547a5ae1672cbeff5f6fbb1dafa00ad26256'
+  '93271d0ce75721c4137952104657695a082448b7be03f3800837a532f4ee197b'
 )
 
 prepare() {
   cd "${srcdir}/Atlas-${pkgver}"
-  patch -Np1 -i "$srcdir/dinx-pkexec.patch"
-  patch -Np1 -i "$srcdir/dinx-locale.patch"
+  patch -Np1 --no-backup-if-mismatch -i "$srcdir/dinx-pkexec.patch"
+  patch -Np1 --no-backup-if-mismatch -i "$srcdir/dinx-locale.patch"
+  patch -Np1 --no-backup-if-mismatch -i "$srcdir/dinx-webview-locale.patch"
+  install -m644 "$srcdir/dinx-locale.js" atlas/view/webview/dinx-locale.js
+  for component in view appimage arch flatpak snap web debian; do
+    if [[ "$component" == view ]]; then
+      target="atlas/view/resources/locale"
+    else
+      target="atlas/gems/$component/resources/locale"
+    fi
+    install -d "$target"
+    install -m644 "$startdir/locales/$component/pt_br" "$target/pt_br"
+    install -m644 "$startdir/locales/$component/pt_pt" "$target/pt_pt"
+    install -m644 "$startdir/locales/$component/es" "$target/es"
+  done
 }
 
 build() {
@@ -70,6 +87,8 @@ fi
 exec /usr/lib/atlas-pm/atlas "$@"
 EOF
   install -Dm644 atlas/desktop/atlas-pm.desktop \
+    "${pkgdir}/usr/share/applications/atlas-pm.desktop"
+  sed -E -i -e 's#^Exec=/usr/bin/atlas([[:space:]]|$)#Exec=/usr/local/bin/atlas-pm\1#' \
     "${pkgdir}/usr/share/applications/atlas-pm.desktop"
   install -Dm644 atlas/view/resources/img/logo.svg \
     "${pkgdir}/usr/share/icons/hicolor/scalable/apps/atlas-pm.svg"

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Krita
+GenericName=Digital Painting
+Comment=Digital Painting
+Exec=/usr/local/bin/krita %F
+TryExec=/usr/local/bin/krita
+Icon=krita
+Categories=Qt;KDE;Graphics;
+MimeType=application/x-krita;image/openraster;application/x-krita-paintoppreset;
+StartupNotify=true

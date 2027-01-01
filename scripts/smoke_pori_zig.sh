@@ -18,12 +18,36 @@ zig_version=$("$zig_bin" version)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+"$zig_bin" test "$root/distro/packages/pori/pori-i18n.zig" \
+  --cache-dir "$tmp/zig-cache" \
+  --global-cache-dir "$tmp/zig-global-cache"
+
 archive="$tmp/pori-${PORI_VERSION}.tar.gz"
 curl --fail --silent --show-error --location --retry 3 \
   --output "$archive" \
   "${PORI_REPOSITORY}/archive/refs/tags/v${PORI_VERSION}.tar.gz"
 printf '%s  %s\n' "$PORI_SOURCE_SHA256" "$archive" | sha256sum -c - >/dev/null
 tar -xzf "$archive" -C "$tmp"
+
+# Exercise the exact local inputs and patch sequence used by makepkg.
+(
+  startdir="$root/distro/packages/pori"
+  source "$startdir/PKGBUILD"
+  for index in "${!source[@]}"; do
+    case "${source[index]}" in
+      *'::'*) continue ;;
+    esac
+    printf '%s  %s\n' "${sha256sums[index]}" "$startdir/${source[index]}" | sha256sum -c - >/dev/null
+  done
+  cd "$tmp/Pori-${PORI_VERSION}"
+  for component in units privops watch; do
+    cp "$startdir/$component-dinit.zig" "Pori.Ui/src/services/$component.zig"
+  done
+  cp "$startdir/pori-i18n.zig" Pori.Ui/src/helpers/i18n.zig
+  for patch_file in pori-dinit.patch pori-refresh.patch pori-memory.patch pori-i18n.patch pori-dark.patch; do
+    patch --fuzz=0 --forward --strip=1 < "$startdir/$patch_file" >/dev/null
+  done
+)
 
 mkdir -p "$tmp/src/services" "$tmp/src/helpers"
 cp -a "$tmp/Pori-${PORI_VERSION}/Pori.Ui/src/helpers/." "$tmp/src/helpers/"
@@ -86,4 +110,4 @@ EOF
 "$zig_bin" test "$tmp/src/main.zig" -lc \
   --cache-dir "$tmp/zig-cache" \
   --global-cache-dir "$tmp/zig-global-cache"
-printf 'pori_zig_smoke version=%s source_pinned=true privops=true units=true watch=true\n' "$PORI_VERSION"
+printf 'pori_zig_smoke version=%s source_pinned=true privops=true units=true watch=true i18n=true package_sources=true\n' "$PORI_VERSION"

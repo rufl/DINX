@@ -10,7 +10,7 @@ source_env="$startdir/source.env"
 : "${ATRIUM_ICON_URL:?missing ATRIUM_ICON_URL}"
 : "${ATRIUM_ICON_SHA256:?missing ATRIUM_ICON_SHA256}"
 pkgver="$ATRIUM_VERSION"
-pkgrel=2
+pkgrel=1
 pkgdesc='Lightweight messenger aggregator'
 arch=('x86_64')
 url='https://github.com/dfuchss/atrium'
@@ -38,8 +38,15 @@ Name[pt_BR]=Atrium
 Name[pt_PT]=Atrium
 Name[es]=Atrium
 GenericName=Messenger aggregator
+GenericName[pt_BR]=Agregador de mensageiros
+GenericName[pt_PT]=Agregador de aplicações de mensagens
+GenericName[es]=Agregador de mensajería
 Comment=All your messengers in one calm place
-Exec=/usr/bin/atrium %U
+Comment[pt_BR]=Todos os seus mensageiros em um só lugar
+Comment[pt_PT]=Todas as suas aplicações de mensagens num só lugar
+Comment[es]=Todas tus aplicaciones de mensajería en un solo lugar
+Exec=/usr/local/bin/atrium %U
+TryExec=/usr/local/bin/atrium
 Icon=atrium
 StartupWMClass=org.fuchss.atrium
 Categories=Network;InstantMessaging;Chat;

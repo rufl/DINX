@@ -1,0 +1,44 @@
+--- a/atlas/app.py
++++ b/atlas/app.py
+@@ -135,7 +135,9 @@
+     window_first = os.environ.get('ATLAS_LEGACY_STARTUP') != '1'
+ 
+     manager = None if window_first else build_manager()
+     api = AtlasApi(manager, logger)
++    from atlas.context import _selected_locale
++    api.dinx_locale = _selected_locale(app_config)
+ 
+     html_path = 'file://' + os.path.abspath(os.path.join(os.path.dirname(__file__), 'view', 'webview', 'index.html'))
+ 
+--- a/atlas/view/webview/api.py
++++ b/atlas/view/webview/api.py
+@@ -127,6 +127,7 @@
+         self.logger = logger
+         self.pkg_registry = OrderedDict()  # opaque_id -> SoftwarePackage (LRU-evicted)
+         self._registry_lock = threading.Lock()
+         self.window = None
++        self.dinx_locale = None
+ 
+         # AUR discovery buckets: cache the fetched JSON so the landing + a bucket open don't double-
+@@ -197,6 +198,10 @@
+     def is_backend_ready(self) -> bool:
+         """Non-blocking readiness check for the boot splash (see main.js)."""
+         return self._manager_ready.is_set()
+ 
++    def get_ui_locale(self) -> str:
++        """Expose the same selected locale to the webview without waiting for the manager."""
++        return self.dinx_locale or 'en'
++
+     def set_window(self, window):
+         self.window = window
+ 
+--- a/atlas/view/webview/index.html
++++ b/atlas/view/webview/index.html
+@@ -473,6 +473,7 @@
+     <!-- Notification Toast Container -->
+     <div id="toast-container" class="toast-container"></div>
+ 
+     <script src="main.js"></script>
++    <script src="dinx-locale.js"></script>
+ </body>
+ </html>

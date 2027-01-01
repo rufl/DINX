@@ -1,0 +1,52 @@
+--- a/src/calculator/app.zig
++++ b/src/calculator/app.zig
+@@ -74,27 +74,49 @@
+ 
+ const Button = struct { key: Key, label: []const u8 };
+ const keypad = [_]Button{
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .clear, .label = "AC" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .open_parenthesis, .label = "(" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .close_parenthesis, .label = ")" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .backspace, .label = "⌫" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .negate, .label = "±" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .percent, .label = "%" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .divide, .label = "÷" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .multiply, .label = "×" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_7, .label = "7" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_8, .label = "8" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_9, .label = "9" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .subtract, .label = "−" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_4, .label = "4" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_5, .label = "5" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_6, .label = "6" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .add, .label = "+" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_1, .label = "1" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_2, .label = "2" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_3, .label = "3" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .equals, .label = "=" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .digit_0, .label = "0" },
++    // i18n: raw - calculator symbols are locale-independent
+     .{ .key = .decimal, .label = "." },
+ };
+ 

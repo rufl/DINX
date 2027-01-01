@@ -210,11 +210,11 @@ GTK 3/4 system and skeleton defaults use `adw-gtk3-dark` with `gtk-application-p
 
 
 The runtime payload is Wayland/XWayland only: legacy Xorg/XLibre servers, drivers and Plasma session entries are omitted. Xvfb remains builder-only for package qualification.
-Pori manages disks and mounts; RediWM Files is the default directory and file-manager surface. 7-Zip CLI and 7zipl GUI handle archives and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
+Pori manages disks and mounts; RediWM Files is the default directory and file-manager surface. The 7zipl GUI handles archives with 7-Zip as its CLI backend, and GParted handles standalone partitioning. The LXQt PolicyKit agent remains available for privileged actions.
 Display configuration lives in RediWM's own settings and TOML configuration; no external display daemon or profile saver is shipped. RediWM is the only selectable session component.
 
 For web browsing, the profile installs the checksum-pinned official LibreWolf x86_64 release and makes it the default HTML/XHTML/HTTP/HTTPS handler. Managed policies disable promotional surfaces, recommendations and the built-in updater; account sign-in remains optional.
-The profile also ships btop/htop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, Free Download Manager, Amberol, Cine, Kdenlive, Sessions and Video Trimmer as normal packages, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower and `nm-connection-editor`. The Flatpak runtime remains available with no preinstalled apps. SANE and `scanimage` are not included in the generic ISO.
+The profile also ships btop/htop/nvtop/inxi, PCI and USB diagnostics, Git/curl/less/jq/rsync, Amberol, Cine, Kdenlive, Sessions and Video Trimmer as normal packages, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower and `nm-connection-editor`. The Flatpak runtime remains available with no preinstalled apps. SANE and `scanimage` are not included in the generic ISO.
 
 ### Application launcher labels
 
@@ -228,30 +228,27 @@ Launcher names follow the desktop locale. The original Artix Calamares desktop I
 | Octopi | Add/Remove Software | Adicionar/remover programas |
 
 | GParted | Partition Editor | Particionador |
-| Free Download Manager | Download Manager | Gerenciador de downloads |
 | LibreWolf | Web Browser | Navegador Web |
 | Amberol | Amberol | Amberol |
-| TailRemote | Remote Access | Acesso remoto |
-| Atrium | Messenger aggregator | Agregador de mensageiros |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
-| LocalSend | File Sharing | Compartilhamento de arquivos |
-| Tailscale | Mesh VPN | VPN mesh |
+| LocalSend GTK | File Sharing | Compartilhamento de arquivos |
 | Godot | Game Engine | Motor de jogos |
 | Pixelorama | Pixel Art & Animation | Arte de pixel e animação |
 | BeeModel | 3D Model Viewer | Visualizador 3D |
 | OxyBrush | Painting | Pintura |
 | Arandu | Arandu | Arandu |
 | Notepad Studio | Text Editor | Editor de texto |
-| Audacity | Audio Editor | Editor de áudio |
+| Open Audio Editor | Audio Editor | Editor de áudio |
+| Greycard | RAW Photo Editor | Editor de fotografias RAW |
 | Paint.software | Image Editor | Editor de imagens |
 | Inkscape | Vector Graphics | Gráficos vetoriais |
 | Krita | Digital Painting | Pintura digital |
 | Patchy | Image Editor | Editor de imagens |
-| DucksDrive | Cloud Storage | Armazenamento em nuvem |
+| Atrium | Messenger Hub | Agregador de mensageiros |
 | Pi | Notes | Notas |
 | Cine | Video Player | Reprodutor de vídeo |
 | Por-AI | AI Chat | Chat de IA |
-| 7-Zip CLI and 7zipl GUI | Archive Manager | Gerenciador de arquivos compactados |
+| 7zipl GUI | Archive Manager | Gerenciador de arquivos compactados |
 | Firewall configuration | Firewall | Firewall |
 | Kdenlive | Video Editor | Editor de vídeo |
 | RediWM Files | File Manager | Gerenciador de arquivos |
@@ -266,7 +263,7 @@ For gaming, the `gaming` feature group has `iso:false`; Gamescope, Steam, Steam 
 AMDGPU firmware, Mesa RADV and Vulkan tools remain generic AMD graphics support in the base profile. The BC-250-only Cyan Skillfish governor, its dinit package and BC250 Control Center are not installed in the generic live or installed root. CI keeps the pinned packages in the signed DINX repository.
 Install those packages only after `lspci -n -d 1002:13fe` confirms the device; configure the signed DINX repository and follow the guarded steps in [`docs/install.md`](../../docs/install.md#optional-bc-250-support).
 The compact ISO ships AMDGPU and Intel GPU firmware, Mesa RADV and Vulkan tools for generic graphics, while omitting the broad `linux-firmware` bundle and `powertop`. `linux-headers` remain in the Artix build root only until initramfs generation, then `linux-headers` and its build-only `pahole` dependency are removed before rootfs/livefs SquashFS packaging. exFAT uses `exfatprogs` with the kernel driver; NTFS uses the kernel `ntfs3` driver.
-The firewall payload includes Firewalld and firewall-config. Firewalld uses a Dinit service enabled independently in both live and installed root filesystems; live desktop startup is not gated on the firewall attempt. The live-only PolicyKit rule allows firewall-config to manage Firewalld without a password; installed systems keep Firewalld's normal authentication policy. Firewalld is the image's filtering mechanism. UFW, Gufw and Portmaster are not shipped.
+The firewall payload includes Firewalld and firewall-config for on-demand administration, plus the always-on nftables ruleset from `dinx-boot-services`. Firewalld is not boot-enabled; opening `firewall-config` D-Bus-activates it only when requested. The live-only PolicyKit rule allows that on-demand administration without a password. The default DINX nftables policy protects both live and installed systems; UFW, Gufw and Portmaster are not shipped.
 
 DINXPanel owns the visible hardware and driver actions, fixed control-panel shortcuts, Atlas/Topgrade workflows and the safe Artix kernel installer. RediWM provides the shell surface natively; no shell plugin is required.
 The built-in RediWM greeter through `rediwm-dm` provides the login surface. RediWM is the base user session.

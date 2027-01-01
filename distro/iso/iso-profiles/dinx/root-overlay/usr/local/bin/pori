@@ -1,3 +1,11 @@
 #!/bin/sh
 set -eu
+if [ -r /usr/local/libexec/dinx-app-env ]; then
+  . /usr/local/libexec/dinx-app-env
+fi
+case "${DINX_APP_LANGUAGE:-}" in
+  pt-BR) export LANGUAGE=pt_BR ;;
+  pt-PT) export LANGUAGE=pt_PT ;;
+  es) export LANGUAGE=es ;;
+esac
 exec /usr/bin/pori "$@"

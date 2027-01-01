@@ -34,12 +34,102 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config gparted flatpak amberol atlas-pm cine ibis-office kdenlive sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori udisks2 udisks2-btrfs librewolf morewaita-icon-theme glass trayscale atrium; do
+for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-glass_desktop="$root/distro/packages/glass/glass.desktop"
-grep -Fqx 'Exec=/usr/bin/glass setup' "$glass_desktop" \
-  || fail 'Glass desktop entry does not launch the GUI setup flow'
+for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale; do
+  if grep -Fqx "    - $excluded_package" "$profile"; then
+    fail "retired ISO application remains in the rootfs roster: $excluded_package"
+  fi
+done
+for excluded_build in waveedit obs-studio; do
+  if grep -Fq "build_package $excluded_build" "$root/scripts/build-iso-container.sh"; then
+    fail "ISO builder still builds $excluded_build"
+  fi
+done
+grep -Fq 'build_package tinycorder' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not build Tinycorder'
+for package in inkscape krita; do
+  grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
+done
+for package in pori 7zip-gui librewolf notepad-studio paint-software; do
+  grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
+done
+pori_recipe="$root/distro/packages/pori/PKGBUILD"
+grep -Fq "'pori-i18n.patch'" "$pori_recipe" || fail 'Pori does not apply its translation patch'
+for locale in pt_BR pt_PT es; do
+  grep -Fq "Name[$locale]=" "$pori_recipe" || fail "Pori desktop entry is missing $locale"
+done
+pori_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/pori"
+grep -Fq 'pt-BR) export LANGUAGE=pt_BR' "$pori_wrapper" \
+  || fail 'Pori wrapper does not map pt-BR to its translation catalog'
+grep -Fq "'pori-dark.patch'" "$pori_recipe" \
+  || fail 'Pori package does not apply its GTK4 dark-default patch'
+[[ ! -e "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/com.pori.app.desktop" ]] \
+  || fail 'Pori overlay desktop entry shadows the packaged launcher'
+krita_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/krita"
+grep -Fq 'pt-BR) dinx_krita_languages=pt_BR:pt:en' "$krita_wrapper" \
+  || fail 'Krita wrapper does not map pt-BR to its translation catalog'
+grep -Fq 'kwriteconfig6 --file "$dinx_krita_override" --group Language --key krita "$dinx_krita_languages"' "$krita_wrapper" \
+  || fail 'Krita wrapper does not set Krita’s per-application language override'
+grep -Fq 'export KDE_COLOR_SCHEME=DINXDark' "$krita_wrapper" \
+  || fail 'Krita wrapper does not force the DINX dark KDE scheme'
+paint_recipe="$root/distro/packages/paint-software/PKGBUILD"
+for locale_file in es.json pt-PT.json; do
+  [[ -s "$root/distro/packages/paint-software/$locale_file" ]] \
+    || fail "Paint.software catalog is missing: $locale_file"
+  grep -Fq "$locale_file" "$paint_recipe" || fail "Paint.software does not install: $locale_file"
+done
+grep -Fq "'translation-locales.patch'" "$paint_recipe" \
+  || fail 'Paint.software does not add the requested locale resources'
+for wrapper in atlas-pm pori atrium 7zipl notepad-studio librewolf cine sessions por-ai pi amberol video-trimmer calamares paru ibis-office; do
+  wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
+  [[ -x "$wrapper_path" ]] || fail "missing locale wrapper: $wrapper"
+  grep -Fq 'dinx-app-env' "$wrapper_path" || fail "locale wrapper does not load dinx-app-env: $wrapper"
+done
+atlas_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/atlas-pm"
+grep -Fq 'pt-BR)' "$atlas_wrapper" \
+  || fail 'Atlas wrapper does not branch on the first-run language'
+grep -Fq 'export DINX_FIRST_RUN_LANGUAGE=pt-BR' "$atlas_wrapper" \
+  || fail 'Atlas wrapper does not preserve the pt-BR first-run language'
+grep -Fq 'export LANGUAGE=pt_BR:pt:en' "$atlas_wrapper" \
+  || fail 'Atlas wrapper does not expose the pt-BR catalog fallback'
+grep -Fq 'Exec=/usr/local/bin/atlas-pm' "$root/distro/packages/atlas-pm/PKGBUILD" \
+  || fail 'Atlas desktop entry does not resolve through the locale wrapper'
+grep -Fq 'Exec=/usr/local/bin/pori' "$pori_recipe" \
+  || fail 'Pori desktop entry does not resolve through the locale wrapper'
+grep -Fq 'Exec=notepad-studio %F' "$root/distro/packages/notepad-studio/PKGBUILD" \
+  || fail 'Notepad Studio desktop entry does not resolve through the locale wrapper'
+for wrapper in 7zipl cine sessions por-ai pi amberol video-trimmer calamares paru; do
+  wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
+  sh -n "$wrapper_path" || fail "locale wrapper has invalid shell syntax: $wrapper"
+  grep -Fq "exec /usr/bin/$wrapper" "$wrapper_path" \
+    || fail "locale wrapper does not preserve the packaged executable: $wrapper"
+done
+sevenzip_gui_desktop="$root/distro/packages/7zip-gui/PKGBUILD"
+grep -Fq 'export GTK_THEME=Adwaita:dark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/7zipl" \
+  || fail '7zipl wrapper does not force the GTK4 dark theme'
+grep -Fq 'Exec=/usr/local/bin/7zipl %f' "$sevenzip_gui_desktop" \
+  || fail '7zipl desktop entry does not resolve through the DINX locale/theme wrapper'
+grep -Fq 'dinx-app-env' "$root/distro/packages/pixelorama/pixelorama" \
+  || fail 'Pixelorama launcher does not load the first-run locale environment'
+grep -Fq 'pt_PT:pt:pt_BR:en' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-app-env" \
+  || fail 'first-run locale fallback does not try generic Portuguese catalogs'
+for recipe in atrium ibis-office oxybrush vengi-voxedit; do
+  recipe_path="$root/distro/packages/$recipe/PKGBUILD"
+  grep -Fq 'Name[pt_BR]' "$recipe_path" || fail "$recipe desktop metadata lacks pt-BR"
+  grep -Fq 'Name[pt_PT]' "$recipe_path" || fail "$recipe desktop metadata lacks pt-PT"
+  grep -Fq 'Name[es]' "$recipe_path" || fail "$recipe desktop metadata lacks Spanish"
+done
+locale_pruner="$root/scripts/iso-tools/mksquashfs"
+grep -Fq 'trim_shared_translation_locales' "$locale_pruner" \
+  || fail 'SquashFS cleanup does not preserve shared application translations'
+for locale in 'pt_*' 'es_*'; do
+  grep -Fq "$locale" "$locale_pruner" || fail "SquashFS cleanup does not preserve $locale gettext catalogs"
+done
+if grep -Fq 'usr/share/locale usr/share/omf' "$locale_pruner"; then
+  fail 'SquashFS cleanup removes all shared gettext catalogs'
+fi
 if grep -Eq '^[[:space:]]+- (deetty|qhostty|qterminal|ghostty-vt-runtime|ptyxis|qtfm)([[:space:]]|$)' "$profile"; then
   fail 'profile enables a retired terminal emulator or file manager'
 fi
@@ -58,27 +148,29 @@ grep -Fq 'pacman_install_local "$package_repo"/7zip-*.pkg.tar.zst' "$root/script
   || fail 'ISO builder does not install 7-Zip before compiling the GUI package'
 grep -Fq 'build_package 7zip-gui' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build the 7-Zip GUI package'
+grep -Fq 'pacman_install_local "$package_repo"/7zip-*.pkg.tar.zst' "$root/scripts/build-iso-container.sh" \
+  || fail 'ISO builder does not install 7z.so before compiling 7zipl'
 sevenzip_recipe="$root/distro/packages/7zip/PKGBUILD"
 grep -Fq 'Format7zF' "$sevenzip_recipe" \
   || fail '7-Zip package does not build the shared 7-Zip format library'
 grep -Fq 'usr/lib/7zip/7z.so' "$sevenzip_recipe" \
   || fail '7-Zip package does not install the shared 7-Zip format library'
+if grep -Fq 'usr/share/applications/7zip.desktop' "$sevenzip_recipe"; then
+  fail '7-Zip CLI still installs a start-menu launcher'
+fi
 grep -Fq 'SEVENZIP_SOURCE_CODE_URL' "$root/distro/packages/7zip/source.env" \
   || fail '7-Zip package source pin is missing the shared library source archive'
 sevenzip_gui_recipe="$root/distro/packages/7zip-gui/PKGBUILD"
-sevenzip_gui_patch="$root/distro/packages/7zip-gui/dinx-7zipl-i18n.patch"
-sevenzip_gui_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/7zipl"
-grep -Fq 'cmake --build' "$sevenzip_gui_recipe" \
-  || fail '7-Zip GUI package does not build the localized source'
+grep -Fq 'cmake -S "$srcdir/7zipl-${pkgver}"' "$sevenzip_gui_recipe" \
+  || fail '7-Zip GUI package does not build the translated upstream source'
 grep -Fq "'dinx-7zipl-i18n.patch'" "$sevenzip_gui_recipe" \
-  || fail '7-Zip GUI package does not apply its localization patch'
-grep -Fq 'DINX_APP_LANGUAGE' "$sevenzip_gui_patch" \
-  || fail '7-Zip GUI localization does not read the DINX language'
-grep -Fq '/usr/local/bin/7zipl' "$sevenzip_gui_recipe" \
-  || fail '7-Zip GUI desktop entry does not use the locale wrapper'
-[[ -x "$sevenzip_gui_wrapper" ]] || fail '7-Zip GUI locale wrapper is missing or not executable'
-grep -Fq 'dinx-app-env' "$sevenzip_gui_wrapper" \
-  || fail '7-Zip GUI locale wrapper does not load DINX app locale state'
+  || fail '7-Zip GUI package does not apply the DINX translation patch'
+grep -Fq 'DINX_FIRST_RUN_LANGUAGE' "$root/distro/packages/7zip-gui/dinx-7zipl-i18n.patch" \
+  || fail '7-Zip GUI translation patch does not honor the first-run language'
+grep -Fq 'const Table pt' "$root/distro/packages/7zip-gui/dinx-7zipl-i18n.patch" \
+  || fail '7-Zip GUI translation patch lacks Portuguese translations'
+grep -Fq 'const Table es' "$root/distro/packages/7zip-gui/dinx-7zipl-i18n.patch" \
+  || fail '7-Zip GUI translation patch lacks Spanish translations'
 grep -Fq 'org.sevenzipl.SevenZipL.desktop' "$sevenzip_gui_recipe" \
   || fail '7-Zip GUI package does not install its desktop entry'
 if grep -Fqx '    - flameshot' "$profile" \
@@ -103,6 +195,8 @@ grep -Fq 'export LANGUAGE=' "$ibis_wrapper" \
 if grep -Fq -- '--lang=' "$ibis_wrapper"; then
   fail 'Ibis Office wrapper passes an unsupported --lang option'
 fi
+grep -Fqx 'exec /usr/bin/ibis-office --no-font-prompt "$@"' "$ibis_wrapper" \
+  || fail 'Ibis Office still fetches the font setup list at startup'
 atlas_recipe="$root/distro/packages/atlas-pm/PKGBUILD"
 atlas_patch="$root/distro/packages/atlas-pm/dinx-pkexec.patch"
 atlas_locale_patch="$root/distro/packages/atlas-pm/dinx-locale.patch"
@@ -110,12 +204,12 @@ atlas_locale_patch="$root/distro/packages/atlas-pm/dinx-locale.patch"
 [[ -r "$atlas_locale_patch" ]] || fail 'Atlas DINX locale patch is missing'
 grep -Fq "'dinx-pkexec.patch'" "$atlas_recipe" \
   || fail 'Atlas package does not apply the DINX PolicyKit patch'
-grep -Fq "'dinx-locale.patch'" "$atlas_recipe" \
-  || fail 'Atlas package does not apply the DINX locale patch'
-grep -Fq "DINX_APP_LANGUAGE" "$atlas_locale_patch" \
-  || fail 'Atlas locale patch does not read the selected DINX language'
-grep -Fq ".replace('-', '_').lower()" "$atlas_locale_patch" \
-  || fail 'Atlas locale patch does not normalize BCP-47 language tags'
+for component in view appimage arch flatpak snap web debian; do
+  [[ -s "$root/distro/packages/atlas-pm/locales/$component/es" ]] \
+    || fail "Atlas Spanish catalog is missing: $component"
+  grep -Fq 'locales/$component/es' "$atlas_recipe" \
+    || fail "Atlas does not install Spanish catalog: $component"
+done
 grep -Fq "USE_PKEXEC = shutil.which('sudo') is None and shutil.which('pkexec') is not None" "$atlas_patch" \
   || fail 'Atlas does not detect DINX PolicyKit elevation'
 grep -Fq "final_cmd.append('pkexec')" "$atlas_patch" \
@@ -178,7 +272,7 @@ for package in qogir-icon-theme breeze-icons breeze breeze-cursors qqc2-breeze-s
   fi
 done
 for retired in vlc vlc-cli wordcraft gridcraft deckcraft pdfcraft onlyoffice zrythm impasto floorp topgrade \
-  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm faro top-player waveedit nemo ashyterm python-asyncssh; do
+  qps sane blockbench transit phyto dome seafoam-settings morghulis pcmanfm faro top-player nemo ashyterm python-asyncssh; do
   # glances stays in scripts/iso-builder/packages.txt for the builder-only Deetty P2
   # qualification; it must not be selected for the ISO itself.
   if grep -Fqx "    - $retired" "$profile" || grep -Fq "\"$retired\"" "$feature_groups"; then
@@ -235,7 +329,7 @@ grep -Fq "tr '-' '_'" "$app_env_helper" \
 if grep -Fq 'export LANGUAGE=$dinx_app_env_language' "$app_env_helper"; then
   fail 'app environment helper exports the BCP47 language as LANGUAGE (pt-BR matches no gettext/KF catalog)'
 fi
-for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush; do
+for wrapped_app in krita kdenlive inkscape beemodel Arandu vengi-voxedit altered-audio-editor oxybrush atrium; do
   wrapped_launcher="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapped_app"
   [[ -x "$wrapped_launcher" ]] || fail "wrapped app launcher is missing or not executable: $wrapped_app"
   sh -n "$wrapped_launcher" || fail "wrapped app launcher has invalid shell syntax: $wrapped_app"
@@ -255,10 +349,17 @@ assert preferences.tag == "inkscape", "invalid Inkscape preferences root"
 assert preferences.get("version") == "1", "invalid Inkscape preferences version"
 theme = preferences.find("group[@id='theme']")
 assert theme is not None and theme.get("preferDarkTheme") == "1", "Inkscape dark preference is missing"
+boot = preferences.find("group[@id='options']/group[@id='boot']")
+assert boot is not None, "Inkscape startup preferences are missing"
+assert boot.get("mode") == "0", "older Inkscape still opens the welcome dialog"
+assert boot.get("showsplash") == "0", "Inkscape still opens the startup splash"
+assert boot.get("showwelcome") == "0", "Inkscape still opens the welcome dialog"
 PY
-grep -Fq 'export BEEMODEL_THEME=dark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/beemodel" \
-  || fail 'BeeModel wrapper does not force the dark theme env'
+grep -Fq 'export BEEMODEL_THEME="${BEEMODEL_THEME:-dark}"' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/beemodel" \
+  || fail 'BeeModel wrapper does not default to dark while preserving user choice'
 beemodel_recipe="$root/distro/packages/beemodel/PKGBUILD"
+grep -Fq "'dinx-noto-latin'" "$beemodel_recipe" \
+  || fail 'BeeModel package lacks the scalable Noto font provider'
 beemodel_icon="$root/distro/packages/beemodel/beemodel.svg"
 [[ -r "$beemodel_icon" ]] || fail 'BeeModel icon asset is missing'
 grep -Fq "install -Dm644 \"\$startdir/beemodel.svg\"" "$beemodel_recipe" \
@@ -271,6 +372,8 @@ grep -Fq 'hicolor-icon-theme' "$beemodel_recipe" \
   || fail 'BeeModel package does not depend on the icon theme lookup base'
 grep -Fq -- '-set ui_style 1' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/vengi-voxedit" \
   || fail 'VoxEdit wrapper does not force the dark UI style'
+[[ ! -e "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/obs" ]] \
+  || fail 'retired OBS launcher remains in the ISO overlay'
 dinx_lock_helper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-lock"
 [[ -x "$dinx_lock_helper" ]] || fail 'DINX lock helper is missing or not executable'
 sh -n "$dinx_lock_helper" || fail 'DINX lock helper has invalid shell syntax'
@@ -289,6 +392,12 @@ for kde_app in krita kdenlive; do
   grep -Fq -- '--key ColorScheme DINXDark' "$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$kde_app" \
     || fail "KDE wrapper does not seed DINXDark into kdeglobals: $kde_app"
 done
+krita_desktop_override="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/org.kde.krita.desktop"
+[[ -r "$krita_desktop_override" ]] || fail 'Krita desktop override is missing'
+grep -Fqx 'Exec=/usr/local/bin/krita %F' "$krita_desktop_override" \
+  || fail 'Krita desktop entry does not resolve through the locale wrapper'
+grep -Fqx 'TryExec=/usr/local/bin/krita' "$krita_desktop_override" \
+  || fail 'Krita desktop entry lacks the locale wrapper TryExec'
 for override in beemodel oxybrush; do
   override_file="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/share/applications/$override.desktop"
   [[ -r "$override_file" ]] || fail "desktop override for wrapped app is missing: $override"

@@ -371,8 +371,19 @@ for kde_app in krita kdenlive; do
   grep -Fq -- '--key ColorScheme DINXDark' "$overlay/usr/local/bin/$kde_app" \
     || fail "KDE app does not seed DINXDark into kdeglobals: $kde_app"
 done
-grep -Fq 'export BEEMODEL_THEME=dark' "$overlay/usr/local/bin/beemodel" \
-  || fail 'BeeModel does not force its dark theme'
+grep -Fq 'export KDE_COLOR_SCHEME=DINXDark' "$overlay/usr/local/bin/krita" \
+  || fail 'Krita wrapper does not force the DINX KDE color scheme'
+pori_dark_patch="$repo_root/distro/packages/pori/pori-dark.patch"
+grep -Fq 'applyDefaultTheme();' "$pori_dark_patch" \
+  || fail 'Pori does not initialize its GTK4 theme before application creation'
+grep -Fq '"Adwaita:dark"' "$pori_dark_patch" \
+  || fail 'Pori does not default to the GTK4 dark theme'
+grep -Fq 'export LANGUAGE=pt_BR' "$overlay/usr/local/bin/pori" \
+  || fail 'Pori wrapper does not force the selected Portuguese catalog'
+grep -Fq 'pt-BR) dinx_krita_languages=pt_BR:pt:en' "$overlay/usr/local/bin/krita" \
+  || fail 'Krita wrapper does not force the selected Portuguese catalog'
+grep -Fq 'export BEEMODEL_THEME="${BEEMODEL_THEME:-dark}"' "$overlay/usr/local/bin/beemodel" \
+  || fail 'BeeModel does not default to dark while respecting an explicit theme'
 grep -Fq -- '-set ui_style 1' "$overlay/usr/local/bin/vengi-voxedit" \
   || fail 'VoxEdit does not force its dark UI style'
 [[ -x "$patchy_force_darkest" ]] || fail 'Patchy Darkest-theme helper is not executable'

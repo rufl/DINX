@@ -21,12 +21,15 @@ MANIFEST = ROOT / ".github/package-updates.json"
 # introspection in the shared build workspace.
 # Ptyxis and QTFM remain as retired source recipes for reproducibility but are
 # intentionally excluded from the ISO roster and upstream refresh manifest.
+# DeskVNCViewer pins two upstream license hashes in its PKGBUILD alongside the
+# source archive, so bump its release and all three hashes together.
 MANUAL_SOURCE_PINS = {
     "7zip",
     "arandu",
     "audacity",
     "blender",
     "deetty",
+    "deskvncviewer",
     "dinx-gtk-themes",
     "faro",
     "flameshot",

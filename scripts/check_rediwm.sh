@@ -6,6 +6,7 @@ package_dir="$repo_root/distro/packages/rediwm"
 source_env="$package_dir/source.env"
 pkgbuild="$package_dir/PKGBUILD"
 patch="$package_dir/low-performance-defaults.patch"
+i18n_patch="$package_dir/i18n-raw-label.patch"
 config="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml"
 session="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
 first_run="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-desktop-first-run"
@@ -16,18 +17,35 @@ builder="$repo_root/scripts/build-iso-container.sh"
 profile="$repo_root/distro/iso/iso-profiles/dinx/profile.yaml"
 fail() { printf 'check_rediwm: %s\n' "$*" >&2; exit 1; }
 
-[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$config" && -r "$session" && -r "$first_run" && -r "$session_ready" && -r "$greeter" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
+[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$i18n_patch" && -r "$config" && -r "$session" && -r "$first_run" && -r "$session_ready" && -r "$greeter" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
   || fail 'RediWM package, patch, profile, workflow or session helper is missing'
+for locale in pt_BR pt_PT es; do
+  catalog="$package_dir/locales/$locale.po"
+  [[ -s "$catalog" ]] || fail "RediWM catalog is missing: $locale"
+  [[ $(grep -c '^msgstr ""$' "$catalog") -eq 1 ]] || fail "RediWM catalog has untranslated entries: $locale"
+  ! grep -Fxq '#, fuzzy' "$catalog" || fail "RediWM catalog still contains fuzzy entries: $locale"
+  grep -Fq 'No power profile service is running.' "$catalog" \
+    || fail "RediWM catalog is missing the completed battery translation key: $locale"
+  grep -Fq 'Replace All' "$catalog" \
+    || fail "RediWM catalog is missing the completed editor translation key: $locale"
+done
+for locale in pt_BR pt_PT es; do
+  grep -Fq "install -Dm644 \"\$startdir/locales/$locale.po\"" "$pkgbuild" \
+    || fail "PKGBUILD does not install the $locale RediWM catalog"
+done
 source "$source_env"
-[[ "$REDIWM_VERSION" == 0.4.3 ]] || fail "RediWM source is not pinned to 0.4.3: $REDIWM_VERSION"
-[[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.3.tar.gz ]] \
-  || fail 'RediWM source URL is not the v0.4.3 archive'
-[[ "$REDIWM_SOURCE_SHA256" == 518b4ed1c48b2b5602bcfe68e13705bfeb1296d550b03a248f652afe2ba65c0d ]] \
-  || fail 'RediWM v0.4.3 archive checksum is incorrect'
+[[ "$REDIWM_VERSION" == 0.4.4 ]] || fail "RediWM source is not pinned to 0.4.4: $REDIWM_VERSION"
+[[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.4.tar.gz ]] \
+  || fail 'RediWM source URL is not the v0.4.4 archive'
+[[ "$REDIWM_SOURCE_SHA256" == 81f9dff635bb26a8037864d421a4b6a0808d80aee0cc118ac035e3fec97eb8a1 ]] \
+  || fail 'RediWM v0.4.4 archive checksum is incorrect'
 
 sha256=$(sha256sum "$patch" | cut -d' ' -f1)
 grep -Fq "  '$sha256'" "$pkgbuild" \
   || fail 'PKGBUILD checksum does not match low-performance-defaults.patch'
+i18n_sha256=$(sha256sum "$i18n_patch" | cut -d' ' -f1)
+grep -Fq "  '$i18n_sha256'" "$pkgbuild" \
+  || fail 'PKGBUILD checksum does not match i18n-raw-label.patch'
 config_tests="$package_dir/dinx-config-tests.zig"
 [[ -r "$config_tests" ]] || fail 'DINX config round-trip regression test is missing'
 test_sha256=$(sha256sum "$config_tests" | cut -d' ' -f1)

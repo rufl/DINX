@@ -389,14 +389,16 @@ trap finish EXIT
               build_package amberol
               build_package video-trimmer
               build_package cine
+              build_package open-audio-editor
+              pacman_sync_install gst-plugins-base gst-plugins-good
+              build_package tinycorder
               build_package sessions
               build_package 7zip
+              # makepkg runs --nodeps; 7zipl's CMake probe needs the built 7z.so now.
               pacman_install_local "$package_repo"/7zip-*.pkg.tar.zst
               build_package 7zip-gui
               build_package notepad-studio
               build_package localsend-gtk
-              build_package trayscale
-              build_package glass
               build_package morewaita-icon-theme
               build_package ibis-office
               build_package beemodel
@@ -499,7 +501,6 @@ trap finish EXIT
               build_package ladybird
               build_package altered-editor
               build_package por-ai
-              build_package ducksdrive
               build_package atrium
               build_package phinger-cursors
               build_package paseo

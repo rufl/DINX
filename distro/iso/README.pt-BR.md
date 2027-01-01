@@ -220,11 +220,11 @@ Os defaults globais e do esqueleto GTK 3/4 usam `adw-gtk3-dark` com `gtk-applica
 
 
 O payload runtime é somente Wayland/XWayland: servidores, drivers legados de Xorg/XLibre e entradas de sessão do Plasma são omitidos. Xvfb permanece exclusivo do builder para qualificação de pacotes.
-O RediWM Files é o gerenciador padrão de diretórios e arquivos. O 7-Zip (CLI) e 7zipl (GUI) gerenciam arquivos compactados e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
+O RediWM Files é o gerenciador padrão de diretórios e arquivos. O 7zipl (GUI) gerencia arquivos compactados com o 7-Zip como backend de linha de comando, e o GParted oferece particionamento independente. O agente PolicyKit do LXQt continua disponível para ações privilegiadas.
 A configuração de display vive nas próprias configurações e no TOML do RediWM; nenhum daemon externo de display ou salvador de perfil é distribuído. O RediWM é o único componente de sessão selecionável.
 
 Para navegação web, o perfil instala o release oficial x86_64 do LibreWolf, fixado por checksum, como manipulador padrão de HTML/XHTML/HTTP/HTTPS. As políticas gerenciadas desativam superfícies promocionais, recomendações e o atualizador interno; entrar em uma conta continua opcional.
-O perfil também inclui btop/htop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Free Download Manager, Amberol, Cine, Kdenlive, Sessions e Video Trimmer como pacotes normais, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower e `nm-connection-editor`. O runtime Flatpak permanece disponível sem aplicativos pré-instalados. SANE e `scanimage` não fazem parte da ISO genérica.
+O perfil também inclui btop/htop/nvtop/inxi, diagnóstico PCI e USB, Git/curl/less/jq/rsync, Amberol, Cine, Kdenlive, Sessions e Video Trimmer como pacotes normais, `wl-clipboard`, pavucontrol-qt, BlueZ/Blueman/UPower e `nm-connection-editor`. O runtime Flatpak permanece disponível sem aplicativos pré-instalados. SANE e `scanimage` não fazem parte da ISO genérica.
 
 ### Nomes dos launchers
 
@@ -238,30 +238,27 @@ Os nomes seguem o idioma do desktop. O desktop ID original do Calamares/Artix é
 | Octopi | Add/Remove Software | Adicionar/remover programas |
 
 | GParted | Partition Editor | Particionador |
-| Free Download Manager | Download Manager | Gerenciador de downloads |
 | LibreWolf | Web Browser | Navegador Web |
 | Amberol | Amberol | Amberol |
-| TailRemote | Remote Access | Acesso remoto |
-| Atrium | Messenger aggregator | Agregador de mensageiros |
 | qBittorrent | BitTorrent client | Cliente BitTorrent |
-| LocalSend | File Sharing | Compartilhamento de arquivos |
-| Tailscale | Mesh VPN | VPN mesh |
+| LocalSend GTK | File Sharing | Compartilhamento de arquivos |
 | Godot | Game Engine | Motor de jogos |
 | Pixelorama | Pixel Art & Animation | Arte de pixel e animação |
 | BeeModel | 3D Model Viewer | Visualizador 3D |
 | OxyBrush | Painting | Pintura |
 | Arandu | Arandu | Arandu |
 | Notepad Studio | Text Editor | Editor de texto |
-| Audacity | Audio Editor | Editor de áudio |
+| Open Audio Editor | Audio Editor | Editor de áudio |
+| Greycard | RAW Photo Editor | Editor de fotografias RAW |
 | Paint.software | Image Editor | Editor de imagens |
 | Inkscape | Vector Graphics | Gráficos vetoriais |
 | Krita | Digital Painting | Pintura digital |
 | Patchy | Image Editor | Editor de imagens |
-| DucksDrive | Cloud Storage | Armazenamento em nuvem |
+| Atrium | Messenger Hub | Agregador de mensageiros |
 | Pi | Notes | Notas |
 | Cine | Video Player | Reprodutor de vídeo |
 | Por-AI | AI Chat | Chat de IA |
-| 7-Zip (CLI) e 7zipl (GUI) | Archive Manager | Gerenciador de arquivos compactados |
+| 7zipl GUI | Archive Manager | Gerenciador de arquivos compactados |
 | Configuração de Firewall | Firewall | Firewall |
 | Kdenlive | Video Editor | Editor de vídeo |
 | RediWM Files | File Manager | Gerenciador de arquivos |
@@ -273,7 +270,7 @@ Para gaming, o grupo `gaming` tem `iso:false`; Gamescope, Steam, regras de dispo
 Os firmwares AMDGPU e Intel, Mesa RADV e as ferramentas Vulkan permanecem no perfil base como suporte gráfico genérico. O governor Cyan Skillfish exclusivo da BC-250, seu pacote dinit e o BC250 Control Center não são instalados na raiz live nem na raiz instalada genéricas. O CI mantém os pacotes fixados no repositório DINX assinado.
 Instale esses pacotes somente após `lspci -n -d 1002:13fe` confirmar o dispositivo; configure o repositório DINX assinado e siga as etapas protegidas em [`docs/pt-BR/install.md`](../../docs/pt-BR/install.md).
 O pacote do governor instala o runtime correspondente e usa dinit; seu wrapper aplica os limites configurados somente ao PCI `1002:13fe`. Use um kernel Artix com as correções upstream atuais da BC-250 (6.17.11 ou mais novo; prefira o kernel LTS do Artix). A raiz compacta da ISO inclui firmware AMDGPU e Intel para suporte gráfico geral, mas omite o bundle genérico `linux-firmware` e o `powertop`; mantém os headers necessários para gerar o initramfs do Artix e exclui a árvore de fontes do SquashFS final.
-O payload de firewall inclui Firewalld e firewall-config. O Firewalld usa um serviço Dinit habilitado independentemente nos root filesystems live e instalado; a inicialização da área de trabalho live não fica bloqueada pela tentativa do firewall. A regra PolicyKit exclusiva da live permite que firewall-config gerencie o Firewalld sem senha; o sistema instalado mantém a autenticação normal do Firewalld. O Firewalld é o mecanismo de filtragem da imagem. UFW, Gufw e Portmaster não são distribuídos.
+O payload de firewall inclui Firewalld e firewall-config para administração sob demanda, além do conjunto de regras nftables sempre ativo fornecido por `dinx-boot-services`. O Firewalld não é habilitado no boot; abrir `firewall-config` o ativa via D-Bus somente quando solicitado. A regra PolicyKit exclusiva da live permite essa administração sob demanda sem senha. A política nftables padrão da DINX protege os sistemas live e instalado; UFW, Gufw e Portmaster não são distribuídos.
 
 A DINXPanel é dona das ações visíveis de hardware e drivers, atalhos fixos, fluxos Atlas/Topgrade e instalador seguro de kernels Artix. O RediWM fornece a superfície do shell nativamente; nenhum plugin de shell é necessário.
 O greeter embutido do RediWM pelo `rediwm-dm` fornece a superfície de login. O RediWM é a sessão base do usuário.

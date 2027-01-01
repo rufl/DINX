@@ -15,6 +15,7 @@ builder=scripts/build-iso-container.sh
 panel_pkg=distro/packages/dinxpanel/PKGBUILD
 panel_src=distro/packages/dinxpanel/src/main.zig
 iso_check=scripts/check-iso-content.sh
+services_config=distro/iso/iso-profiles/dinx/root-overlay/etc/calamares/modules/services-artix.conf
 boot_pkgbuild=distro/packages/dinx-boot-services/PKGBUILD
 boot_rules=distro/packages/dinx-boot-services/dinx.nft
 
@@ -46,6 +47,11 @@ grep -Fq 'build_package dinx-boot-services' "$builder" \
 firewalld_boot_overlay=distro/iso/iso-profiles/dinx/root-overlay/etc/dinit.d/boot.d/firewalld
 [[ ! -L "$firewalld_boot_overlay" ]] \
   || fail 'Firewalld boot link is still in the dereferencing root overlay'
+grep -Fq 'name: "dinx-firewall"' "$services_config" \
+  || fail 'installed service policy does not enable the DINX nftables firewall'
+if grep -Fq 'name: "firewalld"' "$services_config"; then
+  fail 'installed service policy enables Firewalld instead of on-demand D-Bus activation'
+fi
 grep -Fq 'table inet dinx {' "$boot_rules" \
   || fail 'DINX nftables ruleset does not declare the dinx table'
 grep -Fq 'type filter hook input priority 0; policy drop;' "$boot_rules" \

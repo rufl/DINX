@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${SEVENZIP_GUI_SOURCE_URL:?missing SEVENZIP_GUI_SOURCE_URL}"
 : "${SEVENZIP_GUI_SOURCE_SHA256:?missing SEVENZIP_GUI_SOURCE_SHA256}"
 pkgver="$SEVENZIP_GUI_VERSION"
-pkgrel=3
+pkgrel=2
 pkgdesc='GTK4 graphical file manager for 7-Zip archives'
 arch=('x86_64')
 url='https://github.com/TheElevatedOne/7zipl'
@@ -22,12 +22,12 @@ source=(
 )
 sha256sums=(
   "$SEVENZIP_GUI_SOURCE_SHA256"
-  'ccbb206293bef9a027f143925400fe77bef4e5bbdce84d2e2a66f6ad611de94c'
+  '0693deedacb1c7f79ab1a772d9df4916cb9315bd08ce4b3f374b85c1b7d2c003'
 )
 
 prepare() {
   cd "$srcdir/7zipl-${pkgver}"
-  patch --fuzz=0 --forward --strip=1 < "$srcdir/dinx-7zipl-i18n.patch"
+  patch -p1 < "$srcdir/dinx-7zipl-i18n.patch"
 }
 
 build() {
@@ -39,21 +39,23 @@ build() {
 
 package() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+  desktop="$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop"
   sed -i \
     -e 's|^Exec=7zipl %f$|Exec=/usr/local/bin/7zipl %f|' \
     -e 's|^Exec=7zipl$|Exec=/usr/local/bin/7zipl|' \
-    "$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop"
-  cat >> "$pkgdir/usr/share/applications/org.sevenzipl.SevenZipL.desktop" <<'EOF'
-Name[pt_BR]=7zipl
-Name[pt_PT]=7zipl
-Name[es]=7zipl
-GenericName[pt_BR]=Gerenciador de arquivos compactados
-GenericName[pt_PT]=Gestor de arquivos compactados
-GenericName[es]=Gestor de archivos comprimidos
-Comment[pt_BR]=Navegue, crie e extraia arquivos 7z, zip, tar, rar e outros
-Comment[pt_PT]=Navegue, crie e extraia ficheiros 7z, zip, tar, rar e outros
-Comment[es]=Explora, crea y extrae archivos 7z, zip, tar, rar y otros
-EOF
+    "$desktop"
+  # Locale keys belong to [Desktop Entry], not the following new-window action.
+  sed -i '/^\[Desktop Action new-window\]$/i\
+Name[pt_BR]=7zipl\
+Name[pt_PT]=7zipl\
+Name[es]=7zipl\
+GenericName[pt_BR]=Gerenciador de arquivos compactados\
+GenericName[pt_PT]=Gestor de arquivos compactados\
+GenericName[es]=Gestor de archivos comprimidos\
+Comment[pt_BR]=Navegue, crie e extraia arquivos 7z, zip, tar, rar e outros\
+Comment[pt_PT]=Navegue, crie e extraia ficheiros 7z, zip, tar, rar e outros\
+Comment[es]=Explora, crea y extrae archivos 7z, zip, tar, rar y otros\
+' "$desktop"
   install -Dm644 "$srcdir/7zipl-${pkgver}/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
   install -Dm644 "$srcdir/7zipl-${pkgver}/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
 }

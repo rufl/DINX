@@ -85,7 +85,6 @@ for live_path in \
   etc/dinit.d/early-root-rw.target \
   usr/local/libexec/dinx-live-autologin \
   usr/local/libexec/dinx-live-session \
-  usr/lib/firefox/browser/defaults/preferences/dinx-live.js \
   etc/polkit-1/rules.d/00-dinx-live-passwordless.rules \
   "etc/skel/Desktop/Install DINX.desktop" \
   usr/share/applications/dinx-installer.desktop \
@@ -464,11 +463,21 @@ required_paths=(
   usr/local/bin/kdenlive
   usr/local/share/applications/org.kde.kdenlive.desktop
   usr/local/bin/inkscape
+  etc/skel/.config/inkscape/preferences.xml
   usr/local/bin/beemodel
   usr/local/bin/Arandu
   usr/local/bin/vengi-voxedit
   usr/local/bin/altered-audio-editor
   usr/local/bin/oxybrush
+  usr/bin/atrium
+  usr/local/bin/atrium
+  usr/bin/greycard
+  usr/bin/greycard-ui
+  usr/share/applications/greycard.desktop
+  usr/bin/OpenAudioEditor
+  usr/share/applications/open-audio-editor.desktop
+  usr/share/applications/atrium.desktop
+  usr/share/icons/hicolor/128x128/apps/atrium.png
   usr/local/share/applications/beemodel.desktop
   usr/bin/beemodel
   usr/bin/qemu-x86_64
@@ -578,7 +587,59 @@ for retired_roster_package in aqueous pearl dinx-pearl-themes matugen river kwm 
     fail "retired Aqueous/Pearl package remains in the ISO profile roster: $retired_roster_package"
   fi
 done
+for excluded_roster_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+  if grep -Eq "^[[:space:]]+- ${excluded_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
+    fail "excluded application or dependency remains in the ISO profile roster: $excluded_roster_package"
+  fi
+done
 for image_manifest in "$manifest" "$livefs_manifest"; do
+  for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+    if iso_manifest_contains_package "$excluded_package" <<<"$image_manifest"; then
+      fail "excluded application or dependency remains in the ISO: $excluded_package"
+    fi
+  done
+  for excluded_path in \
+    usr/bin/audacity \
+    opt/audacity \
+    usr/share/applications/audacity.desktop \
+    usr/bin/tauridium \
+    usr/local/bin/tauridium \
+    usr/lib/tauridium \
+    usr/share/applications/Tauridium.desktop \
+    opt/localsend \
+    usr/bin/localsend \
+    usr/share/applications/localsend.desktop \
+    usr/bin/glass \
+    usr/share/glass \
+    usr/share/applications/glass.desktop \
+    usr/bin/tenacity \
+    usr/share/applications/org.tenacityaudio.Tenacity.desktop \
+    usr/bin/waveedit \
+    usr/local/bin/waveedit \
+    opt/waveedit \
+    usr/share/applications/waveedit.desktop \
+    usr/bin/obs \
+    usr/local/bin/obs \
+    usr/share/applications/com.obsproject.Studio.desktop \
+    usr/bin/tailremote \
+    usr/local/bin/tailremote \
+    usr/share/tailremote \
+    usr/share/applications/tailremote.desktop \
+    usr/share/applications/7zip.desktop \
+    usr/bin/ducksdrive \
+    usr/local/bin/ducksdrive \
+    usr/bin/rclone \
+    usr/bin/trayscale \
+    usr/bin/ktailctl \
+    usr/bin/tailscale \
+    usr/sbin/tailscaled \
+    usr/bin/tailscaled \
+    usr/share/applications/ducksdrive.desktop \
+    usr/share/applications/trayscale.desktop; do
+    if iso_manifest_contains_path "$excluded_path" <<<"$image_manifest"; then
+      fail "excluded application or dependency payload remains in the ISO: $excluded_path"
+    fi
+  done
   if iso_manifest_contains_package flameshot <<<"$image_manifest" \
     || iso_manifest_contains_path usr/bin/flameshot <<<"$image_manifest" \
     || iso_manifest_contains_path opt/flameshot/AppRun <<<"$image_manifest" \
@@ -595,61 +656,45 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'disabled NEXT Mission Center package metadata remains in the ISO'
   fi
 done
-for retired_image in opt/flameshot/Flameshot.AppImage; do
-  if iso_manifest_contains_path "$retired_image" <<<"$manifest"; then
-    fail "nested AppImage remains in rootfs after repack: $retired_image"
-  fi
-done
-for retired_package in cef deskvncviewer fwupd tauridium waveedit; do
-  if iso_manifest_contains_package "$retired_package" <<<"$manifest"; then
-    fail "retired package metadata remains in rootfs: $retired_package"
-  fi
-done
-for retired_payload in \
-  usr/bin/deskvncviewer \
-  usr/lib/DeskVNCViewer \
-  usr/share/applications/DeskVNCViewer.desktop \
-  usr/local/bin/deskvncviewer \
-  opt/waveedit \
-  usr/bin/waveedit \
-  usr/share/applications/waveedit.desktop \
-  usr/local/bin/tauridium \
-  usr/bin/tauridium \
-  usr/lib/tauridium \
-  usr/share/applications/Tauridium.desktop \
-  etc/fwupd \
-  usr/bin/fwupdmgr \
-  usr/lib/fwupd \
-  usr/share/fwupd \
-  usr/share/licenses/fwupd \
-  usr/lib/cef \
-  usr/src/cef \
-  usr/share/licenses/cef; do
-  if iso_manifest_contains_path "$retired_payload" <<<"$manifest"; then
-    fail "retired payload remains in rootfs: $retired_payload"
-  fi
-done
-for retired_localsend_path in opt/localsend usr/bin/localsend usr/share/applications/localsend.desktop; do
-  if iso_manifest_contains_path "$retired_localsend_path" <<<"$manifest"; then
-    fail "retired Qt LocalSend payload remains in rootfs: $retired_localsend_path"
-  fi
-done
+if iso_manifest_contains_path opt/flameshot/Flameshot.AppImage <<<"$manifest"; then
+  fail 'nested Flameshot AppImage remains in rootfs after repack'
+fi
 for image_manifest in "$manifest" "$livefs_manifest"; do
   if grep -Eq '/var/lib/pacman/local/noto-fonts-[0-9][^/]*/' <<<"$image_manifest"; then
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm cine flatpak ibis-office kdenlive localsend-gtk atrium glass trayscale lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
+# Reject stale cached packages even when their names and executable paths match.
+assert_current_iso_package() (
+  local package=$1 version_key=$2 package_dir pkgrel version
+  package_dir="$script_dir/../distro/packages/$package"
+  . "$package_dir/source.env"
+  version=${!version_key}
+  pkgrel=$(awk -F= '$1 == "pkgrel" { print $2; exit }' "$package_dir/PKGBUILD")
+  [[ "$pkgrel" =~ ^[1-9][0-9]*$ ]] || fail "$package has an invalid pkgrel"
+  iso_manifest_contains_path "var/lib/pacman/local/$package-$version-$pkgrel/desc" <<<"$manifest" \
+    || fail "stale $package package in the ISO: expected $version-$pkgrel"
+)
+assert_current_iso_package pori PORI_VERSION
+assert_current_iso_package atlas-pm ATLAS_PM_VERSION
+assert_current_iso_package rediwm REDIWM_VERSION
+assert_current_iso_package 7zip SEVENZIP_VERSION
+assert_current_iso_package 7zip-gui SEVENZIP_GUI_VERSION
+assert_current_iso_package atrium ATRIUM_VERSION
+assert_current_iso_package greycard GREYCARD_VERSION
+assert_current_iso_package open-audio-editor OPEN_AUDIO_EDITOR_VERSION
+
 for package in mydia rufin; do
   if profile_has_package "$package"; then
     grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player waveedit freedownloadmanager localsend cef deskvncviewer fwupd tauridium; do
+for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player freedownloadmanager; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"
   fi
@@ -660,8 +705,6 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     usr/bin/pcmanfm \
     usr/share/applications/pcmanfm.desktop \
     usr/local/share/applications/pcmanfm.desktop \
-    usr/local/bin/waveedit \
-    usr/local/share/applications/waveedit.desktop \
     usr/share/wayland-sessions/dinx-river-kwm-morghulis.desktop \
     usr/share/glib-2.0/schemas/com.arkye.morghulis.gschema.xml; do
     if iso_manifest_contains_path "$retired_shell_path" <<<"$image_manifest"; then
@@ -700,6 +743,9 @@ calamares_depends=$(
 if grep -Eq '^plasma-integration([<=>].*)?$' <<<"$calamares_depends"; then
   fail 'DINX Calamares package still declares the unused plasma-integration dependency'
 fi
+inkscape_prefs=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/inkscape/preferences.xml)
+grep -Fq 'id="boot" mode="0" showsplash="0" showwelcome="0"' <<<"$inkscape_prefs" \
+  || fail 'Inkscape still opens the splash or multi-page welcome on first launch'
 cli_issue=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/issue)
 grep -Fq 'DINX Linux' <<<"$cli_issue" || fail 'CLI login banner is not branded as DINX Linux'
 if grep -Eiq 'Artix' <<<"$cli_issue"; then
@@ -1163,8 +1209,15 @@ grep -Fq '"apps": []' <<<"$flatpak_roster" \
   || fail 'Flatpak roster still contains preinstalled applications'
 grep -Fq 'octopi.desktop' <<<"$manifest" || fail 'Octopi desktop entry is not in the ISO payload'
 grep -Fq 'atlas-pm.desktop' <<<"$manifest" || fail 'Atlas desktop entry is not in the ISO payload'
-grep -Fqv 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary is present in the ISO payload'
-grep -Fqv 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry is present in the ISO payload'
+grep -Fq 'squashfs-root/usr/bin/atlas' <<<"$manifest" || fail 'Atlas wheel entry point is not in the ISO payload'
+grep -Fq 'squashfs-root/usr/local/bin/atlas-pm' <<<"$manifest" || fail 'Atlas locale wrapper is not in the ISO payload'
+atlas_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/atlas-pm.desktop)
+grep -Fqx 'Exec=/usr/local/bin/atlas-pm' <<<"$atlas_desktop" || fail 'Atlas desktop entry bypasses its locale wrapper'
+! grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary must not be present in the ISO payload'
+! grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry must not be present in the ISO payload'
+grep -Fq 'squashfs-root/usr/bin/tinycorder' <<<"$manifest" || fail 'Tinycorder binary is not in the ISO payload'
+grep -Fq 'squashfs-root/usr/share/applications/io.github._25Dark25.Tinycorder.desktop' <<<"$manifest" \
+  || fail 'Tinycorder desktop entry is not in the ISO payload'
 gtk3_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-3.0/settings.ini)
 gtk4_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-4.0/settings.ini)
 
@@ -1542,7 +1595,9 @@ grep -Fq 'efiBootloaderId: "DINX"' <<<"$calamares_bootloader" || fail 'Calamares
 grep -Fq 'installEFIFallback: true' <<<"$calamares_bootloader" || fail 'Calamares EFI fallback is not enabled'
 grep -Fq 'GRUB_DISABLE_OS_PROBER=false' <<<"$grub_windows" || fail 'GRUB Windows detection is not enabled'
 grep -Fq 'getty@tty2' <<<"$calamares_services" || fail 'Calamares recovery TTY service is not selected'
-grep -Fq 'getty@tty3' <<<"$calamares_services" || fail 'Calamares second recovery TTY service is not selected'
+if grep -Fq 'getty@tty3' <<<"$calamares_services"; then
+  fail 'Calamares enables an unnecessary second recovery TTY'
+fi
 
 calamares_branding=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/calamares/branding/dinx/stylesheet.qss)
 grep -Fq '#0b0d12' <<<"$calamares_branding" || fail 'DINX Calamares surface is missing'
@@ -1582,13 +1637,9 @@ grep -Fq 'installer_seed="/etc/skel/Desktop/Install DINX.desktop"' <<<"$live_ses
 grep -Fq 'mv -n -- "$installer_tmp" "$installer_desktop"' <<<"$live_session_launcher" || fail 'live installer shortcut seeding is not atomic and non-overwriting'
 grep -Fq '/usr/local/libexec/dinx-approve-desktop-launcher' <<<"$live_session_launcher" || fail 'live session does not preapprove the trusted installer shortcut for the desktop'
 grep -Fq 'DINX_LIVE_SESSION:-' <<<"$live_session_launcher" || fail 'automatic desktop launcher approval is not restricted to the live session'
-sevenzip_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/7zip.desktop)
-grep -Fq 'Name=7-Zip' <<<"$sevenzip_desktop" || fail '7-Zip desktop entry is missing'
-grep -Fqx 'Exec=/usr/bin/7z %F' <<<"$sevenzip_desktop" || fail '7-Zip desktop entry does not use the packaged launcher'
-grep -Fqx 'NoDisplay=true' <<<"$sevenzip_desktop" || fail '7-Zip CLI desktop entry remains visible in application menus'
-glass_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/glass.desktop)
-grep -Fqx 'Exec=/usr/bin/glass setup' <<<"$glass_desktop" \
-  || fail 'Glass desktop entry does not launch the GUI setup flow'
+sevenzip_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/org.sevenzipl.SevenZipL.desktop)
+grep -Fq 'Name=7zipl' <<<"$sevenzip_desktop" || fail '7zipl GUI desktop entry is missing'
+grep -Fqx 'Exec=/usr/local/bin/7zipl %f' <<<"$sevenzip_desktop" || fail '7zipl GUI desktop entry does not use the localized launcher'
 cine_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/applications/io.github.diegopvlk.Cine.desktop)
 grep -Fqx 'Name=Cine' <<<"$cine_desktop" || fail 'Cine desktop entry is missing'
 grep -Fqx 'Exec=cine --new-window %U' <<<"$cine_desktop" || fail 'Cine desktop entry does not use the packaged launcher'
@@ -1609,21 +1660,22 @@ usr/local/share/applications/gparted.desktop|Partition Editor|Particionador|/usr
 usr/local/share/applications/blueman-manager.desktop|Bluetooth|Bluetooth|/usr/local/libexec/dinx-bluetooth-manager
 usr/local/share/applications/nm-connection-editor.desktop|Network Connections|Ajustes de Rede|nm-connection-editor
 usr/local/share/applications/pavucontrol-qt.desktop|Audio Control|Ajustes de Áudio|pavucontrol-qt
-usr/share/applications/7zip.desktop|7-Zip|7-Zip|/usr/bin/7z %F
 usr/share/applications/org.sevenzipl.SevenZipL.desktop|7zipl|7zipl|/usr/local/bin/7zipl %f
-usr/share/applications/oxybrush.desktop|OxyBrush|OxyBrush|/usr/bin/oxybrush %f
-usr/local/share/applications/oxybrush.desktop|OxyBrush|OxyBrush|/usr/local/bin/oxybrush %f
-usr/share/applications/patchy.desktop|Patchy|Patchy|patchy %F
-usr/share/applications/com.orama_interactive.Pixelorama.desktop|Pixelorama|Pixelorama|pixelorama %u
-usr/share/applications/atrium.desktop|Atrium|Atrium|/usr/bin/atrium %U
-usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/bin/pori
+usr/share/applications/atrium.desktop|Atrium|Atrium|/usr/local/bin/atrium %U
+usr/share/applications/com.pori.app.desktop|Disks & Mounts|Discos e Montagens|/usr/local/bin/pori
 EOF
+ibis_launcher=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/bin/ibis-office)
+grep -Fqx 'exec /usr/bin/ibis-office --no-font-prompt "$@"' <<<"$ibis_launcher" \
+  || fail 'Ibis Office ISO launcher still opens the automatic font setup'
+if grep -Fq 'squashfs-root/usr/local/share/applications/com.pori.app.desktop' <<<"$manifest"; then
+  fail 'Pori overlay desktop entry shadows the packaged launcher'
+fi
 flatpak_roster=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/share/dinx/flatpak-apps.json)
 grep -Fq '"apps": []' <<<"$flatpak_roster" \
   || fail 'Flatpak roster still contains preinstalled applications'
 archive_mime_cache=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/share/applications/mimeinfo.cache)
 for mime in application/zip application/x-7z-compressed application/vnd.rar application/x-rar application/x-tar application/gzip application/x-gzip application/x-bzip2 application/x-xz application/zstd; do
-  grep -Fqx "$mime=7zip.desktop;" <<<"$archive_mime_cache" || fail "7-Zip MIME cache is missing $mime"
+  grep -Fqx "$mime=org.sevenzipl.SevenZipL.desktop;" <<<"$archive_mime_cache" || fail "7zipl MIME cache is missing $mime"
 done
 if grep -E '/var/lib/pacman/local/zls-[^/]*/' <<<"$manifest"; then
   fail 'optional ZLS package metadata is present in the generic ISO'

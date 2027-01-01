@@ -15,15 +15,18 @@ url='https://github.com/SamSeven777/localsend-gtk'
 license=('MIT')
 depends=('glibc' 'gcc-libs' 'gtk4' 'libadwaita' 'hicolor-icon-theme')
 options=('!strip' '!debug')
-_tarball="localsend-gtk-v${pkgver}-linux-x86_64"
+_tarball="localsend-gtk-v${pkgver}-linux-x86_64" 
 source=("localsend-gtk-v${pkgver}-linux-x86_64.tar.gz::${LOCALSEND_SOURCE_URL}")
 sha256sums=("${LOCALSEND_SOURCE_SHA256}")
 
 package() {
+  install -dm755 "$pkgdir/usr/bin"
   install -Dm755 "$srcdir/${_tarball}/bin/localsend-gtk" \
     "$pkgdir/usr/bin/localsend-gtk"
+
   install -Dm644 "$srcdir/${_tarball}/share/applications/org.localsend.localsend_gtk.desktop" \
     "$pkgdir/usr/share/applications/localsend-gtk.desktop"
+
   install -Dm644 "$srcdir/${_tarball}/share/icons/hicolor/512x512/apps/localsend-gtk.png" \
     "$pkgdir/usr/share/icons/hicolor/512x512/apps/localsend-gtk.png"
 }

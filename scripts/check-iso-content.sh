@@ -630,18 +630,45 @@ for retired_roster_package in aqueous pearl dinx-pearl-themes matugen river kwm 
     fail "retired Aqueous/Pearl package remains in the ISO profile roster: $retired_roster_package"
   fi
 done
-for excluded_roster_package in ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+for excluded_roster_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
   if grep -Eq "^[[:space:]]+- ${excluded_roster_package}([[:space:]]|$)" "$iso_profile_roster"; then
     fail "excluded application or dependency remains in the ISO profile roster: $excluded_roster_package"
   fi
 done
 for image_manifest in "$manifest" "$livefs_manifest"; do
-  for excluded_package in ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
+  for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale tailscale-dinit ktailctl; do
     if iso_manifest_contains_package "$excluded_package" <<<"$image_manifest"; then
       fail "excluded application or dependency remains in the ISO: $excluded_package"
     fi
   done
   for excluded_path in \
+    usr/bin/audacity \
+    opt/audacity \
+    usr/share/applications/audacity.desktop \
+    usr/bin/tauridium \
+    usr/local/bin/tauridium \
+    usr/lib/tauridium \
+    usr/share/applications/Tauridium.desktop \
+    opt/localsend \
+    usr/bin/localsend \
+    usr/share/applications/localsend.desktop \
+    usr/bin/glass \
+    usr/share/glass \
+    usr/share/applications/glass.desktop \
+    usr/bin/tenacity \
+    usr/share/applications/org.tenacityaudio.Tenacity.desktop \
+    usr/bin/waveedit \
+    usr/local/bin/waveedit \
+    opt/waveedit \
+    usr/share/applications/waveedit.desktop \
+    usr/bin/obs \
+    usr/local/bin/obs \
+    usr/share/applications/com.obsproject.Studio.desktop \
+    usr/bin/tailremote \
+    usr/local/bin/tailremote \
+    usr/share/tailremote \
+    usr/share/applications/tailremote.desktop \
+    usr/share/applications/7zip.desktop \
     usr/bin/ducksdrive \
     usr/local/bin/ducksdrive \
     usr/bin/rclone \
@@ -1244,10 +1271,9 @@ atlas_desktop=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" us
 grep -Fqx 'Exec=/usr/local/bin/atlas-pm' <<<"$atlas_desktop" || fail 'Atlas desktop entry bypasses its locale wrapper'
 ! grep -Fq 'squashfs-root/usr/bin/deskvncviewer' <<<"$manifest" || fail 'DeskVNCViewer binary must not be present in the ISO payload'
 ! grep -Fq 'DeskVNCViewer.desktop' <<<"$manifest" || fail 'DeskVNCViewer desktop entry must not be present in the ISO payload'
-if profile_has_package obs-studio; then
-  grep -Fq 'squashfs-root/usr/bin/obs' <<<"$manifest" || fail 'OBS Studio binary is not in the ISO payload'
-  grep -Fq 'squashfs-root/usr/local/bin/obs' <<<"$manifest" || fail 'OBS Studio DINX launcher is not in the ISO payload'
-fi
+grep -Fq 'squashfs-root/usr/bin/tinycorder' <<<"$manifest" || fail 'Tinycorder binary is not in the ISO payload'
+grep -Fq 'squashfs-root/usr/share/applications/io.github._25Dark25.Tinycorder.desktop' <<<"$manifest" \
+  || fail 'Tinycorder desktop entry is not in the ISO payload'
 gtk3_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-3.0/settings.ini)
 gtk4_settings=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/gtk-4.0/settings.ini)
 

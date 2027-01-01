@@ -69,3 +69,9 @@ formats = "pt_BR.utf8"
 # refused unless automation is on.
 [ipc]
 automation = true
+
+# Place the one-time setup window in the middle of the active display.
+[[window_rules]]
+app_id = "com.dinx.FirstRun"
+floating = true
+center = true

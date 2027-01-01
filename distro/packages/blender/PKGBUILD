@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${BLENDER_SOURCE_URL:?missing BLENDER_SOURCE_URL}"
 : "${BLENDER_SOURCE_SHA256:?missing BLENDER_SOURCE_SHA256}"
 pkgver="$BLENDER_VERSION"
-pkgrel=6
+pkgrel=7
 epoch=17
 options=(!lto)
 # Blender links libshaderc_shared.so.1 for Vulkan GLSL compilation; keep
@@ -102,6 +102,8 @@ makedepends=(
   patch
   pkgconf
   python-numpy
+  spirv-headers
+  vulkan-headers
   wayland-protocols
 )
 optdepends=(
@@ -147,6 +149,7 @@ build() {
     -DWITH_OPENCOLORIO=ON \
     -DWITH_OPENIMAGEDENOISE=OFF \
     -DWITH_OPENSUBDIV=OFF \
+    -DWITH_OPENTIMELINEIO=OFF \
     -DWITH_OPENVDB=OFF \
     -DWITH_USD=OFF \
     -DWITH_MATERIALX=OFF \

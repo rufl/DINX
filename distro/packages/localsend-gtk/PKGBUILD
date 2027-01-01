@@ -14,19 +14,41 @@ arch=('x86_64')
 url='https://github.com/SamSeven777/localsend-gtk'
 license=('MIT')
 depends=('glibc' 'gcc-libs' 'gtk4' 'libadwaita' 'hicolor-icon-theme')
+makedepends=('cargo' 'pkgconf')
 options=('!strip' '!debug')
-_tarball="localsend-gtk-v${pkgver}-linux-x86_64" 
-source=("localsend-gtk-v${pkgver}-linux-x86_64.tar.gz::${LOCALSEND_SOURCE_URL}")
-sha256sums=("${LOCALSEND_SOURCE_SHA256}")
+source=("localsend-gtk-${pkgver}.tar.gz::${LOCALSEND_SOURCE_URL}"
+        "localsend-gtk.desktop"
+        "localsend-gtk-wrapper"
+        "generate_catalogs.py"
+        "catalogs/en-upstream.json"
+        "catalogs/pt-BR-upstream.json"
+        "catalogs/pt-PT-upstream.json")
+sha256sums=("${LOCALSEND_SOURCE_SHA256}"
+            '77d44cd94ca383e300def079c85a608b70765c8c3268c15325ab021badc6d662'
+            'd6a8259689497a82fdcd13183d9b5e7365894d5eb00e1df0dd47a111f67a11d4'
+            '2a720ba3b332700c7fbf6653e4ab1adfd91d59866cd8dea09f29102cf60bcb66'
+            '93e096510f4e533b93c2e9adb10009b6246630e170937671f42a995845070b2b'
+            '163116a03b64cba4080d8029637088a07c03457104c8a255ac53d93f38831bf2'
+            '96dd93b3dc13a2d1e1de541eaaa003a6bebf5fb37fc8f1a5587b9a34855a218e')
+
+prepare() {
+  cd "$srcdir/localsend-gtk-${pkgver}"
+  python3 "$srcdir/generate_catalogs.py" "$PWD"
+}
+
+build() {
+  cd "$srcdir/localsend-gtk-${pkgver}"
+  cargo build --release --locked
+}
 
 package() {
-  install -dm755 "$pkgdir/usr/bin"
-  install -Dm755 "$srcdir/${_tarball}/bin/localsend-gtk" \
+  cd "$srcdir/localsend-gtk-${pkgver}"
+  install -Dm755 target/release/localsend-gtk \
+    "$pkgdir/usr/lib/localsend-gtk/localsend-gtk"
+  install -Dm755 "$srcdir/localsend-gtk-wrapper" \
     "$pkgdir/usr/bin/localsend-gtk"
-
-  install -Dm644 "$srcdir/${_tarball}/share/applications/org.localsend.localsend_gtk.desktop" \
+  install -Dm644 "$srcdir/localsend-gtk.desktop" \
     "$pkgdir/usr/share/applications/localsend-gtk.desktop"
-
-  install -Dm644 "$srcdir/${_tarball}/share/icons/hicolor/512x512/apps/localsend-gtk.png" \
+  install -Dm644 assets/logo.png \
     "$pkgdir/usr/share/icons/hicolor/512x512/apps/localsend-gtk.png"
 }

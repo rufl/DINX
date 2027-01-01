@@ -33,8 +33,20 @@ if grep -Fqx '    - godot' "$profile"; then
 fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
+hoptodesk_wrapper="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/hoptodesk"
+hoptodesk_recipe="$root/distro/packages/hoptodesk/PKGBUILD"
+[[ -x "$hoptodesk_wrapper" ]] || fail 'HopToDesk dark-mode launcher is missing or not executable'
+sh -n "$hoptodesk_wrapper" || fail 'HopToDesk launcher has invalid shell syntax'
+grep -Fq 'export GTK_THEME=Adwaita:dark' "$hoptodesk_wrapper" \
+  || fail 'HopToDesk launcher does not force the DINX dark GTK theme'
+grep -Fq 'export GTK_APPLICATION_PREFER_DARK_THEME=1' "$hoptodesk_wrapper" \
+  || fail 'HopToDesk launcher does not prefer dark GTK styling'
+grep -Fq 'exec /usr/bin/hoptodesk "$@"' "$hoptodesk_wrapper" \
+  || fail 'HopToDesk launcher does not preserve arguments to the packaged binary'
+grep -Fq 'Exec=/usr/local/bin/hoptodesk %u' "$hoptodesk_recipe" \
+  || fail 'HopToDesk desktop entry does not resolve through the dark-mode launcher'
 
-for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal pragtical craft-launcher hoptodesk fastfetch pig kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal pragtical craft-launcher splay faderframe hoptodesk fastfetch pig kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale pi nodejs; do
@@ -49,10 +61,93 @@ for excluded_build in waveedit obs-studio; do
 done
 grep -Fq 'build_package tinycorder' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build Tinycorder'
-for package in hoptodesk formportal pragtical craft-launcher pig; do
+awk '
+  /pacman_sync_install qt6-tools/ { linguist = NR }
+  /build_package open-audio-editor/ { editor = NR; exit }
+  END { if (!linguist || !editor || linguist >= editor) exit 1 }
+' "$root/scripts/build-iso-container.sh" \
+  || fail 'Qt LinguistTools are not installed before Open Audio Editor is built'
+for package in hoptodesk formportal pragtical craft-launcher splay faderframe pig; do
   grep -Fq "build_package $package" "$root/scripts/build-iso-container.sh" \
     || fail "ISO builder does not build $package"
 done
+faderframe_source="$root/distro/packages/faderframe/source.env"
+faderframe_recipe="$root/distro/packages/faderframe/PKGBUILD"
+source "$faderframe_source"
+[[ "$FADERFRAME_VERSION" == 0.47.0 ]] || fail 'FaderFrame version pin changed unexpectedly'
+[[ "$FADERFRAME_SOURCE_URL" == "https://github.com/BurningTreeC/faderframe/releases/download/v${FADERFRAME_VERSION}/faderframe-${FADERFRAME_VERSION}-linux-x86_64.tar.xz" ]] \
+  || fail 'FaderFrame source is not the pinned upstream Linux tarball'
+[[ "$FADERFRAME_SOURCE_SHA256" == c67c0bcbebac3f16441b9e7575c0b2d5765d0c319bdd0a43348f40a1a334b8a7 ]] \
+  || fail 'FaderFrame release checksum changed unexpectedly'
+grep -Fq 'sha256sums=(' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not verify its source checksums'
+grep -Fq '"${FADERFRAME_SOURCE_SHA256}"' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not verify its release archive checksum'
+grep -Fq '"${FADERFRAME_UPSTREAM_SOURCE_SHA256}"' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not verify its source archive checksum'
+grep -Fq 'cargo build --package faderframe-app --bin faderframe --release --locked' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not compile its localized source binary'
+grep -Fq 'cp -a "$tree/lib/." "$app/lib/"' "$faderframe_recipe" \
+  || fail 'FaderFrame package omits the private GTK/GStreamer runtime'
+grep -Fq '"$tree/share/icons/hicolor/scalable/apps/$desktop_id.svg"' "$faderframe_recipe" \
+  || fail 'FaderFrame package omits its desktop icon'
+grep -Fq '. /usr/local/libexec/dinx-app-env' "$faderframe_recipe" \
+  || fail 'FaderFrame launcher does not apply the first-run locale'
+grep -Fq 'exec /usr/lib/faderframe/faderframe "$@"' "$faderframe_recipe" \
+  || fail 'FaderFrame launcher does not preserve arguments to the packaged runtime'
+for locale in pt_BR pt_PT es; do
+  grep -Fq "Name[$locale]=FaderFrame" "$faderframe_recipe" \
+    || fail "FaderFrame desktop metadata is missing $locale"
+  grep -Fq "GenericName[$locale]=" "$faderframe_recipe" \
+    || fail "FaderFrame desktop description is missing $locale"
+  grep -Fq "Comment[$locale]=" "$faderframe_recipe" \
+    || fail "FaderFrame desktop comment is missing $locale"
+done
+if grep -Fq 'share/icons/Adwaita/.' "$faderframe_recipe"; then
+  fail 'FaderFrame package duplicates the system Adwaita icon theme'
+fi
+
+localsend_recipe="$root/distro/packages/localsend-gtk/PKGBUILD"
+localsend_wrapper="$root/distro/packages/localsend-gtk/localsend-gtk-wrapper"
+grep -Fq 'python3 "$srcdir/generate_catalogs.py" "$PWD"' "$localsend_recipe" \
+  || fail 'LocalSend package does not generate its embedded locale catalogs'
+grep -Fq 'include_str!("../assets/i18n/pt-BR.json")' "$root/distro/packages/localsend-gtk/generate_catalogs.py" \
+  || fail 'LocalSend package does not add Brazilian Portuguese catalogs'
+[[ -x "$localsend_wrapper" ]] || fail 'LocalSend locale launcher is missing or not executable'
+sh -n "$localsend_wrapper" || fail 'LocalSend locale launcher has invalid shell syntax'
+grep -Fq '. /usr/local/libexec/dinx-app-env' "$localsend_wrapper" \
+  || fail 'LocalSend launcher does not apply the first-run locale'
+grep -Fq 'exec /usr/lib/localsend-gtk/localsend-gtk "$@"' "$localsend_wrapper" \
+  || fail 'LocalSend launcher does not preserve arguments'
+open_audio_recipe="$root/distro/packages/open-audio-editor/PKGBUILD"
+grep -Fq 'python "$srcdir/check_translations.py"' "$open_audio_recipe" \
+  || fail 'Open Audio Editor does not validate locale catalogs before compiling'
+grep -Fq 'qt_add_translations(OpenAudioEditor' "$root/distro/packages/open-audio-editor/localization.patch" \
+  || fail 'Open Audio Editor does not embed translated UI catalogs'
+grep -Fq 'AppTranslation::install(app, translator, languages)' "$root/distro/packages/open-audio-editor/localization.patch" \
+  || fail 'Open Audio Editor does not select and install the translated UI catalog'
+for locale in pt_BR pt_PT es; do
+  grep -Fq "Name[$locale]=" "$root/distro/packages/localsend-gtk/localsend-gtk.desktop" \
+    || fail "LocalSend desktop entry is missing $locale"
+  grep -Fq "Name[$locale]=" "$open_audio_recipe" \
+    || fail "Open Audio Editor desktop entry is missing $locale"
+done
+
+splay_source="$root/distro/packages/splay/source.env"
+splay_recipe="$root/distro/packages/splay/PKGBUILD"
+source "$splay_source"
+[[ "$SPLAY_VERSION" == 0.2.0 ]] || fail 'Splay version pin changed unexpectedly'
+[[ "$SPLAY_SOURCE_URL" == "https://github.com/splay-sh/splay/releases/download/v${SPLAY_VERSION}/splay-x86_64-unknown-linux-gnu.tar.xz" ]] \
+  || fail 'Splay binaries are not pinned to the upstream Linux archive'
+[[ "$SPLAY_SOURCE_SHA256" == 9f4ae210695a25f350e73feec0c8b94194d7cb7576a8c67cdc20ed3064867a71 ]] \
+  || fail 'Splay binary checksum changed unexpectedly'
+[[ "$SPLAY_DESKTOP_SOURCE_SHA256" == 13a290d968c90119f71d59fae89e3fb25cdab3a553810a75372ed4859e403866 ]] \
+  || fail 'Splay desktop source checksum changed unexpectedly'
+grep -Fq 'install -Dm755 "$release/splayctl" "$pkgdir/usr/bin/splayctl"' "$splay_recipe" \
+  || fail 'Splay package omits its workspace CLI'
+grep -Fq 'install -Dm644 "$assets/linux/$desktop.desktop"' "$splay_recipe" \
+  || fail 'Splay package omits its desktop launcher'
+
 for package in inkscape krita; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done

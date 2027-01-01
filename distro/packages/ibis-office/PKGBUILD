@@ -35,10 +35,10 @@ EOF
   install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/ibis-office.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Ibis Office
-Name[pt_BR]=Ibis Office
-Name[pt_PT]=Ibis Office
-Name[es]=Ibis Office
+Name=Office
+Name[pt_BR]=Office
+Name[pt_PT]=Office
+Name[es]=Oficina
 Comment=Office productivity suite
 Comment[pt_BR]=Suíte de produtividade para escritório
 Comment[pt_PT]=Suíte de produtividade para escritório

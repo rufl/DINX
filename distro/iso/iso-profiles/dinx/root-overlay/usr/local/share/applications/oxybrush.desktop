@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=OxyBrush
-Name[pt_BR]=OxyBrush
-Name[pt_PT]=OxyBrush
-Name[es]=OxyBrush
+Name=Esculpir 3D
+Name[pt_BR]=Esculpir 3D
+Name[pt_PT]=Esculpir 3D
+Name[es]=Esculpir 3D
 Comment=Digital painting and sculpting application
 Exec=/usr/local/bin/oxybrush %f
 TryExec=/usr/local/bin/oxybrush

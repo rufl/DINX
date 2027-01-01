@@ -54,6 +54,8 @@ package() {
   local icon
   install -Dm755 "${CARGO_TARGET_DIR:-target}/release/tinycorder" "$pkgdir/usr/bin/tinycorder"
   install -Dm644 "packaging/flatpak/${app_id}.desktop" "$pkgdir/usr/share/applications/${app_id}.desktop"
+  # Add localized Name entries
+  sed -i '/^\[Desktop Entry\]/a Name[pt_BR]=Gravar Tela\nName[pt_PT]=Gravar Ecrã\nName[es]=Grabar pantalla' "$pkgdir/usr/share/applications/${app_id}.desktop"
   install -Dm644 "packaging/flatpak/${app_id}.metainfo.xml" "$pkgdir/usr/share/metainfo/${app_id}.metainfo.xml"
   for icon in "${CARGO_TARGET_DIR:-target}"/release/build/tinycorder-*/out/icon256.png "${CARGO_TARGET_DIR:-target}"/release/build/tinycorder/*/out/icon256.png; do
     [[ -f "$icon" ]] && break

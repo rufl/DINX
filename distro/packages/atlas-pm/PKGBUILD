@@ -90,6 +90,8 @@ EOF
     "${pkgdir}/usr/share/applications/atlas-pm.desktop"
   sed -E -i -e 's#^Exec=/usr/bin/atlas([[:space:]]|$)#Exec=/usr/local/bin/atlas-pm\1#' \
     "${pkgdir}/usr/share/applications/atlas-pm.desktop"
+  # Add localized Name entries
+  sed -i '/^\[Desktop Entry\]/a Name[pt_BR]=Painel de Apps\nName[pt_PT]=Painel de aplicações\nName[es]=Panel de aplicaciones' "${pkgdir}/usr/share/applications/atlas-pm.desktop"
   install -Dm644 atlas/view/resources/img/logo.svg \
     "${pkgdir}/usr/share/icons/hicolor/scalable/apps/atlas-pm.svg"
   install -Dm644 atlas/view/resources/img/logo.png \

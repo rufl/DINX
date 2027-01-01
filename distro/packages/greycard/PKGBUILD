@@ -43,6 +43,8 @@ EOF
 
   install -Dm644 "$src/share/applications/greycard.desktop" \
     "$pkgdir/usr/share/applications/greycard.desktop"
+  # Add localized Name entries
+  sed -i '/^\[Desktop Entry\]/a Name[pt_BR]=Foto RAW Editor\nName[pt_PT]=Editor de fotos RAW\nName[es]=Editor de fotos RAW' "$pkgdir/usr/share/applications/greycard.desktop"
   install -Dm644 "$src/share/icons/hicolor/scalable/apps/greycard.svg" \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/greycard.svg"
   install -Dm644 "$src/share/icons/hicolor/scalable/mimetypes/application-x-greycard-edit.svg" \

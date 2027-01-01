@@ -70,9 +70,9 @@ fi
 exec /usr/bin/OpenAudioEditor "$@"
 EOF
   cat >> "$pkgdir/usr/share/applications/open-audio-editor.desktop" <<'EOF'
-Name[pt_BR]=Editor de Áudio Aberto
-Name[pt_PT]=Editor de Áudio Aberto
-Name[es]=Editor de audio abierto
+Name[pt_BR]=Audio Editor
+Name[pt_PT]=Editor de Áudio
+Name[es]=Editor de audio
 GenericName[pt_BR]=Editor de áudio
 GenericName[pt_PT]=Editor de áudio
 GenericName[es]=Editor de audio

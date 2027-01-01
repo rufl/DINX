@@ -55,6 +55,7 @@ EOF
   local desktop="$pkgdir/usr/share/applications/dev.pragtical.Pragtical.desktop"
   install -Dm644 "$srcdir/dev.pragtical.Pragtical.desktop" "$desktop"
   sed -i '/^Comment=The practical and pragmatic code editor\.$/a Comment[pt_BR]=Editor de código prático e pragmático\nComment[pt_PT]=Editor de código prático e pragmático\nComment[es]=Editor de código práctico y pragmático' "$desktop"
+  sed -i '/^Name=Pragtical$/a Name[pt_BR]=Code Editor\nName[pt_PT]=Editor de código\nName[es]=Editor de código' "$desktop"
   install -Dm644 "$srcdir/pragtical.svg" \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/pragtical.svg"
   install -Dm644 "$srcdir/dev.pragtical.Pragtical.appdata.xml" \

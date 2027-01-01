@@ -33,10 +33,10 @@ package() {
   install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/atrium.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Atrium
-Name[pt_BR]=Atrium
-Name[pt_PT]=Atrium
-Name[es]=Atrium
+Name=Web Apps
+Name[pt_BR]=Web Apps
+Name[pt_PT]=Aplicações Web
+Name[es]=Aplicaciones Web
 GenericName=Messenger aggregator
 GenericName[pt_BR]=Agregador de mensageiros
 GenericName[pt_PT]=Agregador de aplicações de mensagens

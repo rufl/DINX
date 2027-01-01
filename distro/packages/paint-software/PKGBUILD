@@ -48,9 +48,9 @@ package() {
     sed -i -e 's#^Exec=/usr/bin/paintdotnet#Exec=paintdotnet#' \
       -e 's#^TryExec=/usr/bin/paintdotnet#TryExec=paintdotnet#' "$paint_desktop"
     cat >> "$paint_desktop" <<'EOF'
-Name[pt_BR]=paint.software
-Name[pt_PT]=paint.software
-Name[es]=paint.software
+Name[pt_BR]=Paint
+Name[pt_PT]=Paint
+Name[es]=Paint
 GenericName[pt_BR]=Editor de imagens
 GenericName[pt_PT]=Editor de imagens
 GenericName[es]=Editor de imágenes

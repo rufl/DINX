@@ -38,4 +38,8 @@ check() {
 
 package() {
   meson install -C build --destdir="${pkgdir}"
+  desktop=$(find "${pkgdir}/usr/share/applications" -name '*.desktop' | head -1)
+  if [[ -n "$desktop" ]]; then
+    sed -i '/^\[Desktop Entry\]/a Name[pt_BR]=Tocar Videos\nName[pt_PT]=Reproduzir vídeos\nName[es]=Reproducir vídeos' "$desktop"
+  fi
 }

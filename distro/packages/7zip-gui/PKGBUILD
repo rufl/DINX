@@ -46,9 +46,9 @@ package() {
     "$desktop"
   # Locale keys belong to [Desktop Entry], not the following new-window action.
   sed -i '/^\[Desktop Action new-window\]$/i\
-Name[pt_BR]=7zipl\
-Name[pt_PT]=7zipl\
-Name[es]=7zipl\
+Name[pt_BR]=Compactador
+Name[pt_PT]=Compactador
+Name[es]=Compresor
 GenericName[pt_BR]=Gerenciador de arquivos compactados\
 GenericName[pt_PT]=Gestor de arquivos compactados\
 GenericName[es]=Gestor de archivos comprimidos\

@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Kdenlive
-Name[pt_BR]=Kdenlive
-Name[pt_PT]=Kdenlive
-Name[es]=Kdenlive
+Name=Video Editor
+Name[pt_BR]=Video Editor
+Name[pt_PT]=Video Editor
+Name[es]=Video Editor
 Comment=Video editor
 Exec=/usr/local/bin/kdenlive %F
 TryExec=/usr/local/bin/kdenlive

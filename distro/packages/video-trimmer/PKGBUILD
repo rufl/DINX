@@ -52,4 +52,8 @@ build() {
 
 package() {
   meson install -C build --destdir "$pkgdir" --no-rebuild
+  desktop=$(find "$pkgdir/usr/share/applications" -name '*video-trimmer*.desktop' -o -name '*VideoTrimmer*.desktop' | head -1)
+  if [[ -n "$desktop" ]]; then
+    sed -i '/^\[Desktop Entry\]/a Name[pt_BR]=Cortar Videos\nName[pt_PT]=Cortar vídeos\nName[es]=Recortar vídeos' "$desktop"
+  fi
 }

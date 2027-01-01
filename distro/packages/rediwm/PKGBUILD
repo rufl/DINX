@@ -117,7 +117,7 @@ build() {
     }
   done
   cd "rediwm-${pkgver}"
-  zig build test-dinx-config test-dinx-video-thumbnails test-clock-locales -Dcpu=baseline -Doptimize=ReleaseSafe
+  zig build test-dinx-config test-dinx-video-thumbnails test-clock-locales test-lock-locales -Dcpu=baseline -Doptimize=ReleaseSafe
   zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
 }
 

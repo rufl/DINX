@@ -26,12 +26,12 @@
 
 | If you want to… | Go to |
 |---|---|
-| Download the latest direct ISO (Alpha 22) | [Direct ISO](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512) · [Alpha 22 release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22) · [All releases](https://github.com/rufl/DINX/releases) |
+| Download the latest direct ISO (Alpha 21) | [Direct ISO](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso) · [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512) · [Alpha 21 release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21) · [All releases](https://github.com/rufl/DINX/releases) |
 | Verify and install the ISO | [Installation guide](docs/install.md) |
 | Start using the desktop | [Getting started](docs/getting-started.md) |
 | See what CI actually proved | [P0 build status](docs/p0-build.md) |
 | Understand compatibility and limits | [Compatibility](docs/compatibility.md) · [Roadmap](docs/roadmap.md) |
-| Check known issues and recovery | [Alpha 22 known issues](docs/known-issues-alpha-22.md) · [Troubleshooting](docs/troubleshooting.md) |
+| Check known issues and recovery | [Alpha 21 known issues](docs/known-issues-alpha-21.md) · [Troubleshooting](docs/troubleshooting.md) |
 | Read the release process | [Alpha release](docs/release.md) |
 | Contribute | [Contributor guide](CONTRIBUTING.md) |
 | Check licensing and REUSE coverage | [Licensing](docs/licensing.md) |
@@ -71,15 +71,15 @@ The current `main` live/installed roster includes:
 - **Desktop and terminal:** RediWM built-in shell, RediWM Files, RediTerm, btop, htop, nvtop, MoreWaita icons with Adwaita fallback;
 - **System and storage:** Calamares, GParted, Pori, Octopi, Atlas, Firewalld, 7-Zip CLI and 7zipl GUI;
 - **Web and connectivity:** LibreWolf, qBittorrent, LocalSend GTK, HopToDesk, Atrium;
-- **Creation and media:** Godot, Craft Launcher, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Open Audio Editor, Tinycorder, Greycard, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, native PiG, Pragtical, Por-AI, FormPortal;
-- **Normal packages:** Amberol, Cine, Kdenlive, Sessions and Video Trimmer. Pragtical and PiG are present in the ISO; interactive use is not yet qualified, and no Pragtical–PiG–Dintor integration plugin is shipped.
+- **Creation and media:** Godot, Craft Launcher, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Open Audio Editor, Tinycorder, Greycard, Paint.software, Inkscape, Krita, Kdenlive, Amberol, Cine, Patchy, Pi, Por-AI, FormPortal;
+- **Normal packages:** Amberol, Cine, Kdenlive, Sessions and Video Trimmer.
 
 QTerminal, Qhostty, Deetty, Ghostty, alternate calculator apps, lxqt-archiver, Swayimg, WIZP/WIZP-lite and CEF are not part of the generic ISO roster.
 
 
 `dinx-doctor` produces a read-only report of the session, dinit, storage/display paths and DINX packages. It does not start services, mount devices, perform package transactions or access the network. Set `DINX_DOCTOR_QUERY_DINIT=1` only when you also want it to query the user dinit socket. The `scripts/check_dinx_doctor.sh` and `scripts/smoke_dinx_doctor.sh` contracts enforce this boundary.
 
-## Session stack (Alpha 22 / `main`)
+## Session stack (Alpha 21 / `main`)
 
 **RediWM** is the default Wayland desktop for both live and installed sessions (`dinx-rediwm.desktop`), with the built-in RediWM greeter through `rediwm-dm` (no systemd, `systemctl` or UWSM). RediWM Files (`rediwm-files`, `rediwm-files.desktop`) is the default file manager and RediTerm (`rediwm-terminal`, `rediwm-terminal.desktop`) is the default terminal. Both are bundled with RediWM.
 
@@ -87,9 +87,9 @@ QTerminal, Qhostty, Deetty, Ghostty, alternate calculator apps, lxqt-archiver, S
 
 | Item | Status |
 |---|---|
-| Direct ISO | [`dinx-0.1.0-alpha.22-x86_64.iso`](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso), with [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512) |
-| Latest release | [Alpha 22 (`v0.1.0-alpha.22`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22): direct ISO, verified checksums, attestations, Pragtical and native PiG; app workflows and VirtualBox remain unverified |
-| Previous release | [Alpha 21](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21) (historical) |
+| Direct ISO | [`dinx-0.1.0-alpha.21-x86_64.iso`](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso), with [SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512) |
+| Latest release | [Alpha 21 (`v0.1.0-alpha.21`)](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21): RediWM desktop validation, a direct ISO, attestations and current desktop/creative packages |
+| Previous releases | [Alpha 0.16](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.16), [Alpha 0.15](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.15) and [Alpha 0.14](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.14) |
 | Base | Artix Linux x86_64 with dinit |
 | Next milestone | System Beta 0.1: planned, not released, and undated |
 | Gaming qualification | Separate P5 track; not complete |
@@ -145,7 +145,7 @@ Five independent, concurrency-controlled automations (details in [Automation](do
 
 - [Architecture](docs/architecture.md)
 - [Getting started](docs/getting-started.md)
-- [Alpha 22 known issues](docs/known-issues-alpha-22.md)
+- [Alpha 21 known issues](docs/known-issues-alpha-21.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Contributing](CONTRIBUTING.md)
 - [Installation guide](docs/install.md)

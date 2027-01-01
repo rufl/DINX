@@ -55,7 +55,7 @@ The GitHub repository is public during alpha. Source is public; unreleased packa
 
 - supported hardware scope;
 - installation and recovery instructions;
-- [Alpha 22 known issues](known-issues-alpha-22.md);
+- [Alpha 21 known issues](known-issues-alpha-21.md);
 - checksum/signature verification steps;
 - a clear data-loss warning;
 - rollback or reinstallation guidance where upgrades are unsafe.

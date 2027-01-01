@@ -1,6 +1,6 @@
 # Contributing to DINX
 
-DINX is a public alpha. Contributions should keep documentation and claims aligned with the actual ISO profile and qualification evidence. See [getting started](docs/getting-started.md), [known issues](docs/known-issues-alpha-22.md) and the [release process](docs/release.md) first.
+DINX is a public alpha. Contributions should keep documentation and claims aligned with the actual ISO profile and qualification evidence. See [getting started](docs/getting-started.md), [known issues](docs/known-issues-alpha-21.md) and the [release process](docs/release.md) first.
 
 ## Report a bug
 

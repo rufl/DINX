@@ -1,10 +1,10 @@
 # DINX alpha release
 
-## Alpha 22 at a glance
+## Alpha 21 at a glance
 
-- **ISO:** [Download DINX v0.1.0-alpha.22](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) · [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512)
-- **Release notes and assets:** [GitHub Alpha 22 release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22)
-- **Known issues and limits:** [Alpha 22 known issues](known-issues-alpha-22.md)
+- **ISO:** [Download DINX v0.1.0-alpha.21](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso) · [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512)
+- **Release notes and assets:** [GitHub Alpha 21 release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21)
+- **Known issues and limits:** [Alpha 21 known issues](known-issues-alpha-21.md)
 - **Desktop:** RediWM compositor/shell, RediWM Files and RediTerm; dinit init; Wayland + XWayland.
 
 ## Release lifecycle
@@ -42,7 +42,7 @@ The final SquashFS uses the deterministic compact-ISO path from
 and dictionary (the builder's squashfs-tools maximum) and 4 compression threads. Alpha 22 fits GitHub's 2 GiB per-asset limit and is published as a direct ISO.
 The source-owned common manifest keeps the documented AMDGPU firmware path while leaving generic firmware and `powertop` out of the final image; kernel headers remain available only to the ISO initramfs build and their source tree is excluded from final SquashFS.
 
-Alpha 22's base ISO uses RediWM as its only graphical session, with RediWM Files and RediTerm integrated into the desktop. The profile includes LibreWolf, Calamares, Pori, GParted, Octopi, 7zipl, Krita, Inkscape, Godot, Kdenlive, Pixelorama, FormPortal, HopToDesk, Craft Launcher, Pragtical and native PiG. The Pragtical–PiG–Dintor integration plugin is not shipped; app presence is not interactive-use qualification. Optional gaming packages are outside the base ISO. The [compatibility contract](compatibility.md) records limits; the repository profile remains the source of truth for the exact package list.
+Alpha 21's base ISO uses RediWM as its only graphical session, with RediWM Files and RediTerm integrated into the desktop. The current profile also includes LibreWolf, Calamares, Pori, GParted, Octopi, 7zipl, Krita, Inkscape, Godot, Kdenlive, Pixelorama, FormPortal, HopToDesk and Craft Launcher. Optional gaming packages are outside the base ISO. The `docs/compatibility.md` contract records integration and hardware limits; the repository profile remains the source of truth for the exact package list.
 ***
 
 ## Published assets

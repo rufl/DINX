@@ -49,7 +49,7 @@ Upstream-compatible packages are preferred. DINX-specific packages and patches s
 
 ### RediWM bundled applications
 
-RediWM is the current ISO's compositor and shell. RediWM Files and RediTerm are bundled with it and provide the default file manager and terminal. The Deetty P2 terminal work below is historical implementation/qualification material, not the current default terminal in Alpha 22.
+RediWM is the current ISO's compositor and shell. RediWM Files and RediTerm are bundled with it and provide the default file manager and terminal. The Deetty P2 terminal work below is historical implementation/qualification material, not the current default terminal in Alpha 21.
 
 The P2 core decision is fixed by the deterministic protocol/Unicode corpus, allocator-accounted PTY lifecycle, fairness/large-paste lane and installed-application matrix for Vim, nano, less, dialog, tmux/Zellij launch profiles, SSH/SFTP and common TUIs. Replacing that core is a separate compatibility and migration decision, not an implicit P2 dependency.
 

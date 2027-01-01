@@ -1,10 +1,10 @@
 # Release alpha da DINX
 
-## Alpha 22 em resumo
+## Alpha 21 em resumo
 
-- **ISO:** [Baixar DINX v0.1.0-alpha.22](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) · [Checksum SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512)
-- **Notas e arquivos do release:** [Release Alpha 22 no GitHub](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22)
-- **Problemas conhecidos e limites:** [Problemas conhecidos da Alpha 22](known-issues-alpha-22.md)
+- **ISO:** [Baixar DINX v0.1.0-alpha.21](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso) · [Checksum SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512)
+- **Notas e arquivos do release:** [Release Alpha 21 no GitHub](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21)
+- **Problemas conhecidos e limites:** [Problemas conhecidos da Alpha 21](known-issues-alpha-21.md)
 - **Desktop:** compositor/shell RediWM, RediWM Files e RediTerm; init dinit; Wayland + XWayland.
 
 ## Ciclo de vida dos releases
@@ -62,7 +62,7 @@ Cada release alpha contém:
   assinaturas, `dinx-package-signing-key.gpg`, `dinx-repository-metadata.txt` e
   os arquivos customizados `*.pkg.tar.zst` com assinaturas destacadas;
 
-A ISO base da Alpha 22 usa RediWM como única sessão gráfica, com RediWM Files e RediTerm integrados ao desktop. O perfil atual também inclui LibreWolf, Calamares, Pori, GParted, Octopi, 7zipl, Krita, Inkscape, Godot, Kdenlive, Pixelorama, FormPortal, HopToDesk, Craft Launcher, Pragtical e PiG nativo. O SBOM registra `pragtical 3.16.0-1` e `pig 0.9.6-1`, sem `pi`, `nodejs` ou `npm`; o plugin de integração Pragtical–PiG–Dintor não é distribuído. O CI confirma o payload, não o uso interativo dessas GUIs. Pacotes gaming opcionais ficam fora da ISO base. O contrato de integração e os limites de hardware estão em `compatibility.md`; o perfil do repositório é a fonte de verdade para a lista exata de pacotes.
+A ISO base da Alpha 21 usa RediWM como única sessão gráfica, com RediWM Files e RediTerm integrados ao desktop. O perfil atual também inclui LibreWolf, Calamares, Pori, GParted, Octopi, 7zipl, Krita, Inkscape, Godot, Kdenlive, Pixelorama, FormPortal, HopToDesk e Craft Launcher. Pacotes gaming opcionais ficam fora da ISO base. O contrato de integração e os limites de hardware estão em `compatibility.md`; o perfil do repositório é a fonte de verdade para a lista exata de pacotes.
 
 ## Repositório móvel de pacotes assinado
 

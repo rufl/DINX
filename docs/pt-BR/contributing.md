@@ -1,6 +1,6 @@
 # Contribuir com a DINX
 
-A DINX é uma alpha pública. As contribuições devem manter documentação e afirmações alinhadas ao perfil real da ISO e às evidências de qualificação. Consulte primeiro [primeiros passos](getting-started.md), [problemas conhecidos](known-issues-alpha-22.md) e o [processo de release](release.md).
+A DINX é uma alpha pública. As contribuições devem manter documentação e afirmações alinhadas ao perfil real da ISO e às evidências de qualificação. Consulte primeiro [primeiros passos](getting-started.md), [problemas conhecidos](known-issues-alpha-21.md) e o [processo de release](release.md).
 
 ## Relatar um problema
 

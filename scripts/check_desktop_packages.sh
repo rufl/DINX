@@ -46,7 +46,7 @@ grep -Fq 'exec /usr/bin/hoptodesk "$@"' "$hoptodesk_wrapper" \
 grep -Fq 'Exec=/usr/local/bin/hoptodesk %u' "$hoptodesk_recipe" \
   || fail 'HopToDesk desktop entry does not resolve through the dark-mode launcher'
 
-for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal pragtical craft-launcher hoptodesk fastfetch pig kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal pragtical craft-launcher hoptodesk fastfetch kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale pi nodejs; do
@@ -61,7 +61,7 @@ for excluded_build in waveedit obs-studio; do
 done
 grep -Fq 'build_package tinycorder' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build Tinycorder'
-for package in hoptodesk formportal pragtical craft-launcher pig; do
+for package in hoptodesk formportal pragtical craft-launcher; do
   grep -Fq "build_package $package" "$root/scripts/build-iso-container.sh" \
     || fail "ISO builder does not build $package"
 done

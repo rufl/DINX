@@ -18,12 +18,12 @@ diff --git a/Pori.Ui/src/main.zig b/Pori.Ui/src/main.zig
  
 -fn applyGnomeDark() void {
 -    const source = gio.SettingsSchemaSource.getDefault() orelse return;
--    const schema = gio.SettingsSchemaSource.lookup(source, ui.z("org.gnome.desktop.interface"), 1) orelse return;
+-    const schema = gio.SettingsSchemaSource.lookup(source, ui.zTr("org.gnome.desktop.interface"), 1) orelse return;
 +fn gnomePrefersLight() bool {
 +    const source = gio.SettingsSchemaSource.getDefault() orelse return false;
 +    const schema = gio.SettingsSchemaSource.lookup(source, ui.z("org.gnome.desktop.interface"), 1) orelse return false;
      const settings = gio.Settings.newFull(schema, null, null);
--    const scheme = std.mem.sliceTo(settings.getString(ui.z("color-scheme")), 0);
+-    const scheme = std.mem.sliceTo(settings.getString(ui.zTr("color-scheme")), 0);
 -    const prefer_dark = std.ascii.eqlIgnoreCase(scheme, "prefer-dark");
 -    env.set("GTK_APPLICATION_PREFER_DARK_THEME", if (prefer_dark) "1" else "0", true);
 +    const scheme = std.mem.sliceTo(settings.getString(ui.z("color-scheme")), 0);

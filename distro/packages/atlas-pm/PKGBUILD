@@ -9,7 +9,7 @@ source_env="$startdir/source.env"
 : "${ATLAS_PM_SOURCE_URL:?missing ATLAS_PM_SOURCE_URL}"
 : "${ATLAS_PM_SOURCE_SHA256:?missing ATLAS_PM_SOURCE_SHA256}"
 pkgver="$ATLAS_PM_VERSION"
-pkgrel=7
+pkgrel=5
 pkgdesc='Arch-focused graphical package manager for Arch, AUR, Flatpak and AppImage'
 arch=('any')
 url='https://github.com/Vatteck/Atlas'
@@ -43,9 +43,7 @@ source=(
 sha256sums=(
   "$ATLAS_PM_SOURCE_SHA256"
   '1324e0891a4c46ff8983a7d7ef563e539f43fccecba638957511c7b45f899df1'
-  '16436173eab794ed12410b0c2003a6cabc6244262e50986113ce9e3031d80698'
-  '445fa55fb84c76fdb4b9785667ea3efebcddffd8e1877e5bc1bb64c1c5bc225e'
-  '912b01d695488fc809573467eda43ba2928cbe351ac13f2c76b389a297430853'
+  '2c557e9f0eb28c9f73c66ebd95f1a1588e8003c4c8296bf4cc03721b8b6d7a55'
 )
 
 prepare() {

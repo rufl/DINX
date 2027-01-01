@@ -1,6 +1,6 @@
 --- a/atlas/context.py
 +++ b/atlas/context.py
-@@ -1,14 +1,21 @@
+@@ -1,14 +1,19 @@
 +import os
 -from typing import Tuple
 +from typing import Optional, Tuple
@@ -9,8 +9,8 @@
  from atlas.view.util.translation import I18n
 
  DEFAULT_I18N_KEY = 'en'
-+def _selected_locale(app_config: dict) -> Optional[str]:
-+    # Atlas writes None for the automatic locale; only a chosen locale overrides DINX.
++def _selected_locale(app_config: dict) -> str:
++    # An explicit Atlas preference takes precedence over the desktop default.
 +    return app_config.get('locale') or os.getenv('DINX_FIRST_RUN_LANGUAGE')
 +
  PROPERTY_HARDCODED_STYLESHEET = 'hcqss'

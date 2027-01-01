@@ -146,7 +146,7 @@
      if (mode == .edit) {
          const e = edit orelse unreachable;
          var additional: std.ArrayList(u8) = .empty;
-@@ -296,9 +296,9 @@
+@@ -292,10 +292,10 @@
      ui.widget(button_box).setMarginStart(20);
      ui.widget(button_box).setMarginEnd(20);
 

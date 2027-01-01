@@ -6,7 +6,7 @@ source_env="$startdir/source.env"
 : "${PORI_REPOSITORY:?missing PORI_REPOSITORY}"
 : "${PORI_SOURCE_SHA256:?missing PORI_SOURCE_SHA256}"
 pkgver="$PORI_VERSION"
-pkgrel=5
+pkgrel=3
 pkgdesc='Pori dinit mount and disk manager'
 arch=('x86_64')
 url="$PORI_REPOSITORY"
@@ -24,7 +24,6 @@ source=(
   'pori-refresh.patch'
   'pori-memory.patch'
   'pori-i18n.patch'
-  'pori-i18n.zig'
   'pori-dark.patch'
   'pori-mount-service'
   'pori-i18n.zig'
@@ -38,12 +37,9 @@ sha256sums=(
   '69a2da05e42d1392f4271518613236be0315a75d654a0da4de746fff9053a7ec'
   '5a628cfbce5d8092ec5fdc1e334de109f4e04bf34830c6c38d631d5f4fdf1490'
   '6594680ec9758a9af73b3ba235e549e0e41a747c9904fda097cd494d6aabc4cd'
-  'ad026b5b04d5dc1a212e7b3ec098957f94137aa989c6fe30d75f581132c0ec06'
-  '8009c9b9830d1b7fe1b169336da7f1c3ea97709b81b57db866251927b3b85b84'
-  'ae088e95b5fec2019d074da95345e5d006d6256e38109f6625a8daa4bdddb364'
-  '7dabe12d3c7f24a2fa8189ae0b7b517527e2867362e24cb4b425f4664b7b2e5d'
-  'a685d6841ec2e28632cd3b8770adace98cd405b56b82d6331a9635359c2e0f54'
-  '728c937a85a184401a2a902acba9a909d063782995d3010648c0ad8a0c17d902'
+  'dfb71f050c543614a3ce9228cd021116099060e32a4669336132e4cc02045fb6'
+  '7075d81ec8363a8a85550ecaee6fc8666ccabaa8ac00a0debbc705d037e949f0'
+  '99d57cfe376498280faf50603b2188dde0b463d534d2a806c996b74aad38140a'
 )
 
 prepare() {

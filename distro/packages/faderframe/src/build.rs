@@ -48,7 +48,7 @@ fn main() {
             }
         }
         generated.push_str(&format!(
-            "            _ => format!({} $($args)*),\n        }\n    }},\n",
+            "            _ => format!({} $($args)*),\n        }}\n    }}}},\n",
             rust_string(source)
         ));
     }

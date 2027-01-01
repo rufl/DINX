@@ -38,11 +38,11 @@ for locale in pt_BR pt_PT es; do
     || fail "PKGBUILD does not install the $locale RediWM catalog"
 done
 source "$source_env"
-[[ "$REDIWM_VERSION" == 0.4.4 ]] || fail "RediWM source is not pinned to 0.4.4: $REDIWM_VERSION"
-[[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.4.tar.gz ]] \
-  || fail 'RediWM source URL is not the v0.4.4 archive'
-[[ "$REDIWM_SOURCE_SHA256" == 81f9dff635bb26a8037864d421a4b6a0808d80aee0cc118ac035e3fec97eb8a1 ]] \
-  || fail 'RediWM v0.4.4 archive checksum is incorrect'
+[[ "$REDIWM_VERSION" == 0.4.2 ]] || fail "RediWM source is not pinned to 0.4.2: $REDIWM_VERSION"
+[[ "$REDIWM_SOURCE_URL" == https://github.com/oxydizer/rediwm/archive/refs/tags/v0.4.2.tar.gz ]] \
+  || fail 'RediWM source URL is not the v0.4.2 archive'
+[[ "$REDIWM_SOURCE_SHA256" == 5752c43c0cf61765b5b3786691fe08f796730603dfea9bac22bb7e2b6d8b8c4f ]] \
+  || fail 'RediWM v0.4.2 archive checksum is incorrect'
 
 sha256=$(sha256sum "$patch" | cut -d' ' -f1)
 grep -Fq "  '$sha256'" "$pkgbuild" \

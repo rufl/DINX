@@ -103,6 +103,7 @@ class RuntimeLocaleTests(unittest.TestCase):
                 '[dependencies]\nserde_json = "1"\n[build-dependencies]\nserde_json = "1"\n'
             )
             (root / "src/main.rs").write_text(
+                'include!(concat!(env!("OUT_DIR"), "/tr_format.rs"));\n'
                 'mod i18n;\n'
                 'fn main() {\n'
                 '    let ago = "yesterday";\n'

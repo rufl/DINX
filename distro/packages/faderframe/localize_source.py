@@ -222,7 +222,7 @@ def main():
     ui_lib_text = ui_lib.read_text()
     generated_include = 'include!(concat!(env!("OUT_DIR"), "/tr_format.rs"));'
     if generated_include not in ui_lib_text:
-        ui_lib.write_text(generated_include + "\n" + ui_lib_text)
+        insert_after(ui_lib, "//! views work in logical pixels.\n", generated_include + "\n")
     paths = list((root / "crates/faderframe-ui/src").rglob("*.rs"))
     patterns = [
         ("gtk::Button::with_label(", False),

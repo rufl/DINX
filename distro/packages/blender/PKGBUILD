@@ -102,6 +102,7 @@ makedepends=(
   patch
   pkgconf
   python-numpy
+  spirv-headers
   vulkan-headers
   wayland-protocols
 )

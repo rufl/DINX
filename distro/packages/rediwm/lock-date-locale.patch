@@ -1,16 +1,12 @@
 --- a/src/session/lock.zig
 +++ b/src/session/lock.zig
-@@ -79,6 +79,8 @@ pub const Lock = struct {
-     retry_at: i64 = 0,
+@@ -80,3 +80,5 @@ pub const Lock = struct {
      revision: u64 = 1,
      minute: i64 = -1,
 +    /// Private regional locale shared by the lock and login greeter clock.
 +    date_locale: c.locale_t = null,
      controls_visible: bool = false,
-     controls_hide_at: i64 = 0,
-     confirm: ?bool = null, // false = power off, true = reboot
-@@ -207,11 +209,21 @@ pub const Lock = struct {
-             server.brightness.query(server);
+@@ -208,6 +210,16 @@ pub const Lock = struct {
              _ = self.controls.refresh(server);
          }
 +        self.refreshDateLocale();
@@ -18,7 +14,7 @@
          self.minute = @divTrunc(c.time(null), 60);
          self.scheduleClock();
      }
- 
++
 +    pub fn refreshDateLocale(self: *Lock) void {
 +        const name = gpa.dupeSentinel(u8, self.server.config.region.formats, 0) catch return;
 +        defer gpa.free(name);
@@ -27,24 +23,14 @@
 +        if (self.date_locale) |old| c.freelocale(old);
 +        self.date_locale = locale;
 +    }
-+
-     /// Wakes for the next clock minute or transient controls timeout.
-     pub fn scheduleClock(self: *Lock) void {
-         var delay: i64 = (60 - @mod(c.time(null), 60)) * 1000 + 25;
-@@ -281,6 +293,7 @@ pub const Lock = struct {
-             greeter.destroy();
-         }
+@@ -284,2 +296,3 @@ pub const Lock = struct {
          self.clear();
 +        if (self.date_locale) |locale| c.freelocale(locale);
          _ = c.munlock(&self.password, self.password.len);
-         if (self.avatar) |avatar| avatar.deinit(gpa);
-         gpa.destroy(self);
 --- a/src/session/lock_view.zig
 +++ b/src/session/lock_view.zig
-@@ -273,6 +273,22 @@
- /// wide; the caret itself is the view's overlay.
- pub const Painted = struct { caret: ?ui.widgets.secret_input.Input.CaretPlace, factor: f32 };
- 
+@@ -275,2 +275,18 @@ pub const Painted = struct { caret: ?ui.widgets.secret_input.Input.CaretPlace, factor: f32 };
++
 +/// Both the built-in lock and the login greeter paint this same regional clock.
 +pub fn formatLockClock(local: *const c.struct_tm, clock_24h: bool, locale: c.locale_t, time_buf: *[32]u8, period: *[16]u8, date_buf: *[96]u8) void {
 +    var pattern: [256]u8 = undefined;
@@ -60,11 +46,9 @@
 +        _ = c.strftime(date_buf, date_buf.len, date_pattern, local);
 +    }
 +}
-+
+ 
  pub fn paint(renderer: *ui.paint.Renderer, lock: *Lock, w: f32, h: f32, clock_24h: bool) Painted {
-     const foreground = ui.theme.global.lock_fg;
-     const muted = ui.theme.global.lock_dim;
-@@ -285,12 +301,8 @@
+@@ -285,10 +301,6 @@ pub fn paint(renderer: *ui.paint.Renderer, lock: *Lock, w: f32, h: f32, clock_24h: bool) Painted {
      var time_buf: [32]u8 = @splat(0);
      var date_buf: [96]u8 = @splat(0);
      var period: [16]u8 = @splat(0);
@@ -76,12 +60,9 @@
 -        _ = c.strftime(&date_buf, date_buf.len, date_pattern, &local_time);
 +        formatLockClock(&local_time, clock_24h, lock.date_locale, &time_buf, &period, &date_buf);
      }
-     const time_str = std.mem.trim(u8, std.mem.sliceTo(&time_buf, 0), " ");
-     const period_str = std.mem.sliceTo(&period, 0);
 --- a/src/config_runtime/apply.zig
 +++ b/src/config_runtime/apply.zig
-@@ -564,7 +564,10 @@ pub fn applyRegion(server: *Server) void {
-         };
+@@ -562,5 +562,8 @@ pub fn applyRegion(server: *Server) void {
          server.refreshTaskbars();
      }
 -    if (server.locker) |lock| lock.themeChanged();
@@ -91,22 +72,18 @@
 +    }
      if (server.input.open_control_center) |cc| cc.refresh();
  }
- 
 --- a/src/session/lock_tests.zig
 +++ b/src/session/lock_tests.zig
-@@ -1,6 +1,8 @@
+@@ -1,4 +1,6 @@
  //! Lock and greeter tests: password editing, guards, rasters, authentication and sign-in.
  
  const std = @import("std");
 +const i18n = @import("i18n");
 +const lock_view = @import("lock_view.zig");
  const lock_src = @import("lock.zig");
- const c = lock_src.c;
- const rediwm_auth_poll = lock_src.rediwm_auth_poll;
-@@ -28,6 +30,39 @@
- const View = @import("lock.zig").View;
+@@ -29,3 +31,36 @@ const View = @import("lock.zig").View;
  const paint = @import("lock.zig").paint;
- 
++
 +test "lock regional dates on lock and login greeter" {
 +    defer _ = i18n.setLanguage("en");
 +    const cases = [_]struct { tag: []const u8, locale: [:0]const u8, day: []const u8, month: []const u8 }{
@@ -139,18 +116,14 @@
 +        }
 +    }
 +}
-+
+ 
  test "lock password editing clears complete UTF-8 characters and Escape never unlocks" {
-     var server: Server = undefined;
-     server.polkit = null;
 --- a/build/tests.zig
 +++ b/build/tests.zig
-@@ -482,6 +482,8 @@
+@@ -482,4 +482,6 @@
      const run_lock_tests = b.addRunArtifact(lock_tests);
      const lock_step = b.step("test-lock", "Test lock isolation, password editing, rendering, PAM outcomes and the rediwm-dm greeter");
      lock_step.dependOn(&run_lock_tests.step);
 +    const regional_lock_tests = b.addTest(.{ .root_module = ui_tests_module, .filters = &.{"lock regional dates on lock and login greeter"} });
 +    b.step("test-lock-locales", "Test regional dates on both lock and login screens").dependOn(&b.addRunArtifact(regional_lock_tests).step);
      const auth_tests = b.addExecutable(.{ .name = "auth-tests", .root_module = b.createModule(.{ .target = target, .optimize = .debug, .link_libc = true }) });
-     auth_tests.root_module.addCSourceFile(.{ .file = b.path("tests/auth_test.c"), .flags = &.{ "-std=c11", "-Wall", "-Wextra", "-Werror" } });
-     // For the headers: the test defines the PAM functions itself.

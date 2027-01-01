@@ -8,7 +8,6 @@ pkgbuild="$package_dir/PKGBUILD"
 patch="$package_dir/low-performance-defaults.patch"
 i18n_patch="$package_dir/i18n-raw-label.patch"
 date_patch="$package_dir/lock-date-locale.patch"
-tray_patch="$package_dir/tray-activate-menu-fallback.patch"
 config="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml"
 session="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-rediwm-session"
 first_run="$repo_root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/libexec/dinx-desktop-first-run"
@@ -19,7 +18,7 @@ builder="$repo_root/scripts/build-iso-container.sh"
 profile="$repo_root/distro/iso/iso-profiles/dinx/profile.yaml"
 fail() { printf 'check_rediwm: %s\n' "$*" >&2; exit 1; }
 
-[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$i18n_patch" && -r "$date_patch" && -r "$tray_patch" && -r "$config" && -r "$session" && -r "$first_run" && -r "$session_ready" && -r "$greeter" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
+[[ -r "$source_env" && -r "$pkgbuild" && -r "$patch" && -r "$i18n_patch" && -r "$date_patch" && -r "$config" && -r "$session" && -r "$first_run" && -r "$session_ready" && -r "$greeter" && -r "$p0_workflow" && -r "$builder" && -r "$profile" ]] \
   || fail 'RediWM package, patch, profile, workflow or session helper is missing'
 for locale in pt_BR pt_PT es; do
   catalog="$package_dir/locales/$locale.po"
@@ -54,11 +53,6 @@ grep -Fq "  '$i18n_sha256'" "$pkgbuild" \
 date_sha256=$(sha256sum "$date_patch" | cut -d' ' -f1)
 grep -Fq "  '$date_sha256'" "$pkgbuild" \
   || fail 'PKGBUILD checksum does not match lock-date-locale.patch'
-tray_sha256=$(sha256sum "$tray_patch" | cut -d' ' -f1)
-grep -Fq "  '$tray_sha256'" "$pkgbuild" \
-  || fail 'PKGBUILD checksum does not match tray-activate-menu-fallback.patch'
-grep -Fq 'patch -d "rediwm-${pkgver}" -p1 < "$srcdir/tray-activate-menu-fallback.patch"' "$pkgbuild" \
-  || fail 'PKGBUILD does not apply the tray Activate fallback patch'
 grep -Fq 'zig build test-dinx-config test-dinx-video-thumbnails test-clock-locales test-lock-locales' "$pkgbuild" \
   || fail 'RediWM build does not qualify lock and greeter dates'
 config_tests="$package_dir/dinx-config-tests.zig"

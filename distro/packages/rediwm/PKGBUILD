@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=2
+pkgrel=3
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/oxydizer/rediwm'
@@ -122,11 +122,12 @@ package() {
     install -dm755 "$pkgdir/usr/local/share"
     cp -a "$stage/share/." "$pkgdir/usr/local/share/"
     chmod -R u=rwX,go=rX "$pkgdir/usr/local/share"
-    # DINX uses its own Noto fonts and a user-selected wallpaper; keep only
-    # RediWM's small default fallback and make installed theme packs use it.
-    if [[ -d "$pkgdir/usr/local/share/rediwm/wallpapers" ]]; then
-      find "$pkgdir/usr/local/share/rediwm/wallpapers" -type f ! -name default.png -delete
-    fi
+    # Replace upstream artwork with the ten DINX wallpapers visible in Settings.
+    rm -rf "$pkgdir/usr/local/share/rediwm/wallpapers"
+    for index in {1..10}; do
+      install -Dm644 "$startdir/wallpapers/wallp${index}.jpg" \
+        "$pkgdir/usr/local/share/rediwm/wallpapers/wallp${index}.jpg"
+    done
     if [[ -d "$pkgdir/usr/local/share/rediwm/themes" ]]; then
       find "$pkgdir/usr/local/share/rediwm/themes" -type f -path '*/wallpapers/*' -delete
       while IFS= read -r theme_file; do

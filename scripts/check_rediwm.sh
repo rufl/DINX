@@ -70,8 +70,18 @@ grep -Fq 'distro/packages/rediwm/**' "$p0_workflow" || fail 'P0 does not trigger
 grep -Fq 'scripts/check_rediwm.sh' "$p0_workflow" || fail 'P0 does not validate RediWM before assembly'
 grep -Fq 'build_package rediwm' "$builder" || fail 'ISO builder does not build RediWM'
 grep -Fq 'rediwm_package=$(find "$package_repo"' "$builder" || fail 'ISO builder does not verify the generated RediWM package'
-grep -Fq 'find "$pkgdir/usr/local/share/rediwm/wallpapers" -type f ! -name default.png -delete' "$pkgbuild" \
-  || fail 'RediWM package does not prune bundled wallpapers while preserving its fallback'
+grep -Fq 'rm -rf "$pkgdir/usr/local/share/rediwm/wallpapers"' "$pkgbuild" \
+  || fail 'RediWM package retains its default wallpaper'
+wallpapers_dir="$package_dir/wallpapers"
+for index in {1..10}; do
+  [[ -s "$wallpapers_dir/wallp${index}.jpg" ]] || fail "DINX wallpaper is missing: wallp${index}.jpg"
+done
+[[ $(find "$wallpapers_dir" -maxdepth 1 -type f | wc -l) -eq 10 ]] \
+  || fail 'DINX wallpaper directory does not contain exactly ten images'
+grep -Fq 'install -Dm644 "$startdir/wallpapers/wallp${index}.jpg"' "$pkgbuild" \
+  || fail 'RediWM package does not install the DINX wallpapers'
+grep -Fq 'wallpaper = "wallp1.jpg"' "$session" \
+  || fail 'DINX RediWM session does not select the packaged wallpaper'
 grep -Fq "find \"\$pkgdir/usr/local/share/rediwm/themes\" -type f -path '*/wallpapers/*' -delete" "$pkgbuild" \
   || fail 'RediWM package does not prune theme wallpaper payloads'
 grep -Fq 'sed -i -E' "$pkgbuild" \

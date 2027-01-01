@@ -41,12 +41,14 @@ rootfs:
     - amberol
     - cine
     - ibis-office
+    - formportal
     - 7zip-gui
     - kdenlive
     - sessions
     - video-trimmer
     - gparted
     - godot
+    - craft-launcher
     - vengi-voxedit
     - pixelorama
     - greycard
@@ -76,6 +78,7 @@ rootfs:
     - open-audio-editor
     - tinycorder
     - localsend-gtk
+    - hoptodesk
     - beemodel
     - arandu
     - qbittorrent
@@ -128,6 +131,7 @@ rootfs:
     - firewall-config
     - 7zip
     - inxi
+    - fastfetch
     - jq
     - less
     - nm-connection-editor

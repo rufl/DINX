@@ -68,6 +68,6 @@ Patchy ${pkgver} upstream source and build information:
 https://github.com/SethRobinson/Patchy/tree/v${pkgver}
 
 The DINX package repacks the upstream x86_64 AppImage as a pre-extracted tree
-(ELF stripped, locales trimmed to en/pt) so launches never extract into tmpfs.
+(ELF stripped, locales trimmed to en/pt/es) so launches never extract into tmpfs.
 EOF
 }

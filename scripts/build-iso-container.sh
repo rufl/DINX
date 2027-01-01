@@ -399,8 +399,11 @@ trap finish EXIT
               build_package 7zip-gui
               build_package notepad-studio
               build_package localsend-gtk
+              build_package hoptodesk
               build_package morewaita-icon-theme
               build_package ibis-office
+              build_package formportal
+              build_package craft-launcher
               build_package beemodel
               build_package arandu
               build_package rapidraw

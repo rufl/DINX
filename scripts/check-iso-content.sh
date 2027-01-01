@@ -72,6 +72,16 @@ done
 manifest=$(unsquashfs -no-xattrs -no-progress -lls "$tmp_dir/rootfs.img")
 livefs_manifest=$(unsquashfs -no-xattrs -no-progress -lls "$tmp_dir/livefs.img")
 
+# The live overlay inherits these files from rootfs.img; Calamares installs rootfs.img.
+for index in {1..10}; do
+  wallpaper_path="usr/local/share/rediwm/wallpapers/wallp${index}.jpg"
+  grep -Fq "squashfs-root/$wallpaper_path" <<<"$manifest" \
+    || fail "live and installed RediWM wallpaper is missing: $wallpaper_path"
+done
+if grep -Fq 'squashfs-root/usr/local/share/rediwm/wallpapers/default.png' <<<"$manifest"; then
+  fail 'RediWM default wallpaper remains in the rootfs'
+fi
+
 if grep -Fq 'squashfs-root/usr/share/applications/artix-installer.desktop' <<<"$manifest"; then
   fail 'live ISO ships an Artix installer desktop shortcut'
 fi
@@ -420,6 +430,12 @@ required_paths=(
   usr/share/flatpak/remotes.d/flathub.flatpakrepo
   usr/bin/localsend-gtk
   usr/share/applications/localsend-gtk.desktop
+  usr/bin/hoptodesk
+  usr/share/applications/hoptodesk.desktop
+  usr/bin/formportal
+  usr/share/applications/FormPortal.desktop
+  usr/bin/artcraft-launcher
+  usr/share/applications/ai.storyteller.artcraft-launcher.desktop
   usr/local/bin/rediwm-files
   usr/local/share/applications/rediwm-files.desktop
   usr/local/bin/rediwm-video-thumbnail
@@ -452,6 +468,7 @@ required_paths=(
   usr/local/libexec/dinx-vmsvga-gl
   etc/dinit.d/user/dbus
   etc/skel/.config/fastfetch/config.jsonc
+  usr/bin/fastfetch
   etc/skel/.config/PaintDali/PaintDali.conf
   opt/ibis-office/usr/bin/ibisOffice
   usr/local/bin/ibis-office
@@ -664,7 +681,7 @@ for image_manifest in "$manifest" "$livefs_manifest"; do
     fail 'full upstream Noto package metadata is present despite the DINX subset provider'
   fi
 done
-for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
+for package in 7zip 7zip-gui amberol atlas-pm atrium cine flatpak ibis-office formportal craft-launcher hoptodesk fastfetch kdenlive localsend-gtk greycard open-audio-editor lxqt-policykit polkit rediwm sessions dinx-first-run video-trimmer vengi-voxedit; do
   grep -Eq "/var/lib/pacman/local/${package}-[^/]*/" <<<"$manifest" \
     || fail "required desktop application is not installed in rootfs: $package"
 done
@@ -686,6 +703,9 @@ assert_current_iso_package 7zip SEVENZIP_VERSION
 assert_current_iso_package 7zip-gui SEVENZIP_GUI_VERSION
 assert_current_iso_package atrium ATRIUM_VERSION
 assert_current_iso_package greycard GREYCARD_VERSION
+assert_current_iso_package hoptodesk HOPTODESK_VERSION
+assert_current_iso_package formportal FORMPORTAL_VERSION
+assert_current_iso_package craft-launcher CRAFT_LAUNCHER_VERSION
 assert_current_iso_package open-audio-editor OPEN_AUDIO_EDITOR_VERSION
 
 for package in mydia rufin; do
@@ -978,6 +998,8 @@ grep -Fq 'Exec=/usr/local/libexec/dinx-session-bus /usr/local/libexec/dinx-rediw
 grep -Fq 'TryExec=/usr/local/libexec/dinx-rediwm-session' <<<"$rediwm_session_entry" || fail 'DINX RediWM session TryExec is missing'
 grep -Fq 'DesktopNames=rediwm' <<<"$rediwm_session_entry" || fail 'DINX RediWM session does not advertise its desktop name'
 rediwm_session=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-rediwm-session)
+grep -Fq 'wallpaper = "wallp1.jpg"' <<<"$rediwm_session" \
+  || fail 'live and installed RediWM sessions do not select the DINX wallpaper'
 graphics_helper=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-profile)
 graphics_environment=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-graphics-environment.sh)
 grep -Fq 'export WLR_RENDERER=gles2' <<<"$graphics_environment" || fail 'DINX GLES2 renderer policy is missing'

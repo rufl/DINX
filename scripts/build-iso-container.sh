@@ -406,6 +406,8 @@ trap finish EXIT
               build_package ibis-office
               build_package formportal
               build_package craft-launcher
+              build_package splay
+              build_package faderframe
               build_package beemodel
               build_package arandu
               build_package rapidraw

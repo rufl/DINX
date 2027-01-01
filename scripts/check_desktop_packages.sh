@@ -46,7 +46,7 @@ grep -Fq 'exec /usr/bin/hoptodesk "$@"' "$hoptodesk_wrapper" \
 grep -Fq 'Exec=/usr/local/bin/hoptodesk %u' "$hoptodesk_recipe" \
   || fail 'HopToDesk desktop entry does not resolve through the dark-mode launcher'
 
-for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal craft-launcher hoptodesk fastfetch kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal pragtical craft-launcher splay faderframe hoptodesk fastfetch pig kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
 for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale pi nodejs; do
@@ -61,10 +61,43 @@ for excluded_build in waveedit obs-studio; do
 done
 grep -Fq 'build_package tinycorder' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build Tinycorder'
-for package in hoptodesk formportal craft-launcher; do
+for package in hoptodesk formportal pragtical craft-launcher splay faderframe pig; do
   grep -Fq "build_package $package" "$root/scripts/build-iso-container.sh" \
     || fail "ISO builder does not build $package"
 done
+faderframe_source="$root/distro/packages/faderframe/source.env"
+faderframe_recipe="$root/distro/packages/faderframe/PKGBUILD"
+source "$faderframe_source"
+[[ "$FADERFRAME_VERSION" == 0.47.0 ]] || fail 'FaderFrame version pin changed unexpectedly'
+[[ "$FADERFRAME_SOURCE_URL" == "https://github.com/BurningTreeC/faderframe/releases/download/v${FADERFRAME_VERSION}/faderframe-${FADERFRAME_VERSION}-linux-x86_64.tar.xz" ]] \
+  || fail 'FaderFrame source is not the pinned upstream Linux tarball'
+[[ "$FADERFRAME_SOURCE_SHA256" == c67c0bcbebac3f16441b9e7575c0b2d5765d0c319bdd0a43348f40a1a334b8a7 ]] \
+  || fail 'FaderFrame release checksum changed unexpectedly'
+grep -Fq 'sha256sums=("${FADERFRAME_SOURCE_SHA256}")' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not verify its source checksum'
+grep -Fq 'cp -a "$tree/lib/." "$app/lib/"' "$faderframe_recipe" \
+  || fail 'FaderFrame package omits the private GTK/GStreamer runtime'
+grep -Fq '"$tree/share/icons/hicolor/scalable/apps/$desktop_id.svg"' "$faderframe_recipe" \
+  || fail 'FaderFrame package omits its desktop icon'
+if grep -Fq 'share/icons/Adwaita/.' "$faderframe_recipe"; then
+  fail 'FaderFrame package duplicates the system Adwaita icon theme'
+fi
+
+splay_source="$root/distro/packages/splay/source.env"
+splay_recipe="$root/distro/packages/splay/PKGBUILD"
+source "$splay_source"
+[[ "$SPLAY_VERSION" == 0.2.0 ]] || fail 'Splay version pin changed unexpectedly'
+[[ "$SPLAY_SOURCE_URL" == "https://github.com/splay-sh/splay/releases/download/v${SPLAY_VERSION}/splay-x86_64-unknown-linux-gnu.tar.xz" ]] \
+  || fail 'Splay binaries are not pinned to the upstream Linux archive'
+[[ "$SPLAY_SOURCE_SHA256" == 9f4ae210695a25f350e73feec0c8b94194d7cb7576a8c67cdc20ed3064867a71 ]] \
+  || fail 'Splay binary checksum changed unexpectedly'
+[[ "$SPLAY_DESKTOP_SOURCE_SHA256" == 13a290d968c90119f71d59fae89e3fb25cdab3a553810a75372ed4859e403866 ]] \
+  || fail 'Splay desktop source checksum changed unexpectedly'
+grep -Fq 'install -Dm755 "$release/splayctl" "$pkgdir/usr/bin/splayctl"' "$splay_recipe" \
+  || fail 'Splay package omits its workspace CLI'
+grep -Fq 'install -Dm644 "$assets/linux/$desktop.desktop"' "$splay_recipe" \
+  || fail 'Splay package omits its desktop launcher'
+
 for package in inkscape krita; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done

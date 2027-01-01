@@ -44,7 +44,7 @@ prepare() {
 
 build() {
   local source="$srcdir/open-audio-editor-${pkgver}"
-  lupdate "$source/src" -ts "$srcdir/open-audio-editor-reference.ts"
+  lupdate6 "$source/src" -ts "$srcdir/open-audio-editor-reference.ts"
   python "$srcdir/check_translations.py" "$srcdir/open-audio-editor-reference.ts" \
     "$srcdir/open-audio-editor_pt_BR.ts" "$srcdir/open-audio-editor_pt_PT.ts" \
     "$srcdir/open-audio-editor_es.ts"

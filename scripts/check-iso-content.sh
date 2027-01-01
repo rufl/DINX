@@ -1303,7 +1303,21 @@ calamares_stylesheet=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.
 grep -Fq 'font-family: Noto Sans;' <<<"$calamares_stylesheet" || fail 'Calamares font family is missing'
 grep -Fq 'font-size: 10pt;' <<<"$calamares_stylesheet" || fail 'Calamares font size is missing'
 grep -Fq 'border-radius: 0' <<<"$calamares_stylesheet" || fail 'Calamares geometry contract is missing'
-if grep -Eq 'border-radius: [1-9]|#(31415d|151923|2859a8)' <<<"$calamares_stylesheet"; then
+# The partition-choice radio indicators are intentionally round; all other
+# Calamares controls keep square corners.
+if ! awk '
+  /^[[:space:]]*QRadioButton::indicator:unchecked,[[:space:]]*$/ { radio_selector = 1; next }
+  radio_selector && /^[[:space:]]*QRadioButton::indicator:checked[[:space:]]*\{/ {
+    radio_block = 1
+    radio_selector = 0
+    next
+  }
+  radio_block && /^[[:space:]]*\}/ { radio_block = 0; next }
+  /border-radius:[[:space:]]*[1-9]/ {
+    if (!radio_block || $0 !~ /^[[:space:]]*border-radius:[[:space:]]*11px;[[:space:]]*$/) exit 1
+  }
+  /#(31415d|151923|2859a8)/ { exit 1 }
+' <<<"$calamares_stylesheet"; then
   fail 'Calamares contains an out-of-contract geometry or color'
 fi
 qt6ct_config=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" etc/skel/.config/qt6ct/qt6ct.conf)

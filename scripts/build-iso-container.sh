@@ -226,9 +226,17 @@ trap finish EXIT
                 )
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
+                if [[ "$package_name" == faderframe ]]; then
+                  # Cargo can reuse vendored Lua objects after makepkg's native LTO options change.
+                  # Scope its target cache to the recipe so a flag change rebuilds every native shim.
+                  local recipe_sha256
+                  recipe_sha256=$(sha256sum "$package_dir/PKGBUILD")
+                  extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/faderframe/${recipe_sha256%% *}"
+                fi
                 case "$package_name" in
-                  dinitui|dinxpanel|dinx-dock|dinx-first-run)
-                    # These packages build directly from checked-in source trees.
+                  dinitui|dinxpanel|dinx-dock|dinx-first-run|faderframe)
+                    # These packages keep tracked sources or templates under src/;
+                    # makepkg --clean would delete them from the checked-out tree.
                     ;;
                   *)
                     makepkg_options+=(--clean)

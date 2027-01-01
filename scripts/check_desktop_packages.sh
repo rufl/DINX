@@ -61,6 +61,12 @@ for excluded_build in waveedit obs-studio; do
 done
 grep -Fq 'build_package tinycorder' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build Tinycorder'
+awk '
+  /pacman_sync_install qt6-tools/ { linguist = NR }
+  /build_package open-audio-editor/ { editor = NR; exit }
+  END { if (!linguist || !editor || linguist >= editor) exit 1 }
+' "$root/scripts/build-iso-container.sh" \
+  || fail 'Qt LinguistTools are not installed before Open Audio Editor is built'
 for package in hoptodesk formportal pragtical craft-launcher splay faderframe pig; do
   grep -Fq "build_package $package" "$root/scripts/build-iso-container.sh" \
     || fail "ISO builder does not build $package"
@@ -73,15 +79,69 @@ source "$faderframe_source"
   || fail 'FaderFrame source is not the pinned upstream Linux tarball'
 [[ "$FADERFRAME_SOURCE_SHA256" == c67c0bcbebac3f16441b9e7575c0b2d5765d0c319bdd0a43348f40a1a334b8a7 ]] \
   || fail 'FaderFrame release checksum changed unexpectedly'
-grep -Fq 'sha256sums=("${FADERFRAME_SOURCE_SHA256}")' "$faderframe_recipe" \
-  || fail 'FaderFrame package does not verify its source checksum'
+grep -Fq 'sha256sums=(' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not verify its source checksums'
+grep -Fq '"${FADERFRAME_SOURCE_SHA256}"' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not verify its release archive checksum'
+grep -Fq '"${FADERFRAME_UPSTREAM_SOURCE_SHA256}"' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not verify its source archive checksum'
+grep -Fq "options=('!strip' '!debug' '!lto')" "$faderframe_recipe" \
+  || fail 'FaderFrame package must disable makepkg GCC LTO for its native shim archives'
+grep -Fq 'cargo build --package faderframe-app --bin faderframe --release --locked' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not compile its localized source binary'
+grep -Fq 'extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/faderframe/${recipe_sha256%% *}"' \
+  "$root/scripts/build-iso-container.sh" \
+  || fail 'FaderFrame Cargo cache does not invalidate when its native build options change'
+grep -Fq 'dinitui|dinxpanel|dinx-dock|dinx-first-run|faderframe)' \
+  "$root/scripts/build-iso-container.sh" \
+  || fail 'makepkg --clean would delete FaderFrame tracked localization templates'
+grep -Fq '${CARGO_TARGET_DIR:-$srcdir/faderframe-${pkgver}/target}/release/faderframe' "$faderframe_recipe" \
+  || fail 'FaderFrame package does not install its Cargo target output'
 grep -Fq 'cp -a "$tree/lib/." "$app/lib/"' "$faderframe_recipe" \
   || fail 'FaderFrame package omits the private GTK/GStreamer runtime'
 grep -Fq '"$tree/share/icons/hicolor/scalable/apps/$desktop_id.svg"' "$faderframe_recipe" \
   || fail 'FaderFrame package omits its desktop icon'
+grep -Fq '. /usr/local/libexec/dinx-app-env' "$faderframe_recipe" \
+  || fail 'FaderFrame launcher does not apply the first-run locale'
+grep -Fq 'exec /usr/lib/faderframe/faderframe "$@"' "$faderframe_recipe" \
+  || fail 'FaderFrame launcher does not preserve arguments to the packaged runtime'
+for locale in pt_BR pt_PT es; do
+  grep -Fq "Name[$locale]=FaderFrame" "$faderframe_recipe" \
+    || fail "FaderFrame desktop metadata is missing $locale"
+  grep -Fq "GenericName[$locale]=" "$faderframe_recipe" \
+    || fail "FaderFrame desktop description is missing $locale"
+  grep -Fq "Comment[$locale]=" "$faderframe_recipe" \
+    || fail "FaderFrame desktop comment is missing $locale"
+done
 if grep -Fq 'share/icons/Adwaita/.' "$faderframe_recipe"; then
   fail 'FaderFrame package duplicates the system Adwaita icon theme'
 fi
+
+localsend_recipe="$root/distro/packages/localsend-gtk/PKGBUILD"
+localsend_wrapper="$root/distro/packages/localsend-gtk/localsend-gtk-wrapper"
+grep -Fq 'python3 "$srcdir/generate_catalogs.py" "$PWD"' "$localsend_recipe" \
+  || fail 'LocalSend package does not generate its embedded locale catalogs'
+grep -Fq 'include_str!("../assets/i18n/pt-BR.json")' "$root/distro/packages/localsend-gtk/generate_catalogs.py" \
+  || fail 'LocalSend package does not add Brazilian Portuguese catalogs'
+[[ -x "$localsend_wrapper" ]] || fail 'LocalSend locale launcher is missing or not executable'
+sh -n "$localsend_wrapper" || fail 'LocalSend locale launcher has invalid shell syntax'
+grep -Fq '. /usr/local/libexec/dinx-app-env' "$localsend_wrapper" \
+  || fail 'LocalSend launcher does not apply the first-run locale'
+grep -Fq 'exec /usr/lib/localsend-gtk/localsend-gtk "$@"' "$localsend_wrapper" \
+  || fail 'LocalSend launcher does not preserve arguments'
+open_audio_recipe="$root/distro/packages/open-audio-editor/PKGBUILD"
+grep -Fq 'python "$srcdir/check_translations.py"' "$open_audio_recipe" \
+  || fail 'Open Audio Editor does not validate locale catalogs before compiling'
+grep -Fq 'qt_add_translations(OpenAudioEditor' "$root/distro/packages/open-audio-editor/localization.patch" \
+  || fail 'Open Audio Editor does not embed translated UI catalogs'
+grep -Fq 'AppTranslation::install(app, translator, languages)' "$root/distro/packages/open-audio-editor/localization.patch" \
+  || fail 'Open Audio Editor does not select and install the translated UI catalog'
+for locale in pt_BR pt_PT es; do
+  grep -Fq "Name[$locale]=" "$root/distro/packages/localsend-gtk/localsend-gtk.desktop" \
+    || fail "LocalSend desktop entry is missing $locale"
+  grep -Fq "Name[$locale]=" "$open_audio_recipe" \
+    || fail "Open Audio Editor desktop entry is missing $locale"
+done
 
 splay_source="$root/distro/packages/splay/source.env"
 splay_recipe="$root/distro/packages/splay/PKGBUILD"

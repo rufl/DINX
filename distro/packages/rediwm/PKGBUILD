@@ -78,7 +78,6 @@ sha256sums=("${REDIWM_SOURCE_SHA256}"
   'f192e45f8b87073579991625878caf434bc3dc393b23eef30b6e59ecc60d632a'
   'c85b61d02807072d910cd0aced8b48cd3c7d32c6f74247d2526b184e4391f6bb'
   'a59683d1f63ccbf205f68ec08367b7ed622885e3cb84071c649006e1320146d6'
-  'ff1d53496dcda0ad647c0b531cc3c615e13b5a1f5f6eb0809bac2a65cafe7143'
   '9155c96826b1caa5848fd123deffe336e266ced7255e59978b355c546fb62638'
   'e9d6cbbb97f72549b19e0af696415c0714866dc3c3222ad5256dcd3ca12c06e8'
   '02a2d95f874b63bcab57a3c9071d5c7a3aab4363c2c925214aae8d2145fd2288'
@@ -106,16 +105,13 @@ build() {
   install -Dm644 "$startdir/locales/es.po" "rediwm-${pkgver}/po/es.po"
   cp "$startdir/../../iso/iso-profiles/dinx/root-overlay/etc/skel/.config/rediwm/config.toml" \
     "rediwm-${pkgver}/src/dinx-config.toml"
-  # Artix's glibc-locales supplies precompiled locales; the builder does not
-  # have the source definitions needed by localedef. Keep this build-only.
+  # The ISO generates these locales later, but package tests need them now.
+  mkdir -p "$srcdir/test-locales"
   for locale in pt_BR pt_PT es_ES; do
-    [[ -r "/usr/lib/locale/$locale.utf8/LC_TIME" ]] || {
-      printf 'PKGBUILD: missing compiled %s locale for Clock tests\n' "$locale" >&2
-      return 1
-    }
+    localedef -i "$locale" -f UTF-8 "$srcdir/test-locales/$locale.UTF-8"
   done
   cd "rediwm-${pkgver}"
-  zig build test-dinx-config test-dinx-video-thumbnails test-clock -Dcpu=baseline -Doptimize=ReleaseSafe
+  LOCPATH="$srcdir/test-locales" zig build test-dinx-config test-dinx-video-thumbnails test-clock-locales -Dcpu=baseline -Doptimize=ReleaseSafe
   zig build -Dcpu=baseline -Doptimize=ReleaseSafe --prefix "$srcdir/stage"
 }
 

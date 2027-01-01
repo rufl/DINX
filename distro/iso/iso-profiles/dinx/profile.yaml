@@ -144,7 +144,6 @@ rootfs:
     - pavucontrol-qt
     - rsync
     - por-ai
-    - tauridium
     - pi
     - upower
     - usbutils

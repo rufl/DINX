@@ -18,6 +18,7 @@ live_grub_variable="$repo_root/distro/iso/iso-profiles/dinx/live-overlay/usr/sha
 plymouth_script="$repo_root/distro/packages/dinx-plymouth-theme/dinx.script"
 calamares="$overlay/etc/calamares/branding/dinx/stylesheet.qss"
 calamares_checkbox_glyph="$overlay/etc/calamares/branding/dinx/checkbox-check.svg"
+calamares_radio_glyph="$overlay/etc/calamares/branding/dinx/radio-dot.svg"
 calamares_notes="$overlay/etc/calamares/branding/dinx/notesqml.qml"
 calamares_branding="$overlay/etc/calamares/branding/dinx/branding.desc"
 qt="$overlay/etc/skel/.config/qt6ct/qt6ct.conf"
@@ -52,7 +53,7 @@ fail() {
 }
 
 for path in "$profile" "$feature_groups" "$palette" "$profile_shell" \
-  "$grub" "$grub_defaults" "$grub_logo" "$boot_mark_source" "$calamares" "$calamares_checkbox_glyph" "$calamares_notes" "$calamares_branding" "$calamares_wordmark" \
+  "$grub" "$grub_defaults" "$grub_logo" "$boot_mark_source" "$calamares" "$calamares_checkbox_glyph" "$calamares_radio_glyph" "$calamares_notes" "$calamares_branding" "$calamares_wordmark" \
   "$calamares_ray" "$brand_wordmark" "$brand_ray_source" "$fastfetch_logo" "$cli_issue" \
   "$qt" "$qt_palette" "$dinitui_source" "$dinxpanel_source" \
   "$gtk3_settings" "$gtk4_settings" "$system_gtk3" "$system_gtk4" "$dconf_dark" \
@@ -497,14 +498,14 @@ grep -Fq "background: ${dark_token[mSurfaceVariant]}" "$calamares" || fail 'Cala
 grep -Fq "background: ${dark_token[mHover]}" "$calamares" || fail 'Calamares hover state does not use DINX hover'
 grep -Fq 'QMessageBox,' "$calamares" || fail 'Calamares error dialogs do not have an explicit dark surface'
 grep -Fq 'QTextBrowser,' "$calamares" || fail 'Calamares diagnostic text does not have an explicit dark surface'
-python - "$calamares" "$calamares_checkbox_glyph" "$palette" <<'PY'
+python - "$calamares" "$calamares_checkbox_glyph" "$calamares_radio_glyph" "$palette" <<'PY'
 import json
 import pathlib
 import re
 import sys
 import xml.etree.ElementTree as ET
 
-style_path, glyph_path, palette_path = map(pathlib.Path, sys.argv[1:])
+style_path, glyph_path, radio_glyph_path, palette_path = map(pathlib.Path, sys.argv[1:])
 dark = json.loads(palette_path.read_text())["dark"]
 rules = {}
 style = re.sub(r"/\*.*?\*/", "", style_path.read_text(), flags=re.S)
@@ -537,6 +538,31 @@ require("QCheckBox::indicator:checked:disabled", "background", dark["mOnSurfaceV
 for state in ("checked", "checked:disabled"):
     require(f"QCheckBox::indicator:{state}", "image", "url(/etc/calamares/branding/dinx/checkbox-check.svg)")
 
+require("QRadioButton", "border", "1px solid transparent")
+require("QRadioButton:focus", "border-color", dark["mPrimary"])
+require("QRadioButton:disabled", "color", dark["mOnSurfaceVariant"])
+for state in ("unchecked", "checked"):
+    selector = f"QRadioButton::indicator:{state}"
+    require(selector, "width", "18px")
+    require(selector, "height", "18px")
+    require(selector, "border-radius", "11px")
+require("QRadioButton::indicator:unchecked", "background", dark["mSurfaceVariant"])
+require("QRadioButton::indicator:unchecked", "border", f"2px solid {dark['mOnSurfaceVariant']}")
+require("QRadioButton::indicator:unchecked:hover", "background", dark["mHover"])
+require("QRadioButton::indicator:unchecked:hover", "border-color", dark["mPrimary"])
+require("QRadioButton::indicator:checked", "background", dark["mPrimary"])
+require("QRadioButton::indicator:checked", "border-color", dark["mPrimary"])
+require("QRadioButton::indicator:checked:hover", "border-color", dark["mOnSurface"])
+require("QRadioButton::indicator:unchecked:disabled", "border-color", dark["terminal"]["bright"]["black"])
+require("QRadioButton::indicator:checked:disabled", "background", dark["mOnSurfaceVariant"])
+for state in ("checked", "checked:disabled"):
+    require(f"QRadioButton::indicator:{state}", "image", "url(/etc/calamares/branding/dinx/radio-dot.svg)")
+
+radio_glyph = ET.parse(radio_glyph_path).getroot()
+dot = radio_glyph.find(f"{{http://www.w3.org/2000/svg}}circle")
+if dot is None or dot.get("fill") != dark["mOnPrimary"] or dot.get("r") != "4":
+    sys.exit("Calamares selected radio indicator has no visible dark dot")
+
 glyph = ET.parse(glyph_path).getroot()
 svg = "{http://www.w3.org/2000/svg}"
 mark = glyph.find(f"{svg}path")
@@ -556,10 +582,19 @@ for name, foreground, background, minimum in (
     ("unchecked border", dark["mOnSurfaceVariant"], dark["mSurfaceVariant"], 3),
     ("checked indicator", dark["mPrimary"], dark["mSurface"], 3),
     ("check mark", dark["mOnPrimary"], dark["mPrimary"], 4.5),
+    ("radio dot", dark["mOnPrimary"], dark["mPrimary"], 4.5),
     ("keyboard focus", dark["mPrimary"], dark["mSurface"], 3),
 ):
     if contrast(foreground, background) < minimum:
         sys.exit(f"Calamares {name} has insufficient contrast")
+
+for selector, properties in rules.items():
+    radius = properties.get("border-radius")
+    if radius and radius != "0" and not (
+        selector in {"QRadioButton::indicator:unchecked", "QRadioButton::indicator:checked"}
+        and radius == "11px"
+    ):
+        sys.exit(f"Calamares {selector} has rounded controls outside the radio indicators")
 PY
 grep -Fq "        color: \"${dark_token[mSurface]}\"" "$calamares_notes" || fail 'Calamares install guidance does not paint a dark QML surface'
 grep -Fq "            color: \"${dark_token[mOnSurface]}\"" "$calamares_notes" || fail 'Calamares install guidance text does not use DINX foreground'

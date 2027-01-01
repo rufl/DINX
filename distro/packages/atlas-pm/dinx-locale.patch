@@ -11,7 +11,7 @@
  DEFAULT_I18N_KEY = 'en'
 +def _selected_locale(app_config: dict) -> str:
 +    # An explicit Atlas preference takes precedence over the desktop default.
-+    return app_config.get('locale') or os.getenv('DINX_FIRST_RUN_LANGUAGE')
++    return app_config.get('locale') or os.getenv('DINX_APP_LANGUAGE') or os.getenv('DINX_FIRST_RUN_LANGUAGE')
 +
  PROPERTY_HARDCODED_STYLESHEET = 'hcqss'
 

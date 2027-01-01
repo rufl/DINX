@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${HOPTODESK_SOURCE_URL:?missing HOPTODESK_SOURCE_URL}"
 : "${HOPTODESK_SOURCE_SHA256:?missing HOPTODESK_SOURCE_SHA256}"
 pkgver="$HOPTODESK_VERSION"
-pkgrel=1
+pkgrel=3
 pkgdesc='Free remote desktop access and support client'
 arch=('x86_64')
 url='https://www.hoptodesk.com'
@@ -37,6 +37,7 @@ depends=(
   'libxkbcommon-x11'
   'libxtst'
   'pam'
+  'python'
   'xdotool'
 )
 optdepends=(
@@ -48,11 +49,13 @@ options=('!strip' '!debug')
 source=(
   "hoptodesk-${pkgver}-x86_64.deb::${HOPTODESK_SOURCE_URL}"
   'LICENSE-1.46.99::https://gitlab.com/hoptodesk/hoptodesk/-/raw/81dd17fb19ae8daa6598964a42a23450bf7186f0/LICENSE'
+  'dinx-theme-default'
 )
 noextract=("hoptodesk-${pkgver}-x86_64.deb")
 sha256sums=(
   "$HOPTODESK_SOURCE_SHA256"
   '8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef'
+  '5ba401339293d2e7c0997d04ad7d345943b15ffc30b6d41e546acf9953ea12c3'
 )
 
 package() {
@@ -71,6 +74,7 @@ package() {
 
   test -x "$pkgdir/usr/bin/hoptodesk"
   test -L "$pkgdir/usr/lib/hoptodesk/libdrmtap.so.0"
+  install -Dm755 "$srcdir/dinx-theme-default" "$pkgdir/usr/lib/hoptodesk/dinx-theme-default"
   sed -i \
     -e '/^Version=/d' \
     -e 's#^Icon=/usr/share/icons/hicolor/128x128/apps/hoptodesk.png$#Icon=hoptodesk#' \

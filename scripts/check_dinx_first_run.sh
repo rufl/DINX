@@ -36,8 +36,8 @@ grep -Fq '/usr/libexec/dinx-first-run/apply-rediwm-bar' "$frontend" \
 grep -Fqx 'Exec=dinx-first-run' "$desktop" || fail 'first-run desktop entry launch command is incorrect'
 grep -Fqx 'NoDisplay=true' "$desktop" || fail 'first-run must not appear in the application menu'
 
-# The GTK4 wizard persists locale, bar and installer inputs without configuring
-# the retired GTK shell or offering a theme chooser.
+# The GTK4 wizard persists locale, bar, dock and installer inputs without
+# configuring the retired GTK shell or offering a theme chooser.
 grep -Fq 'dinx/appearance.json' "$frontend" || fail 'first-run does not write the shared appearance file'
 grep -Fq 'installer-preferences.json' "$frontend" || fail 'first-run does not persist Calamares installer preferences'
 grep -Fq 'desktop-first-run-complete' "$frontend" || fail 'first-run has no completion marker'
@@ -45,8 +45,11 @@ grep -Fq 'const Bar = enum { top, bottom };' "$frontend" \
   || fail 'first-run does not offer top and bottom RediWM bar placements'
 grep -Fq 'bar: Bar = .bottom' "$frontend" || fail 'first-run default bar placement is not bottom'
 grep -Fq '"bar":"{s}"' "$frontend" || fail 'first-run does not persist bar placement in appearance.json'
-if grep -Eiq 'com\.arkye\.morghulis|navbar-anchor|dinx-dock' "$frontend"; then
-  fail 'first-run still configures the retired shell or dock'
+for setting in '"dock":"{s}"' '"dock_auto_hide":{}' '"dock_reserve_space":{}' 'self.makePage("dock"' 'applyDock();'; do
+  grep -Fq "$setting" "$frontend" || fail "first-run missing dock setting: $setting"
+done
+if grep -Eiq 'com\.arkye\.morghulis|navbar-anchor' "$frontend"; then
+  fail 'first-run still configures the retired shell'
 fi
 # The interactive wizard stays on stock dark libadwaita; compatibility fields
 # remain fixed defaults, not user-selectable theme state or preview CSS.

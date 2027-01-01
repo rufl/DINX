@@ -1,6 +1,10 @@
 """Focused source-shape checks for GTK localization rewrites."""
 import importlib.util
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 spec = importlib.util.spec_from_file_location("localize_source", Path(__file__).with_name("localize_source.py"))
@@ -55,6 +59,73 @@ class LocalizeSourceTests(unittest.TestCase):
         self.assertIn('if apply { crate::i18n::tr("Apply") } else { crate::i18n::tr("New") }', result)
         self.assertIn('crate::i18n::tr_format!("Outer {}", crate::i18n::tr_format!("inner {value}", value = value))', result)
         self.assertEqual(self.transform(result), result)
+
+    def test_start_window_translates_text_passed_through_helpers(self):
+        start = '''
+fn heading(text: &str) { gtk::Label::new(Some(text)); }
+fn choice(title: &str, detail: &str) {
+    gtk::Label::new(Some(title));
+    gtk::Label::new(Some(detail));
+}
+let detail = match item {
+    0 => "New Project starts here".to_string(),
+    1 => format!("New Project starts here · saved {ago}"),
+    2 => "Tracks, routing and devices".to_string(),
+    _ => format!("Saved {ago}"),
+};
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "start.rs"
+            path.write_text(start)
+            localize.localize_start_helpers(path)
+            patched = path.read_text()
+            self.assertIn('gtk::Label::new(Some(crate::i18n::tr(text)))', patched)
+            self.assertIn('gtk::Label::new(Some(crate::i18n::tr(title)))', patched)
+            self.assertIn('gtk::Label::new(Some(crate::i18n::tr(detail)))', patched)
+            self.assertIn('crate::i18n::tr_format!("Saved {ago}", ago = ago)', patched)
+            localize.localize_start_helpers(path)
+            self.assertEqual(path.read_text(), patched)
+
+
+class RuntimeLocaleTests(unittest.TestCase):
+    def test_embedded_catalog_lookup_for_wizard_languages(self):
+        package = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            (root / "locales").mkdir()
+            shutil.copyfile(package / "src/i18n.rs", root / "src/i18n.rs")
+            shutil.copyfile(package / "src/build.rs", root / "build.rs")
+            for locale in ("pt_BR", "pt_PT", "es"):
+                shutil.copyfile(package / f"catalogs/{locale}.json", root / f"locales/{locale}.json")
+            (root / "Cargo.toml").write_text(
+                '[package]\nname = "faderframe-locale-test"\nversion = "0.1.0"\nedition = "2024"\n'
+                '[dependencies]\nserde_json = "1"\n[build-dependencies]\nserde_json = "1"\n'
+            )
+            (root / "src/main.rs").write_text(
+                'mod i18n;\n'
+                'fn main() {\n'
+                '    let ago = "yesterday";\n'
+                '    println!("{}|{}|{}|{}", i18n::tr("Empty Project"),\n'
+                '        i18n::tr("Projects you open or save are listed here."),\n'
+                '        i18n::tr_format!("Saved {ago}", ago = ago),\n'
+                '        i18n::tr("Uncatalogued text"));\n'
+                '}\n'
+            )
+            cases = {
+                "pt-BR": ("Projeto vazio", "Os projetos que você abre ou salva são listados aqui.", "Salvo yesterday"),
+                "pt-PT": ("Projeto vazio", "Os projetos que abrir ou guardar aparecem aqui.", "Guardado yesterday"),
+                "es": ("Proyecto vacío", "Aquí se muestran los proyectos que abras o guardes.", "Guardado yesterday"),
+            }
+            for language, expected in cases.items():
+                with self.subTest(language=language):
+                    env = os.environ.copy()
+                    env.update(DINX_FIRST_RUN_LANGUAGE=language, LC_ALL="C", LC_MESSAGES="C", LANG="C")
+                    result = subprocess.run(
+                        ["cargo", "run", "--offline", "--quiet", "--manifest-path", str(root / "Cargo.toml")],
+                        env=env, capture_output=True, text=True, check=True,
+                    )
+                    self.assertEqual(result.stdout.strip().split("|"), [*expected, "Uncatalogued text"])
 
 
 if __name__ == "__main__":

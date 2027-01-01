@@ -226,12 +226,12 @@ trap finish EXIT
                 )
                 local -a makepkg_options=(--nodeps --nocheck --noconfirm)
                 local -a package_archives=()
-                if [[ "$package_name" == faderframe ]]; then
-                  # Cargo can reuse vendored Lua objects after makepkg's native LTO options change.
-                  # Scope its target cache to the recipe so a flag change rebuilds every native shim.
+                if [[ "$package_name" == faderframe || "$package_name" == localsend-gtk ]]; then
+                  # Cargo can reuse native objects after makepkg's LTO options change.
+                  # Scope the target cache to the recipe to rebuild Lua/ring shims.
                   local recipe_sha256
                   recipe_sha256=$(sha256sum "$package_dir/PKGBUILD")
-                  extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/faderframe/${recipe_sha256%% *}"
+                  extra_env[1]="CARGO_TARGET_DIR=$cargo_target_cache/$package_name/${recipe_sha256%% *}"
                 fi
                 case "$package_name" in
                   dinitui|dinxpanel|dinx-dock|dinx-first-run|faderframe)
@@ -243,9 +243,13 @@ trap finish EXIT
                     ;;
                 esac
                 force_source_build=${DINX_FORCE_REBUILD:-false}
-                if [[ "$package_name" == dinx-live-autologin ]]; then
-                  force_source_build=true
-                fi
+                case "$package_name" in
+                  dinx-live-autologin|localsend-gtk|open-audio-editor|faderframe)
+                    # These packages apply local source or locale patches. A same-version
+                    # archive in pacman's cache does not prove it contains those patches.
+                    force_source_build=true
+                    ;;
+                esac
                 if [[ "$package_name" == cyan-skillfish-governor-smu ]]; then
                   extra_env+=(CARGO_BUILD_JOBS=1)
                 fi
@@ -475,8 +479,9 @@ trap finish EXIT
                   exit 1
                   ;;
               esac
-              # The first-run wizard is built from checked-in sources.
+              # Desktop surfaces are built from checked-in sources.
               build_package dinx-first-run
+              build_package dinx-dock
               build_package dinxpanel
               pacman_install_local "$package_repo"/dinx-first-run-*.pkg.tar.zst
               build_package pori

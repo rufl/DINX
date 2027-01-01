@@ -4,6 +4,5 @@
 if [ -r /usr/local/libexec/dinx-app-env ]; then
   . /usr/local/libexec/dinx-app-env
 fi
-export GTK_THEME=Adwaita:dark
-export GTK_APPLICATION_PREFER_DARK_THEME=1
+/usr/lib/hoptodesk/dinx-theme-default
 exec /usr/bin/hoptodesk "$@"

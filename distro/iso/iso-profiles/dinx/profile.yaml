@@ -30,6 +30,7 @@ rootfs:
     - dinx-plymouth-theme
     - rediwm
     - dinx-first-run
+    - dinx-dock
     - e2fsprogs
     - efibootmgr
     - elogind

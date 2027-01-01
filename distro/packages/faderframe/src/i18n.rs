@@ -92,6 +92,7 @@ pub fn tr(message: &str) -> &str {
         .unwrap_or(message)
 }
 
+include!(concat!(env!("OUT_DIR"), "/tr_format.rs"));
 pub use crate::tr_format;
 
 #[cfg(test)]

@@ -6,16 +6,11 @@ live-session:
   autologin: true
   use-xlibre: false
   services:
-    - metalog
     - NetworkManager
     - rediwm-dm
     - polkit
-    - polkit-gnome
   user-services:
     - dbus
-    - pipewire
-    - pipewire-pulse
-    - wireplumber
 rootfs:
   packages:
     - accountsservice

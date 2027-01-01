@@ -5,7 +5,7 @@ const c = @import("c");
 
 const allocator = std.heap.c_allocator;
 
-const version_string = "0.1.0";
+const version_string = "0.2.0";
 const app_id = "com.dinx.FirstRun";
 const window_title = "DINX | Configuração inicial / Initial setup";
 
@@ -279,6 +279,10 @@ fn zoneAt(code: [2]u8, position: usize) ?[:0]const u8 {
 }
 const Bar = enum { top, bottom };
 const Dock = enum { none, top, bottom, left, right };
+const Variant = enum { light, dark };
+const Corners = enum { rounded, square };
+const DesktopMode = enum { classic, canvas, tiling };
+const page_names = [_][*:0]const u8{ "language", "location", "bar", "dock", "appearance", "desktop" };
 
 const Selections = struct {
     language: Language = .pt_br,
@@ -288,6 +292,9 @@ const Selections = struct {
     dock: Dock = .none,
     dock_auto_hide: bool = true,
     dock_reserve_space: bool = false,
+    variant: Variant = .dark,
+    corners: Corners = .square,
+    desktop_mode: DesktopMode = .classic,
 
     fn languageCode(self: Selections) []const u8 {
         return switch (self.language) {
@@ -368,12 +375,15 @@ const Selections = struct {
 
     fn appearanceJson(self: Selections) ![]u8 {
         return std.fmt.allocPrint(allocator,
-            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"adw-gtk3","variant":"dark","corners":"rounded","bar":"{s}","dock":"{s}","dock_auto_hide":{},"dock_reserve_space":{}}}
+            \\{{"version":1,"language":"{s}","locale":"{s}","timezone":"{s}","keyboard":"{s}","theme":"adw-gtk3","variant":"{s}","corners":"{s}","desktop_mode":"{s}","bar":"{s}","dock":"{s}","dock_auto_hide":{},"dock_reserve_space":{}}}
         , .{
             self.languageCode(),
             self.locale(),
             self.timezone(),
             self.keyboard(),
+            @tagName(self.variant),
+            @tagName(self.corners),
+            @tagName(self.desktop_mode),
             self.barName(),
             self.dockName(),
             self.dock_auto_hide,
@@ -389,8 +399,8 @@ const Selections = struct {
 };
 
 // Presets may only select values from this fixed vocabulary. Anything a
-// hand-edited file fails to match keeps the DINX default; obsolete theme
-// fields are ignored.
+// hand-edited file fails to match keeps the DINX default. The custom theme
+// family is preserved rather than selected by the wizard.
 fn parseLanguage(value: []const u8) ?Language {
     if (std.mem.eql(u8, value, "en-US")) return .en_us;
     if (std.mem.eql(u8, value, "pt-BR")) return .pt_br;
@@ -452,6 +462,15 @@ fn applyPreset(root: std.json.Value, selections: *Selections) void {
     }
     if (presetString(root, "dock")) |value| {
         if (parseDock(value)) |parsed| selections.dock = parsed;
+    }
+    if (presetString(root, "variant")) |value| {
+        if (std.meta.stringToEnum(Variant, value)) |parsed| selections.variant = parsed;
+    }
+    if (presetString(root, "corners")) |value| {
+        if (std.meta.stringToEnum(Corners, value)) |parsed| selections.corners = parsed;
+    }
+    if (presetString(root, "desktop_mode")) |value| {
+        if (std.meta.stringToEnum(DesktopMode, value)) |parsed| selections.desktop_mode = parsed;
     }
     if (presetBool(root, "dock_auto_hide")) |value| selections.dock_auto_hide = value;
     if (presetBool(root, "dock_reserve_space")) |value| selections.dock_reserve_space = value;
@@ -572,6 +591,9 @@ fn writeAppearance(io: std.Io, path: []const u8, selections: Selections) void {
                     .{ "keyboard", selections.keyboard() },
                     .{ "bar", selections.barName() },
                     .{ "dock", selections.dockName() },
+                    .{ "variant", @tagName(selections.variant) },
+                    .{ "corners", @tagName(selections.corners) },
+                    .{ "desktop_mode", @tagName(selections.desktop_mode) },
                 };
                 var changed = false;
                 inline for (fields) |field| {
@@ -613,11 +635,22 @@ fn appearanceSelectionsMatch(io: std.Io, path: []const u8, selections: Selection
     defer allocator.free(data);
     var parsed = std.json.parseFromSlice(std.json.Value, allocator, data, .{}) catch return false;
     defer parsed.deinit();
-    const bar = presetString(parsed.value, "bar") orelse return false;
-    const dock = presetString(parsed.value, "dock") orelse return false;
-    return std.mem.eql(u8, bar, selections.barName()) and
-        std.mem.eql(u8, dock, selections.dockName()) and
-        (presetBool(parsed.value, "dock_auto_hide") orelse return false) == selections.dock_auto_hide and
+    const fields = .{
+        .{ "language", selections.languageCode() },
+        .{ "locale", selections.locale() },
+        .{ "timezone", selections.timezone() },
+        .{ "keyboard", selections.keyboard() },
+        .{ "bar", selections.barName() },
+        .{ "dock", selections.dockName() },
+        .{ "variant", @tagName(selections.variant) },
+        .{ "corners", @tagName(selections.corners) },
+        .{ "desktop_mode", @tagName(selections.desktop_mode) },
+    };
+    inline for (fields) |field| {
+        const saved = presetString(parsed.value, field[0]) orelse return false;
+        if (!std.mem.eql(u8, saved, field[1])) return false;
+    }
+    return (presetBool(parsed.value, "dock_auto_hide") orelse return false) == selections.dock_auto_hide and
         (presetBool(parsed.value, "dock_reserve_space") orelse return false) == selections.dock_reserve_space;
 }
 
@@ -656,10 +689,27 @@ fn applyDock() void {
     }
 }
 
-fn applyFirstRunTheme() void {
+fn applyRediwmAppearance() void {
+    const override = c.g_getenv("DINX_FIRST_RUN_APPEARANCE_HELPER");
+    const helper: [*:0]const u8 = if (override != null and override[0] == '/')
+        @ptrCast(override)
+    else
+        "/usr/libexec/dinx-first-run/apply-rediwm-appearance";
+    var args = [_:null]?[*:0]u8{ @constCast(helper), null };
+    var status: c.gint = 0;
+    var err: ?*c.GError = null;
+    defer if (err) |failure| c.g_error_free(failure);
+    if (c.g_spawn_sync(null, @ptrCast(&args), null, c.G_SPAWN_DEFAULT, null, null, null, null, &status, &err) == 0 or
+        c.g_spawn_check_wait_status(status, &err) == 0)
+    {
+        std.log.warn("Appearance was saved, but the live desktop could not be updated", .{});
+    }
+}
+
+fn applyFirstRunTheme(variant: Variant) void {
     c.adw_style_manager_set_color_scheme(
         c.adw_style_manager_get_default(),
-        c.ADW_COLOR_SCHEME_FORCE_DARK,
+        if (variant == .dark) c.ADW_COLOR_SCHEME_FORCE_DARK else c.ADW_COLOR_SCHEME_FORCE_LIGHT,
     );
 }
 
@@ -708,6 +758,11 @@ const App = struct {
     dock_edge_dropdown: ?*c.GtkDropDown = null,
     dock_auto_hide_button: ?*c.GtkCheckButton = null,
     dock_reserve_button: ?*c.GtkCheckButton = null,
+    variant_dropdown: ?*c.GtkDropDown = null,
+    corners_dropdown: ?*c.GtkDropDown = null,
+    desktop_dropdown: ?*c.GtkDropDown = null,
+    appearance_preview: ?*c.GtkWidget = null,
+    desktop_description: ?*c.GtkLabel = null,
     page_index: usize = 0,
     progress_label: ?*c.GtkLabel = null,
     progress_bar: ?*c.GtkProgressBar = null,
@@ -754,6 +809,23 @@ const App = struct {
         }
         if (self.dock_auto_hide_button) |button| self.selections.dock_auto_hide = c.gtk_check_button_get_active(button) != 0;
         if (self.dock_reserve_button) |button| self.selections.dock_reserve_space = c.gtk_check_button_get_active(button) != 0;
+        self.collectAppearance();
+        self.collectDesktop();
+    }
+
+    fn collectAppearance(self: *App) void {
+        if (self.variant_dropdown) |dropdown| self.selections.variant = if (c.gtk_drop_down_get_selected(dropdown) == 0) .light else .dark;
+        if (self.corners_dropdown) |dropdown| self.selections.corners = if (c.gtk_drop_down_get_selected(dropdown) == 0) .rounded else .square;
+    }
+
+    fn collectDesktop(self: *App) void {
+        if (self.desktop_dropdown) |dropdown| {
+            self.selections.desktop_mode = switch (c.gtk_drop_down_get_selected(dropdown)) {
+                1 => .canvas,
+                2 => .tiling,
+                else => .classic,
+            };
+        }
     }
 
     /// Persists session and installer inputs, then leaves the completion marker
@@ -764,10 +836,11 @@ const App = struct {
         if (update_existing or !pathExists(self.io, self.paths.appearance)) {
             writeAppearance(self.io, self.paths.appearance, selections);
         }
-        // Only an explicit Apply (or preset) changes RediWM's own taskbar.
+        // Only an explicit Apply (or preset) changes the live desktop.
         // Closing or skipping must leave an existing compositor choice alone.
         if (update_existing and appearanceSelectionsMatch(self.io, self.paths.appearance, selections)) {
             applyRediwmBar(selections.bar);
+            applyRediwmAppearance();
             applyDock();
         }
         if (!pathExists(self.io, self.paths.installer_preferences)) {
@@ -786,19 +859,26 @@ const App = struct {
     fn gotoPage(self: *App, name: [*:0]const u8) void {
         if (self.stack) |stack| c.gtk_stack_set_visible_child_name(stack, name);
         const page = std.mem.span(name);
-        self.page_index = if (std.mem.eql(u8, page, "language")) 0 else if (std.mem.eql(u8, page, "location")) 1 else if (std.mem.eql(u8, page, "bar")) 2 else 3;
+        for (page_names, 0..) |candidate, index| {
+            if (std.mem.eql(u8, page, std.mem.span(candidate))) {
+                self.page_index = index;
+                break;
+            }
+        }
         if (self.progress_label) |label| {
             const step: [*:0]const u8 = switch (self.page_index) {
-                0 => "01 / 04  ·  IDIOMA / LANGUAGE",
-                1 => "02 / 04  ·  LOCALIZAÇÃO / LOCATION",
-                2 => "03 / 04  ·  BARRA / TASKBAR",
-                else => "04 / 04  ·  DOCK",
+                0 => "01 / 06  ·  IDIOMA / LANGUAGE",
+                1 => "02 / 06  ·  LOCALIZAÇÃO / LOCATION",
+                2 => "03 / 06  ·  BARRA / TASKBAR",
+                3 => "04 / 06  ·  DOCK",
+                4 => "05 / 06  ·  APARÊNCIA / APPEARANCE",
+                else => "06 / 06  ·  ÁREA DE TRABALHO / DESKTOP",
             };
             c.gtk_label_set_text(label, step);
         }
-        if (self.progress_bar) |bar| c.gtk_progress_bar_set_fraction(bar, @as(f64, @floatFromInt(self.page_index + 1)) / 4.0);
+        if (self.progress_bar) |bar| c.gtk_progress_bar_set_fraction(bar, @as(f64, @floatFromInt(self.page_index + 1)) / @as(f64, @floatFromInt(page_names.len)));
         if (self.back_button) |button| c.gtk_widget_set_sensitive(button, if (self.page_index == 0) 0 else 1);
-        if (self.next_button) |button| c.gtk_button_set_label(button, if (self.page_index == 3) "Aplicar / Apply" else "Continuar / Continue");
+        if (self.next_button) |button| c.gtk_button_set_label(button, if (self.page_index == page_names.len - 1) "Aplicar / Apply" else "Continuar / Continue");
     }
 
     fn makePage(self: *App, name: [*:0]const u8, heading: [*:0]const u8, subtitle: [*:0]const u8) ?*c.GtkWidget {
@@ -939,8 +1019,31 @@ const App = struct {
         }
     }
 
+    fn refreshAppearancePreview(self: *App) void {
+        self.collectAppearance();
+        applyFirstRunTheme(self.selections.variant);
+        if (self.appearance_preview) |preview| {
+            if (self.selections.corners == .rounded) {
+                c.gtk_widget_add_css_class(preview, "rounded");
+            } else {
+                c.gtk_widget_remove_css_class(preview, "rounded");
+            }
+        }
+    }
+
+    fn refreshDesktopDescription(self: *App) void {
+        self.collectDesktop();
+        if (self.desktop_description) |label| {
+            c.gtk_label_set_text(label, switch (self.selections.desktop_mode) {
+                .classic => "Janelas flutuantes, livres para mover e sobrepor.\nFloating windows you can move and overlap.",
+                .canvas => "Uma área ampliada para distribuir suas janelas e navegar entre elas.\nAn expanded canvas for arranging and navigating your windows.",
+                .tiling => "Janelas organizadas lado a lado, sem sobreposição.\nWindows arranged side by side, without overlap.",
+            });
+        }
+    }
+
     fn buildWindow(self: *App) void {
-        applyFirstRunTheme();
+        applyFirstRunTheme(self.selections.variant);
         if (self.window_ready) return;
         self.window_ready = true;
 
@@ -985,7 +1088,7 @@ const App = struct {
         c.gtk_widget_set_margin_start(visual_title, 16);
         c.gtk_widget_set_margin_end(visual_title, 16);
         c.gtk_box_append(@ptrCast(visual), visual_title);
-        const visual_detail = c.gtk_label_new("Idioma  ·  Região  ·  Barra  ·  Dock\nLanguage  ·  Region  ·  Taskbar  ·  Dock") orelse return;
+        const visual_detail = c.gtk_label_new("Idioma · Região · Barra · Dock\nAparência · Área de trabalho\nLanguage · Region · Taskbar · Dock\nAppearance · Desktop") orelse return;
         c.gtk_label_set_wrap(@ptrCast(visual_detail), 1);
         c.gtk_label_set_justify(@ptrCast(visual_detail), c.GTK_JUSTIFY_CENTER);
         c.gtk_widget_add_css_class(visual_detail, "dim-label");
@@ -1015,7 +1118,11 @@ const App = struct {
         c.gtk_stack_set_vhomogeneous(stack, 1);
         c.gtk_widget_set_vexpand(stack_widget, 1);
         c.gtk_stack_set_transition_type(stack, c.GTK_STACK_TRANSITION_TYPE_SLIDE_LEFT_RIGHT);
-        c.gtk_box_append(@ptrCast(form), stack_widget);
+        const scroll = c.gtk_scrolled_window_new() orelse return;
+        c.gtk_scrolled_window_set_policy(@ptrCast(scroll), c.GTK_POLICY_NEVER, c.GTK_POLICY_AUTOMATIC);
+        c.gtk_widget_set_vexpand(scroll, 1);
+        c.gtk_scrolled_window_set_child(@ptrCast(scroll), stack_widget);
+        c.gtk_box_append(@ptrCast(form), scroll);
         c.gtk_box_append(@ptrCast(content), form);
 
         // P1 language.
@@ -1027,6 +1134,17 @@ const App = struct {
         self.locale_dropdown = self.addDropdown(language_page, &empty_strings);
         if (self.locale_dropdown) |dropdown| enableSearch(dropdown);
         self.refreshLocales();
+        if (self.locale_dropdown) |dropdown| {
+            if (localesFor(self.selections.language)) |list| {
+                defer allocator.free(list);
+                for (list, 0..) |locale, index| {
+                    if (std.mem.eql(u8, locale, self.selections.locale())) {
+                        c.gtk_drop_down_set_selected(dropdown, @intCast(index));
+                        break;
+                    }
+                }
+            } else |_| {}
+        }
         if (self.language_dropdown) |dropdown| connect(dropdown, "notify::selected", &onLanguageChanged, self);
         // P2 location.
         const location_page = self.makePage("location", "Localização / Location", "Ajuste o relógio para onde você está.\nSet the clock for where you live.") orelse return;
@@ -1084,6 +1202,48 @@ const App = struct {
         c.gtk_box_append(@ptrCast(dock_page), reserve);
         connect(enabled, "toggled", &onDockEnabledChanged, self);
 
+        // P5 previews only this process; desktop settings change on Apply.
+        const appearance_page = self.makePage("appearance", "Aparência / Appearance", "Veja a prévia antes de aplicar. Seu tema personalizado é mantido.\nPreview before applying. Your custom theme is preserved.") orelse return;
+        self.addLabel(appearance_page, "Cores / Colors");
+        self.variant_dropdown = self.addDropdown(appearance_page, &variant_strings);
+        if (self.variant_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, @intCast(@intFromEnum(self.selections.variant)));
+        self.addLabel(appearance_page, "Cantos das janelas / Window corners");
+        self.corners_dropdown = self.addDropdown(appearance_page, &corners_strings);
+        if (self.corners_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, @intCast(@intFromEnum(self.selections.corners)));
+        const preview = c.gtk_box_new(c.GTK_ORIENTATION_VERTICAL, 12) orelse return;
+        self.appearance_preview = preview;
+        c.gtk_widget_add_css_class(preview, "dinx-preview");
+        c.gtk_widget_add_css_class(preview, "view");
+        const preview_title = c.gtk_label_new("DINX  ·  Prévia / Preview") orelse return;
+        c.gtk_widget_add_css_class(preview_title, "heading");
+        c.gtk_box_append(@ptrCast(preview), preview_title);
+        const preview_detail = c.gtk_label_new("Cores e contorno da janela\nWindow colors and outline") orelse return;
+        c.gtk_label_set_wrap(@ptrCast(preview_detail), 1);
+        c.gtk_label_set_justify(@ptrCast(preview_detail), c.GTK_JUSTIFY_CENTER);
+        c.gtk_box_append(@ptrCast(preview), preview_detail);
+        c.gtk_box_append(@ptrCast(appearance_page), preview);
+        const provider = c.gtk_css_provider_new() orelse return;
+        c.gtk_css_provider_load_from_data(provider,
+            ".dinx-preview { padding: 18px; border: 2px solid alpha(currentColor, 0.45); border-radius: 0; } .dinx-preview.rounded { border-radius: 18px; }", -1);
+        if (c.gdk_display_get_default()) |display| c.gtk_style_context_add_provider_for_display(display, @ptrCast(provider), c.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+        c.g_object_unref(provider);
+        self.refreshAppearancePreview();
+        if (self.variant_dropdown) |dropdown| connect(dropdown, "notify::selected", &onAppearanceChanged, self);
+        if (self.corners_dropdown) |dropdown| connect(dropdown, "notify::selected", &onAppearanceChanged, self);
+
+        // P6 window arrangement, independent of taskbar and dock placement.
+        const desktop_page = self.makePage("desktop", "Área de trabalho / Desktop", "Escolha como organizar suas janelas.\nChoose how your windows are arranged.") orelse return;
+        self.addLabel(desktop_page, "Modo da área de trabalho / Desktop mode");
+        self.desktop_dropdown = self.addDropdown(desktop_page, &desktop_strings);
+        if (self.desktop_dropdown) |dropdown| c.gtk_drop_down_set_selected(dropdown, @intCast(@intFromEnum(self.selections.desktop_mode)));
+        const desktop_description = c.gtk_label_new(null) orelse return;
+        self.desktop_description = @ptrCast(desktop_description);
+        c.gtk_label_set_xalign(@ptrCast(desktop_description), 0.0);
+        c.gtk_label_set_wrap(@ptrCast(desktop_description), 1);
+        c.gtk_box_append(@ptrCast(desktop_page), desktop_description);
+        self.refreshDesktopDescription();
+        if (self.desktop_dropdown) |dropdown| connect(dropdown, "notify::selected", &onDesktopChanged, self);
+
         const footer = c.gtk_box_new(c.GTK_ORIENTATION_HORIZONTAL, 12) orelse return;
         c.gtk_widget_set_margin_start(footer, 28);
         c.gtk_widget_set_margin_end(footer, 28);
@@ -1139,6 +1299,25 @@ const empty_strings = [_:null]?[*:0]const u8{
     null,
 };
 
+const variant_strings = [_:null]?[*:0]const u8{
+    "Claro / Light",
+    "Escuro / Dark",
+    null,
+};
+
+const corners_strings = [_:null]?[*:0]const u8{
+    "Arredondados / Rounded",
+    "Quadrados / Square",
+    null,
+};
+
+const desktop_strings = [_:null]?[*:0]const u8{
+    "Clássico / Classic",
+    "Ampliado / Expanded (Canvas)",
+    "Lado a lado / Tiled",
+    null,
+};
+
 const dock_edge_strings = [_:null]?[*:0]const u8{
     "Superior / Top",
     "Inferior / Bottom",
@@ -1191,13 +1370,18 @@ fn onDockEnabledChanged(_: *c.GtkCheckButton, data: ?*anyopaque) callconv(.c) vo
     }
 }
 
+fn onAppearanceChanged(_: *c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).refreshAppearancePreview();
+}
+
+fn onDesktopChanged(_: *c.GObject, _: ?*c.GParamSpec, data: ?*anyopaque) callconv(.c) void {
+    asApp(data).refreshDesktopDescription();
+}
+
 fn onBackClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     const app = asApp(data);
-    app.gotoPage(switch (app.page_index) {
-        3 => "bar",
-        2 => "location",
-        else => "language",
-    });
+    app.collect();
+    if (app.page_index > 0) app.gotoPage(page_names[app.page_index - 1]);
 }
 
 fn onSkipClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
@@ -1208,19 +1392,13 @@ fn onSkipClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
 
 fn onNextClicked(_: *c.GtkButton, data: ?*anyopaque) callconv(.c) void {
     const app = asApp(data);
-    switch (app.page_index) {
-        0 => {
-            app.collect();
-            if (!app.tz_touched) app.selectTimezone(defaultTimezone(app.selections.language));
-            app.gotoPage("location");
-        },
-        1 => app.gotoPage("bar"),
-        2 => app.gotoPage("dock"),
-        else => {
-            app.collect();
-            app.commit(app.selections, true);
-            c.g_application_quit(@ptrCast(app.application));
-        },
+    app.collect();
+    if (app.page_index == 0 and !app.tz_touched) app.selectTimezone(defaultTimezone(app.selections.language));
+    if (app.page_index + 1 < page_names.len) {
+        app.gotoPage(page_names[app.page_index + 1]);
+    } else {
+        app.commit(app.selections, true);
+        c.g_application_quit(@ptrCast(app.application));
     }
 }
 
@@ -1230,6 +1408,7 @@ fn readSelections(io: std.Io, path: []const u8) ?Selections {
     defer allocator.free(data);
     var parsed = std.json.parseFromSlice(std.json.Value, allocator, data, .{}) catch return null;
     defer parsed.deinit();
+    if (parsed.value != .object) return null;
     var selections = Selections{};
     applyPreset(parsed.value, &selections);
     return selections;
@@ -1269,12 +1448,14 @@ pub fn main(init: std.process.Init) !void {
     const paths = resolvePaths(init.environ_map) orelse finishOk();
     if (pathExists(io, paths.marker)) finishOk();
 
+    const saved_selections = readSelections(io, paths.appearance);
     var app = try allocator.create(App);
     app.* = .{
         .application = undefined,
         .io = io,
         .paths = paths,
-        .selections = readSelections(io, paths.appearance) orelse .{},
+        .selections = saved_selections orelse .{},
+        .tz_touched = saved_selections != null,
     };
 
     // A preset means unattended setup: apply it and leave without a display.

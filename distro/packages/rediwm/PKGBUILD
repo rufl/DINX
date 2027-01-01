@@ -8,7 +8,7 @@ source_env="$startdir/source.env"
 : "${REDIWM_SOURCE_URL:?missing REDIWM_SOURCE_URL}"
 : "${REDIWM_SOURCE_SHA256:?missing REDIWM_SOURCE_SHA256}"
 pkgver="${REDIWM_VERSION}"
-pkgrel=1
+pkgrel=2
 pkgdesc="All-in-one Wayland compositor and desktop shell written in Zig"
 arch=('x86_64')
 url='https://github.com/oxydizer/rediwm'
@@ -69,6 +69,7 @@ source=("rediwm-${pkgver}.tar.gz::${REDIWM_SOURCE_URL}"
   'lock-date-locale.patch'
   'video-thumbnail-only.patch'
   'tray-activate-menu-fallback.patch'
+  'desktop-locale-refresh.patch'
   'video-thumbnail-main.zig'
   'dinx-config-tests.zig')
 sha256sums=("${REDIWM_SOURCE_SHA256}"
@@ -81,6 +82,7 @@ sha256sums=("${REDIWM_SOURCE_SHA256}"
   'ff1d53496dcda0ad647c0b531cc3c615e13b5a1f5f6eb0809bac2a65cafe7143'
   '9155c96826b1caa5848fd123deffe336e266ced7255e59978b355c546fb62638'
   'e9d6cbbb97f72549b19e0af696415c0714866dc3c3222ad5256dcd3ca12c06e8'
+  '02a2d95f874b63bcab57a3c9071d5c7a3aab4363c2c925214aae8d2145fd2288'
   'c82e0a9e21aca95287a42ae9302a978a0a29ff16c6601e313517e926d45ec0fe'
   '3b0aec1fd1b1fd44a3fe39c4d2027511f338a14a0a3602aa864fcc36c1022417')
 
@@ -98,6 +100,7 @@ build() {
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/lock-date-locale.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/video-thumbnail-only.patch"
   patch -d "rediwm-${pkgver}" -p1 < "$srcdir/tray-activate-menu-fallback.patch"
+  patch -d "rediwm-${pkgver}" -p1 < "$srcdir/desktop-locale-refresh.patch"
   cp "$srcdir/video-thumbnail-main.zig" "rediwm-${pkgver}/src/video_thumbnail_main.zig"
   cp "$srcdir/dinx-config-tests.zig" "rediwm-${pkgver}/src/dinx_config_tests.zig"
   install -Dm644 "$startdir/locales/pt_BR.po" "rediwm-${pkgver}/po/pt_BR.po"

@@ -1,0 +1,190 @@
+#!/bin/sh
+# Apply only an explicitly saved DINX appearance choice, never login defaults.
+set -eu
+
+[ "$#" -eq 0 ] || { printf 'usage: %s\n' "$0" >&2; exit 2; }
+config_home=${XDG_CONFIG_HOME:-${HOME:?HOME is not set}/.config}
+appearance=$config_home/dinx/appearance.json
+# Validate the complete request before touching compositor or toolkit settings.
+choices=$(jq -er '
+  if type != "object" then error("appearance must be an object") else . end
+  | [(.variant // "dark"), (.corners // "square"), (.desktop_mode // "classic")]
+  | if (.[0] == "dark" or .[0] == "light")
+       and (.[1] == "square" or .[1] == "rounded")
+       and (.[2] == "classic" or .[2] == "canvas" or .[2] == "tiling")
+    then join(" ") else error("invalid DINX appearance") end
+' "$appearance")
+# All three values above come from closed enumerations.
+set -- $choices
+variant=$1 corners=$2 desktop_mode=$3
+config_dir=$config_home/rediwm
+config=$config_dir/config.toml
+theme_sync=${DINX_THEME_SYNC_HELPER:-/usr/local/libexec/dinx-sync-session-theme}
+[ -x "$theme_sync" ] || { printf 'appearance toolkit helper is unavailable: %s\n' "$theme_sync" >&2; exit 1; }
+if [ -L "$config_dir" ] || [ -L "$config" ] || { [ -e "$config" ] && [ ! -f "$config" ]; }; then
+  printf 'refusing non-regular RediWM config path: %s\n' "$config" >&2
+  exit 1
+fi
+mkdir -p -- "$config_dir"
+umask 077
+tmp=$(mktemp "$config_dir/.config.toml.XXXXXXXXXX")
+trap 'rm -f -- "$tmp"' 0
+trap 'exit 1' 1 2 3 15
+source=/dev/null
+fresh=1
+if [ -f "$config" ]; then
+  source=$config
+  fresh=0
+elif [ -r /etc/skel/.config/rediwm/config.toml ]; then
+  source=/etc/skel/.config/rediwm/config.toml
+fi
+
+# RediWM uses scalar, line-oriented settings. Patch only owned keys in their
+# tables, retaining other tables (including window-rule arrays) and comments.
+# A small TOML lexer keeps table-looking lines inside multiline strings/arrays
+# out of the patcher; unsupported compound values for owned keys are refused.
+awk -v variant="$variant" -v corners="$corners" -v mode="$desktop_mode" -v fresh="$fresh" '
+  function put(table, key, value, id) {
+    id = table SUBSEP key
+    if (!(id in wanted)) order[table, ++count[table]] = key
+    wanted[id] = value
+  }
+  function radius(key, value) { put("theme", key, corners == "square" ? 0 : value) }
+  function emit_missing(table, i, key, id) {
+    for (i = 1; i <= count[table]; i++) {
+      key = order[table, i]; id = table SUBSEP key
+      if (!written[id]) { print key " = " wanted[id]; written[id] = 1 }
+    }
+  }
+  function scan(line, i, c, triple, quote) {
+    quote = ""
+    for (i = 1; i <= length(line); i++) {
+      c = substr(line, i, 1); triple = substr(line, i, 3)
+      if (multiline != "") {
+        if (multiline == "\"\"\"" && c == "\\") { i++; continue }
+        if (triple == multiline) { multiline = ""; i += 2 }
+      } else if (quote != "") {
+        if (quote == "\"" && c == "\\") { i++; continue }
+        if (c == quote) quote = ""
+      } else if (c == "#") break
+      else if (triple == "\"\"\"" || triple == apostrophe apostrophe apostrophe) { multiline = triple; i += 2 }
+      else if (c == "\"" || c == apostrophe) quote = c
+      else if (c == "[" || c == "{") depth++
+      else if (c == "]" || c == "}") depth--
+    }
+  }
+  BEGIN {
+    apostrophe = sprintf("%c", 39)
+    put("compositor", "dark_mode", variant == "dark" ? "true" : "false")
+    put("compositor", "border_radius", corners == "square" ? 0 : 10)
+    put("compositor", "desktop_mode", "\"" mode "\"")
+    put("theme", "base", "\"rediwm-" variant "\"")
+    # These opaque DINX overrides would otherwise hide the selected light pack.
+    put("theme", "window_bg", variant == "dark" ? "\"rgba(8,9,11,1)\"" : "\"rgba(246,247,249,1)\"")
+    put("theme", "glass", variant == "dark" ? "\"rgba(15,19,38,1)\"" : "\"rgba(255,255,255,1)\"")
+    put("theme", "taskbar_bg", variant == "dark" ? "\"rgba(24,28,34,1)\"" : "\"rgba(241,244,247,1)\"")
+    radius("radius", 5); radius("radius_md", 7); radius("radius_lg", 10)
+    radius("app_sidebar_item_radius", 5); radius("notification_radius", 12)
+    radius("dock_radius", 10); radius("taskbar_radius", 10)
+    radius("field_radius", 8); radius("start_menu_radius", 14)
+    radius("popup_radius", 9); radius("popup_card_radius", 12)
+    radius("settings_radius", 6); radius("settings_sidebar_radius", 10); radius("settings_card_radius", 8)
+    radius("checkbox_radius", 4); radius("toggle_radius", 5); radius("toggle_thumb_radius", 4)
+    radius("slider_thumb_radius", 4); radius("swatch_radius", 6)
+    radius("dialog_badge_radius", 16); radius("dialog_inset_radius", 12); radius("scrollbar_radius", 3)
+    radius("switcher_radius", 24); radius("switcher_item_radius", 12)
+    radius("switcher_icon_radius", 10); radius("switcher_selection_radius", 15)
+    radius("calendar_radius", 9); radius("osd_radius", 10); radius("start_button_radius", 6)
+    radius("mini_map_radius", 4)
+    # Custom polygon/bevel shapes take precedence over numeric corner radii.
+    put("theme", "window_shape", "\"\""); put("theme", "taskbar_shape", "\"\"")
+    put("theme", "chrome_button_bevel", 0); put("theme", "dock_bevel", 0)
+    put("theme", "dock_item_bevel", 0); put("theme", "start_menu_bevel", 0)
+    put("theme", "chrome_round_buttons", corners == "rounded" ? "true" : "false")
+    if (fresh) {
+      put("animations", "enabled", "false"); put("animations", "reduced_motion", "\"on\"")
+      put("theme", "shadow_size", 0); put("theme", "shadow", "\"rgba(0,0,0,0)\"")
+      put("theme", "border_glow_enabled", "false"); put("theme", "button_hover_glow_enabled", "false")
+      put("compositor", "desktop_mode_cube", "false"); put("compositor", "mini_map_enabled", "false")
+      put("compositor", "canvas_scroll_grid", "false"); put("compositor", "drag_feedback", "false")
+      put("compositor", "dodge_file_drags", "false"); put("compositor", "taskbar_previews", "false")
+      put("compositor", "popup_projection", "false"); put("compositor", "start_projection", "false")
+      put("compositor", "projection_beams", "false"); put("compositor", "projection_haze", 0)
+      put("compositor", "projection_sheen", "false"); put("compositor", "projection_blur", 0)
+      put("compositor", "projection_outline_trace", "false"); put("compositor", "text_field_focus_trace", "false")
+      put("compositor", "projection_widget_focus", "false"); put("compositor", "popup_material", "\"clear\"")
+      put("compositor", "popup_material_animated", "false"); put("compositor", "inactive_dim", "false")
+      put("compositor", "canvas_columns", mode == "canvas" ? 3 : 1)
+      put("compositor", "canvas_rows", mode == "canvas" ? 3 : 1)
+    }
+  }
+  {
+    lines[NR] = $0
+    if (multiline == "" && depth == 0) {
+      if ($0 ~ /^[[:space:]]*\[[^]]+\][[:space:]]*(#.*)?$/) {
+        table = $0; sub(/^[[:space:]]*\[/, "", table); sub(/\].*$/, "", table)
+        sub(/^[[:space:]]+/, "", table); sub(/[[:space:]]+$/, "", table)
+        header[NR] = table
+      } else if ($0 ~ /^[[:space:]]*\[/) { table = ""; header[NR] = "@other" }
+      else if ($0 ~ /^[[:space:]]*[A-Za-z_][A-Za-z_0-9]*[[:space:]]*=/) {
+        key = $0; sub(/^[[:space:]]*/, "", key); sub(/[[:space:]]*=.*/, "", key)
+        value = $0; sub(/^[^=]*=[[:space:]]*/, "", value)
+        keys[NR] = key; tables[NR] = table
+        if (table == "compositor" && (key == "canvas_columns" || key == "canvas_rows")) grid[key] = value + 0
+      }
+    }
+    scan($0)
+    if ((tables[NR] SUBSEP keys[NR]) in wanted && (multiline != "" || depth != 0)) {
+      print "refusing compound appearance setting: " keys[NR] > "/dev/stderr"; failed = 1; exit 1
+    }
+  }
+  END {
+    if (failed) exit 1
+    # Keep a custom expanded grid; upgrade DINX single-pane defaults to 3x3.
+    if (mode == "canvas" && ("canvas_columns" in grid) && ("canvas_rows" in grid) && grid["canvas_columns"] <= 1 && grid["canvas_rows"] <= 1) {
+      put("compositor", "canvas_columns", 3); put("compositor", "canvas_rows", 3)
+    }
+    table = ""
+    for (n = 1; n <= NR; n++) {
+      if (n in header) {
+        emit_missing(table); table = header[n]; seen[table] = 1
+        # Taskbar-local shape overrides must not defeat the global choice.
+        if (table == "taskbar_theme") {
+          put(table, "taskbar_radius", corners == "square" ? 0 : 10)
+          put(table, "taskbar_shape", "\"\"")
+        }
+      }
+      key = keys[n]; id = tables[n] SUBSEP key
+      if (id in wanted) {
+        if (!written[id]) {
+          line = lines[n]; match(line, /=[[:space:]]*/)
+          prefix = substr(line, 1, RSTART + RLENGTH - 1)
+          value = substr(line, RSTART + RLENGTH)
+          # Owned settings are strings, numbers or booleans; keep inline comments.
+          if (match(value, /^("([^"\\]|\\.)*"|[0-9.]+|true|false)/)) suffix = substr(value, RLENGTH + 1)
+          else suffix = ""
+          print prefix wanted[id] suffix; written[id] = 1
+        }
+      } else print lines[n]
+    }
+    emit_missing(table)
+    # Explicit order makes repeated Apply byte-for-byte stable.
+    sections[1] = "compositor"; sections[2] = "theme"; sections[3] = "animations"
+    for (s = 1; s <= 3; s++) {
+      table = sections[s]
+      if (!seen[table] && count[table]) { print "\n[" table "]"; emit_missing(table) }
+    }
+  }
+' "$source" >"$tmp"
+
+changed=0
+if ! [ -f "$config" ] || ! cmp -s -- "$config" "$tmp"; then
+  if [ -f "$config" ]; then chmod --reference="$config" "$tmp"; fi
+  mv -f -- "$tmp" "$config"
+  changed=1
+fi
+# Reapply toolkit preferences even when the compositor already has these values.
+"$theme_sync" --apply "$variant"
+if [ "$changed" -eq 1 ] && command -v rediwm-msg >/dev/null 2>&1; then
+  rediwm-msg reload || printf 'RediWM reload failed; appearance saved for next launch\n' >&2
+fi

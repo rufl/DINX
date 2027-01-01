@@ -170,8 +170,9 @@ done
 grep -Fq 'apply_rediwm_region' "$first_run" || fail 'First-run helper does not persist the chosen locale for RediWM'
 grep -Fq 'LANG LANGUAGE LC_ALL TZ XKB_DEFAULT_LAYOUT' "$session_ready" \
   || fail 'RediWM readiness helper does not propagate the chosen locale'
-grep -Fq '/usr/local/libexec/dinx-octopi-notifier' "$first_run" \
-  || fail 'RediWM first-login glue does not start Octopi after the tray host'
+if grep -Fq '/usr/local/libexec/dinx-octopi-notifier' "$first_run"; then
+  fail 'RediWM first-login glue must not autostart Octopi Notifier'
+fi
 grep -Fq 'default_file_manager = "rediwm-files.desktop"' "$session" \
   || fail 'RediWM session does not use RediWM Files desktop entry ID'
 grep -Fq 'default_terminal = "rediwm-terminal.desktop"' "$session" \

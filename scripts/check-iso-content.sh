@@ -425,6 +425,7 @@ required_paths=(
   usr/lib/hoptodesk/dinx-theme-default
   usr/bin/dinx-dock
   usr/bin/dinx-dockctl
+  usr/libexec/dinx-first-run/apply-rediwm-appearance
   usr/bin/octopi-notifier
   usr/local/libexec/dinx-octopi-notifier
   usr/bin/formportal
@@ -1055,8 +1056,8 @@ grep -Fq 'gtk_theme=adw-gtk3-dark' <<<"$theme_sync" || fail 'stock dark GTK them
 grep -Fq 'set_ini_default' <<<"$theme_sync" || fail 'existing user toolkit settings are not preserved'
 grep -Fq 'gtk-application-prefer-dark-theme' <<<"$theme_sync" || fail 'GTK dark preference is not seeded'
 grep -Fq 'custom_palette' <<<"$theme_sync" || fail 'Qt6ct DINX palette default is not seeded'
-if grep -Eq 'appearance\.json|DINX_THEME_VARIANT|Orchis|Skeuos|Fluent|Jasper' <<<"$theme_sync"; then
-  fail 'theme synchronizer still selects optional GTK families or variants'
+if grep -Eq 'Orchis|Skeuos|Fluent|Jasper' <<<"$theme_sync"; then
+  fail 'theme synchronizer still selects retired GTK families'
 fi
 first_run=$(unsquashfs -no-xattrs -no-progress -cat "$tmp_dir/rootfs.img" usr/local/libexec/dinx-desktop-first-run)
 grep -Fq 'desktop-first-run-complete' <<<"$first_run" || fail 'DINX first-run marker is missing'
@@ -1793,7 +1794,6 @@ livefs_required_paths=(
   etc/dinit.d/boot.d/dinx-live-autologin
   etc/dinit.d/boot.d/rediwm-dm \
   etc/dinit.d/boot.d/logind
-  etc/dinit.d/boot.d/metalog
   etc/dinit.d/boot.d/pacman-init
   etc/dinit.d/boot.d/userspawn
   etc/dinit.d/rediwm-dm
@@ -1810,6 +1810,9 @@ for path in "${livefs_required_paths[@]}"; do
     END { exit !found }
   ' <<<"$livefs_manifest" || fail "missing livefs path (exact path required): $path"
 done
+if grep -Eq 'squashfs-root/etc/dinit.d/boot\.d/metalog([[:space:]]|$)' <<<"$livefs_manifest"; then
+  fail 'livefs still enables metalog at boot'
+fi
 if grep -Fq 'squashfs-root/etc/dinit.d/boot.d/dinit-user-spawn' <<<"$livefs_manifest"; then
   fail 'dangling boot.d/dinit-user-spawn entry remains in livefs (superseded by boot.d/userspawn)'
 fi

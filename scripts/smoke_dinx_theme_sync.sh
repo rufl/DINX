@@ -103,6 +103,51 @@ for gtk_version in 3.0 4.0; do
 done
 cmp "$tmp/user-qt6ct.conf" "$qt_config"
 
+# Explicit Apply changes both toolkits and dconf, but not icons, fonts or chrome.
+for variant in light dark; do
+  "$theme_sync" --apply "$variant" >"$tmp/stdout" 2>"$tmp/stderr"
+  [[ $(dconf read "$color_scheme_key") == "'prefer-$variant'" ]]
+  [[ $(dconf read "$button_layout_key") == "'close:minimize'" ]]
+  if [[ $variant == light ]]; then
+    gtk_theme=adw-gtk3 prefer_dark=0
+  else
+    gtk_theme=adw-gtk3-dark prefer_dark=1
+  fi
+  [[ $(dconf read /org/gnome/desktop/interface/gtk-theme) == "'$gtk_theme'" ]]
+  for gtk_version in 3.0 4.0; do
+    settings="$config_home/gtk-$gtk_version/settings.ini"
+    [[ $(ini_value "$settings" gtk-theme-name) == "$gtk_theme" ]]
+    [[ $(ini_value "$settings" gtk-application-prefer-dark-theme) == "$prefer_dark" ]]
+    [[ $(ini_value "$settings" gtk-icon-theme-name) == UserIcons ]]
+    [[ $(ini_value "$settings" gtk-decoration-layout) == close:minimize ]]
+    [[ $(stat -c '%a' "$settings") == 640 ]]
+  done
+  palette="$config_home/qt6ct/colors/DINX-$variant.conf"
+  [[ $(ini_value "$qt_config" color_scheme_path) == "$palette" ]]
+  [[ $(ini_value "$qt_config" custom_palette) == true ]]
+  [[ $(ini_value "$qt_config" icon_theme) == UserIcons ]]
+  grep -Fqx 'general="Noto Sans,12"' "$qt_config"
+  for group in active_colors inactive_colors disabled_colors; do
+    [[ $(ini_value "$palette" "$group") == \#ff* ]]
+  done
+  for settings_dir in gtk-3.0 gtk-4.0 qt6ct; do
+    cp -a "$config_home/$settings_dir" "$tmp/applied-$variant-$settings_dir"
+  done
+  inode=$(stat -c '%i' "$qt_config")
+  "$theme_sync" --apply "$variant" >/dev/null
+  run_sync
+  [[ $(stat -c '%i' "$qt_config") == "$inode" ]]
+  for settings_dir in gtk-3.0 gtk-4.0 qt6ct; do
+    diff -r "$tmp/applied-$variant-$settings_dir" "$config_home/$settings_dir"
+  done
+done
+# Light must survive login too, not only the default dark variant.
+"$theme_sync" --apply light >/dev/null
+run_sync
+[[ $(dconf read "$color_scheme_key") == "'prefer-light'" ]]
+[[ $(ini_value "$qt_config" color_scheme_path) == "$config_home/qt6ct/colors/DINX-light.conf" ]]
+[[ $(ini_value "$config_home/gtk-4.0/settings.ini" gtk-theme-name) == adw-gtk3 ]]
+
 # User-managed symlinks are neither followed nor replaced, including Qt settings.
 symlink_target="$tmp/user-gtk-settings.ini"
 printf '[Settings]\ngtk-theme-name=UserChosen\n' >"$symlink_target"
@@ -151,4 +196,4 @@ grep -Fq 'no config directory' "$tmp/empty-stderr"
 [[ ! -s "$tmp/empty-stdout" ]]
 BASH
 
-printf 'dinx_theme_sync_smoke stock_gtk_dark_default=true legacy_appearance_ignored=true dconf_scheme=true gtk3=true gtk4=true qt6=true existing_settings=preserved permissions_preserved=true icon_settings_preserved=true idempotent=true symlink_guard=true fresh_home=true empty_home=true\n'
+printf 'dinx_theme_sync_smoke stock_gtk_dark_default=true explicit_light_dark=true legacy_appearance_ignored=true dconf_scheme=true gtk3=true gtk4=true qt6=true existing_settings=preserved permissions_preserved=true icon_settings_preserved=true idempotent=true symlink_guard=true fresh_home=true empty_home=true\n'

@@ -403,6 +403,7 @@ trap finish EXIT
               build_package morewaita-icon-theme
               build_package ibis-office
               build_package formportal
+              build_package pragtical
               build_package craft-launcher
               build_package beemodel
               build_package arandu
@@ -507,7 +508,7 @@ trap finish EXIT
               build_package atrium
               build_package phinger-cursors
               build_package paseo
-              build_package pi
+              build_package pig
               pacman_sync_install wlroots0.20 poppler-glib vulkan-headers \
                 libtorrent-rasterbar glib2 json-glib boost openssl
               scripts/check_rediwm.sh

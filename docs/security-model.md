@@ -4,7 +4,7 @@
 
 DINX is a public alpha. The security model prioritizes safe installation, explicit trust boundaries and recoverability over convenience.
 
-The live image automatically opens the disposable `dinx` account in the River/KWM/Morghulis session. Because anyone who can boot the ISO already controls the live machine, a login prompt adds friction but no meaningful security boundary. Installed/manual login uses `agreety` through greetd and the dedicated `greeter` account; the configured session uses River/KWM/Morghulis without X11, UWSM or systemd. The public `dinx` password remains only as a diagnostic fallback if a manual live start needs it; the installed system keeps its separate Calamares-created login policy.
+The live image autologs the disposable `dinx` account into RediWM through `rediwm-dm`. Anyone who can boot the ISO already controls the live machine, so autologin is convenience, not a security boundary. Installed systems use the built-in RediWM greeter through `rediwm-dm` on VT7; Calamares leaves installed autologin disabled. DINX uses dinit, Wayland and seatd/libseat; the base session does not use River, KWM, Morghulis, greetd, UWSM or systemd.
 
 ## Threat assumptions
 
@@ -45,7 +45,7 @@ Reproducibility is an acceptance target. A build that cannot identify its inputs
 
 ## Application isolation
 
-Deetty and Dintor must not require elevated privileges. Project files, editor plugins and terminal commands are untrusted inputs. The applications should follow normal XDG permission boundaries and must not silently execute project code.
+RediTerm and RediWM Files must not require elevated privileges for normal use. Project files, editor plugins and terminal commands are untrusted inputs. Desktop applications should follow normal XDG permission boundaries and must not silently execute project code.
 
 Optional integrations use standard XDG, Wayland and D-Bus boundaries. Validate message shape, handle unavailable endpoints and keep startup independent of optional services.
 
@@ -55,7 +55,7 @@ The GitHub repository is public during alpha. Source is public; unreleased packa
 
 - supported hardware scope;
 - installation and recovery instructions;
-- known issues;
+- [Alpha 22 known issues](known-issues-alpha-22.md);
 - checksum/signature verification steps;
 - a clear data-loss warning;
 - rollback or reinstallation guidance where upgrades are unsafe.

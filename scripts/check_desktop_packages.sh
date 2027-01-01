@@ -34,10 +34,10 @@ fi
 [[ -x "$bluetooth_helper" ]] || fail 'DINX Bluetooth launcher is missing or not executable'
 sh -n "$bluetooth_helper" || fail 'DINX Bluetooth launcher has invalid shell syntax'
 
-for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal craft-launcher hoptodesk fastfetch kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
+for package in firewalld firewall-config fwupd gparted flatpak amberol atlas-pm atrium cine open-audio-editor greycard ibis-office formportal pragtical craft-launcher hoptodesk fastfetch pig kdenlive localsend-gtk sessions video-trimmer vengi-voxedit 7zip-gui paint-software pixelorama patchy pori tinycorder udisks2 udisks2-btrfs librewolf morewaita-icon-theme; do
   grep -Fqx "    - $package" "$profile" || fail "profile is missing $package"
 done
-for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale; do
+for excluded_package in audacity tauridium localsend glass tenacity waveedit obs-studio tailremote ducksdrive rclone trayscale tailscale pi nodejs; do
   if grep -Fqx "    - $excluded_package" "$profile"; then
     fail "retired ISO application remains in the rootfs roster: $excluded_package"
   fi
@@ -49,7 +49,7 @@ for excluded_build in waveedit obs-studio; do
 done
 grep -Fq 'build_package tinycorder' "$root/scripts/build-iso-container.sh" \
   || fail 'ISO builder does not build Tinycorder'
-for package in hoptodesk formportal craft-launcher; do
+for package in hoptodesk formportal pragtical craft-launcher pig; do
   grep -Fq "build_package $package" "$root/scripts/build-iso-container.sh" \
     || fail "ISO builder does not build $package"
 done
@@ -86,7 +86,7 @@ for locale_file in es.json pt-PT.json; do
 done
 grep -Fq "'translation-locales.patch'" "$paint_recipe" \
   || fail 'Paint.software does not add the requested locale resources'
-for wrapper in atlas-pm pori atrium 7zipl notepad-studio librewolf cine sessions por-ai pi amberol video-trimmer calamares paru ibis-office; do
+for wrapper in atlas-pm pori atrium 7zipl notepad-studio librewolf cine sessions por-ai pig amberol video-trimmer calamares paru ibis-office; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   [[ -x "$wrapper_path" ]] || fail "missing locale wrapper: $wrapper"
   grep -Fq 'dinx-app-env' "$wrapper_path" || fail "locale wrapper does not load dinx-app-env: $wrapper"
@@ -104,7 +104,7 @@ grep -Fq 'Exec=/usr/local/bin/pori' "$pori_recipe" \
   || fail 'Pori desktop entry does not resolve through the locale wrapper'
 grep -Fq 'Exec=notepad-studio %F' "$root/distro/packages/notepad-studio/PKGBUILD" \
   || fail 'Notepad Studio desktop entry does not resolve through the locale wrapper'
-for wrapper in 7zipl cine sessions por-ai pi amberol video-trimmer calamares paru; do
+for wrapper in 7zipl cine sessions por-ai pig amberol video-trimmer calamares paru; do
   wrapper_path="$root/distro/iso/iso-profiles/dinx/root-overlay/usr/local/bin/$wrapper"
   sh -n "$wrapper_path" || fail "locale wrapper has invalid shell syntax: $wrapper"
   grep -Fq "exec /usr/bin/$wrapper" "$wrapper_path" \

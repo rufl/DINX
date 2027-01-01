@@ -4,7 +4,7 @@
 
 A DINX é uma alpha pública. O modelo de segurança prioriza instalação segura, limites de confiança explícitos e capacidade de recuperação em vez de conveniência.
 
-A imagem live abre automaticamente a conta descartável `dinx` na sessão River/KWM/Morghulis. Como quem consegue inicializar a ISO já controla a máquina live, um prompt de login adiciona atrito, mas não uma fronteira de segurança significativa. O login instalado/manual usa `agreety` pelo greetd e pela conta dedicada `greeter`; a sessão configurada usa River/KWM/Morghulis sem X11, UWSM ou systemd. A senha pública `dinx` fica apenas como fallback diagnóstico se uma inicialização manual da live precisar dela; o sistema instalado mantém sua política de login separada, criada pelo Calamares.
+A imagem live faz autologin da conta descartável `dinx` na sessão RediWM pelo `rediwm-dm`. Quem consegue inicializar a ISO já controla a máquina live; autologin é conveniência, não uma fronteira de segurança. Sistemas instalados usam o greeter embutido do RediWM pelo `rediwm-dm` no VT7; o Calamares mantém o autologin instalado desabilitado. A DINX usa dinit, Wayland e seatd/libseat; a sessão base não usa River, KWM, Morghulis, greetd, UWSM ou systemd.
 
 ## Hipóteses de ameaça
 
@@ -45,7 +45,7 @@ Reprodutibilidade é um critério de aceitação. Um build que não identifica s
 
 ## Isolamento dos aplicativos
 
-Deetty e Dintor não devem exigir privilégios elevados. Arquivos de projeto, plugins do editor e comandos de terminal são entradas não confiáveis. Os aplicativos devem seguir os limites normais de permissões XDG e não podem executar código do projeto silenciosamente.
+RediTerm e RediWM Files não devem exigir privilégios elevados para uso normal. Arquivos de projeto, plugins do editor e comandos de terminal são entradas não confiáveis. Aplicativos desktop devem seguir os limites normais de permissões XDG e não podem executar código do projeto silenciosamente.
 
 Integrações opcionais usam limites padrão de XDG, Wayland e D-Bus. A forma das mensagens deve ser validada, endpoints indisponíveis devem ser tratados e a inicialização deve ser independente de serviços opcionais.
 
@@ -55,7 +55,7 @@ O repositório GitHub é público durante a alpha. O código é público; pacote
 
 - escopo de hardware suportado;
 - instruções de instalação e recuperação;
-- problemas conhecidos;
+- [problemas conhecidos da Alpha 22](known-issues-alpha-22.md);
 - etapas de verificação de checksum/assinatura;
 - aviso claro sobre possível perda de dados;
 - orientação de rollback ou reinstalação quando atualizações forem inseguras.

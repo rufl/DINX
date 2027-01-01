@@ -6,9 +6,9 @@ Milestones are capability gates, not calendar promises.
 
 ## Current status
 
-**Published system release:** [DINX v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), rebuilt at `02442e59c85ca4011432017603dba9f0b3f7283f` by [tagged release workflow #52158462681](https://github.com/rufl/DINX/actions/runs/52158462681). The [direct ISO](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso) is 1,960,005,632 bytes and has a matching [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.sha512). Build, publication and the `alpha-latest` alias passed; the old split assets were removed.
+**Published system release:** [DINX v0.1.0-alpha.22](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22), rebuilt at `d62120e1c462958ad4888892eb77e11014b558e4` by successful [tagged release workflow #52333371027](https://github.com/rufl/DINX/actions/runs/52333371027). The [direct ISO](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) is 2,027,241,472 bytes and has a matching [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512). Build, publication and `alpha-latest` validation are recorded in the [Alpha 22 release notes](release.md).
 
-**Current development state:** Refreshed Alpha 20 includes Tinycorder instead of OBS Studio and omits WaveEdit. First-run locale routing for Atlas, Pori and Krita, absolute desktop-wrapper routing and the 7zipl Portuguese/Spanish translation patch remain. The matching [P0 qualification #52151562358](https://github.com/rufl/DINX/actions/runs/52151562358) passed.
+**Current development state:** Alpha 22's RediWM base roster includes FormPortal, HopToDesk, Craft Launcher, Pragtical 3.16.0-1 and native PiG 0.9.6-1 (no Pi, Node.js or npm). Pragtical/PiG interactive use and direct VirtualBox remain unverified; no Pragtical–PiG–Dintor integration plugin ships. The exact profile is maintained in `distro/iso/iso-profiles/dinx/profile.yaml`; see the release and compatibility guides for limits.
 
 **Next system release:** Beta 0.1 is planned, not released, and has no date. It is a physical-hardware, installation, update and recovery qualification milestone; see the exit gates below. The P5 gaming qualification remains separate and does not imply that Beta 0.1 is gaming-ready.
 
@@ -16,15 +16,15 @@ Milestones are capability gates, not calendar promises.
 
 ## Product objective
 
-DINX aims to be a beginner-friendly, live-first Artix Linux desktop: boot straight into a usable RediWM session without a live login prompt; provide a focused set of everyday apps including RediWM Files, Atlas, Octopi, Pori, LibreWolf, Ibis Office and the creative/media roster; and make installation approachable through Calamares guided/manual choices with swap optional. The design stays single-session and dinit-only: no systemd or UWSM. The distribution is delivered as an x86_64 ISO, split into verified parts when it exceeds GitHub's 2 GiB per-file limit; restoring direct-download delivery remains a Beta size gate.
+DINX aims to be a beginner-friendly, live-first Artix Linux desktop: boot straight into a usable RediWM session without a live login prompt; provide a focused set of everyday apps including RediWM Files, Atlas, Octopi, Pori, LibreWolf, Ibis Office and the creative/media roster; and make installation approachable through Calamares guided/manual choices with swap optional. The design stays single-session and dinit-only: no systemd or UWSM. The distribution is delivered as an x86_64 ISO; releases larger than GitHub's 2 GiB per-file limit use verified split parts. Alpha 22 fits as a direct ISO.
 
-Alpha 20 is an experimental milestone, not a blanket hardware-support claim. CI verified the graphical session in QEMU and the release workflow's install/recovery paths; the manual boot evidence above is a first physical smoke result, not full hardware qualification. Direct VirtualBox VMSVGA boot remains unqualified. Cross-toolkit window behavior is also a Beta gate, not a universal guarantee.
+Alpha 22 is an experimental milestone, not a blanket hardware-support claim. CI verified the graphical session in QEMU and the release workflow's disposable BIOS/UEFI install/recovery paths; earlier manual live-boot reports above are not Alpha 22 hardware qualification. Direct VirtualBox VMSVGA boot remains unqualified. Cross-toolkit window behavior is also a Beta gate, not a universal guarantee.
 
 ## P0 — foundation
 
 **Goal:** produce a reproducible, bootable Artix+dinit live system and define the persistent installation path.
 
-**Status:** the ISO/VM foundation gate is complete and exercised by the Alpha 20 tagged release build: signed package/repository checks, ISO build and size/checksum metadata, QEMU graphical boot, Calamares transactions, and disposable BIOS/UEFI persistent-install and recovery checks passed. Production signing-key rotation/revocation, physical hardware, direct VirtualBox boot, installed-ISO upgrades, filesystem rollback and long-term hardware service health remain release gates.
+**Status:** the ISO/VM foundation gate remains complete; the Alpha 22 tagged release passed signed package/repository checks, ISO size/checksum metadata, QEMU VGA/Virtio-VGA graphical boots, Calamares transactions and disposable BIOS/UEFI persistent-install/recovery checks. Production signing-key rotation/revocation, physical hardware, direct VirtualBox boot, installed-ISO upgrades, filesystem rollback and long-term hardware service health remain release gates.
 
 Implementation delivered:
 
@@ -33,7 +33,7 @@ Implementation delivered:
 - the Fish defaults, base package boundary and clean-build/VM smoke paths;
 - The live session starts RediWM without asking for live credentials; installed systems use the DINX greeter and do not enable autologin. RediWM is the only session, launched and supervised directly by dinit, with no systemd or UWSM payload.
 - RediWM provides the compositor, window management, shell, greeter and bundled Files/RediTerm surfaces. The active application wrappers enforce the first-run language/locale and DINX dark defaults for Atlas, Pori, Krita, Kdenlive, Inkscape and the other wrapped applications; compatibility exceptions remain a Beta qualification gate.
-- Fish is the default shell and RediTerm the default terminal emulator. The current base roster includes RediWM with its bundled RediWM Files and RediTerm, Atlas, Calamares, GParted, Pori, Octopi, LibreWolf, Free Download Manager, Ibis Office, Tinycorder, 7-Zip CLI and 7zipl GUI, Amberol, Cine, Kdenlive, Sessions, Video Trimmer, Godot, Vengi VoxEdit, Pixelorama, BeeModel, OxyBrush, Arandu, Notepad Studio, Tenacity, Paint.software, Inkscape, Krita, Patchy, LocalSend, qBittorrent and the DINX control/diagnostic tools. Sessions, Video Trimmer and Tinycorder are installed as normal packages; the Flatpak runtime has no preinstalled apps.
+- The current base roster is defined by `distro/iso/iso-profiles/dinx/profile.yaml`; Alpha 22 includes RediWM with bundled RediWM Files and RediTerm, plus LibreWolf, FormPortal, Craft Launcher, HopToDesk, Tinycorder, Pragtical, native PiG and a broad creative/media set. Do not treat historical milestone inventories as the current package list.
 - GTK 3/4 defaults to the DINX dark theme; system branding is applied without replacing application or desktop icons. The live and installed systems use kernel `ntfs3` for NTFS read/write, and display changes can persist to Shikane profiles.
 - Calamares offers guided and manual partitioning, keeps destructive choices unselected and makes swap optional. CI covers installer transactions, but physical-disk installation and data-preservation claims still require hardware qualification.
 
@@ -48,7 +48,7 @@ Open foundation release gates:
 
 **Goal:** distribute a known-good snapshot through the public GitHub project.
 
-**Status:** complete for the public alpha snapshot `v0.1.0-alpha.20`.
+**Status:** complete since the public alpha snapshot `v0.1.0-alpha.20`; Alpha 22 is the current public release.
 
 Completed:
 
@@ -165,7 +165,7 @@ P3 release gate:
 
 **Remaining release gates:**
 
-- repeat a full ISO measurement for each release candidate; Alpha 20 measures 2,259,271,680 bytes, above the 2 GiB direct-download target;
+- repeat a full ISO measurement for each release candidate; historical Alpha 20 measured 2,259,271,680 bytes above the 2 GiB direct-download target, while Alpha 22 measures 2,027,241,472 bytes below it;
 - expand the initial physical boot evidence into the complete desktop, laptop and BC-250 matrix;
 - qualify installed-ISO upgrades, filesystem recovery and rollback;
 - close the real DRM, Steam, controller, PipeWire, suspend/resume and GPU-recovery gates.
@@ -174,7 +174,7 @@ P3 release gate:
 
 **Goal:** qualify a useful, installable system for explicitly listed hardware without changing the single-session, dinit-only design.
 
-**Status:** planned. Alpha 20 is the current public system alpha; Beta 0.1 has no release date.
+**Status:** planned. Alpha 22 is the current public system alpha; Beta 0.1 has no release date.
 
 **Release gates:**
 
@@ -183,7 +183,7 @@ P3 release gate:
 - Qualify the signed package-repository bootstrap, signature verification, installed-system updates and package recovery. Decide whether installed-ISO upgrades and filesystem rollback are supported; otherwise state that they remain unsupported and document the recovery/reinstall path.
 - Validate the base services and session on the declared machines: network, D-Bus, portals, polkit, PipeWire, GPU acceleration, display persistence, lock/idle and suspend/resume. Keep RediWM as the only session, supervised directly by dinit; install no systemd or UWSM.
 - Verify GTK 3/4, Qt 6 and XWayland apps in the RediWM session: toolkit titlebar visibility, dragging, and client-surface behavior. Record app-specific exceptions instead of claiming uniform behavior without evidence.
-- Pass the existing P0 build, QEMU, Calamares, BIOS/UEFI, recovery, metadata and provenance gates. Restore a direct ISO below GitHub's [2 GiB release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) (`2,147,483,648` bytes); Alpha 20 measures 2,259,271,680 bytes and is split, so this Beta size gate is not met. QEMU graphics passed; direct VirtualBox VMSVGA boot is not yet qualified.
+- Maintain the existing P0 build, QEMU, Calamares, BIOS/UEFI, recovery, metadata and provenance gates. Alpha 22 fits below GitHub's [2 GiB release-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) (`2,147,483,648` bytes) as a direct ISO; keep measuring each candidate. QEMU graphics passed; direct VirtualBox VMSVGA boot is not yet qualified.
 - Publish matching English and Brazilian Portuguese installation, compatibility, known-issues and recovery guidance with test evidence and explicit unsupported cases.
 
 **Outside the Beta 0.1 claim:** gaming support remains the separate P5 track. Do not claim Steam, commercial-game, controller, real DRM-output or gaming-audio support until its hardware gates pass. Secure Boot and physical recovery are also unclaimed until separately tested.

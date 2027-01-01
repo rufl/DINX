@@ -1,34 +1,35 @@
 # DINX alpha release
 
+## Alpha 22 at a glance
+
+- **ISO:** [Download DINX v0.1.0-alpha.22](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) · [SHA-512 checksum](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512)
+- **Release notes and assets:** [GitHub Alpha 22 release](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22)
+- **Known issues and limits:** [Alpha 22 known issues](known-issues-alpha-22.md)
+- **Desktop:** RediWM compositor/shell, RediWM Files and RediTerm; dinit init; Wayland + XWayland.
+
+## Release lifecycle
+
+- **Alpha:** experimental validation snapshots. Expect regressions; verify checksums, back up data and do not assume installed-system upgrades or rollback.
+- **Beta:** a separately qualified system milestone. It must state supported hardware and pass the published boot, install, recovery, update and compatibility gates before release.
+- **Stable:** only after release criteria, security/update policy, supported hardware, recovery and maintenance commitments are explicitly published. DINX has not declared a stable release.
+- **Rolling updates:** `alpha-latest` is an alias for the newest qualifying alpha ISO; it is not an in-place OS upgrade channel. Pacman package updates are separate and require the signed repository/key configuration described below. An ISO re-install/replacement is not currently a supported upgrade path.
+
 [Português (Brasil)](pt-BR/release.md)
 
 DINX releases are pre-release validation snapshots, not supported disk-installer releases.
 The release workflow is triggered by a `v*` tag and reuses the P0 Artix build, payload
-check, SHA-512 generation and the QEMU boot smokes configured in P0 before publishing assets. The published Alpha 12 run exercised default VGA, not VMware-SVGA; the current shared qualifier tests default VGA and Virtio-VGA. QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a VirtualBox pass.
+check, SHA-512 generation and the QEMU boot smokes configured in P0 before publishing assets. Current P0 qualification covers default VGA and Virtio-VGA; direct VirtualBox VMSVGA boot remains unqualified. QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a VirtualBox pass.
 Build metadata is bound to the exact ISO artifact in both the P0 and tagged release paths: CI recomputes the ISO byte count and SHA-512 and rejects metadata that does not match the downloaded file.
 
 The release workflow maintains a rolling `alpha-latest` prerelease. Tagged releases refresh it; use `workflow_dispatch` with `release_tag` only to seed or resync it. When the latest ISO fits GitHub's 2 GiB per-asset limit, the alias carries `dinx-latest-x86_64.iso` and its SHA-512 checksum. When it exceeds the limit, the alias links to the versioned release's ordered ISO parts and checksum instead and removes obsolete direct-download assets. The publisher retries transient 404s while release metadata, assets and alias uploads become visible, waits for the release listing to catch up, and refuses to let an older alpha roll back the alias.
 
 
-The P0 build verifies the locally generated upstream source archive for Deetty and Dintor against the exact
-repository commit and SHA-256 contract in `distro/packages/deetty/source.env`, builds
-the native `deetty` package with Zig 0.17.0, and verifies that Deetty, Dintor and
-their desktop/editor resources are in the ISO. The release path does not clone the
-pinned Deetty repository or require a separate repository secret when its visibility
-and GitHub token permissions allow access; update the archive and contract together
-when changing the pinned source.
-
-For P3, the same package build runs `scripts/dintor_p3_qualification.sh`. It
-qualifies the Dintor editor core, native GTK/X11 dark and light schemes, bounded
-Git status/diff markers, and the generic stdio LSP client against a real
-`clangd` server. This is a builder-only protocol check; ZLS is published as
-an optional DINX package for Zig and the ISO does not ship the `clang` package.
 
 ## Current validated snapshot
 
-The current tagged release is [v0.1.0-alpha.21](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21), rebuilt and republished by [workflow #52276579239](https://github.com/rufl/DINX/actions/runs/52276579239) from commit `e39b0cfd0544d4b68ab41edeb527be4529628b14`. Its [direct ISO](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso) is 2,045,747,200 bytes, 101,736,448 bytes below 2 GiB; verify with the [SHA-512 file](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.21/dinx-0.1.0-alpha.21-x86_64.iso.sha512), digest `affaca1b38c1fc395e26dfebbdb0cbbbd76fd8e2d056efd6542d9dc351c51fbd6c34ce5b3c3a5371c3a8c67f14e282abbbdadd713ddfe538d95adbdd096074e7`. Native HopToDesk, FormPortal and Craft Launcher packages plus Fastfetch are included. The tagged build, ISO qualification, persistent-signed package repository, release publication, Windows launcher metadata and direct `alpha-latest` alias passed. The prior Alpha 21 ISO on wallpaper commit `220725c462a5807422093b4f854b21e50cf989d6` remains historical evidence under [run #52206985759](https://github.com/rufl/DINX/actions/runs/52206985759); its old checksum no longer verifies the published download.
+The current tagged release is [v0.1.0-alpha.22](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22), rebuilt from tag/source commit `d62120e1c462958ad4888892eb77e11014b558e4` by successful [workflow #52333371027](https://github.com/rufl/DINX/actions/runs/52333371027). Its [direct ISO](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) is 2,027,241,472 bytes, 120,242,176 bytes below 2 GiB; verify with its [SHA-512 file](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512), digest `af81d180b3ae66b1baea21a121f93f350f019fced1eb54fad150441360b9c3bbffd8a74650ab548b7710cd11f24e76d20b80c9bad95c0b892fefbbcc481c47ba`. The downloaded ISO and checksum passed `sha512sum -c`, build-metadata verification and `SHA256SUMS`; persistent package signing, SBOM, provenance, QEMU VGA/Virtio-VGA, disposable BIOS/UEFI installation and recovery passed. The SBOM lists `pig 0.9.6-1` and `pragtical 3.16.0-1`, with no `pi`, `nodejs` or `npm`. The direct `alpha-latest` ISO matches the versioned asset by SHA-256, its SHA-512 file matches, and obsolete alias assets were removed. Interactive app use and direct VirtualBox remain unverified. The earlier [main P0 artifact](p0-build.md) on `a16860417343e14f49b05bbbf13ed74ce630a178` is separate evidence, not a byte-identical copy of this tagged rebuild.
 
-The previous tagged release is [v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), republished by [workflow #52158462681](https://github.com/rufl/DINX/actions/runs/52158462681) on commit `02442e59c85ca4011432017603dba9f0b3f7283f` (1,960,005,632 bytes). Alpha 19 is historical. The current shared qualifier tests default VGA and Virtio-VGA; QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a VirtualBox pass. Direct VirtualBox boot remains formally unqualified.
+The previous tagged release, [Alpha 21](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.21), was rebuilt by [workflow #52276579239](https://github.com/rufl/DINX/actions/runs/52276579239) from `e39b0cfd0544d4b68ab41edeb527be4529628b14` (2,045,747,200 bytes; SHA-512 `affaca1b38c1fc395e26dfebbdb0cbbbd76fd8e2d056efd6542d9dc351c51fbd6c34ce5b3c3a5371c3a8c67f14e282abbbdadd713ddfe538d95adbdd096074e7`). This is historical, not the current checksum. QEMU 11.1.2/KVM's `vmware-svga` path stalled in early udev with `vmwgfx` loaded and was not a VirtualBox pass; direct VirtualBox boot remains unqualified.
 
 Main P0 run [43618288202](https://github.com/rufl/DINX/actions/runs/43618288202) on commit `c4412214ed3f99a5eceba6fda80786d51e62eff5` passed the full build, QEMU, graphical payload, Calamares and persistent BIOS/UEFI installation/recovery gates, plus metadata, attestation and artifact upload with the EuroOffice-bearing ISO below the 2 GiB limit; Alpha 16 was published by tagged run [43622209772](https://github.com/rufl/DINX/actions/runs/43622209772) on commit `81d2606e8711c6e7a3d5efaedff118df0f4fc7a7`.
 
@@ -38,27 +39,17 @@ Alpha 9 and earlier candidate runs are historical; they are not the current rele
 
 The final SquashFS uses the deterministic compact-ISO path from
 `scripts/build-iso.sh`: xz compression with x86 BCJ filtering, 1 MiB blocks
-and dictionary (the builder's squashfs-tools maximum) and 4 compression threads. The refreshed Alpha 21 fits GitHub's 2 GiB per-asset limit and is published as a direct ISO.
+and dictionary (the builder's squashfs-tools maximum) and 4 compression threads. Alpha 22 fits GitHub's 2 GiB per-asset limit and is published as a direct ISO.
 The source-owned common manifest keeps the documented AMDGPU firmware path while leaving generic firmware and `powertop` out of the final image; kernel headers remain available only to the ISO initramfs build and their source tree is excluded from final SquashFS.
 
-The current profile ships PaintFE and the repacked binary app Patchy as
-pre-extracted `/opt/<package>/` trees (repack
-convention in `distro/iso/README.md`), Pixelorama from its checksum-pinned
-official Linux release, Audionaut as the multitrack audio editor and recorder,
-Blender as the 3D creation suite, and EuroOffice as the office/PDF suite.
-PaintFE and Patchy install a `/usr/bin/<package>` launcher that execs the
-tree's `AppRun`, while Audionaut installs a `/usr/bin/audionaut` launcher that
-runs its single bundled AppImage with `--appimage-extract-and-run` — no FUSE and no per-launch extraction. EuroOffice is the
-default `application/pdf` and OOXML handler, consumed from the office branch's
-lean `eurooffice/v*` releases with a SHA256-verified pacman package and live
-squashfs. Images over GitHub's 2 GiB per-asset limit use the split release
-path; the rolling alias links to their versioned parts without retaining a stale single-file ISO.
+Alpha 22's base ISO uses RediWM as its only graphical session, with RediWM Files and RediTerm integrated into the desktop. The profile includes LibreWolf, Calamares, Pori, GParted, Octopi, 7zipl, Krita, Inkscape, Godot, Kdenlive, Pixelorama, FormPortal, HopToDesk, Craft Launcher, Pragtical and native PiG. The Pragtical–PiG–Dintor integration plugin is not shipped; app presence is not interactive-use qualification. Optional gaming packages are outside the base ISO. The [compatibility contract](compatibility.md) records limits; the repository profile remains the source of truth for the exact package list.
+***
 
 ## Published assets
 
 Each alpha release contains:
 
-- `dinx-<version>-x86_64.iso` when it fits GitHub's per-asset limit, as refreshed Alpha 21 does; releases that exceed it use ordered `.iso.part-*` files plus `.iso.parts.json`;
+- `dinx-<version>-x86_64.iso` when it fits GitHub's per-asset limit, as Alpha 22 does; releases that exceed it use ordered `.iso.part-*` files plus `.iso.parts.json`;
 - the matching `.iso.sha512` file;
 - a rolling `alpha-latest` prerelease: a direct `dinx-latest-x86_64.iso` and `.sha512` only for a single-file release, or links to the versioned parts and checksum for a split release;
 - Linux QEMU boot-menu, graphical and post-session PPM captures plus the serial log;
@@ -77,8 +68,7 @@ Release assets under `dinx-packages-latest` at
 The weekly updater opens one reviewed pull request for 21 configured custom-package
 source pins every Monday at 04:17 UTC; the Noto Latin subset is refreshed
 monthly. It never writes pins to `main`.
-Deetty's private commit pin and the ZLS/Zig 0.16 coupled pins remain manually
-maintained. After package changes merge, a separate workflow builds and signs
+The ZLS/Zig 0.16 coupled pins remain manually maintained. After package changes merge, a separate workflow builds and signs
 the package repository without assembling an ISO; package-only changes no
 longer trigger P0 ISO assembly. These workflows are configured but have not
 yet been confirmed green or published to the rolling release.
@@ -100,10 +90,6 @@ fingerprint. The key must be usable non-interactively by `makepkg --sign`.
 Provision secrets from a trusted operator machine; never commit or upload the
 private key.
 
-If `rufl/DEETTY` remains private, configure the Actions secret
-`DEETTY_SOURCE_READ_TOKEN` with read-only Contents access to that repository.
-The contracts and publisher need it to fetch the pinned source; the DINX
-`GITHUB_TOKEN` can be used only if repository policy grants it that access.
 
 ```bash
 fingerprint='D8F294B7367BD0DAF626E4DCD411E36494CB9CEB'
@@ -212,8 +198,8 @@ checksum from an older package or a different release:
 
 ```powershell
 $downloadRoot = (Get-Location).Path
-$releaseUrl = 'https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.10'
-$zipName = 'dinx-0.1.0-alpha.10-dogfood.1-windows-x86_64.zip'
+$releaseUrl = 'https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22'
+$zipName = 'dinx-0.1.0-alpha.22-dogfood.1-windows-x86_64.zip'
 $zipPath = Join-Path $downloadRoot $zipName
 $sumPath = Join-Path $downloadRoot 'SHA256SUMS'
 
@@ -273,7 +259,7 @@ The package metadata targets the registered `ddjarin` Windows receiver. On the t
 owner machine, preview the immutable assignment first:
 
 ```bash
-scripts/deploy-ztash.sh v0.1.0-alpha.10
+scripts/deploy-ztash.sh v0.1.0-alpha.22
 ```
 
 The script reads the release metadata, verifies the HTTPS URL, package SHA-256, size,
@@ -283,7 +269,7 @@ mode. It never prints the token and never creates credentials.
 After reviewing the preview, apply explicitly:
 
 ```bash
-scripts/deploy-ztash.sh v0.1.0-alpha.10 --apply
+scripts/deploy-ztash.sh v0.1.0-alpha.22 --apply
 ```
 
 The operation requires the owner-private DDJARIN token in

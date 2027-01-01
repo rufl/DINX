@@ -42,6 +42,7 @@ rootfs:
     - cine
     - ibis-office
     - formportal
+    - pragtical
     - 7zip-gui
     - kdenlive
     - sessions
@@ -145,7 +146,7 @@ rootfs:
     - rsync
     - por-ai
     - atrium
-    - pi
+    - pig
     - upower
     - usbutils
     - wl-clipboard

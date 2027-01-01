@@ -8,12 +8,10 @@ DINX applications integrate through standard XDG metadata, Wayland protocols, D-
 
 Required for the base ISO:
 
-- Deetty has desktop ID `org.dinx.Deetty`, is launched by the `deetty` command, is discoverable through `$TERMINAL`, accepts documented terminal-launch arguments and honors a working directory when supplied.
-- Dintor has desktop ID `org.dinx.Dintor`, is launched by the `dintor` command, opens files and directories through standard XDG launchers and accepts supported file/line arguments.
-- ZLS 0.16.0 is available as an optional DINX package for Dintor's Zig LSP integration and is not part of the base image. C/C++ LSP support uses `clangd` from the optional `clang` package.
-- Floorp is the default HTML, XHTML, HTTP and HTTPS handler.
-- OpenSnitch is installed with its UI autostart and Dinit-managed daemon in both live and installed systems. Its nftables defaults allow traffic and do not intercept unknown apps; Firewalld remains a separate service.
-- QTFM is the default directory handler; 7zip owns archive open/create/extract actions; GParted owns standalone partition editing.
+- RediTerm (`rediwm-terminal`) is the default terminal. RediWM Files (`rediwm-files`) is the default file manager and `inode/directory` handler.
+- LibreWolf is the default HTML, XHTML, HTTP and HTTPS handler.
+- 7zipl provides archive open/create/extract actions through 7-Zip; GParted owns standalone partition editing.
+- Firewalld is available for on-demand administration; it is not enabled as a boot service by default. The DINX boot-services nftables ruleset remains a separate baseline.
 - Pori discovers block devices through UDisks2 and persists user mounts through dinit services under `/etc/dinit.d`.
 - Keyboard navigation and XDG configuration/data locations remain usable without a private shell integration.
 
@@ -24,13 +22,13 @@ The static DINX theme contract is the source of truth:
 - palette: `/usr/share/dinx/theme/DINX.json`;
 - user color choice: `DINTOR_THEME=prefer-light`;
 - Qt6ct colors: `~/.config/qt6ct/colors/DINX.conf`;
-- GTK theme: Adwaita defaults; Morghulis saves the light/dark choice in `~/.config/morghulis/preferences.json` and the session synchronizer applies it to dconf, GTK 3/4 and Qt6ct while preserving unrelated toolkit settings.
+- Theme selection: the RediWM first-run flow saves the appearance choice in `~/.config/dinx/appearance.json`; the session synchronizer applies the DINX palette and GTK/Qt settings while preserving unrelated toolkit settings.
 - fixed-width text: Noto Sans Mono 10 from the same subset where the application requires it;
 - GUI bridges: DINX surface, control, hover, primary and error states with Adwaita icons where available; MoreWaita is the default desktop icon theme and falls back to Adwaita.
 
 `DINTOR_THEME=prefer-light` selects the packaged light editor scheme; other values use the DINX dark scheme. Dintor does not parse private shell files and remains functional when the variable is unset.
 
-Morghulis, Calamares and GRUB consume static DINX bridges because they run before or outside toolkit-specific application state. Deetty, QTFM, Swayimg, btop, GTK and Qt use their checked-in DINX configuration paths. `ghostty-vt-runtime` supplies only Ghostty's VT library and headers for Deetty; it does not install the Ghostty terminal application. `scripts/check_dinx_theme.sh` and `scripts/check-iso-content.sh` validate the theme and ISO payload.
+Calamares and GRUB consume static DINX bridges because they run before or outside toolkit-specific application state. RediWM owns the desktop shell, terminal and file-manager surfaces; GTK and Qt applications use the shared DINX theme contracts. `scripts/check_dinx_theme.sh` and `scripts/check-iso-content.sh` validate the theme and ISO payload.
 
 ## DinitUI service-manager contract
 
@@ -42,11 +40,11 @@ User scope uses `dinitctl --user`. System scope uses `dinitctl --system` and ret
 
 RediWM negotiates `xdg-decoration` with clients: GTK, Qt and Godot/libdecor render their own themed titlebars and buttons, and server-decorated windows are not decorated twice. The shipped GTK defaults carry `gtk-decoration-layout=:minimize,maximize,close`.
 
-Mission Center provides GTK4 resource/process monitoring. DINX native Zig packages use Zig 0.17.0. ZLS is an optional editor backend; when installed, its compact runtime contains the matching Zig 0.16.0 standard library and metadata shim. Installing the optional Artix `zig` package enables compiler commands through the same shim.
+The ISO includes Mesa, Vulkan drivers for Intel and Radeon, and common vendor firmware packages. These provide a broad baseline, not a guarantee of acceleration or device support. Wi-Fi, Bluetooth, audio, suspend/resume and brightness remain hardware-dependent; see the qualification evidence below.
 
 ## RediWM session contract
 
-RediWM is the compositor, window manager and built-in shell (panel, menu and desktop surface); QTFM provides the file manager. `dinx-rediwm-session` detects the graphics profile, applies the shared renderer policy, selects the seat backend and execs RediWM; `dinx-rediwm-session-ready` then starts the PolicyKit agent and first-run wizard on the ready Wayland display without supervising the session. The optional BC-250 control-center daemon starts only when its separately installed signed package is present.
+RediWM is the compositor, window manager and built-in shell (panel, menu, desktop surface, RediTerm terminal and RediWM Files file manager). `dinx-rediwm-session` detects the graphics profile, applies the shared renderer policy, selects the seat backend and execs RediWM; `dinx-rediwm-session-ready` then starts the PolicyKit agent and first-run wizard on the ready Wayland display without supervising the session. The optional BC-250 control-center daemon starts only when its separately installed signed package is present.
 
 - RediWM is the base (and only) user session.
 - The live ISO autologins through `rediwm-dm` (`autologin_user = dinx` in the live overlay); installed systems log in through the built-in RediWM greeter presented by `rediwm-dm` on VT7.
@@ -76,23 +74,23 @@ This evidence covers boot and basic desktop usability only. It does not claim su
 
 | Area | Acceptance check |
 | --- | --- |
-| Terminal discovery | `$TERMINAL` launches Deetty with a shell and requested directory |
+| Terminal discovery | RediTerm is the default terminal and opens from the RediWM shell |
 | Desktop metadata | `.desktop` entries are valid and discoverable |
 | Optional desktop app launch | Gapless inherits the active Wayland session; firewall-config opens the Firewalld manager; Bluetooth Manager explains missing daemon/controller instead of failing silently (VirtualBox needs USB Bluetooth passthrough) |
 | Launch arguments | file, line and working-directory behavior is deterministic |
 | Theme contract | static DINX palette, system-wide GTK 3/4 dark defaults, session GTK dark selection, Qt6ct DINX palette, and GTK 3/4 fallback titlebar controls are configured |
 | Greeter/installer/boot | RediWM greeter via rediwm-dm, Calamares and GRUB expose DINX surface, text, selection and focus states |
-| Floorp default | Floorp handles HTML/XHTML/HTTP/HTTPS by default |
-| Storage and files | Pori dinit persistence, QTFM directory handling, 7zip archives and GParted partition editing are present |
+| Browser default | LibreWolf handles HTML/XHTML/HTTP/HTTPS by default |
+| Storage and files | Pori dinit persistence, RediWM Files directory handling, 7-Zip archive actions and GParted partition editing are present |
 | Desktop layout | RediWM owns the only user session and provides the panel, menu and desktop surface; window layout is user-configurable in RediWM's TOML configuration |
-| VM graphics | A prior manual report reached the DINX desktop in VirtualBox 7.2.22 on Windows 11 (VMSVGA, 3D enabled, EFI, 4 vCPUs, 8 GiB); its log did not prove ISO boot selection or checksum, so it is not release-wide qualification. The current source routes accessible `vmwgfx`/`vboxvideo` render nodes through Pixman (`WLR_RENDERER=pixman`) because the attached VMSVGA log showed VirtualBox's llvmpipe Vulkan device failing DRM-device matching; QEMU `virtio_gpu` uses reduced-effects GLES2. Client-surface rendering on the rebuilt ISO is still awaiting direct VirtualBox verification. |
+
 | VM graphics | The full P0 gate tests the live desktop on default VGA and QEMU Virtio-VGA. QEMU 11.1.2/KVM's `vmware-svga` path stalls in early udev with `vmwgfx` loaded and is not a reliable VirtualBox proxy; direct VirtualBox VMSVGA boot remains unqualified. |
 | Window chrome | Session smoke verifies the negotiated xdg-decoration policy, Firefox/Gecko system decorations, the fixed `:minimize,maximize,close` GTK decoration layout and the saved DINX appearance |
 | Session safety | idle lock, suspend lock, explicit lock and brightness actions use fixed paths |
 | Display configuration | RediWM owns output configuration internally; no external display daemon is shipped |
 | ZLS | Optional package; when installed, Dintor finds the matching Zig standard library without a full compiler |
 | Package management | pacman, Atlas, paru and Topgrade use Artix configuration and remain user-invoked |
-| Firewall/process monitoring | Firewalld, firewall-config, OpenSnitch and Mission Center are discoverable; firewalld-dinit is enabled at boot in live and installed root filesystems |
+| Firewall | Firewalld and firewall-config are included for on-demand administration; the base profile does not enable a `firewalld-dinit` boot service |
 | DinitUI | service discovery and control use validated dinitctl argv with scoped pkexec fallback |
 | Gaming | hidden launcher retained, optional package group excluded from base, missing Gamescope/Steam fail before profile changes; real gaming remains unqualified |
 | Failure isolation | unavailable optional helpers or D-Bus endpoints produce visible failure without shell-dependent startup |
@@ -100,4 +98,4 @@ This evidence covers boot and basic desktop usability only. It does not claim su
 
 ## Release gates
 
-`scripts/check_deetty_integration.sh`, `scripts/dintor_p3_qualification.sh`, `scripts/check_dinitui.sh`, `scripts/check_dinx_session.sh`, `scripts/check_dinx_theme.sh`, `scripts/check_dinx_display_persistence.sh` and `scripts/check-iso-content.sh` verify the package, session and ISO contracts. The P0 workflow remains the release gate for package creation, ISO assembly, QEMU boot, Calamares installation, recovery TTY, attestation and publication.
+`scripts/check_dinitui.sh`, `scripts/check_rediwm.sh`, `scripts/check_dinx_theme.sh`, `scripts/smoke_dinx_session_bus.sh` and `scripts/check-iso-content.sh` verify service, session and ISO contracts. The P0 workflow remains the release gate for package creation, ISO assembly, QEMU boot, Calamares installation, recovery TTY, attestation and publication.

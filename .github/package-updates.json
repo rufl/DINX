@@ -597,18 +597,18 @@
       "bump_pkgrel_path": "distro/packages/omp/PKGBUILD"
     },
     {
-      "name": "pi",
+      "name": "pig",
       "provider": "github",
-      "repository": "earendil-works/pi",
-      "source_file": "distro/packages/pi/source.env",
-      "version_key": "PI_VERSION",
-      "package_version_key": "PI_VERSION",
-      "source_url_key": "PI_SOURCE_URL",
-      "checksum_key": "PI_SOURCE_SHA256",
+      "repository": "Pi-in-Go/PiG",
+      "source_file": "distro/packages/pig/source.env",
+      "version_key": "PIG_VERSION",
+      "package_version_key": "PIG_VERSION",
+      "source_url_key": "PIG_SOURCE_URL",
+      "checksum_key": "PIG_SOURCE_SHA256",
       "checksum": "sha256",
       "tag_prefix": "v",
-      "url_template": "https://github.com/earendil-works/pi/releases/download/{tag}/pi-linux-x64.tar.gz",
-      "bump_pkgrel_path": "distro/packages/pi/PKGBUILD"
+      "url_template": "https://github.com/Pi-in-Go/PiG/releases/download/{tag}/pig-{version}-linux-amd64.tar.gz",
+      "bump_pkgrel_path": "distro/packages/pig/PKGBUILD"
     },
     {
       "name": "rediwm",
@@ -847,6 +847,42 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/nodemode-dev/formportal/releases/download/{tag}/formportal-{version}-linux-x86_64.deb",
       "bump_pkgrel_path": "distro/packages/formportal/PKGBUILD"
+    },
+    {
+      "name": "pragtical",
+      "provider": "github",
+      "repository": "pragtical/pragtical",
+      "source_file": "distro/packages/pragtical/source.env",
+      "version_key": "PRAGTICAL_VERSION",
+      "package_version_key": "PRAGTICAL_VERSION",
+      "source_url_key": "PRAGTICAL_SOURCE_URL",
+      "checksum_key": "PRAGTICAL_SOURCE_SHA256",
+      "checksum": "sha256",
+      "tag_prefix": "v",
+      "url_template": "https://github.com/pragtical/pragtical/releases/download/{tag}/pragtical-{tag}-linux-x86_64-portable.tar.gz",
+      "bump_pkgrel_path": "distro/packages/pragtical/PKGBUILD",
+      "additional_sources": [
+        {
+          "source_url_key": "PRAGTICAL_LICENSE_URL",
+          "checksum_key": "PRAGTICAL_LICENSE_SHA256",
+          "url_template": "https://raw.githubusercontent.com/pragtical/pragtical/{tag}/LICENSE"
+        },
+        {
+          "source_url_key": "PRAGTICAL_ICON_URL",
+          "checksum_key": "PRAGTICAL_ICON_SHA256",
+          "url_template": "https://raw.githubusercontent.com/pragtical/pragtical/{tag}/resources/icons/logo.svg"
+        },
+        {
+          "source_url_key": "PRAGTICAL_DESKTOP_URL",
+          "checksum_key": "PRAGTICAL_DESKTOP_SHA256",
+          "url_template": "https://raw.githubusercontent.com/pragtical/pragtical/{tag}/resources/linux/dev.pragtical.Pragtical.desktop"
+        },
+        {
+          "source_url_key": "PRAGTICAL_APPDATA_URL",
+          "checksum_key": "PRAGTICAL_APPDATA_SHA256",
+          "url_template": "https://raw.githubusercontent.com/pragtical/pragtical/{tag}/resources/linux/dev.pragtical.Pragtical.appdata.xml"
+        }
+      ]
     },
     {
       "name": "craft-launcher",

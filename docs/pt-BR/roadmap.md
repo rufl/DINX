@@ -6,9 +6,9 @@ Os marcos são gates de capacidade, não promessas de calendário.
 
 ## Estado atual
 
-**Release de sistema publicado:** [DINX v0.1.0-alpha.20](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.20), recompilada no commit `02442e59c85ca4011432017603dba9f0b3f7283f` pelo [workflow com tag #52158462681](https://github.com/rufl/DINX/actions/runs/52158462681). A [ISO direta](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso) tem 1.960.005.632 bytes e [SHA-512 correspondente](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.20/dinx-0.1.0-alpha.20-x86_64.iso.sha512). Build, publicação e alias `alpha-latest` passaram; os arquivos divididos antigos foram removidos.
+**Release de sistema publicado:** [DINX v0.1.0-alpha.22](https://github.com/rufl/DINX/releases/tag/v0.1.0-alpha.22), reconstruído no commit `d62120e1c462958ad4888892eb77e11014b558e4` pelo [workflow marcado #52333371027](https://github.com/rufl/DINX/actions/runs/52333371027). A [ISO direta](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso) tem 2.027.241.472 bytes (120.242.176 abaixo de 2 GiB), com [arquivo SHA-512](https://github.com/rufl/DINX/releases/download/v0.1.0-alpha.22/dinx-0.1.0-alpha.22-x86_64.iso.sha512) e digest `af81d180b3ae66b1baea21a121f93f350f019fced1eb54fad150441360b9c3bbffd8a74650ab548b7710cd11f24e76d20b80c9bad95c0b892fefbbcc481c47ba`. Build, publicação e validação do alias `alpha-latest` passaram; veja as [notas da Alpha 22](release.md).
 
-**Estado atual do desenvolvimento:** a Alpha 20 atualizada inclui Tinycorder em vez de OBS Studio e omite WaveEdit. Permanecem o locale do primeiro uso para Atlas, Pori e Krita, os wrappers com caminho absoluto e o patch de tradução pt-BR/pt-PT/es do 7zipl. A [qualificação P0 #52151562358](https://github.com/rufl/DINX/actions/runs/52151562358) correspondente passou.
+**Estado atual de desenvolvimento:** A Alpha 22 inclui o roster base do RediWM, FormPortal, HopToDesk, Craft Launcher, Pragtical e PiG nativo. O SBOM registra `pragtical 3.16.0-1` e `pig 0.9.6-1`, sem `pi`, `nodejs` ou `npm`; o plugin Pragtical–PiG–Dintor não foi incluído. O perfil exato é mantido em `distro/iso/iso-profiles/dinx/profile.yaml`. Conteúdo da ISO e gates QEMU/instalação/recuperação passaram; uso interativo desses aplicativos e boot direto no VirtualBox não foram verificados.
 
 **Próximo release de sistema:** Beta 0.1 está planejada, ainda não foi publicada e não tem data. É um marco de qualificação de hardware físico, instalação, atualização e recuperação; veja os critérios de saída abaixo. A qualificação gaming P5 continua separada e não significa que a Beta 0.1 esteja pronta para jogos.
 
@@ -16,15 +16,15 @@ Os marcos são gates de capacidade, não promessas de calendário.
 
 ## Objetivo do produto
 
-A DINX busca ser um desktop Artix Linux amigável para iniciantes e pensado para iniciar pela sessão live: entrar diretamente em uma sessão RediWM utilizável sem pedir login na live; oferecer um conjunto focado de aplicativos cotidianos, incluindo RediWM Files, Atlas, Octopi, Pori, LibreWolf, Ibis Office e o roster criativo/multimídia; e simplificar a instalação pelo Calamares, com opções guiada ou manual e swap opcional. O desenho permanece de sessão única e somente dinit: sem systemd ou UWSM. A distribuição é entregue em uma ISO x86_64, dividida em partes verificadas quando excede o limite de 2 GiB por arquivo do GitHub; recuperar o download direto permanece um gate de tamanho da Beta.
+A DINX busca ser um desktop Artix Linux amigável para iniciantes e pensado para iniciar pela sessão live: entrar diretamente em uma sessão RediWM utilizável sem pedir login na live; oferecer um conjunto focado de aplicativos cotidianos, incluindo RediWM Files, Atlas, Octopi, Pori, LibreWolf, Ibis Office e o roster criativo/multimídia; e simplificar a instalação pelo Calamares, com opções guiada ou manual e swap opcional. O desenho permanece de sessão única e somente dinit: sem systemd ou UWSM. A distribuição é entregue em ISO x86_64; releases acima do limite de 2 GiB por arquivo do GitHub usam partes verificadas. A Alpha 22 cabe como ISO direta.
 
-A Alpha 20 é um marco experimental de sistema, não uma afirmação geral de suporte a hardware. O CI verificou a sessão gráfica no QEMU e os caminhos de instalação/recuperação do workflow; a evidência manual de boot acima é um primeiro smoke físico, não uma qualificação completa de hardware. O boot direto no VirtualBox VMSVGA continua sem qualificação. O comportamento entre todos os toolkits também é um gate da Beta, não uma garantia universal.
+A Alpha 22 é um marco experimental de sistema, não uma afirmação geral de suporte a hardware. O CI verificou a sessão gráfica no QEMU e os caminhos de instalação/recuperação do workflow; a evidência manual de boot acima é um primeiro smoke físico, não uma qualificação completa de hardware. O boot direto no VirtualBox VMSVGA continua sem qualificação. O uso interativo dos aplicativos e o comportamento entre todos os toolkits também não estão garantidos.
 
 ## P0 — fundação
 
 **Objetivo:** produzir uma sessão live Artix+dinit reproduzível e definir o caminho de instalação persistente.
 
-**Status:** o gate de fundação ISO/VM está concluído e foi exercitado pelo build de release com tag da Alpha 20: passaram as verificações de pacote/repositório assinado, build da ISO e metadados de tamanho/checksum, boot gráfico no QEMU, transações do Calamares e verificações de instalação persistente/recuperação em BIOS/UEFI descartáveis. Rotação/revogação da chave de assinatura de produção, hardware físico, boot direto no VirtualBox, upgrades da ISO instalada, rollback do filesystem e saúde de serviços em hardware por longo prazo continuam gates de release.
+**Status:** o gate de fundação ISO/VM está concluído; o release com tag da Alpha 22 repetiu as verificações de pacote/repositório assinado com chave persistente, build da ISO e metadados de tamanho/checksum, boot gráfico QEMU VGA padrão/Virtio-VGA, transações do Calamares e instalação/recuperação em BIOS/UEFI descartáveis, SBOM e procedência. Rotação/revogação da chave de assinatura de produção, hardware físico, boot direto no VirtualBox, upgrades da ISO instalada, rollback do filesystem e saúde de serviços em hardware por longo prazo continuam gates de release.
 
 Implementação entregue:
 
@@ -172,7 +172,7 @@ Gate de release P3:
 
 **Objetivo:** qualificar um sistema útil e instalável para hardware explicitamente listado, sem alterar o desenho de sessão única e dinit-only.
 
-**Status:** planejada. A Alpha 20 é o alpha público de sistema atual; a Beta 0.1 ainda não tem data.
+**Status:** planejada. A Alpha 22 é o alpha público de sistema atual; a Beta 0.1 ainda não tem data.
 
 **Gates do release:**
 
@@ -181,7 +181,7 @@ Gate de release P3:
 - Qualificar bootstrap do repositório assinado, verificação de assinaturas, atualizações do sistema instalado e recuperação de pacotes. Decidir se upgrades de ISO instalada e rollback do filesystem serão suportados; caso contrário, declarar que continuam indisponíveis e documentar o caminho de recuperação/reinstalação.
 - Validar os serviços base e a sessão nas máquinas declaradas: rede, D-Bus, portais, polkit, PipeWire, aceleração de GPU, persistência de displays, lock/idle e suspensão/retomada. RediWM continua sendo a única sessão, supervisionada diretamente pelo dinit; sem systemd ou UWSM.
 - Verificar aplicativos GTK 3/4, Qt 6 e XWayland na sessão RediWM: titlebar, arraste e comportamento das superfícies. Registrar exceções por aplicativo em vez de alegar comportamento uniforme sem evidência.
-- Passar pelos gates P0 existentes de build, QEMU, Calamares, BIOS/UEFI, recuperação, metadados e procedência. Recuperar uma ISO direta abaixo do [limite de 2 GiB por arquivo de release do GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) (`2.147.483.648` bytes); a Alpha 20 mede 2.259.271.680 bytes e é dividida, portanto este gate de tamanho da Beta não foi atingido. Os gráficos no QEMU passaram; o boot direto no VirtualBox VMSVGA ainda não foi qualificado.
+- Manter os gates P0 de build, QEMU, Calamares, BIOS/UEFI, recuperação, metadados e procedência. A Alpha 22 cabe como ISO direta abaixo do [limite de 2 GiB por arquivo de release do GitHub](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases); continuar medindo cada candidata. Os gráficos no QEMU passaram; o boot direto no VirtualBox VMSVGA ainda não foi qualificado.
 - Publicar guias correspondentes em inglês e português brasileiro para instalação, compatibilidade, problemas conhecidos e recuperação, com evidências de teste e casos explicitamente não suportados.
 
 **Fora da afirmação da Beta 0.1:** suporte gaming permanece na trilha P5 separada. Não afirmar suporte a Steam, jogos comerciais, controles, saída DRM real ou áudio gaming até passar pelos gates de hardware. Secure Boot e recuperação física também não são alegados sem testes próprios.

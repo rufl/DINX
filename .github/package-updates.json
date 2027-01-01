@@ -911,27 +911,6 @@
       "tag_prefix": "v",
       "url_template": "https://github.com/BurningTreeC/faderframe/releases/download/{tag}/faderframe-{version}-linux-x86_64.tar.xz",
       "bump_pkgrel_path": "distro/packages/faderframe/PKGBUILD"
-    },
-    {
-      "name": "splay",
-      "provider": "github",
-      "repository": "splay-sh/splay",
-      "source_file": "distro/packages/splay/source.env",
-      "version_key": "SPLAY_VERSION",
-      "package_version_key": "SPLAY_VERSION",
-      "source_url_key": "SPLAY_SOURCE_URL",
-      "checksum_key": "SPLAY_SOURCE_SHA256",
-      "checksum": "sha256",
-      "tag_prefix": "v",
-      "url_template": "https://github.com/splay-sh/splay/releases/download/{tag}/splay-x86_64-unknown-linux-gnu.tar.xz",
-      "bump_pkgrel_path": "distro/packages/splay/PKGBUILD",
-      "additional_sources": [
-        {
-          "source_url_key": "SPLAY_DESKTOP_SOURCE_URL",
-          "checksum_key": "SPLAY_DESKTOP_SOURCE_SHA256",
-          "url_template": "https://github.com/splay-sh/splay/releases/download/{tag}/source.tar.gz"
-        }
-      ]
     }
   ]
 }

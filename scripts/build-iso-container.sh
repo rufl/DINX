@@ -525,6 +525,7 @@ trap finish EXIT
               build_package atrium
               build_package phinger-cursors
               build_package paseo
+              build_package pi
               build_package pig
               pacman_sync_install wlroots0.20 poppler-glib vulkan-headers \
                 libtorrent-rasterbar glib2 json-glib boost openssl glibc-locales

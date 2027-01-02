@@ -27,7 +27,7 @@
          return self;
      }
  
-@@ -138,18 +139,100 @@
+@@ -139,18 +140,100 @@
          return ui.widget(self.root);
      }
  
@@ -46,10 +46,6 @@
 -
 -        const empty: devices.Snapshot = .{ .disks = &.{}, .devices = &.{} };
 -        const snap = devices.snapshot(alloc) catch empty;
--        self.disks = snap.disks;
--        self.list = snap.devices;
--        self.unit_list = units.listManaged(alloc) catch &.{};
--
 +        if (self.busy) {
 +            self.refresh_pending = true;
 +            return;
@@ -134,7 +130,7 @@
 +
 +    fn renderRefresh(self: *DrivesPage) void {
 +        const alloc = self.arena.allocator();
-+
+ 
          self.list_box.removeAll();
          self.action_buttons.clearRetainingCapacity();
  

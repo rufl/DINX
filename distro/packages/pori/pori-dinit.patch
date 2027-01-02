@@ -13,7 +13,7 @@ diff --git a/Pori.Ui/src/actions.zig b/Pori.Ui/src/actions.zig
 diff --git a/Pori.Ui/src/dialogs.zig b/Pori.Ui/src/dialogs.zig
 --- a/Pori.Ui/src/dialogs.zig
 +++ b/Pori.Ui/src/dialogs.zig
-@@ -90,10 +90,8 @@ pub fn showNtfsWarning(parent: *gtk.Window, cb: *const fn (?*anyopaque, bool) void, ud: ?*anyopaque) void {
+@@ -90,11 +90,9 @@ pub fn showNtfsWarning(parent: *gtk.Window, cb: *const fn (?*anyopaque, bool) void, ud: ?*anyopaque) void {
      showConfirm(parent, .{
 -        .title = "⚠ NTFS Compatibility Warning",
 -        .body = "Linux does not have full native support for NTFS. " ++

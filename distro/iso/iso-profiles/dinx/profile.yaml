@@ -83,6 +83,7 @@ rootfs:
     - qbittorrent
     - oxybrush
     - notepad-studio
+    - pragtical
     - paint-software
     - inkscape
     - krita

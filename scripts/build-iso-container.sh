@@ -412,6 +412,7 @@ trap finish EXIT
               pacman_install_local "$package_repo"/7zip-*.pkg.tar.zst
               build_package 7zip-gui
               build_package notepad-studio
+              build_package pragtical
               build_package localsend-gtk
               build_package hoptodesk
               build_package morewaita-icon-theme

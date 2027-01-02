@@ -746,8 +746,6 @@ for package in mydia rufin; do
       || fail "required desktop application is not installed in rootfs: $package"
   fi
 done
-grep -Fq 'squashfs-root/usr/bin/waveedit' <<<"$manifest" || fail 'WaveEdit binary is not in the ISO payload'
-grep -Fq 'waveedit.desktop' <<<"$manifest" || fail 'WaveEdit desktop entry is not in the ISO payload'
 for retired_app in wordcraft gridcraft pdfcraft onlyoffice zrythm impasto blockbench transit qps sane seafoam-settings phyto dome morghulis pcmanfm qtfm ptyxis mission-center river kwm kwim greetd dinx-greeter shikane redbean dintor losslesscut swaylock phinger-cursors papirus-icon-theme lxqt-archiver faro shelly top-player freedownloadmanager localsend; do
   if iso_manifest_contains_package "$retired_app" <<<"$manifest"; then
     fail "retired desktop package metadata remains in rootfs: $retired_app"

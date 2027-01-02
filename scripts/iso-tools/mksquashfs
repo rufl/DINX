@@ -214,6 +214,8 @@ prune_excluded_packages() {
     tenacity
     waveedit
     obs-studio
+    localsend
+    tailremote
     ducksdrive
     rclone
     trayscale
